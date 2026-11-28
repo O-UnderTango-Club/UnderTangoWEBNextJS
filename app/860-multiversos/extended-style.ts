@@ -16,6 +16,7 @@ export const EXTENDED_STYLE = `
   .voluntad-retry { position:absolute; z-index:3; top:.5rem; right:.5rem; }
   .audience-projection { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; opacity:0; }
   .audience-projection[data-live=true] { opacity:.36; animation:cameraFade .45s ease both; }
+  .audience-projection[data-interacting=true] { mix-blend-mode:screen; }
   @keyframes cameraFade { from { opacity:0; } }
   .audience-projection video,.audience-projection canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .audience-projection canvas { mix-blend-mode:screen; }
@@ -24,6 +25,30 @@ export const EXTENDED_STYLE = `
   .zero-stage:has(.coda-qr) > :is(.audience-projection,.av-layer) {
     mask-image:linear-gradient(to right,#000 38%,transparent 49%);
   }
+  .camera-settings { margin:0 0 .55rem; font-size:.8rem; }
+  .camera-settings summary { cursor:pointer; color:#dce6ff; }
+  .camera-settings label { display:grid; gap:.28rem; margin:.45rem 0; }
+  .camera-settings label > span { display:flex; justify-content:space-between; gap:.35rem; }
+  .camera-settings label > span > span { color:#c0d7ff; font-variant-numeric:tabular-nums; }
+  .camera-settings select { min-height:2rem; border:1px solid #59647a; border-radius:.32rem; background:#1e2638; color:#f2f5ff; }
+  .camera-settings input { width:100%; accent-color:#adc4ff; margin:0; }
+  .projection-whiteboard { position:absolute; inset:0; width:100%; height:100%; z-index:5; cursor:crosshair; touch-action:none; }
+  .projection-whiteboard[hidden] { display:none; }
+  .piano-notation {
+    position:absolute; z-index:6; bottom:4%; right:3%; margin:0; padding:0; list-style:none; pointer-events:none;
+    display:flex; flex-direction:column-reverse; align-items:flex-end; gap:.11em;
+    font:750 min(10cqh,10cqw,5.5rem,calc(68cqh / var(--piano-note-count))) / 1 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  .piano-notation li {
+    display:grid; justify-items:end; gap:.05em; padding:.045em .18em;
+    border-radius:.1em; background:#111621ee; color:#fff;
+  }
+  .piano-notation span { white-space:nowrap; }
+  .piano-notation li[data-bass=true] { color:#ffe7ae; background:#232220f5; }
+  .piano-notation small { color:inherit; opacity:.85; margin-left:.16em; font-size:.37em; }
+  .piano-notation em { font:650 .2em/1.1 system-ui,sans-serif; }
+  .zero-stage[data-piano-notation=true] :is(.coda-copy,.coda-invite) { right:clamp(4.7rem,24cqw,11.5rem); }
   @media (prefers-reduced-motion:reduce) { .audience-projection[data-live=true] { animation:none; } }
   @media (prefers-reduced-motion:reduce) { .voluntad-poster .voluntad-resonance { transform:none; } }
   .extended-generative {display:block;width:100%;height:min(48dvh,460px,80cqh);background:#fff;}

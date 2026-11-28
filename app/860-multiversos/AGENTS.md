@@ -44,7 +44,11 @@ Los pads 1 y 2 pertenecen al deck A y los pads 3 y 4 al B. En **Temas guardados*
 
 La cámara empieza apagada al abrir 860 y se activa al entrar en la escena visible 60. **Mostrar cámara** controla la señal durante toda la función. Probá que siga al avanzar de escena y que apagarla libere la webcam.
 
+En **Ajustes de cámara** podés elegir **Color** o **ASCII (caracteres)**. **Automático** aplica ASCII en Techno y Color en el resto de la partitura. **Interacción con la proyección** ajusta cuánto se combinan la imagen de la cámara, las capas de video y las ondas del sonido. Probá cambiar de modo con la cámara en uso y ajustar la interacción a 0% y 100%.
+
 **Activar audiovisuales** muestra clips mudos como capas sobre la proyección. Cada clip guarda su escena visible de inicio y su opacidad. La pieza de Ø Tango Rave entra después de la escena 60 y reacciona al sonido de la sala. Las grabaciones musicales siguen entrando por los pads de la consola DJ.
+
+**Mostrar notas del piano** se enciende a partir de **El último café**, escena visible 87. Tocá un acorde con un bajo separado y comprobá que las notas aparezcan en cifrado americano, con el bajo al pie. Probá que se retiren al soltar las teclas o al levantar el pedal de sustain. **Activar pizarra** permite dibujar con el mouse sobre la proyección. **Borrar pizarra** limpia el dibujo.
 
 ## Votación de la sala
 

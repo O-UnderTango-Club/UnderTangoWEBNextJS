@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { ACTIVE_SCORE, displaySceneNumber, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { ACTIVE_SCORE, displaySceneNumber, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -29,8 +29,10 @@ import { useHostedBallot } from "./coda-host";
 import { atmosphereLabel } from "./coda-ballot";
 import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableExtendedScene, useExtendedPerformance } from "./extended-performance";
 import { TypeProjection } from "./type-projection";
-import { AudienceProjection, type CameraStatus } from "./audience-projection";
+import { AudienceProjection, type CameraStatus, type CameraTreatment } from "./audience-projection";
 import { AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
+import { createPianoNotation, PianoNotes, type PianoNotation } from "./piano-notation";
+import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
 import { isPlayedPercussionScene, useScorePercussion, type PercussionCapture, type PercussionCursor } from "./score-percussion";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
@@ -1387,7 +1389,7 @@ const CAMERA_MESSAGES: Record<CameraStatus,string> = {
 function ModuleZero({
   firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume,
   learnFader, learningFader, faderBindings, faderSignal, pianoRouting, connectMidi, midiConnection, midiInputs,
-  filters, setFilter, tempoSceneRef,
+  filters, setFilter, tempoSceneRef, pianoNotes,
 }: {
   firstMidi: number;
   calibration: boolean;
@@ -1407,6 +1409,7 @@ function ModuleZero({
   filters: FilterValues;
   setFilter: (id: MasterFilter, value: number) => void;
   tempoSceneRef:{current:number|null};
+  pianoNotes: PianoNotation;
 }) {
   const [stage, setStage] = useState<ModuleStage>("ready");
   const [recoveryScene, setRecoveryScene] = useState(readLastPlayedScene);
@@ -1429,6 +1432,14 @@ function ModuleZero({
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");
   const autoCameraStarted = useRef(false);
   const showCamera = cameraStatus === "opening" || cameraStatus === "live";
+  const [cameraMode,setCameraMode] = useSavedSetting<"auto"|CameraTreatment>("cameraMode","auto");
+  const [cameraAmount,setCameraAmount] = useSavedSetting("cameraInteraction",60);
+  const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" ? cameraMode : sceneNumber === 68 ? "ascii" : "contour";
+  const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
+  const [notesOverride,setNotesOverride] = useState<boolean|null>(null);
+  const showNotes = notesOverride ?? (sceneNumber!==null && sceneNumber>=PIANO_NOTATION_FIRST_CUE);
+  const [showWhiteboard,setShowWhiteboard] = useState(false);
+  const [whiteboardRevision,setWhiteboardRevision] = useState(0);
   const audiovisuals = useAudiovisuals();
   const [showStopwatch, setShowStopwatch] = useSavedSetting("showStopwatch", false);
   const [filmControls, setFilmControls] = useState<HTMLDivElement | null>(null);
@@ -1567,6 +1578,7 @@ function ModuleZero({
 
   const stop = useCallback(() => {
     runRef.current++;
+    pianoNotes.clear();
     timersRef.current.forEach(window.clearTimeout);
     timersRef.current.clear();
     waitingCues.current.clear();
@@ -1580,13 +1592,16 @@ function ModuleZero({
     outputRef.current = null;
     synthOutputRef.current = null;
     if (context && context.state !== "closed") void context.close();
-  }, []);
+  }, [pianoNotes]);
 
   const reset = useCallback(() => {
     stop();
     stopArmed.current = false;
     autoCameraStarted.current = false;
     setCameraStatus("off");
+    setNotesOverride(null);
+    setShowWhiteboard(false);
+    setWhiteboardRevision(version=>version+1);
     setCue(null);
     pausedRef.current = false;
     setPaused(false);
@@ -1650,6 +1665,7 @@ function ModuleZero({
       if (next) {
         noteInput.releaseAll();
         pianoRouting.current?.releaseAll?.();
+        pianoNotes.clear();
         await context.suspend();
       }
       else await resumeAudioOutput(context);
@@ -1976,7 +1992,7 @@ function ModuleZero({
   const audiovisualActive = sceneNumber !== null && audiovisuals.enabled &&
     audiovisuals.films.some(film=>sceneNumber>=film.scene && film.opacity>0);
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
-    percussionCursor, hasReferenceVisual(sceneNumber) || audiovisualActive);
+    percussionCursor, hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
   const coda = extendedScene !== null && extendedScene >= 90 ? extendedScene as CodaScene : null;
@@ -2493,7 +2509,7 @@ function ModuleZero({
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
       <SceneMixer filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
-        canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
+        canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={sceneMonitor.current} ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={loopMix.current} paused={paused}>
@@ -2532,8 +2548,10 @@ function ModuleZero({
         ? <ExtendedPerformanceProjection analyser={spiralAnalyser} performance={extended} scene={extendedScene} clock={cue.context} paused={paused} />
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
       <AudiovisualLayers audiovisuals={audiovisuals} scene={cue ? sceneNumber : null} paused={paused} />
-      {showCamera && <AudienceProjection analyser={spiralAnalyser} attack={extended.attack} live={cameraStatus === "live"}
-        treatment={sceneNumber===68 ? "ascii" : "contour"} onStatus={setCameraStatus} />}
+      {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
+        interaction={cameraInteraction} onStatus={setCameraStatus} />}
+      <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
+      {cue && showNotes && <PianoNotes source={pianoNotes} />}
       {sceneNumber !== null && sceneNumber > 0 && (!liveSet && !coda || sceneNumber===68) && <StimulusBar scene={sceneNumber} paused={paused}
         notes={noteScene ? noteInput.sounding : undefined} tuning={extended.a4}
         resting={breathing} interactiveObject={showObject} camera={cameraSignal} />}
@@ -2745,7 +2763,31 @@ function ModuleZero({
             onChange={event=>setCameraStatus(event.currentTarget.checked ? "opening" : "off")} />
         </label>
         {CAMERA_MESSAGES[cameraStatus] && <small role="status">{CAMERA_MESSAGES[cameraStatus]}</small>}
+        <details className="camera-settings">
+          <summary>Ajustes de cámara</summary>
+          <label>Modo de cámara
+            <select value={cameraMode} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|CameraTreatment)}>
+              <option value="auto">Automático (según escena)</option>
+              <option value="contour">Color</option>
+              <option value="ascii">ASCII (caracteres)</option>
+            </select>
+          </label>
+          <label>
+            <span>Interacción con la proyección <span aria-hidden="true">{cameraInteraction}%</span></span>
+            <input type="range" min="0" max="100" value={cameraInteraction} aria-valuetext={cameraInteraction+"%"}
+              onChange={event=>setCameraAmount(event.currentTarget.valueAsNumber)} />
+          </label>
+        </details>
         <AudiovisualControls audiovisuals={audiovisuals} />
+        <label className="zero-subtitle-toggle">Mostrar notas del piano
+          <input type="checkbox" role="switch" checked={showNotes}
+            onChange={event=>setNotesOverride(event.currentTarget.checked)} />
+        </label>
+        <label className="zero-subtitle-toggle">Activar pizarra
+          <input type="checkbox" role="switch" checked={showWhiteboard}
+            onChange={event=>setShowWhiteboard(event.currentTarget.checked)} />
+        </label>
+        {showWhiteboard && <button type="button" onClick={()=>setWhiteboardRevision(version=>version+1)}>Borrar pizarra</button>}
         <button type="button" aria-pressed={calibration} onClick={toggleCalibration}>
           {calibration ? "Tocá la tecla más grave · Cancelar" : "Tecla más grave de los cubos · MIDI " + firstMidi}
         </button>
@@ -2782,6 +2824,7 @@ function Partitura860() {
   const midiMountedRef = useRef(false);
 
   const pianoRouting = useRef<PerformanceInput | null>(null);
+  const [pianoNotes] = useState(createPianoNotation);
   const midiLearnRef = useRef<FaderTarget | null>(null);
   const ccMapRef = useRef(ccMap);
   ccMapRef.current = ccMap;
@@ -2791,7 +2834,8 @@ function Partitura860() {
   const [portMonitor] = useState(() => monitorMidiInputs(setMidiInputs,
     (port, data) => onMidiData.current(port, data),
     id => { for (const key of djHeld.current) if (JSON.parse(key)[0]===id) djHeld.current.delete(key);
-      pianoRouting.current?.releaseMidi(id); window.dispatchEvent(new Event("860-midi-disconnect")); }));
+      pianoRouting.current?.releaseMidi(id); pianoNotes.releaseMidi(id);
+      window.dispatchEvent(new Event("860-midi-disconnect")); }));
   const refreshMidiInputs = useCallback((retry = false) => {
     const access = midiAccessRef.current;
     if (!access || !midiMountedRef.current) return;
@@ -2859,6 +2903,7 @@ function Partitura860() {
         }
         const piano = pianoRouting.current;
         const channel = status & 0x0f;
+        if (kind===0x80 || (kind===0x90 && second===0)) pianoNotes.midiNote(input.id,channel,first,false);
         const controlType = kind === 0xe0 ? "bend" : kind === 0xb0 && first < 120 ? "cc" :
           kind === 0x90 || kind === 0x80 ? "note" : null;
         const uniqueName = input.name && midiInputs.filter(p => p.name === input.name).length === 1 ? input.name : null;
@@ -2937,12 +2982,19 @@ function Partitura860() {
         }
         if (kind===0x90 && second>0) {
           if (learning!==null) setFaderSignal("Mové un fader MIDI o Pitch Bend para asignar el control.");
+          pianoNotes.midiNote(input.id,channel,first,true);
           piano?.midiNote(input.id,channel,first,second/127);
         } else if (kind===0x80 || kind===0x90) {
           piano?.midiNote(input.id,channel,first,0);
         } else if (kind===0xb0) {
-          if (first===120 || first===123) piano?.releaseMidi(input.id,channel);
-          if (first===64) piano?.sustainMidi?.(input.id,channel,second>=64);
+          if (first===120 || first===123) {
+            pianoNotes.releaseMidi(input.id,channel);
+            piano?.releaseMidi(input.id,channel);
+          }
+          if (first===64) {
+            pianoNotes.sustain(input.id,channel,second>=64);
+            piano?.sustainMidi?.(input.id,channel,second>=64);
+          }
         }
       };
 
@@ -2952,19 +3004,27 @@ function Partitura860() {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
           (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable=true]"))) return;
       const note = computerPianoKeys[event.key.toLowerCase()];
-      if (note !== undefined) pianoRouting.current?.computerNote(event.code || event.key, note, true);
+      if (note === undefined) return;
+      const key=event.code || event.key;
+      pianoNotes.computerNote(key,note,true);
+      pianoRouting.current?.computerNote(key,note,true);
     };
     const up = (event: KeyboardEvent) => {
       const note = computerPianoKeys[event.key.toLowerCase()];
-      if (note !== undefined) pianoRouting.current?.computerNote(event.code || event.key, note, false);
+      if (note === undefined) return;
+      const key=event.code || event.key;
+      pianoNotes.computerNote(key,note,false);
+      pianoRouting.current?.computerNote(key,note,false);
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", pianoNotes.releaseComputer);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", pianoNotes.releaseComputer);
     };
-  }, []);
+  }, [pianoNotes]);
 
   useEffect(() => {
     const reset = (event: Event) => {
@@ -3024,7 +3084,7 @@ function Partitura860() {
         masterVolume={masterVolume} setMasterVolume={setMasterVolume} synthVolume={synthVolume} setSynthVolume={setSynthVolume}
         faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
         filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} connectMidi={connectMidi}
-        midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} />
+        midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />
       <div className={styles.horizon}>
         <span>LA FRONTERA ENTRE ESCUCHAR Y VER</span>
         <i />

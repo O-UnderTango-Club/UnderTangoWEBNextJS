@@ -1,6 +1,7 @@
 // Original phase lengths are also used to recover older saved performances.
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
+export const PIANO_NOTATION_FIRST_CUE = 88;
 
 export const SHOW_TRANSITIONS = { pointHold: 2.5, lineHold: 4, trailTurn: 3 } as const;
 export const SHOW_OPENING = { opening: 5, beacon: 12.5, line: 12, harmonics: 14, space: 9, time: 9, rest: 4 } as const;
@@ -65,7 +66,7 @@ const cues = [
   [76, "Atmósfera", 20], [77, "Resonancia", 20], [78, "Lead en octavas", 26], [79, "Ensamble psy", 34],
   [80, "Contrabajo", 22], [81, "Bandoneón", 24], [82, "Marcato", 19], [83, "Cuerdas", 20],
   [84, "Milonga", 22], [85, "Arrastre", 18], [86, "Bordoneo", 20], [87, "Ensamble de tango", 26],
-  [88, "El último café · Piano y voz", 180], [89, "Ruido de la sala", 18],
+  [PIANO_NOTATION_FIRST_CUE, "El último café · Piano y voz", 180], [89, "Ruido de la sala", 18],
   [90, "La sala respira", 10], [91, "La sala elige", 20], [92, "Primera votación", 28],
   [93, "Primer eco", 12], [94, "Estela", 8], [95, "Penumbra", 9],
   [96, "Segunda votación", 28], [97, "Segundo eco", 12], [98, "Resonancia", 8],

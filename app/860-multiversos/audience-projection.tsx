@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
 import { drawAsciiCamera } from "./ascii-camera";
+import { drawVideoFrame, projectionLight, sampleStageVideo, soundDisplacement, type ReadCameraEnvironment } from "./camera-interaction";
+import { useProjectionSignals } from "./projection-signals";
 
 export type CameraStatus = "off" | "opening" | "live" | "permission" | "unavailable" | "disconnected";
+export type CameraTreatment = "contour" | "ascii";
 
 type Props = {
-  analyser: { current: AnalyserNode | null };
-  attack?: { current: { count: number; velocity: number; frequency: number } };
-  treatment?: "contour" | "ascii";
+  treatment: CameraTreatment;
+  interaction: number;
   live: boolean;
   onStatus: (status: CameraStatus) => void;
 };
@@ -14,9 +16,12 @@ type Props = {
 const columns = 112;
 const rows = 64;
 
-export function AudienceProjection({ analyser, attack, live, onStatus, treatment = "contour" }: Props) {
+export function AudienceProjection({ interaction, live, onStatus, treatment }: Props) {
   const camera = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  const signals = useProjectionSignals();
+  const strength = useRef(interaction/100);
+  strength.current = interaction/100;
 
   useEffect(() => {
     const video = camera.current!;
@@ -58,44 +63,48 @@ export function AudienceProjection({ analyser, attack, live, onStatus, treatment
     const ink = surface?.getContext("2d");
     if (!video || !surface || !ink || !live) return;
     ink.clearRect(0, 0, surface.width, surface.height);
-    if (treatment === "ascii") return drawAsciiCamera(video, surface, analyser);
+    const readStage=sampleStageVideo(surface.closest<HTMLElement>(".zero-stage"));
+    const readEnvironment:ReadCameraEnvironment = (time,width,height) => ({
+      strength:strength.current,
+      audio:signals.current,
+      image:strength.current>0 ? readStage(time,width,height) : null,
+    });
+    if (treatment === "ascii") return drawAsciiCamera(video, surface, readEnvironment);
     const sampler = document.createElement("canvas");
     sampler.width = columns; sampler.height = rows;
     const pixels = sampler.getContext("2d", { willReadFrequently: true });
     if (!pixels) return;
     const previous = new Uint8Array(columns * rows);
-    const bins = new Uint8Array(512);
-    let raf = 0, last = 0, bass = 0, treble = 0, impulse = 0, seen = attack?.current.count ?? 0;
+    let raf = 0, last = 0, bass = 0, treble = 0, tint = 0;
+    let filter = "";
+    const waveOffsets = new Float32Array(columns);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
-      if (now - last < 32 || video.readyState < 2 || !video.videoWidth) return;
+      if (now - last < 32 || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
       const dt = Math.min(.1, (now - last) / 1000);
       last = now;
       const width = surface.clientWidth, height = surface.clientHeight;
       if (!width || !height) return;
-      // Use the same centered crop as the underlying video so every contour follows a real body.
-      const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
-      const sw = width / scale, sh = height / scale;
-      pixels.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2, sw, sh, 0, 0, columns, rows);
+      drawVideoFrame(pixels,video,width,height,columns,rows);
       const rgb = pixels.getImageData(0, 0, columns, rows).data;
       if (surface.width !== width || surface.height !== height) { surface.width = width; surface.height = height; }
-      analyser.current?.getByteFrequencyData(bins);
-      const low = ((bins[1] + bins[2] + bins[3]) / 765) ** 2;
-      let high = 0;
-      for (let i = 24; i < 140; i++) high += bins[i];
-      bass += (low - bass) * (1 - Math.exp(-dt * 9));
-      treble += (high / (116 * 255) - treble) * (1 - Math.exp(-dt * 8));
-      if (attack && attack.current.count !== seen) { seen = attack.current.count; impulse = attack.current.velocity; }
-      impulse *= Math.exp(-dt * 3);
+      const { strength: amount, audio, image }=readEnvironment(now,width,height);
+      const smoothing=1-Math.exp(-dt*9);
+      bass+=(audio.low*amount-bass)*smoothing;
+      treble+=(audio.high*amount-treble)*smoothing;
+      tint+=((image?.tint ?? 0)*amount-tint)*smoothing;
+      const impulse=audio.attack*amount;
       const force = Math.min(1, bass + treble + impulse);
-      video.style.filter = `saturate(${.8 + force * .78}) contrast(${1 + bass * .12})`;
+      const nextFilter = `saturate(${(.9 + force * .78).toFixed(2)}) contrast(${(1 + bass * .12).toFixed(2)}) hue-rotate(${Math.round(tint)}deg)`;
+      if (nextFilter!==filter) video.style.filter=filter=nextFilter;
       const dx = width / columns, dy = height / rows;
+      if (!reduceMotion) for (let x=0;x<columns;x++) waveOffsets[x]=soundDisplacement(audio.wave,x/columns)*amount*dy*4;
       ink.clearRect(0, 0, width, height);
       ink.lineWidth = Math.max(1, dx * .25);
       for (let band = 0; band < 3; band++) {
         ink.beginPath();
-        const hue = (185 + band * 52 + treble * 120 + impulse * 65) % 360;
+        const hue = 185 + band * 52 + treble * 120 + impulse * 65 + tint;
         ink.strokeStyle = `hsla(${hue},100%,68%,${.12 + force * .7})`;
         for (let y = 1 + band; y < rows; y += 3) {
           for (let x = 1; x < columns; x++) {
@@ -105,11 +114,13 @@ export function AudienceProjection({ analyser, attack, live, onStatus, treatment
             previous[index] = luminance;
             const gradientX = (rgb[p + 1] - rgb[p - 3]);
             const gradientY = (rgb[p + 1] - rgb[p - columns * 4 + 1]);
-            if (Math.abs(gradientX) + Math.abs(gradientY) + motion * force < 48) continue;
-            const length = (reduceMotion ? .6 : .75 + force * 2.8) * dx;
+            const lit=projectionLight(image,x/columns,y/rows)*amount;
+            if (Math.abs(gradientX) + Math.abs(gradientY) + motion * force < 48-lit*34) continue;
+            const length = (reduceMotion ? .6 : .75 + force * 2.8 + lit*1.6) * dx;
             const magnitude = Math.max(1, Math.hypot(gradientX, gradientY));
-            ink.moveTo(x * dx, y * dy);
-            ink.lineTo(x * dx - gradientY / magnitude * length, y * dy + gradientX / magnitude * length);
+            const baseline = y*dy+waveOffsets[x];
+            ink.moveTo(x * dx, baseline);
+            ink.lineTo(x * dx - gradientY / magnitude * length, baseline + gradientX / magnitude * length);
           }
         }
         ink.stroke();
@@ -117,9 +128,10 @@ export function AudienceProjection({ analyser, attack, live, onStatus, treatment
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [analyser, attack, live, treatment]);
+  }, [live, signals, treatment]);
 
-  return <div className="audience-projection" data-live={live} data-treatment={treatment} aria-hidden="true">
+  return <div className="audience-projection" data-live={live} data-treatment={treatment}
+    data-interacting={interaction>0} aria-hidden="true">
     <video ref={camera} muted playsInline />
     <canvas ref={overlay} />
   </div>;

@@ -8,19 +8,34 @@ export const JOURNAL_KEY = "860-multiversos:organon:v1";
 export const RECOVERED_CONTROLS = "860-controles-recuperados";
 export const MASTER_FADER = "-1";
 export const SYNTH_FADER = "synth-volume";
+export const SCENE_TEMPO = "scene-tempo";
+export const LOOP_TEMPO = "loop-tempo";
+export const DJ_TEMPO = "dj-tempo";
+export const GENERAL_TEMPO = "general-tempo";
+export const TEMPO_FADER_LABELS = {
+  [SCENE_TEMPO]: "BPM de escena",
+  [LOOP_TEMPO]: "BPM de samples",
+  [DJ_TEMPO]: "BPM de la consola DJ",
+  [GENERAL_TEMPO]: "BPM general",
+} as const;
 export const VOLUME_FADER_LABELS = {
   [MASTER_FADER]: "Máster",
   [SYNTH_FADER]: "Volumen del sintetizador",
 } as const;
 export type VolumeFader = keyof typeof VOLUME_FADER_LABELS;
-export type FaderTarget = VolumeFader | FilterFader;
+export type TempoFader = keyof typeof TEMPO_FADER_LABELS;
+export type FaderTarget = VolumeFader | FilterFader | TempoFader;
 
 export function isVolumeFader(key: string): key is VolumeFader {
   return Object.hasOwn(VOLUME_FADER_LABELS, key);
 }
 
+export function isTempoFader(key: string): key is TempoFader {
+  return Object.hasOwn(TEMPO_FADER_LABELS, key);
+}
+
 export function isFaderTarget(key: string): key is FaderTarget {
-  return isVolumeFader(key) || !!filterForFader(key);
+  return isVolumeFader(key) || isTempoFader(key) || !!filterForFader(key);
 }
 
 export const BANK_ACTIONS = { volume: "Volumen", stop: "Stop", play: "Play inmediato", once: "Una vuelta", next: "Play en el 1", toggle: "Play / stop", select: "Elegir destino" } as const;
@@ -185,7 +200,8 @@ export function describeControls(s: Settings): Rows {
   }
   for (const [slot, b] of Object.entries(s.ccMap)) {
     const filter=filterForFader(slot);
-    rows[isVolumeFader(slot) ? VOLUME_FADER_LABELS[slot] : filter ? "Filtros · " + filter.label : "Síntesis histórica · " + synth[Number(slot)]] =
+    rows[isVolumeFader(slot) ? VOLUME_FADER_LABELS[slot] : isTempoFader(slot) ? TEMPO_FADER_LABELS[slot]
+      : filter ? "Filtros · " + filter.label : "Síntesis histórica · " + synth[Number(slot)]] =
       (b.inputName || b.inputId) + " · " + (b.cc < 0 ? "Pitch Bend · canal " + (Number(b.bendChannel) + 1) : "CC " + b.cc + (b.ccChannel === undefined ? "" : " · canal " + (b.ccChannel + 1)));
   }
   const buttons = transportBindings(s);
@@ -213,7 +229,8 @@ function sharedFaders(settings: Settings): string[] {
     for (const [slot, b] of Object.entries(settings.ccMap)) {
       const filter=filterForFader(slot);
       const destination = filter ? "el filtro " + filter.label :
-        isVolumeFader(slot) ? "el " + VOLUME_FADER_LABELS[slot].toLowerCase() : null;
+        isVolumeFader(slot) ? "el " + VOLUME_FADER_LABELS[slot].toLowerCase() :
+        isTempoFader(slot) ? "el " + TEMPO_FADER_LABELS[slot] : null;
       if (!destination) continue;
       const device = a.alias ? signal(a.alias)[1] : undefined;
       const sameDevice = device && b.inputName ? device===b.inputName : key[0]===b.inputId;

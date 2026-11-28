@@ -32,7 +32,9 @@ El archivo se actualiza cuando cambian las asignaciones. Su historial conserva h
 
 ## Ciclos de percusión en vivo
 
-En las escenas visibles 63, 65, 66 y 71 cada pulsación del teclado MIDI o de las teclas musicales de la computadora dispara el siguiente punto sonoro del ciclo. El indicador circular se queda sobre el último punto hasta la próxima pulsación. Si coinciden varios timbres en un punto, suenan juntos. Probá la vuelta al primer golpe, una tecla sostenida y la continuidad del ciclo durante la pausa.
+En las escenas visibles 63, 65, 66 y 71, **Secuencia al BPM de escena** programa una vuelta de cuatro pulsos al tocar una tecla. Si Matriz está esperando su entrada, arranca en el mismo tiempo 1 y repite el patrón durante los compases de la toma. El modo **Un golpe por tecla** sigue disponible para tocar libremente. La proyección marca los puntos con el reloj de audio y muestra el BPM de grabación en el costado.
+
+**BPM de escena** se guarda por escena y controla el instrumento, la cuadrícula y la duración de las tomas. **BPM de samples** controla la velocidad del banco S1–S9 y entra en el siguiente tiempo 1 si hay samples reproduciéndose. **BPM de la consola DJ** fija el tempo de ambos decks según el BPM original de cada pista. **BPM general** lleva esos tres ajustes al mismo valor en la escena seleccionada. Cada control admite su propia asignación MIDI. Durante una toma, el BPM de escena queda fijo. Probá una vuelta grabada, la separación de los tres ajustes, el cambio general y la recuperación del mapa MIDI.
 
 ## Consola DJ
 

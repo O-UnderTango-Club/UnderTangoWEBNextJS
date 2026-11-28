@@ -1,7 +1,7 @@
 import {useEffect, useRef} from "react";
 import {useProjectionSignals} from "./projection-signals";
 
-import {PERCUSSION_PATTERNS,isPercussionScene,isPlayedPercussionScene,rhythmLayerVisible,type PercussionScene} from "./score-percussion";
+import {PERCUSSION_PATTERNS,isPercussionScene,isPlayedPercussionScene,percussionStep,rhythmLayerVisible,type PercussionScene} from "./score-percussion";
 import {useTempo} from "./tempo";
 
 export const REFERENCE_VISUALS = {
@@ -322,7 +322,7 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
 }) {
   const surface=useRef<HTMLCanvasElement>(null);
   const signals=useProjectionSignals();
-  const {bpm,clock:beatOrigin}=useTempo();
+  const {bpm,clock:beatOrigin}=useTempo(scene);
   const color=choice?.color ?? "#78c4ef", direction=choice?.direction;
   useEffect(()=>{
     const canvas=surface.current;
@@ -346,7 +346,7 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
       const p=clamp(t/Math.max(.1,duration));
       const {low,mid,high,rms,attack}=signals.current;
       const rhythmStep=scene===34 ? (Math.max(0,clock.currentTime-beatOrigin(clock))*bpm/60%4)*4
-        : signals.percussion?.step ?? null;
+        : percussionStep(signals.percussion);
       const f:Frame={t,p,rhythmStep,elapsedBeats:t*bpm/60,low,mid,high,hit:Math.max(attack,Math.min(.7,rms*2)),reduced};
       const vote=scene===92||scene===96||scene===100;
       const side=scene===31||scene===45;

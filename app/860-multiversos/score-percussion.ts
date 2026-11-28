@@ -24,7 +24,22 @@ export function isPlayedPercussionScene(scene:number|null):scene is Exclude<Perc
   return isPercussionScene(scene) && scene!==34;
 }
 
-export type PercussionCursor = {step:number|null};
+type PercussionSequence = {context:BaseAudioContext; start:number; end:number; stepSeconds:number; points:readonly number[]};
+export type PercussionCursor = {step:number|null; sequence?:PercussionSequence};
+export type PercussionCapture = {current:{context:BaseAudioContext; start:number; end:number}|null};
+
+export function percussionStep(cursor:PercussionCursor|null) {
+  if(!cursor)return null;
+  const sequence=cursor.sequence;
+  if(!sequence)return cursor.step;
+  const elapsed=Math.min(sequence.context.currentTime,sequence.end-.00001)-sequence.start;
+  if(elapsed<0)return cursor.step;
+  const position=elapsed/sequence.stepSeconds%16;
+  for(let i=sequence.points.length-1;i>=0;i--){
+    if(sequence.points[i]<=position+1e-6)return sequence.points[i];
+  }
+  return cursor.step;
+}
 
 function createPercussionOutput(output:GainNode) {
   const context=output.context;
@@ -46,23 +61,61 @@ function createPercussionOutput(output:GainNode) {
 }
 
 export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:GainNode,cursor:PercussionCursor,
-    onAttack:(frequency:number,velocity:number)=>void) {
+    onAttack:(frequency:number,velocity:number)=>void,
+    tempo?:()=>{bpm:number; capture?:NonNullable<PercussionCapture["current"]>}) {
   const context=output.context;
   const drums=createPercussionOutput(output);
   const layers:ReadonlyArray<{voice:PercussionVoice;steps:readonly number[]}>=PERCUSSION_PATTERNS[scene];
   const points=[...new Set(layers.flatMap(layer=>layer.steps))].sort((a,b)=>a-b);
   const held=new Set<string>();
+  let repeatTimer:number|undefined;
+
+  function playPoint(step:number,time:number,velocity:number) {
+    for(const {voice,steps} of layers) {
+      if(steps.includes(step)) drums.hit(scene,voice,time,velocity);
+    }
+  }
+
+  function startSequence(velocity:number,now:number) {
+    const previous=cursor.sequence;
+    if(previous && now<previous.end)return false;
+    const {bpm,capture}=tempo!();
+    const stepSeconds=60/bpm/4, bar=16*stepSeconds;
+    const ready=now+.008;
+    // Matriz and the instrument use the same downbeat and recording subdivisions.
+    const start=capture && ready<capture.end ?
+      capture.start+Math.max(0,Math.ceil((ready-capture.start)/stepSeconds))*stepSeconds : ready;
+    const end=capture && start<capture.end ? capture.end : start+bar;
+    cursor.step=percussionStep(cursor);
+    cursor.sequence={context,start,end,stepSeconds,points};
+    function queueBar(at:number) {
+      for(const step of points) {
+        const time=at+step*stepSeconds;
+        if(time<end && time>=context.currentTime)playPoint(step,time,velocity);
+      }
+    }
+    queueBar(start);
+    window.clearInterval(repeatTimer);
+    let next=start+bar;
+    if(next<end) repeatTimer=window.setInterval(()=>{
+      while(next<end && next<context.currentTime+.28){queueBar(next);next+=bar;}
+      if(next>=end)window.clearInterval(repeatTimer);
+    },24);
+    return true;
+  }
 
   return {
     press(id:string,note:number,velocity:number) {
       if (velocity<=0 || context.state!=="running" || held.has(id)) return;
       held.add(id);
-      const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
-      const step=points[index], time=context.currentTime;
-      for(const {voice,steps} of layers) {
-        if(steps.includes(step)) drums.hit(scene,voice,time,velocity);
+      const now=context.currentTime;
+      if(tempo){
+        if(!startSequence(velocity,now))return;
+      } else {
+        const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
+        cursor.step=points[index];
+        playPoint(cursor.step,now,velocity);
       }
-      cursor.step=step;
       onAttack(440*2**((note-69)/12),velocity);
     },
     release(id:string) { held.delete(id); },
@@ -70,7 +123,12 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
       for(const id of held) if(id.startsWith(prefix)) held.delete(id);
     },
     releaseAll() { held.clear(); },
-    close() { drums.close(); },
+    close() {
+      window.clearInterval(repeatTimer);
+      cursor.step=percussionStep(cursor);
+      delete cursor.sequence;
+      drums.close();
+    },
   };
 }
 
@@ -79,7 +137,7 @@ export const rhythmLayerVisible=(scene:PercussionScene,layer:number,elapsedBeats
 
 export function useScorePercussion(scene:number|null,cue:{context:AudioContext;beginsAt:number}|null,
     paused:boolean,output:GainNode|null) {
-  const {bpm,clock}=useTempo();
+  const {bpm,clock}=useTempo(scene);
   useEffect(()=>{
     if(scene!==34 || !cue || !output || paused || output.context!==cue.context)return;
     const {context,beginsAt}=cue;

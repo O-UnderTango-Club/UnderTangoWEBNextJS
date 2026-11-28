@@ -29,7 +29,7 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
   const state = useRef<ReturnType<typeof emptyFrame>|null>(null);
   const frame=state.current ?? (state.current=emptyFrame());
   const signals=useMemo(()=>({current:frame,percussion}),[frame,percussion]);
-  const {bpm,clock}=useTempo();
+  const {bpm,clock}=useTempo(scene);
   const transport=useRef({bpm,clock});
   useEffect(()=>{transport.current={bpm,clock};},[bpm,clock]);
 

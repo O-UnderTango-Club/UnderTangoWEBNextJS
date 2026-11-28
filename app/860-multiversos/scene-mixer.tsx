@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { protectPeaks, RECORDING_CEILING } from "./peak-protection";
 import { captureFactory } from "./measure-recorder";
 import { useSavedSetting } from "./saved-setting";
-import { BANK_ACTIONS, type BankAssignment as Assignment } from "./control-map";
+import { BANK_ACTIONS, LOOP_TEMPO, SCENE_TEMPO, type BankAssignment as Assignment } from "./control-map";
 
 import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
@@ -16,6 +16,8 @@ import type { PerformanceInput } from "./performance-notes";
 import { useRoomInstrument } from "./room-instrument";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
+import { TempoControl, type TempoMidi } from "./tempo-control";
+import { isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
 
 type BankAction = keyof typeof BANK_ACTIONS;
 type BankMessage = {id:string;alias?:string;value:number;type:"cc"|"note"|"bend";reserved:boolean;label:string};
@@ -26,10 +28,10 @@ type RecordingBatch = { version:number; lastCompleted:number };
 type Recording = { kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
   slot:number; stopped:boolean; once?:boolean; launchBeat?:number; layer?:number; mode:Mode;
-  id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; muted:boolean; volume:number;
+  id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; muted:boolean; volume:number;
 };
 type Voice = {
-  bpm:number; gain:GainNode; source:AudioBufferSourceNode; dispose:()=>void;
+  bpm:number; rate:number; gain:GainNode; source:AudioBufferSourceNode; dispose:()=>void;
   phaseTime:number; phaseOffset:number; duration:number;
 };
 
@@ -39,25 +41,60 @@ function phaseInCycle(time:number, cycle:number) {
   return phase<1e-9 || cycle-phase<1e-9 ? 0 : phase;
 }
 
-export function SceneMixer({children, filmLayer, stageBackground, extendedDark, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, scene, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,meter:number,
+    clock:(ctx:BaseAudioContext,bpm:number)=>number) {
+  const [bpm,setBpm]=useState(requested);
+  const pending=useRef<{context:BaseAudioContext;at:number}|null>(null);
+  useEffect(()=>{
+    if(requested===bpm){pending.current=null;return;}
+    const ctx=output?.context;
+    if(!ctx || !playing || ctx.state!=="running"){
+      pending.current=null;
+      setBpm(requested);
+      return;
+    }
+    const bar=60/bpm*meter, origin=clock(ctx,bpm);
+    const at=pending.current?.context===ctx ? pending.current.at :
+      origin+(Math.floor((ctx.currentTime-origin)/bar)+1)*bar;
+    pending.current={context:ctx,at};
+    let timer:number;
+    function apply() {
+      const remaining=at-ctx!.currentTime;
+      if(remaining>.001){timer=window.setTimeout(apply,Math.max(4,remaining*1000));return;}
+      pending.current=null;
+      setBpm(requested);
+    }
+    apply();
+    return ()=>window.clearTimeout(timer);
+  },[requested,output,playing,meter,clock,bpm]);
+  return bpm;
+}
+
+export function SceneMixer({children, filmLayer, stageBackground, extendedDark, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
   children: ReactNode; stageBackground: string; extendedDark: boolean;
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number;
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
+  tempoScene:number|null; tempoMidi:TempoMidi; percussionCapture:PercussionCapture;
   liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
   canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
   analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null; startScene:()=>void; ready:boolean; scene?: string; input: GainNode | null; master: GainNode | null; paused: boolean;
 }) {
   const [clips, setClips] = useState<Clip[]>([]);
-  const {bpm,setBpm,clock,setLocked}=useTempo();
+  const {bpm,setBpm,clock,setLocked,loopBpm,loopClock,changeTempo,tempoMode,setTempoMode}=useTempo(tempoScene);
   const [savedMeter,setMeter] = useSavedSetting("mixerMeter",4);
   const [savedBars,setBars] = useSavedSetting("mixerBars",4);
   const automatic = hasScoredTake(takeScene);
   const manualLayer=isManualLayer(takeScene);
   const meter = automatic ? 4 : savedMeter, bars = automatic ? 4 : savedBars;
+  const samplesPlaying=!paused && clips.some(clip=>!clip.stopped);
+  const playbackBpm=useSampleTempo(loopBpm,master,samplesPlaying,meter,loopClock);
+  const playbackBeat=60/playbackBpm;
+  const playbackTempo=useRef(playbackBpm);
+  playbackTempo.current=playbackBpm;
   const [room,setRoom] = useState(false);
   const [bankMap,setBankMap]=useSavedSetting<Record<string,Assignment>>("sampleBankMidi",{});
   const target=useRef<number|null>(null);
@@ -82,7 +119,8 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
   const [matrix,setMatrix]=useSavedSetting("mixerMatrixEnabled",true);
   const [live,setLive]=useSavedSetting("mixerLiveEnabled",false);
   const [state,setState] = useState<"idle"|"padding"|"recording">("idle");
-  useEffect(()=>{setLocked(state!=="idle");return ()=>setLocked(false);},[state,setLocked]);
+  useLayoutEffect(()=>{setLocked(state!=="idle");},[state,setLocked]);
+  useEffect(()=>()=>setLocked(false),[setLocked]);
   const [position,setPosition] = useState(0);
   const [message,setMessage] = useState("");
   const [clearArmed,setClearArmed] = useState(false);
@@ -208,7 +246,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
           delete cursor.dataset.playback;
           continue;
         }
-        const position=voice.phaseOffset + Math.max(0,now-voice.phaseTime)*voice.source.playbackRate.value;
+        const position=voice.phaseOffset + Math.max(0,now-voice.phaseTime)*voice.rate;
         const progress=phaseInCycle(position,voice.duration)/voice.duration;
         cursor.style.transform=`translateX(${progress * 100}%)`;
         const playback=now<voice.phaseTime ? "waiting" : playing ? "playing" : "paused";
@@ -325,10 +363,12 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const volume=replaced?.volume ?? bankVolumes.current.get(slot) ?? 75;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
       const bridge=plan ? firstRepeat(ctx,protectedTake,master,base,cycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
+      const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
       let released=false;
       const dispose=()=>{
         if(released)return;
         released=true;
+        if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
         for(const source of sources)source.disconnect(gate);
         gate.disconnect();protectedTake.disconnect();capture.stop();gain.disconnect();
@@ -339,6 +379,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       }
       if(isolated)manualTake.current={cue,finish};
       pending.current.set(kind,{slot,silence:finish,cancel:()=>{click?.();bridge?.stop();reservedSlots.current.delete(slot);dispose();}});
+      if(captureWindow)percussionCapture.current=captureWindow;
       const label=scene;
       function onLoop(channels:Float32Array[]){
         if(released || attempt!==generation.current)return;
@@ -373,11 +414,13 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
         }
         setClips(all=>[...all.filter(c=>c.slot!==slot),{
           id,slot,stopped,layer:plan?.scene ?? (isolated ? takeScene : undefined) ?? undefined,mode:kind,scene:label,buffer,meter,bars:takeBars,
-          launchBeat:kind==="matrix" ? startBeat+beatsPerCycle : undefined,
+          recordedBpm:bpm,
+          launchBeat:kind==="matrix" ? (base+cycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
           volume:old?.volume ?? bankVolumes.current.get(slot) ?? volume,muted:old?.muted ?? false,
         }]);
         if(!pending.current.size)setState("idle");
       };
+      setLocked(true);
       setState("recording");
     } catch {
       if(attempt!==generation.current)return;
@@ -456,31 +499,40 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       v.dispose(); voices.current.delete(id);
     }
     const now=ctx.currentTime;
-    const origin=clock(ctx);
+    const origin=loopClock(ctx,playbackBpm);
     const mixGain=1/Math.sqrt(Math.max(1,clips.reduce((sum,c)=>sum+(c.stopped||c.muted?0:(c.volume/100)**2),0)));
     for (const clip of clips) {
       if(clip.stopped)continue;
+      const inContext=launchContext.current.get(clip.buffer)===ctx;
+      if (clip.once && !inContext) { stopClip(clip.id); continue; }
+      const launchBeat=inContext ? clip.launchBeat ?? 0 : 0;
+      const clipBeats=clip.meter*clip.bars;
+      const when=Math.max(now,origin+launchBeat*playbackBeat);
+      const cycleSeconds=clipBeats*playbackBeat;
+      const end=clip.once ? origin+(launchBeat+clipBeats)*playbackBeat : undefined;
+      if (end!==undefined && end<=when) { stopClip(clip.id); continue; }
+      const rate=clip.buffer.duration/cycleSeconds;
       let voice = voices.current.get(clip.id);
-      if(voice && voice.bpm!==bpm){
-        voice.dispose();voices.current.delete(clip.id);voice=undefined;
+      if(voice && voice.bpm!==playbackBpm){
+        if(voice.phaseTime>now){
+          voice.dispose();voices.current.delete(clip.id);voice=undefined;
+        } else {
+          voice.phaseOffset=phaseInCycle(voice.phaseOffset+(now-voice.phaseTime)*voice.rate,voice.duration);
+          voice.phaseTime=now;
+          voice.bpm=playbackBpm;
+          voice.rate=rate;
+          voice.source.playbackRate.setValueAtTime(rate,now);
+          if(end!==undefined)voice.source.stop(end);
+        }
       }
       if (!voice) {
-        const inContext=launchContext.current.get(clip.buffer)===ctx;
-        if (clip.once && !inContext) { stopClip(clip.id); continue; }
-        const launchBeat=inContext ? clip.launchBeat ?? 0 : 0;
-        const when=Math.max(now,origin+launchBeat*beat);
-        const clipBeats=clip.meter*clip.bars;
-        const cycleSeconds=clipBeats*beat;
-        const end=clip.once ? origin+(launchBeat+clipBeats)*beat : undefined;
-        if (end!==undefined && end<=when) { stopClip(clip.id); continue; }
-        const rate=clip.buffer.duration/cycleSeconds;
         const offset=phaseInCycle(when-origin,cycleSeconds)*rate;
         const source = ctx.createBufferSource(), gain = ctx.createGain();
         gain.gain.value = 0;
         source.buffer = clip.buffer; source.loop = true;
         source.playbackRate.value=rate;
         source.connect(gain).connect(master);
-        voice = {bpm,gain,source,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
+        voice = {bpm:playbackBpm,rate,gain,source,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
           dispose:()=>{source.onended=null;source.stop();source.disconnect();gain.disconnect();}};
         voices.current.set(clip.id,voice);
         if (clip.once) source.onended = () => {
@@ -493,7 +545,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const codaLevel = codaScene === null ? 1 : (111 - codaScene) / 22;
       voice.gain.gain.setTargetAtTime(clip.muted ? 0 : codaLevel * mixGain * clip.volume / 100, ctx.currentTime, codaScene === null ? 0.012 : 0.45);
     }
-  }, [master,clips,bpm,beat,clock,codaScene]);
+  }, [master,clips,playbackBpm,playbackBeat,loopClock,codaScene]);
 
 
   function halt(id:number){
@@ -507,7 +559,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
     const ctx=master.context;
     // Give every source the same audio-clock deadline without moving the grid.
     const when=ctx.currentTime + .04;
-    const onset=(when - clock(ctx))/beat;
+    const onset=(when - loopClock(ctx,playbackBpm))/playbackBeat;
     voice.replay(when);
     for (const clip of clips) {
       halt(clip.id);
@@ -552,9 +604,9 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
     const ctx=master.context;
     const clip=clips.find(c=>c.id===id);
     if(!clip)return;
-    const now=(ctx.currentTime-clock(ctx))/beat;
+    const now=(ctx.currentTime-loopClock(ctx,playbackBpm))/playbackBeat;
     const beatsPerRound=clip.meter*clip.bars;
-    const start=mode==="next"?(Math.floor(now/beatsPerRound)+1)*beatsPerRound:now+(mode==="once"?.03/beat:0);
+    const start=mode==="next"?(Math.floor(now/beatsPerRound)+1)*beatsPerRound:now+(mode==="once"?.03/playbackBeat:0);
     launchContext.current.set(clip.buffer,ctx);
     halt(id);
     setClips(all=>all.map(c=>c.id===id?{...c,stopped:false,muted:false,once:mode==="once",launchBeat:start}:c));
@@ -744,8 +796,16 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
         </span>)}
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
-      <details><summary>{bpm} BPM · {bars} × {meter}</summary>
-      <label>BPM <input aria-label="BPM de grabación" type="number" min="1" max="240" key={bpm} defaultValue={bpm} disabled={state!=="idle"} onBlur={e=>{const n=Math.min(240,Math.max(1,Math.round(Number(e.target.value)||111)));setBpm(n);e.target.value=String(n);}} /></label>
+      <details><summary>Grabación {bpm} BPM · {bars} × {meter}</summary>
+      <TempoControl target={SCENE_TEMPO} bpm={bpm} onChange={setBpm} midi={tempoMidi} locked={state!=="idle"} />
+      <TempoControl target={LOOP_TEMPO} bpm={loopBpm} onChange={value=>changeTempo(LOOP_TEMPO,value,tempoScene)}
+        midi={tempoMidi} pending={playbackBpm===loopBpm ? undefined : playbackBpm} />
+      {isPlayedPercussionScene(takeScene) && <label>Modo de percusión <select aria-label="Modo de percusión"
+        disabled={state!=="idle"} value={tempoMode ? "tempo" : "manual"}
+        onChange={event=>setTempoMode(event.target.value==="tempo")}>
+        <option value="tempo">Secuencia al BPM de escena</option>
+        <option value="manual">Un golpe por tecla</option>
+      </select></label>}
       <label>Pulsos <select aria-label="Pulsos" disabled={automatic || state!=="idle"} value={meter} onChange={e=>setMeter(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
       <label>Compases <select aria-label="Compases" disabled={automatic || state!=="idle"} value={bars} onChange={e=>setBars(Number(e.target.value))}>{[1,2,3,4,5,6,7,8,12,16].map(n=><option key={n}>{n}</option>)}</select></label>
       <label><input type="checkbox" checked={shared} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("computer",e.target.checked)}/> Compartir audio de la computadora</label>
@@ -777,9 +837,10 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const padStatus=isTake ? (activeCount!==null ? "Entrada "+activeCount+" / "+meter : takeStatus) : "";
       if(!clip)return <button className="sample-empty" aria-label={`Espacio ${slot+1} libre`} aria-pressed={selected===slot}
         data-selected={selected===slot} data-take={isTake || undefined} onClick={()=>chooseDestination(slot)} key={slot}>S{slot+1}{padName && <span className="pad-title">{padName}</span>}{padStatus && <small>{padStatus}</small>}</button>;
-      const waitingForPlay=master && launchContext.current.get(clip.buffer)===master.context && clip.launchBeat!==undefined && master.context.currentTime<clock(master.context)+clip.launchBeat*beat;
+      const waitingForPlay=master && launchContext.current.get(clip.buffer)===master.context && clip.launchBeat!==undefined
+        && master.context.currentTime<loopClock(master.context,playbackBpm)+clip.launchBeat*playbackBeat;
       const status = clip.stopped ? "Detenido" : waitingForPlay ? "Espera del 1" : clip.once ? "Una vuelta" : "En marcha";
-      const description = `${status} · ${clip.mode==="matrix"?"Matriz":"En vivo"} · ${clip.scene} · ${clip.buffer.duration.toFixed(1)} s`;
+      const description = `${status} · ${clip.mode==="matrix"?"Matriz":"En vivo"} · ${clip.scene} · Toma ${clip.recordedBpm} BPM`;
       return <div className="scene-mixer-row" role="group" aria-label={`Sample ${slot+1}`} key={slot}
         data-selected={selected===slot} data-take={isTake || undefined}>
       <button className="sample-select" aria-label={`Seleccionar S${slot+1}`} aria-pressed={selected===slot} title={`Grabar la próxima toma sobre S${slot+1}`}

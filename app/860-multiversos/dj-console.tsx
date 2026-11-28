@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { SETTINGS_PREFIX } from "./control-map";
+import { DJ_TEMPO, SETTINGS_PREFIX } from "./control-map";
 import {DJ_CONTROL, DJ_MIDI, DJ_MIDI_NAMES, DJ_PADS, isDjPad, isInpulse200,
   type DeckSide, type DjCommand, type DjMidiMap, type DjMidiMessage, type DjMidiTarget, type DjPad} from "./dj-midi";
 import {MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment} from "./midi-reassignment";
@@ -9,8 +9,10 @@ import { ACTIVE_SCORE, displaySceneNumber, type ShowScene } from "./show-score";
 import { useSavedSetting } from "./saved-setting";
 import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
+import { TempoControl, type TempoMidi } from "./tempo-control";
+import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
-type Track = { id:string; name:string; url:string; trim?:number; fadeIn?:number };
+type Track = { id:string; name:string; url:string; bpm?:number; trim?:number; fadeIn?:number };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number };
@@ -22,6 +24,7 @@ const unEstiloDificil: Track = {
   id: "860-un-estilo-dificil",
   name: "Un estilo difícil",
   url: "/multiversos/hardstyle.mp3",
+  bpm: 152,
   // Keep the score's existing level with the crossfader centred.
   trim: .48 / Math.SQRT1_2,
   fadeIn: .08,
@@ -30,23 +33,26 @@ const trancePsicomusical: Track = {
   id: "860-trance-psicomusical",
   name: "trance psicomusical",
   url: "/multiversos/electro.mp3",
+  bpm: 145,
 };
 const unCuerpo: Track = {
   id: "860-un-cuerpo-musical-electronico",
   name: "Un Cuerpo Musical Electrónico",
   url: "/multiversos/un-cuerpo-musical-electronico.ogg",
+  bpm: 136,
 };
 const quero: Track = {
   id: "860-quero-ver-quem-sente-de-verdade",
   name: "Quero Ver Quem Sente de Verdade",
   url: "/multiversos/quero-ver-quem-sente-de-verdade.ogg",
+  bpm: 150,
 };
 const defaultTracks: Track[] = [
   unEstiloDificil, trancePsicomusical, unCuerpo, quero,
-  {id:"860-59", name:"een vriend van Hakken uit Nederland · fragmento", url:"/multiversos/repertorio-hakken.mp3"},
-  {id:"860-67", name:"Un Cuerpo Musical Electrónico · fragmento", url:"/multiversos/repertorio-cuerpo.mp3"},
-  {id:"860-79", name:"trance psicomusical · fragmento", url:"/multiversos/repertorio-trance.mp3"},
-  {id:"860-91", name:"Quero Ver Quem Sente de Verdade · fragmento", url:"/multiversos/repertorio-quero.mp3"},
+  {id:"860-59", name:"een vriend van Hakken uit Nederland · fragmento", url:"/multiversos/repertorio-hakken.mp3", bpm:188},
+  {id:"860-67", name:"Un Cuerpo Musical Electrónico · fragmento", url:"/multiversos/repertorio-cuerpo.mp3", bpm:137},
+  {id:"860-79", name:"trance psicomusical · fragmento", url:"/multiversos/repertorio-trance.mp3", bpm:145},
+  {id:"860-91", name:"Quero Ver Quem Sente de Verdade · fragmento", url:"/multiversos/repertorio-quero.mp3", bpm:150},
 ];
 const AUTO_SCENES = ACTIVE_SCORE.filter(({number}) => number !== 0);
 const djLibrary = "860-multiversos-dj";
@@ -97,11 +103,17 @@ function padStart(preset?: PadPreset) {
   return typeof at === "number" && Number.isFinite(at) && at >= 0 ? at : 0;
 }
 
-function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaunch,onPlayback,volume,setVolume,midi}: {
+export function deckPlaybackRate(target:number,original:number) {
+  return target>0 && original>0 ? Math.min(4,Math.max(.25,target/original)) : 1;
+}
+
+function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaunch,onPlayback,volume,setVolume,midi,
+  targetBpm,originalBpm,setOriginalBpm}: {
   side:DeckSide;pad:DjPad;track?:Track;output:AudioBus;
   crossGain:number;launch?:Launch;defaultStart:number;onBusy:(side:DeckSide,busy:boolean)=>void;
   onLaunch:(side:DeckSide)=>void;onPlayback:(side:DeckSide,playing:boolean)=>void;
   volume:number;setVolume:(value:number)=>void;midi:ReactNode;
+  targetBpm:number; originalBpm:number; setOriginalBpm:(bpm:number)=>void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const node = useRef<MediaElementAudioSourceNode|null>(null);
@@ -116,6 +128,14 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   const consumedLaunch = useRef<Launch | undefined>(undefined);
   const [position,setPosition] = useState(0), [duration,setDuration] = useState(0);
   const [playing,setPlaying] = useState(false), [error,setError] = useState("");
+  const speed=deckPlaybackRate(targetBpm,originalBpm);
+  useLayoutEffect(()=>{
+    const player=audio.current;
+    if(!player)return;
+    player.preservesPitch=true;
+    player.defaultPlaybackRate=speed;
+    player.playbackRate=speed;
+  },[speed,route.version]);
   const level = crossGain * (track?.trim ?? 1) * volume / 100;
   useEffect(() => {
     const control = gain.current;
@@ -227,6 +247,22 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   return <div className="dj-deck" role="region" aria-label={"Deck "+side} data-side={side} data-playing={playing}>
     <div className="dj-deck-head"><strong>Deck {side}</strong><small>{DJ_MIDI_NAMES[pad]}</small></div>
     <p className="dj-track">{track?.name ?? "Sin tema cargado"}</p>
+    {track && <div className="dj-track-tempo">
+      <label title="BPM de referencia de la pista. Podés corregirlo si varía el pulso.">BPM original
+        <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""}
+          placeholder="BPM" min={MIN_BPM} max={MAX_BPM} step={1}
+          onBlur={event=>{
+            const number=event.currentTarget.valueAsNumber;
+            const value=Number.isFinite(number) ? fitBpm(number) : 0;
+            event.currentTarget.value=String(value || track.bpm || "");
+            if(value!==originalBpm)setOriginalBpm(value);
+          }}
+          onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}}/>
+      </label>
+      {originalBpm>0 ? <output aria-label={"BPM efectivo del deck "+side}>
+        {Number((originalBpm*speed).toFixed(1))} BPM
+      </output> : targetBpm>0 && <small>Ingresá el BPM original.</small>}
+    </div>}
     <audio key={route.version} ref={audio} preload="auto" src={track?.url}
       onLoadedMetadata={e=>{const n=e.currentTarget.duration;setDuration(Number.isFinite(n)?n:0);
         if(resumeAt.current>0 && Number.isFinite(n)) e.currentTarget.currentTime=Math.min(resumeAt.current,n);}}
@@ -248,10 +284,12 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   </div>;
 }
 
-export function DjConsole({output,inputs,scene,cue,paused,connectMidi}: {
+export function DjConsole({output,inputs,scene,cue,paused,connectMidi,tempoMidi}: {
   output:AudioBus;inputs:MidiDevice[];scene:ShowScene|null;cue:ScoreCue|null;
-  paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;
+  paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;tempoMidi:TempoMidi;
 }) {
+  const {djBpm,changeTempo}=useTempo();
+  const [trackBpms,setTrackBpms]=useSavedSetting<Record<string,number>>("djTrackBpms",{});
   const [library,setLibrary]=useState<Track[]>(defaultTracks);
   const [cross,setCross]=useState(50);
   const [volumeA,setVolumeA]=useSavedSetting("djDeckVolumeA",100);
@@ -571,6 +609,8 @@ export function DjConsole({output,inputs,scene,cue,paused,connectMidi}: {
         {notice && <small role="status">{notice}</small>}
       </details>
       {learning && <small role="status">{isDjPad(learning)?"Pulsá el pad físico":"Mové el fader físico"} para asignar {DJ_MIDI_NAMES[learning]}.</small>}
+      <TempoControl target={DJ_TEMPO} bpm={djBpm} midi={tempoMidi} original
+        onChange={value=>changeTempo(DJ_TEMPO,value,null)} />
       <div className="dj-mix-row"><label>Crossfader
         <input type="range" min={0} max={100} value={cross} aria-label="Crossfader A/B"
           aria-valuetext={cross===50 ? "Centro" : cross<50 ? (100-2*cross)+" % hacia A" : (2*cross-100)+" % hacia B"}
@@ -585,6 +625,8 @@ export function DjConsole({output,inputs,scene,cue,paused,connectMidi}: {
           output={output} crossGain={crossGain} launch={output ? launches[side] : undefined}
           defaultStart={padStart(presets[pad])} onBusy={onBusy} onLaunch={onLaunch}
           onPlayback={onPlayback} volume={side==="A"?volumeA:volumeB} setVolume={side==="A"?setVolumeA:setVolumeB}
+          targetBpm={djBpm} originalBpm={track ? trackBpms[track.id] || track.bpm || 0 : 0}
+          setOriginalBpm={value=>{if(track)setTrackBpms(current=>({...current,[track.id]:value}));}}
           midi={midiButton(side==="A"?"volumeA":"volumeB")}/>;
       })}
       <img className="dj-controller-photo" src="/multiversos/hercules-inpulse-200-mk3.jpg"

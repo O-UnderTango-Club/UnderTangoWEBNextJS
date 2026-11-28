@@ -10,7 +10,7 @@ import { createTimbreRack } from "./timbre-rack";
 import { createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
-import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCursor} from "./score-percussion";
+import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
 import { TEMPERAMENT_SCENE } from "./show-score";
 import { useTempo } from "./tempo";
 
@@ -24,7 +24,7 @@ export function isPlayableExtendedScene(scene: ExtendedScene | null) {
 
 export function useExtendedPerformance(scene: ExtendedScene | null, clock: AudioContext | null, output: OutputRef,
   routing: { current: PerformanceInput | null }, manualOutput: GainNode | null, firstMidi: number,
-  percussionCursor: PercussionCursor | null) {
+  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture) {
   const [selected, setSelected] = useSavedSetting<CubeTrack>("selected", 0);
   const [a4, setA4] = useSavedSetting("a4", DEFAULT_A4);
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
@@ -35,7 +35,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const rack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const auditionRack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const attack = useRef({ count: 0, frequency: 0, velocity: 0 });
-  const {bpm,clock:beatOrigin}=useTempo();
+  const {bpm,clock:beatOrigin,tempoMode}=useTempo(scene);
   const percussion=!!ritualLayer(scene);
   const transport=useRef({bpm,beatOrigin});
   transport.current={bpm,beatOrigin};
@@ -67,7 +67,10 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       attack.current={count:attack.current.count+1,frequency,velocity};
     };
     const synth=percussionCursor && isPlayedPercussionScene(scene)
-      ? createPlayedPercussion(scene,bus,percussionCursor,onAttack)
+      ? createPlayedPercussion(scene,bus,percussionCursor,onAttack,tempoMode ? ()=>{
+        const capture=percussionCapture.current;
+        return {bpm:transport.current.bpm,capture:capture?.context===bus.context ? capture : undefined};
+      } : undefined)
       : createSceneInstrument(scene,bus,a4,()=>({
         bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context),
       }),onAttack);
@@ -115,7 +118,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur",releaseAll);document.removeEventListener("visibilitychange",hidden);
       synth.close();
     };
-  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor]);
+  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode]);
 
 
   useEffect(() => {

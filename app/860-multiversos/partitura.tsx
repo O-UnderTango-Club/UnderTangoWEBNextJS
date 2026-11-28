@@ -2,8 +2,8 @@
 
 import { useSavedSetting } from "./saved-setting";
 import {
-  isFaderTarget, isVolumeFader, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
-  SYNTH_FADER, VOLUME_FADER_LABELS, type CcBinding, type FaderTarget, type VolumeFader,
+  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
+  SYNTH_FADER, TEMPO_FADER_LABELS, VOLUME_FADER_LABELS, type CcBinding, type FaderTarget, type VolumeFader,
 } from "./control-map";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styles from "./page.module.css";
@@ -32,7 +32,7 @@ import { TypeProjection } from "./type-projection";
 import { AudienceProjection, type CameraStatus } from "./audience-projection";
 import { AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
 import { PrimeraVoluntad } from "./primera-voluntad";
-import { isPlayedPercussionScene, useScorePercussion, type PercussionCursor } from "./score-percussion";
+import { isPlayedPercussionScene, useScorePercussion, type PercussionCapture, type PercussionCursor } from "./score-percussion";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
 import { ExtendedArt, useExtendedArtAudio } from "./extended-art";
 import { FilterControls } from "./filter-controls";
@@ -40,7 +40,8 @@ import { createMasterFilters, filterForFader, type FilterValues, type MasterFilt
 import { protectPeaks, SPEAKER_CEILING } from "./peak-protection";
 import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
-import { useTempo, TempoProvider } from "./tempo";
+import { midiBpm, sceneTempo, useTempo, TempoProvider } from "./tempo";
+import { TempoControl, type TempoMidi } from "./tempo-control";
 import { SceneMixer } from "./scene-mixer";
 import { SceneVideo, sceneFilms } from "./scene-video";
 import { usesSceneKeyboard } from "./scene-instrument";
@@ -1386,7 +1387,7 @@ const CAMERA_MESSAGES: Record<CameraStatus,string> = {
 function ModuleZero({
   firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume,
   learnFader, learningFader, faderBindings, faderSignal, pianoRouting, connectMidi, midiConnection, midiInputs,
-  filters, setFilter,
+  filters, setFilter, tempoSceneRef,
 }: {
   firstMidi: number;
   calibration: boolean;
@@ -1405,6 +1406,7 @@ function ModuleZero({
   midiInputs: MidiDevice[];
   filters: FilterValues;
   setFilter: (id: MasterFilter, value: number) => void;
+  tempoSceneRef:{current:number|null};
 }) {
   const [stage, setStage] = useState<ModuleStage>("ready");
   const [recoveryScene, setRecoveryScene] = useState(readLastPlayedScene);
@@ -1413,6 +1415,13 @@ function ModuleZero({
   const activeScene = sceneModeForStage(stage);
   const noteScene = typeof activeScene === "string" && isNoteScene(activeScene) ? activeScene : null;
   const extendedScene = typeof stage === "number" ? stage : null;
+  const numberedMode = numberedSceneMode(activeScene);
+  const sceneIndex = NUMBERED_CONTROLS.findIndex(control => control.mode === numberedMode);
+  const sceneNumber = sceneIndex >= 0 ? ACTIVE_SCORE[sceneIndex].number : null;
+  const tempoScene = sceneNumber ?? (stage==="ready" ? recoveryScene : null);
+  const {settings:tempoSettings,generalBpm,changeTempo,locked:tempoLocked,tempoMode}=useTempo(tempoScene);
+  const tempoMidi:TempoMidi={bindings:faderBindings,learning:learningFader,learn:learnFader};
+  useLayoutEffect(()=>{tempoSceneRef.current=tempoScene;},[tempoScene,tempoSceneRef]);
   const extendedPlaying = isPlayableExtendedScene(extendedScene);
   const filterValues = useRef(filters);
   filterValues.current = filters;
@@ -1436,10 +1445,8 @@ function ModuleZero({
     } catch { /* Use the score when storage is unavailable. */ }
     return resolveShowDurations(previousSceneDurations());
   });
-  const {bpm: scoreBpm} = useTempo();
-  const takeSeconds = 16 * 60 / scoreBpm;
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
-    hasScoredTake(scene) ? Math.round(2*takeSeconds) : seconds), [savedSeconds,takeSeconds]);
+    hasScoredTake(scene) ? Math.round(2*16*60/sceneTempo(tempoSettings,scene)) : seconds), [savedSeconds,tempoSettings]);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
   const [previousTimes] = useState(previousSceneDurations);
@@ -1512,7 +1519,8 @@ function ModuleZero({
   const manualOutput = activeScene && cue ? (paused ? audition : synthOutputRef.current) : null;
   const percussionCue = isPlayedPercussionScene(extendedScene) ? cue : null;
   const percussionCursor = useMemo<PercussionCursor|null>(()=>percussionCue ? {step:null} : null,[percussionCue]);
-  const extended = useExtendedPerformance(extendedScene, scoreClock, synthOutputRef, pianoRouting, manualOutput, firstMidi, percussionCursor);
+  const percussionCapture=useRef<PercussionCapture["current"]>(null);
+  const extended = useExtendedPerformance(extendedScene, scoreClock, synthOutputRef, pianoRouting, manualOutput, firstMidi, percussionCursor, percussionCapture);
   const liveAttack = extended.attack;
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
@@ -1867,9 +1875,6 @@ function ModuleZero({
   const continuation = activeScene && isContinuationScene(activeScene) ? activeScene : null;
   const splitLabel = MIDI_PITCH_NAMES[splitNote % 12] + (Math.floor(splitNote / 12) - 1);
   const restLabel = `${restSeconds} s`;
-  const numberedMode = numberedSceneMode(activeScene);
-  const sceneIndex = NUMBERED_CONTROLS.findIndex(control => control.mode === numberedMode);
-  const sceneNumber = sceneIndex >= 0 ? ACTIVE_SCORE[sceneIndex].number : null;
   const audienceScene = sceneNumber !== null && displaySceneNumber(sceneNumber) === CAMERA_FIRST_SCENE;
   useEffect(() => {
     if (!cue || paused || autoCameraStarted.current || sceneNumber === null ||
@@ -2369,6 +2374,12 @@ function ModuleZero({
         display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
         gap: .1rem .35rem; font-size: .8rem;
       }
+      .tempo-control {display:flex;flex-wrap:wrap;align-items:center;gap:.28rem .5rem;margin:.36rem 0;font-size:.75rem;}
+      .tempo-control label,.dj-track-tempo label {display:flex;align-items:center;gap:.42rem;font-variant-numeric:tabular-nums;}
+      .tempo-control input[type=number],.dj-track-tempo input[type=number] {box-sizing:border-box;width:4.4rem;min-height:1.7rem;padding:.16rem .28rem;border:1px solid #626c83;border-radius:4px;background:#161c2a;color:#f1f4fb;font:inherit;}
+      .tempo-control button[aria-pressed=true] {background:#664481;}
+      .zero-controls .tempo-control button {width:auto;min-height:1.7rem;padding:.16rem .42rem;font-size:.72rem;}
+      .dj-track-tempo {display:flex;flex-wrap:wrap;align-items:center;gap:.32rem .5rem;font-size:.74rem;}
       .zero-controls button.zero-midi-icon { display:inline-grid; place-items:center; width:28px; height:28px; min-height:28px; padding:3px; border-radius:50%; }
       .zero-controls .zero-midi-icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
       .zero-midi-icon[data-assigned=true] { border-color:#83bfba; color:#bcf3df; }
@@ -2484,6 +2495,7 @@ function ModuleZero({
       <SceneMixer filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={cue} seconds={directionSeconds}
+        tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={sceneMonitor.current} ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={loopMix.current} paused={paused}>
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} paused={paused} finish={finishOpeningFilm} />}
@@ -2552,6 +2564,7 @@ function ModuleZero({
           const number=displaySceneNumber(score.number), percussion=ritualLayer(score.number);
           const sceneFilm = sceneFilms.get(score.number);
           const {min,max} = limits[score.number];
+          const takeSeconds=16*60/sceneTempo(tempoSettings,score.number);
           const layerType=isManualLayer(score.number) && score.number<TEMPERAMENT_SCENE ? (percussion ? "Percusión" : "Sonido") : null;
           return <div key={mode} className="zero-scene" role="region" data-scene={number} data-cue-id={score.number} aria-labelledby={`${id}-title`}
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
@@ -2572,7 +2585,9 @@ function ModuleZero({
               {isActive && <div ref={setFilmControls} />}
             </>}
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
-            {isPlayedPercussionScene(score.number) && <p>Cada tecla toca el siguiente golpe del ciclo.</p>}
+            {isPlayedPercussionScene(score.number) && <p>{tempoMode
+              ? "Tocá una tecla para lanzar la secuencia al BPM de la escena."
+              : "Cada tecla toca el siguiente golpe del ciclo."}</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
             {(mode === 31 || mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}
             {!hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
@@ -2712,6 +2727,8 @@ function ModuleZero({
           target={MASTER_FADER} binding={faderBindings[MASTER_FADER]} learning={learningFader === MASTER_FADER} learn={learnFader} />
         <VolumeControl id="zero-synth-volume" label="Volumen del sintetizador" sound="sintetizador" volume={synthVolume} onChange={setSynthVolume}
           target={SYNTH_FADER} binding={faderBindings[SYNTH_FADER]} learning={learningFader === SYNTH_FADER} learn={learnFader} />
+        <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
+          onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
         {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}
         <label className="zero-subtitle-toggle">
           Activar subtítulos
@@ -2733,9 +2750,9 @@ function ModuleZero({
           {calibration ? "Tocá la tecla más grave · Cancelar" : "Tecla más grave de los cubos · MIDI " + firstMidi}
         </button>
         <DjConsole output={cue ? outputRef.current : null} inputs={midiInputs}
-          scene={sceneNumber} cue={cue} paused={paused} connectMidi={connectMidi}/>
+          scene={sceneNumber} cue={cue} paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}
-          learning={learningFader && !isVolumeFader(learningFader) ? learningFader : null} learn={learnFader}/>
+          learning={learningFader && !isVolumeFader(learningFader) && !isTempoFader(learningFader) ? learningFader : null} learn={learnFader}/>
         {(preparing || paused) && <span className="zero-playback-status" role="status">{waitingForAudio ? "Tocá ▶ para habilitar el audio." : preparing ? "Preparando audio…" : stopArmed.current ? "En pausa · Stop vuelve al inicio" : "En pausa"}</span>}
       </div>
     </aside>
@@ -2743,6 +2760,12 @@ function ModuleZero({
 }
 
 export default function Multiversos860Page() {
+  return <TempoProvider><Partitura860 /></TempoProvider>;
+}
+
+function Partitura860() {
+  const {changeTempo}=useTempo();
+  const tempoSceneRef=useRef<number|null>(null);
   const [midiInputs, setMidiInputs] = useState<MidiDevice[]>([]);
   const [midiConnection, setMidiConnection] = useState<MidiConnection>("checking");
   const [midiLearnFor, setMidiLearnFor] = useState<FaderTarget | null>(null);
@@ -2890,7 +2913,14 @@ export default function Multiversos860Page() {
             midiLearnRef.current=null;
             setMidiLearnFor(null);
           }
-          const percent=Math.round((bend ? (first+128*second)/16383 : second/127)*100);
+          const value=bend ? (first+128*second)/16383 : second/127;
+          if(isTempoFader(target)){
+            const bpm=midiBpm(value);
+            const changed=changeTempo(target,bpm,tempoSceneRef.current);
+            setFaderSignal(changed ? TEMPO_FADER_LABELS[target]+" · "+bpm+" BPM" : "El BPM de grabación está fijo durante la toma.");
+            return;
+          }
+          const percent=Math.round(value*100);
           const effect=filterForFader(target);
           if (target === SYNTH_FADER) setSynthVolume(percent);
           else if (target === MASTER_FADER) setMasterVolume(percent);
@@ -2978,7 +3008,8 @@ export default function Multiversos860Page() {
       setFaderSignal("");
       return;
     }
-    const name = isVolumeFader(target) ? VOLUME_FADER_LABELS[target] : filterForFader(target)?.label;
+    const name = isVolumeFader(target) ? VOLUME_FADER_LABELS[target] :
+      isTempoFader(target) ? TEMPO_FADER_LABELS[target] : filterForFader(target)?.label;
     setFaderSignal("Mové un fader MIDI para asignar " + name + ".");
     window.dispatchEvent(new CustomEvent("860-midi-learn",{detail:"synth"}));
     void connectMidi(true);
@@ -2989,13 +3020,11 @@ export default function Multiversos860Page() {
   return (
     <main className={styles.console}>
       <h1 className={styles.scoreTitle}>860 Multiversos</h1>
-      <TempoProvider>
-        <ModuleZero firstMidi={firstMidi} calibration={calibration} toggleCalibration={() => setCalibration(value => !value)}
-          masterVolume={masterVolume} setMasterVolume={setMasterVolume} synthVolume={synthVolume} setSynthVolume={setSynthVolume}
-          faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
-          filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} connectMidi={connectMidi}
-          midiConnection={midiConnection} midiInputs={midiInputs} />
-      </TempoProvider>
+      <ModuleZero firstMidi={firstMidi} calibration={calibration} toggleCalibration={() => setCalibration(value => !value)}
+        masterVolume={masterVolume} setMasterVolume={setMasterVolume} synthVolume={synthVolume} setSynthVolume={setSynthVolume}
+        faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
+        filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} connectMidi={connectMidi}
+        midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} />
       <div className={styles.horizon}>
         <span>LA FRONTERA ENTRE ESCUCHAR Y VER</span>
         <i />

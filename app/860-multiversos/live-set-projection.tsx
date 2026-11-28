@@ -5,6 +5,7 @@ import { ResonantVisuals } from "./resonant-visuals";
 import { useProjectionSignals } from "./projection-signals";
 import { StimulusBar } from "./stimulus-bar";
 import { LAYERS } from "./layer-take";
+import {isPlayedPercussionScene,percussionStep} from "./score-percussion";
 
 type MeterRef = {current: AnalyserNode | null};
 type LiveSetProps = {
@@ -51,7 +52,7 @@ function SoundDrawing({scene, analyser, paused, bpm}: Pick<LiveSetProps,"scene"|
       if (node) {node.getByteFrequencyData(bins);node.getByteTimeDomainData(wave);}
       else {bins.fill(0);wave.fill(128);}
       low += (((bins[1]+bins[2]+bins[3]+bins[4])/1020)-low)*.32;
-      const phase = signals.percussion ? (signals.percussion.step ?? 0)/4
+      const phase = signals.percussion ? (percussionStep(signals.percussion) ?? 0)/4
         : node && !reduceMotion ? node.context.currentTime*bpm/60 : 0;
       ctx.clearRect(0,0,w,h);
       const cyan = scene < 40, tango = scene >= 80;
@@ -172,12 +173,14 @@ const style = `
 .live-set-note {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(5.5rem,30%,15rem);font:400 clamp(.85rem,2.1cqw,1.4rem)/1.3 system-ui,sans-serif;}
 .live-set-tempo {position:absolute;bottom:clamp(.55rem,3%,1.5rem);right:clamp(.65rem,3%,2rem);display:flex;align-items:center;gap:.5rem;font:500 .78rem/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums;}
 .live-set-tempo .live-set-count {font-size:inherit;}
+.live-set-record-bpm {padding:.38rem .55rem;border:1px solid #aebfb856;border-radius:4px;color:#e3eceb;background:#080c12db;z-index:2;pointer-events:none;}
 @container(max-height:250px){.live-set-heading{top:1.5rem;font-size:1.45rem;}.live-set-center{gap:.22rem;}.live-set-center strong{font-size:3rem;}}
 `;
 
 export function LiveSetProjection(props: LiveSetProps) {
   const {scene,title,analyser,paused,meter,bars,bpm,position,countIn} = props;
-  const {setBpm,locked} = useTempo();
+  const {setBpm,locked} = useTempo(scene);
+  const playedPercussion=isPlayedPercussionScene(scene);
   const signals=useProjectionSignals();
   const resonant=scene===44 || scene===54 || scene===78;
   const suggestedBpm = scene>=70 && scene<=79 ? 144 : scene>=80 && scene<=87 ? 112 : null;
@@ -203,7 +206,10 @@ export function LiveSetProjection(props: LiveSetProps) {
       <div className="live-beats" aria-hidden="true">{Array.from({length:bars},(_,b)=><span key={b}>{Array.from({length:meter},(_,p)=><i key={p} data-active={b*meter+p===position}/>)}</span>)}</div>
     </div>}
     {scene===88 && <div className="live-set-note">Piano y voz</div>}
-    {suggestedBpm!==null && <div className="live-set-tempo">
+    {playedPercussion && <output className="live-set-tempo live-set-record-bpm" aria-label="BPM de grabación de la escena">
+      {bpm} BPM · grabación
+    </output>}
+    {!playedPercussion && suggestedBpm!==null && <div className="live-set-tempo">
       <span>{bpm} BPM</span>
       {bpm!==suggestedBpm && <button type="button" className="live-set-count" disabled={locked}
         onClick={()=>setBpm(suggestedBpm)}>Usar {suggestedBpm} BPM</button>}

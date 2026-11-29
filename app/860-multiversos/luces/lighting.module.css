@@ -1,0 +1,30 @@
+.panel {
+  box-sizing: border-box;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: clamp(1.1rem, 5vw, 3rem);
+  background: #10171b;
+  color: #ecf7f5;
+}
+
+.panel header, .link div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .7rem;
+}
+
+.panel header { justify-content: space-between; margin-bottom: 1.15rem; }
+.panel h1 { font-size: clamp(1.35rem, 3vw, 2rem); margin: 0; }
+.panel header span { border: 1px solid #647c7a; padding: .35rem .65rem; border-radius: .4rem; }
+.panel header span[data-on="true"] { background: #184e42; border-color: #71b9a2; }
+.current, .link, .guide { padding: 1.1rem; border-radius: .55rem; background: #121b21; margin-bottom: .8rem; }
+.current strong { display: block; font-size: clamp(1.55rem, 4vw, 3rem); line-height: 1.14; }
+.panel p { margin: .35rem 0; color: #c3d6d4; }
+.link div { margin-top: .75rem; }
+.panel button { padding: .65rem .8rem; border: 1px solid #779893; border-radius: .35rem; background: #233a40; color: inherit; cursor: pointer; }
+.panel button:disabled { opacity: .48; cursor: default; }
+.panel summary { cursor: pointer; }
+.panel a { color: #a4ded3; text-decoration: underline; }
+.guide ol { margin: .65rem 0 0; padding-inline-start: 1.35rem; }
+.guide li + li { margin-top: .4rem; }

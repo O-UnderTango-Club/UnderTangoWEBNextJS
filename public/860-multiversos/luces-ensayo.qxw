@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Workspace>
+<Workspace xmlns="http://www.qlcplus.org/Workspace" CurrentWindow="VirtualConsole">
+  <Creator>
+    <Name>Q Light Controller Plus</Name>
+    <Version>4.14.2</Version>
+    <Author>UnderTango Club</Author>
+  </Creator>
+  <Engine>
+    <InputOutputMap>
+      <Universe Name="Ensayo virtual" ID="0"/>
+    </InputOutputMap>
+    <Fixture>
+      <Manufacturer>Generic</Manufacturer>
+      <Model>Generic</Model>
+      <Mode>1 Channel</Mode>
+      <ID>0</ID>
+      <Name>Dimmer virtual de ensayo</Name>
+      <Universe>0</Universe>
+      <Address>0</Address>
+      <Channels>1</Channels>
+    </Fixture>
+    <Function ID="0" Type="Scene" Name="860 E060 - Sala abierta">
+      <Speed FadeIn="600" FadeOut="600" Duration="0"/>
+      <FixtureVal ID="0">0,166</FixtureVal>
+    </Function>
+    <Function ID="1" Type="Scene" Name="860 E061 - Regreso a escena">
+      <Speed FadeIn="850" FadeOut="850" Duration="0"/>
+      <FixtureVal ID="0">0,64</FixtureVal>
+    </Function>
+  </Engine>
+  <VirtualConsole>
+    <Frame Caption="Luces de ensayo" ID="0">
+      <Button Caption="Escena 60 - Sala abierta" ID="1">
+        <Function ID="0"/>
+        <Action>Toggle</Action>
+        <WindowState Visible="True" X="18" Y="22" Width="190" Height="80"/>
+      </Button>
+      <Button Caption="Escena 61 - Regreso a escena" ID="2">
+        <Function ID="1"/>
+        <Action>Toggle</Action>
+        <WindowState Visible="True" X="222" Y="22" Width="190" Height="80"/>
+      </Button>
+    </Frame>
+    <Properties>
+      <Size Width="460" Height="230"/>
+    </Properties>
+  </VirtualConsole>
+  <SimpleDesk/>
+</Workspace>

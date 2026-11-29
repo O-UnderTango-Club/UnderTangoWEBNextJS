@@ -17,6 +17,6 @@ export async function lightingRequest<T>(body: object, signal?: AbortSignal): Pr
     body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw new LightingRelayError(result.error || "El enlace de luces no respondi�.", response.status);
+  if (!response.ok) throw new LightingRelayError(result.error || "El enlace de luces no respondió.", response.status);
   return result;
 }

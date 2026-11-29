@@ -60,5 +60,5 @@ export async function activateQlcLook(socket: WebSocket, looks: QlcLooks, scene:
       return look;
     }
   }
-  throw new Error("QLC+ no confirm� la escena de luces.");
+  throw new Error("QLC+ no confirmó la escena de luces.");
 }

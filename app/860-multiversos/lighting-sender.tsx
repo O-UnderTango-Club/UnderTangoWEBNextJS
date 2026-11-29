@@ -19,9 +19,9 @@ export function LightingSender({ scene }: { scene: number | null }) {
       sequence.current = 0;
       setRoom(link);
       setHref(target.href);
-      setStatus("Enlace creado. Abrilo en la notebook del t�cnico.");
+      setStatus("Enlace creado. Abrilo en la notebook del técnico.");
     } catch {
-      setStatus("No se pudo crear el enlace. Comprob� la conexi�n de 860.");
+      setStatus("No se pudo crear el enlace. Comprobá la conexión de 860.");
     } finally { setBusy(false); }
   }
 
@@ -43,7 +43,7 @@ export function LightingSender({ scene }: { scene: number | null }) {
         if (controller.signal.aborted) return;
       }
     }
-    if (sent === sequence.current) setStatus("La escena " + number + " no lleg� al enlace.");
+    if (sent === sequence.current) setStatus("La escena " + number + " no llegó al enlace.");
   }, [room]);
 
   useEffect(() => {
@@ -60,21 +60,21 @@ export function LightingSender({ scene }: { scene: number | null }) {
       await lightingRequest({ action: "close", session: room.session, key: room.sender });
       setRoom(null);
       setHref("");
-      setStatus("Sesi�n de luces cerrada.");
+      setStatus("Sesión de luces cerrada.");
     } catch {
-      setStatus("El env�o qued� desactivado. Reintent� cerrar cuando vuelva la conexi�n.");
+      setStatus("El envío quedó desactivado. Reintentá cerrar cuando vuelva la conexión.");
     } finally { setBusy(false); }
   }
 
   return <details className="zero-lighting">
-    <summary>Luces � {armed ? "Enviando escenas" : "Control de sala"}</summary>
+    <summary>Luces · {armed ? "Enviando escenas" : "Control de sala"}</summary>
     {room ? <>
-      <label>Enlace para el t�cnico<input type="text" readOnly value={href} onFocus={event => event.currentTarget.select()} /></label>
+      <label>Enlace para el técnico<input type="text" readOnly value={href} onFocus={event => event.currentTarget.select()} /></label>
       <div>
         <button type="button" onClick={() => void navigator.clipboard.writeText(href)
-          .then(() => setStatus("Enlace copiado."), () => setStatus("Seleccion� y copi� el enlace."))}>Copiar enlace</button>
+          .then(() => setStatus("Enlace copiado."), () => setStatus("Seleccioná y copiá el enlace."))}>Copiar enlace</button>
         <button type="button" disabled={busy} onClick={() => setArmed(!armed)}>
-          {armed ? "Pausar env�o" : "Enviar cambios de escena"}
+          {armed ? "Pausar envío" : "Enviar cambios de escena"}
         </button>
       </div>
       <div>

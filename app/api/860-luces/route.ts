@@ -12,7 +12,7 @@ function json(value: object, status = 200) {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return json({ error: "Origen inv�lido." }, 403);
+  if (origin && origin !== request.nextUrl.origin) return json({ error: "Origen inválido." }, 403);
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
     return json({ error: "Se requiere JSON." }, 415);
   if (Number(request.headers.get("content-length")) > 1024) return json({ error: "Mensaje demasiado grande." }, 413);
@@ -24,22 +24,22 @@ export async function POST(request: NextRequest) {
     body = JSON.parse(text);
     if (!body || Array.isArray(body) || typeof body !== "object") throw new Error();
   } catch {
-    return json({ error: "Mensaje inv�lido." }, 400);
+    return json({ error: "Mensaje inválido." }, 400);
   }
   const { action, scene, sequence } = body;
   if (action !== "create" && action !== "read" && action !== "send" && action !== "close")
-    return json({ error: "Acci�n inv�lida." }, 400);
+    return json({ error: "Acción inválida." }, 400);
   const session = action === "create" ? randomUUID() : body.session;
   const key = action === "create" ? randomUUID() : body.key;
   const receiver = action === "create" ? randomUUID() : null;
-  if (!isLightingKey(session) || !isLightingKey(key)) return json({ error: "Abr� el enlace de luces de la funci�n." }, 403);
+  if (!isLightingKey(session) || !isLightingKey(key)) return json({ error: "Abrí el enlace de luces de la función." }, 403);
   if (action === "send" && (typeof scene !== "number" || !Number.isInteger(scene) || scene < 0 || scene > SHOW_SCENE_COUNT ||
       typeof sequence !== "number" || !Number.isInteger(sequence) || sequence < 1 || sequence > 2147483647))
-    return json({ error: "Escena o mensaje inv�lido." }, 400);
+    return json({ error: "Escena o mensaje inválido." }, 400);
 
   const url = process.env.ANALYTICS_SUPABASE_URL;
   const secret = process.env.ANALYTICS_SUPABASE_SECRET_KEY;
-  if (!url || !secret) return json({ error: "La conexi�n de luces no est� disponible." }, 503);
+  if (!url || !secret) return json({ error: "La conexión de luces no está disponible." }, 503);
   const headers: Record<string, string> = { "Content-Type": "application/json", apikey: secret };
   if (secret.startsWith("eyJ")) headers.Authorization = "Bearer " + secret;
   try {
@@ -51,10 +51,10 @@ export async function POST(request: NextRequest) {
       }),
     });
     if (response.ok) return json(action === "create" ? { session, sender: key, receiver } : await response.json());
-    if (response.status === 403) return json({ error: "El enlace no tiene permiso para esta acci�n." }, 403);
-    if (response.status === 404) return json({ error: "La sesi�n de luces se cerr� o venci�." }, 404);
+    if (response.status === 403) return json({ error: "El enlace no tiene permiso para esta acción." }, 403);
+    if (response.status === 404) return json({ error: "La sesión de luces se cerró o venció." }, 404);
   } catch {
     // The receiver keeps its last light state if the relay is unavailable.
   }
-  return json({ error: "No hay conexi�n con el enlace de luces." }, 503);
+  return json({ error: "No hay conexión con el enlace de luces." }, 503);
 }

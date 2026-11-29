@@ -7,7 +7,7 @@ import { activateQlcLook, QLC_ADDRESS, QLC_FUNCTIONS, readQlcLooks, type QlcLook
 import styles from "./lighting.module.css";
 
 const score = new Map(ACTIVE_SCORE.map(cue => [displaySceneNumber(cue.number), cue.title]));
-const sceneName = (scene: number) => "Escena " + scene + " � " + (score.get(scene) ?? "");
+const sceneName = (scene: number) => "Escena " + scene + " · " + (score.get(scene) ?? "");
 
 export default function Luces860() {
   const [pair, setPair] = useState<{ session: string; key: string } | null>(null);
@@ -36,7 +36,7 @@ export default function Luces860() {
     const session = params.get("session"), key = params.get("key");
     if (isLightingKey(session) && isLightingKey(key)) {
       setPair({ session, key });
-      setNetwork("Conectando con 860.");
+      setNetwork("Conectando con 860…");
     }
     return () => { socket.current?.close(); socket.current = null; arm.current = false; };
   }, []);
@@ -62,7 +62,7 @@ export default function Luces860() {
             if (look) setApplied(look.name);
           } catch {
             setArm(false);
-            setQlc("QLC+ no confirm� la escena. Control manual activo.");
+            setQlc("QLC+ no confirmó la escena. Control manual activo.");
           }
         }
       } catch (error) {
@@ -70,10 +70,10 @@ export default function Luces860() {
         setLinked(false);
         setArm(false);
         if (error instanceof LightingRelayError && (error.status === 403 || error.status === 404)) {
-          setNetwork("Enlace cerrado o vencido. Abr� el enlace de esta funci�n.");
+          setNetwork("Enlace cerrado o vencido. Abrí el enlace de esta función.");
           return;
         }
-        setNetwork("Se perdi� la conexi�n con 860. Oper� desde QLC+.");
+        setNetwork("Se perdió la conexión con 860. Operá desde QLC+.");
       }
       if (!controller.signal.aborted) timer = setTimeout(poll, 650);
     }
@@ -88,16 +88,16 @@ export default function Luces860() {
     map.current = new Map();
     setLooks(map.current);
     setApplied("");
-    setQlc("Conectando con QLC+.");
+    setQlc("Conectando con QLC+…");
     let connection: WebSocket;
     try { connection = new WebSocket(QLC_ADDRESS); }
-    catch { setQlc("Chrome no pudo abrir la conexi�n local con QLC+."); return; }
+    catch { setQlc("Chrome no pudo abrir la conexión local con QLC+."); return; }
     socket.current = connection;
     const timeout = setTimeout(() => {
       if (socket.current !== connection) return;
       socket.current = null;
       connection.close();
-      setQlc("QLC+ no respondi�. Revis� el acceso local de Chrome y el inicio con --web.");
+      setQlc("QLC+ no respondió. Revisá el acceso local de Chrome y el inicio con --web.");
     }, 10000);
     connection.onopen = () => connection.send(QLC_FUNCTIONS);
     connection.onmessage = event => {
@@ -106,7 +106,7 @@ export default function Luces860() {
       clearTimeout(timeout);
       map.current = available;
       setLooks(available);
-      setQlc(available.size ? "QLC+ conectado" : "QLC+ conectado. Carg� un proyecto con escenas 860 E060, 860 E061.");
+      setQlc(available.size ? "QLC+ conectado" : "QLC+ conectado. Cargá un proyecto con escenas 860 E060, 860 E061…");
     };
     connection.onclose = () => {
       clearTimeout(timeout);
@@ -115,7 +115,7 @@ export default function Luces860() {
       map.current = new Map();
       setLooks(map.current);
       setArm(false);
-      setQlc("QLC+ desconectado. Revis� que est� abierto con --web.");
+      setQlc("QLC+ desconectado. Revisá que esté abierto con --web.");
     };
   }
 
@@ -123,29 +123,29 @@ export default function Luces860() {
   const next = scene === null ? undefined : [...looks.keys()].sort((a, b) => a - b).find(number => number > scene);
 
   return <main className={styles.panel}>
-    <header><h1>Luces de 860 Multiversos</h1><span data-on={automatic}>{automatic ? "Autom�tico" : "Manual"}</span></header>
-    <section className={styles.current} aria-label="Escena recibida">
+    <header><h1>Luces de 860 Multiversos</h1><span data-on={automatic}>{automatic ? "Automático" : "Manual"}</span></header>
+    <div className={styles.current} role="region" aria-label="Escena recibida">
       <p>Escena recibida</p>
       <strong>{scene === null ? "Esperando a 860" : sceneName(scene)}</strong>
-      {received?.sentAt && <p>�ltima se�al � {new Date(received.sentAt).toLocaleTimeString("es-AR")}</p>}
-      {next !== undefined && <p>Siguiente luz programada � {sceneName(next)}</p>}
+      {received?.sentAt && <p>Última señal · {new Date(received.sentAt).toLocaleTimeString("es-AR")}</p>}
+      {next !== undefined && <p>Siguiente luz programada · {sceneName(next)}</p>}
       {scene !== null && looks.size > 0 && !looks.has(scene) && <p>Esta escena conserva el estado de luz anterior.</p>}
-    </section>
-    <section className={styles.link} aria-label="Conexiones">
+    </div>
+    <div className={styles.link} role="region" aria-label="Conexiones">
       <p role="status">{network}</p><p role="status">{qlc}</p>
-      {applied && <p role="status">QLC+ confirm� � {applied}</p>}
+      {applied && <p role="status">QLC+ confirmó · {applied}</p>}
       <div>
         <button type="button" onClick={connect}>Conectar QLC+</button>
         <button type="button" disabled={!automatic && (!linked || !looks.size)}
-          onClick={() => setArm(!automatic)}>{automatic ? "Pasar a manual" : "Activar autom�tico"}</button>
+          onClick={() => setArm(!automatic)}>{automatic ? "Pasar a manual" : "Activar automático"}</button>
       </div>
-    </section>
+    </div>
     <details className={styles.guide}>
       <summary>Preparar la prueba</summary>
       <ol>
-        <li><a href="/860-multiversos/luces-ensayo.qxw" download>Descarg� el proyecto QLC+ de ensayo</a> y abrilo en QLC+ iniciado con <code>--web</code>.</li>
-        <li>Abr� el enlace que se crea desde 860. En esta p�gina, conect� QLC+ y permit� el acceso local si Chrome te lo pide.</li>
-        <li>Activ� el modo autom�tico. En 860, envi� 60 y 61 y verific� el dimmer virtual en el monitor DMX.</li>
+        <li><a href="/860-multiversos/luces-ensayo.qxw" download>Descargá el proyecto QLC+ de ensayo</a> y abrilo en QLC+ iniciado con <code>--web</code>.</li>
+        <li>Abrí el enlace que se crea desde 860. En esta página, conectá QLC+ y permití el acceso local si Chrome te lo pide.</li>
+        <li>Activá el modo automático. En 860, enviá 60 y 61 y verificá el dimmer virtual en el monitor DMX.</li>
       </ol>
     </details>
   </main>;

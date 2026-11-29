@@ -2604,7 +2604,7 @@ function ModuleZero({
             </>}
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
             {isPlayedPercussionScene(score.number) && <p>{tempoMode
-              ? "Tocá una tecla para lanzar la secuencia al BPM de la escena."
+              ? "Mantené una tecla apretada para repetir la secuencia al BPM de la escena."
               : "Cada tecla toca el siguiente golpe del ciclo."}</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
             {(mode === 31 || mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}

@@ -46,12 +46,16 @@ function createPercussionOutput(output:GainNode) {
   const bus=context.createGain();
   bus.gain.value=.62;
   bus.connect(output);
-  const voices:{sound:ReturnType<typeof schedulePercussionHit>;expires:number}[]=[];
+  const voices:{sound:ReturnType<typeof schedulePercussionHit>;at:number}[]=[];
   return {
     hit(scene:PercussionScene,voice:PercussionVoice,time:number,velocityScale=1) {
-      while(voices.length && voices[0].expires<=context.currentTime) voices.shift();
+      while(voices.length && voices[0].at+.42<=context.currentTime) voices.shift();
       if(voices.length>=48) voices.shift()?.sound.mute();
-      voices.push({sound:schedulePercussionHit(bus,scene,voice,time,velocityScale),expires:time+.42});
+      voices.push({sound:schedulePercussionHit(bus,scene,voice,time,velocityScale),at:time});
+    },
+    cancelFutureHits() {
+      const now=context.currentTime;
+      while(voices.length && voices[voices.length-1].at>now) voices.pop()?.sound.mute();
     },
     close() {
       for(const {sound} of voices) sound.mute();
@@ -76,6 +80,20 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
     }
   }
 
+  function stopSequence() {
+    window.clearInterval(repeatTimer);
+    repeatTimer=undefined;
+    cursor.step=percussionStep(cursor);
+    delete cursor.sequence;
+  }
+
+  function stopReleasedSequence() {
+    // Matriz records a complete take on its own clock.
+    if(held.size || cursor.sequence?.end!==Infinity)return;
+    stopSequence();
+    drums.cancelFutureHits();
+  }
+
   function startSequence(velocity:number,now:number) {
     const previous=cursor.sequence;
     if(previous && now<previous.end)return false;
@@ -85,7 +103,7 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
     // Matriz and the instrument use the same downbeat and recording subdivisions.
     const start=capture && ready<capture.end ?
       capture.start+Math.max(0,Math.ceil((ready-capture.start)/stepSeconds))*stepSeconds : ready;
-    const end=capture && start<capture.end ? capture.end : start+bar;
+    const end=capture && start<capture.end ? capture.end : Infinity;
     cursor.step=percussionStep(cursor);
     cursor.sequence={context,start,end,stepSeconds,points};
     function queueBar(at:number) {
@@ -98,7 +116,11 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
     window.clearInterval(repeatTimer);
     let next=start+bar;
     if(next<end) repeatTimer=window.setInterval(()=>{
-      while(next<end && next<context.currentTime+.28){queueBar(next);next+=bar;}
+      if(context.state!=="running")return;
+      const now=context.currentTime;
+      const currentBar=Math.floor(Math.max(0,now-start)/bar);
+      next=Math.max(next,start+currentBar*bar);
+      while(next<end && next<now+.28){queueBar(next);next+=bar;}
       if(next>=end)window.clearInterval(repeatTimer);
     },24);
     return true;
@@ -118,15 +140,20 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
       }
       onAttack(440*2**((note-69)/12),velocity);
     },
-    release(id:string) { held.delete(id); },
+    release(id:string) {
+      held.delete(id);
+      stopReleasedSequence();
+    },
     releaseFrom(prefix:string) {
       for(const id of held) if(id.startsWith(prefix)) held.delete(id);
+      stopReleasedSequence();
     },
-    releaseAll() { held.clear(); },
+    releaseAll() {
+      held.clear();
+      stopReleasedSequence();
+    },
     close() {
-      window.clearInterval(repeatTimer);
-      cursor.step=percussionStep(cursor);
-      delete cursor.sequence;
+      stopSequence();
       drums.close();
     },
   };

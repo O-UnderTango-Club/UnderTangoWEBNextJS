@@ -1,0 +1,60 @@
+import { createHash, randomUUID } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { isLightingKey } from "../../860-multiversos/lighting-relay";
+import { SHOW_SCENE_COUNT } from "../../860-multiversos/show-score";
+
+export const runtime = "nodejs";
+
+const hash = (key: string) => createHash("sha256").update(key).digest("hex");
+function json(value: object, status = 200) {
+  return NextResponse.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
+}
+
+export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== request.nextUrl.origin) return json({ error: "Origen inv�lido." }, 403);
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
+    return json({ error: "Se requiere JSON." }, 415);
+  if (Number(request.headers.get("content-length")) > 1024) return json({ error: "Mensaje demasiado grande." }, 413);
+
+  let body: Record<string, unknown>;
+  try {
+    const text = await request.text();
+    if (text.length > 1024) return json({ error: "Mensaje demasiado grande." }, 413);
+    body = JSON.parse(text);
+    if (!body || Array.isArray(body) || typeof body !== "object") throw new Error();
+  } catch {
+    return json({ error: "Mensaje inv�lido." }, 400);
+  }
+  const { action, scene, sequence } = body;
+  if (action !== "create" && action !== "read" && action !== "send" && action !== "close")
+    return json({ error: "Acci�n inv�lida." }, 400);
+  const session = action === "create" ? randomUUID() : body.session;
+  const key = action === "create" ? randomUUID() : body.key;
+  const receiver = action === "create" ? randomUUID() : null;
+  if (!isLightingKey(session) || !isLightingKey(key)) return json({ error: "Abr� el enlace de luces de la funci�n." }, 403);
+  if (action === "send" && (typeof scene !== "number" || !Number.isInteger(scene) || scene < 0 || scene > SHOW_SCENE_COUNT ||
+      typeof sequence !== "number" || !Number.isInteger(sequence) || sequence < 1 || sequence > 2147483647))
+    return json({ error: "Escena o mensaje inv�lido." }, 400);
+
+  const url = process.env.ANALYTICS_SUPABASE_URL;
+  const secret = process.env.ANALYTICS_SUPABASE_SECRET_KEY;
+  if (!url || !secret) return json({ error: "La conexi�n de luces no est� disponible." }, 503);
+  const headers: Record<string, string> = { "Content-Type": "application/json", apikey: secret };
+  if (secret.startsWith("eyJ")) headers.Authorization = "Bearer " + secret;
+  try {
+    const response = await fetch(new URL("/rest/v1/rpc/ut_860_lighting", url), {
+      method: "POST", cache: "no-store", headers, signal: AbortSignal.timeout(4500),
+      body: JSON.stringify({
+        p_action: action, p_session: session, p_key: hash(key), p_receiver: receiver ? hash(receiver) : null,
+        p_scene: action === "send" ? scene : null, p_sequence: action === "send" ? sequence : null,
+      }),
+    });
+    if (response.ok) return json(action === "create" ? { session, sender: key, receiver } : await response.json());
+    if (response.status === 403) return json({ error: "El enlace no tiene permiso para esta acci�n." }, 403);
+    if (response.status === 404) return json({ error: "La sesi�n de luces se cerr� o venci�." }, 404);
+  } catch {
+    // The receiver keeps its last light state if the relay is unavailable.
+  }
+  return json({ error: "No hay conexi�n con el enlace de luces." }, 503);
+}

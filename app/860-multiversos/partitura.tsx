@@ -26,6 +26,7 @@ import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "
 import { previousSceneDurations } from "./previous-durations";
 import { CodaProjection } from "./coda-projection";
 import { useHostedBallot } from "./coda-host";
+import { LightingSender } from "./lighting-sender";
 import { atmosphereLabel } from "./coda-ballot";
 import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableExtendedScene, useExtendedPerformance } from "./extended-performance";
 import { TypeProjection } from "./type-projection";
@@ -2436,6 +2437,12 @@ function ModuleZero({
         background: radial-gradient(circle at calc(100% - .5625rem) 50%, #131b2b .35rem, transparent .4rem), #adc4ff;
       }
       .zero-layout .zero-subtitle-toggle input:focus-visible { outline-offset: 3px; }
+      .zero-lighting summary { cursor:pointer; padding:.5rem 0; }
+      .zero-lighting div { display:flex; flex-wrap:wrap; gap:.35rem; margin:.35rem 0; }
+      .zero-lighting label { display:block; font-size:.8rem; }
+      .zero-lighting input { display:block; width:100%; margin:.3rem 0; }
+      .zero-controls .zero-lighting button { width:auto; min-height:2rem; padding:.3rem .5rem; font-size:.76rem; }
+      .zero-lighting p { margin:.4rem 0; font-size:.8rem; }
       .av-layer {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2;
         mask-image:radial-gradient(ellipse 76% 66% at center,#000 53%,transparent 100%);}
       .zero-stage:is([data-extended-dark],:has(.type-projection)) > .av-layer {mix-blend-mode:screen;}
@@ -2779,6 +2786,7 @@ function ModuleZero({
           </label>
         </details>
         <AudiovisualControls audiovisuals={audiovisuals} />
+        <LightingSender scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
         <label className="zero-subtitle-toggle">Mostrar notas del piano
           <input type="checkbox" role="switch" checked={showNotes}
             onChange={event=>setNotesOverride(event.currentTarget.checked)} />

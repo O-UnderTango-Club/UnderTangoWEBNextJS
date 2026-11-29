@@ -50,6 +50,12 @@ En **Ajustes de cámara** podés elegir **Color** o **ASCII (caracteres)**. **Au
 
 **Mostrar notas del piano** se enciende a partir de **El último café**, escena visible 87. Tocá un acorde con un bajo separado y comprobá que las notas aparezcan en cifrado americano, con el bajo al pie. Probá que se retiren al soltar las teclas o al levantar el pedal de sustain. **Activar pizarra** permite dibujar con el mouse sobre la proyección. **Borrar pizarra** limpia el dibujo.
 
+## Luces de sala
+
+Creá un enlace por ensayo en **Luces · Control de sala**. Abrí ese enlace en la notebook de QLC+ y conectá el panel al acceso web local de QLC+. Activá el automático desde la cabina y luego habilitá el envío desde 860. Las escenas con una función "860 E" y su número visible de tres cifras llevan la luz a ese estado. Probá el avance, un salto directo, el paso a manual y la recuperación tras un corte con dos conexiones distintas.
+
+El proyecto de ensayo trae dos intensidades para el dimmer virtual de las escenas visibles 60 y 61. Tras recibir el montaje de la sala, programá en una copia de su .qxw los valores y fundidos para el patch real. La prueba final incluye comprobar los estados sobre las luminarias y operar a mano desde QLC+.
+
 ## Votación de la sala
 
 El QR abre una página por función. Al entrar a las escenas de votación visibles 91, 95 y 99, esa misma página presenta una pregunta de pulso, timbre o color. El resultado de cada ronda se suma a los anteriores y se aplica al instrumento, al fraseo y a la proyección de la coda. Después de la tercera ronda la página muestra el cierre. Probá las tres rondas en una sola pestaña del público, el voto único por ronda y el avance manual de la partitura.

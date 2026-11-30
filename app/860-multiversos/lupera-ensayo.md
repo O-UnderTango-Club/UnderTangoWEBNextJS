@@ -43,4 +43,4 @@ Se ejercitó el despacho habitual de MIDI con mensajes simulados. Las nueve toma
 
 ## Ensayo en sala
 
-Probá la vista de ensayo con el teclado y el fader físico. Entrá a la escena visible 38 y grabá los efectos en S8 y después una nota sostenida en Aire. Para dejar la escena abierta durante las comprobaciones de tempo, mute y reanudación, configurá la duración manual en cero. Revisá el equilibrio con las nueve capas en la PA y que el salto de 38 a 39 llegue a QLC+.
+Probá la vista de ensayo con el teclado y el fader físico. Entrá a la escena visible 38, activá **Mantener escena 38** y grabá los efectos en S8 y después una nota sostenida en Aire. Dejá que suene sin tocar y probá el tempo, el silencio, la detención y la reanudación. Soltá **Mantener escena 38** para continuar. Revisá el equilibrio con las nueve capas en la PA y que el salto de 38 a 39 llegue a QLC+.

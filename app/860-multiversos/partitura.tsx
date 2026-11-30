@@ -43,6 +43,7 @@ import { FilterControls } from "./filter-controls";
 import { filterForFader, type FilterValues, type MasterFilter } from "./master-filters";
 import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import { createLoopGestureSource } from "./loop-gestures";
+import { LAST_LAYER_SCENE } from "./loop-layers";
 import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
 import { midiBpm, sceneTempo, useTempo, TempoProvider } from "./tempo";
@@ -1470,6 +1471,7 @@ function ModuleZero({
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
     hasScoredTake(scene) ? Math.round(2*16*60/sceneTempo(tempoSettings,scene)) : seconds), [savedSeconds,tempoSettings]);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
+  const [heldCue, setHeldCue] = useState<SceneZeroCue | null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
   const [previousTimes] = useState(previousSceneDurations);
   const [restFraction, setRestFraction] = useSavedSetting("restFraction111", 0.4);
@@ -1613,6 +1615,7 @@ function ModuleZero({
     setShowWhiteboard(false);
     setWhiteboardRevision(version=>version+1);
     setCue(null);
+    setHeldCue(null);
     pausedRef.current = false;
     setPaused(false);
     setTransportBusy(false);
@@ -1631,7 +1634,7 @@ function ModuleZero({
   }, []);
 
   useEffect(() => {
-    if ((!nextTimedScene && extendedScene !== 111) || nextAfterSeconds === 0 || !cue || paused) return;
+    if ((!nextTimedScene && extendedScene !== 111) || nextAfterSeconds === 0 || !cue || paused || heldCue === cue) return;
     if (hasScoredTake(extendedScene)) {
       if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null);
       return;
@@ -1650,7 +1653,7 @@ function ModuleZero({
     };
     advance();
     return () => window.clearTimeout(timer);
-  }, [cue, finishedTake, enterNumberedScene, extendedScene, nextAfterSeconds, nextTimedScene, paused, previewMode, reset]);
+  }, [cue, finishedTake, heldCue, enterNumberedScene, extendedScene, nextAfterSeconds, nextTimedScene, paused, previewMode, reset]);
 
   useEffect(() => () => stop(), [stop]);
   useEffect(() => { audioMix.current?.setFilters(filters); }, [filters]);
@@ -2608,7 +2611,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {hasScoredTake(score.number) ? <span>{score.number === LAST_LAYER_SCENE ? "Dos tomas de " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {
@@ -2761,6 +2764,8 @@ function ModuleZero({
           </button>
         </div>
         {transportMidi.learning && ["play","pauseScene","stopScene"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
+        {extendedScene === LAST_LAYER_SCENE && cue && <button type="button" aria-pressed={heldCue === cue}
+          onClick={() => setHeldCue(heldCue === cue ? null : cue)}>Mantener escena 38</button>}
         <details className="zero-player-settings">
           <summary>Ajustes</summary>
           <div className="zero-player-settings-body">

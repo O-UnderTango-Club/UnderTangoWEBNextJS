@@ -5,7 +5,8 @@ import { InterludeWeave } from "./interlude-weave";
 import { ResonantVisuals } from "./resonant-visuals";
 import { useProjectionSignals } from "./projection-signals";
 import { StimulusBar } from "./stimulus-bar";
-import { LAYERS } from "./layer-take";
+import { hasScoredTake, takeName, takeSlot } from "./layer-take";
+import { AIR_SLOT, LAYERS } from "./loop-layers";
 import {isPlayedPercussionScene,percussionStep} from "./score-percussion";
 
 type MeterRef = {current: AnalyserNode | null};
@@ -26,6 +27,7 @@ type LiveSetProps = {
   countIn: number | null;
   slot: number | null;
   takeStatus: string;
+  loopDrawing?: ReactNode;
   room: boolean;
 };
 
@@ -135,6 +137,9 @@ function LayerMark({index,pulse,meter}: {index:number;pulse:number;meter:number}
         case 4: for(let j=0;j<3;j++)g.fillRect(x-18,29+9*j,(28+4*j)*s,4);break;
         case 5: for(let j=0;j<=46;j++){const y=44+(19-j*.28)*Math.sin(j*.22+i);if(j)g.lineTo(x-23+j,y);else g.moveTo(x-23,y);}g.stroke();break;
         case 6: g.moveTo(x-22,56);for(let j=0;j<3;j++){g.lineTo(x-10+j*12,56-29*s);g.lineTo(x-10+j*12,56);}g.stroke();break;
+        case AIR_SLOT:
+          for(let j=0;j<3;j++){g.beginPath();g.ellipse(x,44,(12+j*8)*s,(6+j*4)*s,0,0,2*Math.PI);g.stroke();}
+          break;
         default: for(let j=0;j<4;j++){const y=64-(10+((i+j)%4)*9)*s;g.moveTo(x-15+j*10,64);g.lineTo(x-15+j*10,y);}g.stroke();
       }
     }
@@ -187,7 +192,8 @@ export function LiveSetProjection(props: LiveSetProps) {
   const weaveActive=signals.weave !== null;
   const resonant=!weaveActive && (scene===44 || scene===54 || scene===78);
   const suggestedBpm = scene>=70 && scene<=79 ? 144 : scene>=80 && scene<=87 ? 112 : null;
-  const layers = scene >= 32 && scene <= 39;
+  const layers = hasScoredTake(scene);
+  const layerSlot = props.slot ?? takeSlot(scene);
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
   return <div className="live-set" data-scene={scene} data-family={family} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
@@ -195,17 +201,17 @@ export function LiveSetProjection(props: LiveSetProps) {
     {props.filmLayer}
     {weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
       : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
-      : <SoundDrawing scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+      : layers ? props.loopDrawing : <SoundDrawing scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
     {!weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}
     {scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}
-    <div className="live-set-heading">{scene===88 ? "El último café" : title}</div>
+    <div className="live-set-heading">{layers ? takeName(scene,layerSlot) : scene===88 ? "El último café" : title}</div>
     {layers && <div className="live-set-center" data-take-status={props.takeStatus} data-slot={props.slot===null?undefined:props.slot+1}>
       {props.takeStatus==="Próximo compás" && props.slot!==null
         ? <strong aria-label={"Preparar sample "+(props.slot+1)}>S{props.slot+1}</strong>
         : <strong aria-label={countIn!==null ? "Cuenta de entrada "+countIn : "Pulso "+pulse}>{countIn ?? pulse}</strong>}
       <div className="layer-caption">{props.slot!==null && "S"+(props.slot+1)+" · "}{props.takeStatus}</div>
-      <LayerMark index={scene-32} pulse={countIn??pulse} meter={meter}/>
+      <LayerMark index={layerSlot} pulse={countIn??pulse} meter={meter}/>
       <small>{props.recording && countIn===null ? "Compás "+bar+" / "+bars+" · " : ""}{meter} pulsos · {bpm} BPM</small>
       <div className="live-beats" aria-hidden="true">{Array.from({length:bars},(_,b)=><span key={b}>{Array.from({length:meter},(_,p)=><i key={p} data-active={b*meter+p===position}/>)}</span>)}</div>
     </div>}

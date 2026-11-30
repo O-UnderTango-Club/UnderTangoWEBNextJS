@@ -1,13 +1,14 @@
 /** The performance instruments feed the same scene bus as the score and sample recorder. */
 import type { WeaveGesture } from "./interlude-gesture";
+import type { LoopGestureSource } from "./loop-gestures";
+import { AIR_SLOT, LAST_LAYER_SCENE, LAYER_SCENE_NAMES } from "./loop-layers";
 import { cubeIndexForMidi } from "./extended-scenes";
 import { harmonicFrequencyAt } from "./frequency-tuning";
 import { SHOW_INTERLUDES, TEMPERAMENT_SCENE } from "./show-score";
 export const SCENE_INSTRUMENT_NAMES = {
   ...SHOW_INTERLUDES,
   16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
-  32: "Bajo de pulso", 33: "Pads abiertos", 34: "Batería electrónica", 35: "Arpegio",
-  36: "Acordes cortos", 37: "Bajo ácido", 38: "Melodía de sierra", 39: "Ensamble por registros",
+  ...LAYER_SCENE_NAMES,
   63: "Dub", 64: "House", 65: "Garage", 66: "Breakbeat", 67: "Electro", 68: "Techno", 69: "Trance",
   70: "Bombo psy", 71: "Bajo rodante", 72: "Contratiempo", 73: "Ácido", 74: "Arpegio Goa",
   75: "Percusión metálica", 76: "Atmósfera", 77: "Resonancia", 78: "Lead en octavas", 79: "Ensamble psy",
@@ -21,7 +22,7 @@ export function usesSceneKeyboard(scene: number | null): scene is InstrumentScen
 }
 
 type Color = "bass" | "pad" | "stab" | "acid" | "lead" | "hollow" | "piano" | "pluck" |
-  "reed" | "strings" | "doubleBass" | "drag" | "kick" | "snare" | "clap" | "hat" | "metal" | "tom";
+  "reed" | "strings" | "doubleBass" | "drag" | "kick" | "snare" | "clap" | "hat" | "metal" | "tom" | "air";
 type Rhythm = { divisions: number; steps: readonly (number | null)[]; gate: number };
 // Steps are semitone offsets. Resting the first sixteenth leaves room for the kick.
 const roll: Rhythm = { divisions: 4, steps: [null, 0, 0, 0], gate: .73 };
@@ -36,7 +37,7 @@ const downbeats: Rhythm = { divisions: 1, steps: [0], gate: .66 };
 function kit(note: number): Color {
   return (["kick", "hat", "snare", "metal", "snare", "tom", "hat", "tom", "metal", "tom", "hat", "hat"] as const)[note % 12];
 }
-function orchestration(scene: InstrumentScene, note: number): {color: Color; rhythm?: Rhythm} {
+function orchestration(scene: InstrumentScene, note: number, slot?: number | null): {color: Color; rhythm?: Rhythm} {
   switch (scene) {
     case 40: return {color:"pluck",rhythm:offbeat};
     case 41: return {color:"pad"};
@@ -58,14 +59,15 @@ function orchestration(scene: InstrumentScene, note: number): {color: Color; rhy
     case 59: return {color:note<52?"kick":"lead",rhythm:note<52?downbeats:goa};
     case 16: return {color:"hollow"};
     case 19: case 77: return {color:"hollow"};
-    case 32: return {color:"bass"};
-    case 33: case 76: return {color:"pad"};
-    case 34: return {color:kit(note)};
-    case 35: return {color:"pluck",rhythm:arpeggio};
-    case 36: return {color:"stab"};
-    case 37: case 73: return {color:"acid"};
-    case 38: case 78: return {color:"lead"};
-    case 39: return {color:note<48?"bass":note<68?"stab":"lead"};
+    case 32: return {color:"kick"};
+    case 33: return {color:"bass"};
+    case 34: return {color:"hat"};
+    case 35: case 76: return {color:"pad"};
+    case 36: case 78: return {color:"lead"};
+    case 37: return {color:"hollow"};
+    case 38: return {color:"pluck"};
+    case LAST_LAYER_SCENE: return {color:slot===AIR_SLOT?"air":note%2?"metal":"tom"};
+    case 73: return {color:"acid"};
     case 63: return {color:"pluck"};
     case 65: return {color:"bass",rhythm:garage};
     case 68: return {color:note<52?"kick":"acid",rhythm:note<52?downbeats:roll};
@@ -114,12 +116,13 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   const sources: AudioScheduledSourceNode[]=[];
   const nodes: AudioNode[]=[filter,envelope];
   const piano=color==="piano", pad=color==="pad" || color==="strings";
+  const air = color === "air";
   const bass=color==="bass" || color==="doubleBass";
   const drums=["kick","snare","clap","hat","metal","tom"].includes(color);
   const struck=drums || ["pluck","stab","doubleBass"].includes(color);
-  const attack=pad?(scene===76?.22:.11):color==="reed" || color==="drag"?.035:.003;
-  const releaseTime=pad?.34:piano?.14:color==="reed"?.1:.045;
-  const peak=(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
+  const attack=air?.32:pad?(scene===76?.22:.11):color==="reed" || color==="drag"?.035:.003;
+  const releaseTime=air?.72:pad?.34:piano?.14:color==="reed"?.1:.045;
+  const peak=(air?.077:drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
   const amp=envelope.gain;
   amp.setValueAtTime(.00001,time);
   amp.exponentialRampToValueAtTime(peak,time+attack);
@@ -179,6 +182,12 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     }
     else if(color==="hat")noise("highpass",6400,1.15);
     else {osc("square",1,.32);osc("square",1.48,.23);osc("triangle",2.71,.23);noise("highpass",4700,.38);}
+  } else if (air) {
+    osc("sine", 1, .62);
+    osc("sine", 1, .32, 5);
+    osc("triangle", 2, .17, -4);
+    noise("bandpass", 590, .06);
+    sweep(Math.max(160, hz * 1.6), Math.max(520, hz * 3.2), .6);
   } else if(pad || color==="reed" || color==="drag" || color==="lead" || color==="stab"){
     const reed=color==="reed" || color==="drag";
     const main=osc(reed?"square":"sawtooth",1,.56);
@@ -192,7 +201,8 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   } else {
     const carrier=osc("sine",1,.95);
     const mod=ctx.createOscillator(), depth=ctx.createGain();
-    mod.frequency.value=hz*(scene===77?1.498:2);
+    mod.frequency.value=hz*(scene===37?1.414:scene===77?1.498:2);
+    if (scene===37) mod.frequency.exponentialRampToValueAtTime(hz * .618, time + .45);
     depth.gain.setValueAtTime(hz*(.25+2*velocity),time);
     depth.gain.setTargetAtTime(hz*.16,time+.02,.26);
     mod.connect(depth).connect(carrier.frequency);sources.push(mod);nodes.push(depth);
@@ -236,7 +246,8 @@ export function schedulePercussionHit(output:GainNode,scene:InstrumentScene,voic
 
 type Beat = {bpm:number; origin:number};
 export function createSceneInstrument(scene: InstrumentScene, output: GainNode, tuning:number, beat:()=>Beat,
-  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture) {
+  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture,
+  gestures?: LoopGestureSource, scoredSlot?: { current: number | null }) {
   const ctx=output.context;
   const bus=ctx.createGain();
   bus.gain.value=.82;
@@ -289,6 +300,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   function release(id:string) {
     const key=keys.get(id);if(!key)return;
     keys.delete(id);
+    gestures?.release(ctx, id);
     if (key.meter) weave?.release(id);
     // Remove scheduled attacks on the next subdivision as soon as the hand lifts.
     key.notes.forEach(s=>s.release(ctx.currentTime));
@@ -301,7 +313,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
       release(id);
       if(ctx.state!=="running")return;
       if(scene===89){onAttack(0,velocity);window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));return;}
-      const {color,rhythm}=orchestration(scene,note);
+      const {color,rhythm}=orchestration(scene,note,scoredSlot?.current);
       const {bpm,origin}=beat(), interval=60/bpm/(rhythm?.divisions ?? 1);
       const now=ctx.currentTime;
       const next=Math.floor((now-origin)/interval)+1;
@@ -309,6 +321,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
       const meter=weave?.press(id,note,hz,velocity,pad);
       const key:Held={color,rhythm,note,velocity,next,notes:new Set(),meter};keys.set(id,key);
       onAttack(hz,velocity);
+      gestures?.press(ctx, id, note, hz, velocity);
       hit(key,now,0,rhythm?Math.min(interval*rhythm.gate,Math.max(.022,origin+next*interval-now)):undefined);
       if(rhythm && timer===undefined){schedule();timer=window.setInterval(schedule,25);}
     },
@@ -317,7 +330,10 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     releaseAll(){for(const id of keys.keys())release(id);},
     close(){
       window.clearInterval(timer);
-      for (const [id,key] of keys) if (key.meter) weave?.release(id);
+      for (const [id,key] of keys) {
+        gestures?.release(ctx, id);
+        if (key.meter) weave?.release(id);
+      }
       keys.clear();voices.forEach(voice=>voice.mute());
       bus.disconnect();delay?.disconnect();feedback?.disconnect();
     },

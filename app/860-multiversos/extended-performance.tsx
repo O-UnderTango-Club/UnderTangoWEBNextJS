@@ -14,6 +14,7 @@ import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,ty
 import { TEMPERAMENT_SCENE } from "./show-score";
 import { useTempo } from "./tempo";
 import type { WeaveGesture } from "./interlude-gesture";
+import type { LoopGestureSource } from "./loop-gestures";
 
 type OutputRef = { current: GainNode | null };
 type TrackNotes = [NoteFrequency[], NoteFrequency[], NoteFrequency[]];
@@ -25,7 +26,8 @@ export function isPlayableExtendedScene(scene: ExtendedScene | null) {
 
 export function useExtendedPerformance(scene: ExtendedScene | null, clock: AudioContext | null, output: OutputRef,
   routing: { current: PerformanceInput | null }, manualOutput: GainNode | null, firstMidi: number,
-  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture) {
+  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture,
+  scoredSlot: { current: number | null }, loopGestures: LoopGestureSource) {
   const [selected, setSelected] = useSavedSetting<CubeTrack>("selected", 0);
   const [a4, setA4] = useSavedSetting("a4", DEFAULT_A4);
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
@@ -74,7 +76,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       } : undefined)
       : createSceneInstrument(scene,bus,a4,()=>({
         bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context),
-      }),onAttack,weaveGesture);
+      }),onAttack,weaveGesture,loopGestures,scoredSlot);
     const prefix=(device:string)=>`midi:${JSON.stringify(device)}:`;
     const pedals=new Set<string>(), sustained=new Set<string>();
     const play=(key:string,note:number,velocity:number)=>{
@@ -119,7 +121,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur",releaseAll);document.removeEventListener("visibilitychange",hidden);
       synth.close();
     };
-  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture]);
+  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures,scoredSlot]);
 
 
   useEffect(() => {

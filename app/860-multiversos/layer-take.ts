@@ -3,21 +3,20 @@ import { TIMBRE_NAMES, type TimbreScene } from "./extended-scenes";
 import {ritualLayer} from "./ritual-patterns";
 import {TEMPERAMENT_SCENE} from "./show-score";
 
-export const LAYERS = [
-  {name:"Bajo de pulso",gesture:"pulso",color:"#91dbc2",pitch:110,wave:"sine"},
-  {name:"Pads abiertos",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
-  {name:"Batería electrónica",gesture:"golpe",color:"#ffb679",pitch:160,wave:"triangle"},
-  {name:"Arpegio",gesture:"escalera",color:"#a2d7ff",pitch:330,wave:"triangle"},
-  {name:"Acordes cortos",gesture:"acorde",color:"#f4c978",pitch:196,wave:"triangle"},
-  {name:"Bajo ácido",gesture:"ácido",color:"#bcdf74",pitch:147,wave:"sawtooth"},
-  {name:"Melodía de sierra",gesture:"sierra",color:"#ed91bc",pitch:294,wave:"sawtooth"},
-  {name:"Ensamble por registros",gesture:"ensamble",color:"#7adddf",pitch:247,wave:"triangle"},
-] as const;
-export function isLayer(scene:number|null): scene is number {return scene!==null && scene>=32 && scene<=39;}
+import { FIRST_LAYER_SCENE, LAST_LAYER_SCENE, LAYERS, LAYER_SCENE_NAMES } from "./loop-layers";
+export { LAYERS } from "./loop-layers";
+
+type LayerScene = keyof typeof LAYER_SCENE_NAMES;
+export function isLayer(scene: number | null): scene is LayerScene {
+  return scene !== null && scene >= FIRST_LAYER_SCENE && scene <= LAST_LAYER_SCENE;
+}
 export function isManualLayer(scene:number|null): scene is number {return scene!==null && scene>=18 && scene<=TEMPERAMENT_SCENE;}
-export function hasScoredTake(scene:number|null): scene is number { return isLayer(scene); }
-export function takeSlot(scene:number) { return scene>=32 ? scene-32 : (scene-19+9)%9; }
-export function takeName(scene:number) { return scene>=32 ? LAYERS[scene-32].name : ritualLayer(scene)?.name ?? (scene===18 ? "Cubos · 111 Hz" : TIMBRE_NAMES[scene as TimbreScene] ?? "El timbre"); }
+export function hasScoredTake(scene:number|null): scene is LayerScene { return isLayer(scene); }
+export function takeSlot(scene: number) { return isLayer(scene) ? scene - FIRST_LAYER_SCENE : (scene - 19 + 9) % 9; }
+export function takeName(scene: number, slot = takeSlot(scene)) {
+  return isLayer(scene) ? LAYERS[slot].name : ritualLayer(scene)?.name ??
+    (scene === 18 ? "Cubos · 111 Hz" : TIMBRE_NAMES[scene as TimbreScene] ?? "El timbre");
+}
 export function nextTakeBeat(elapsed:number) {
   // The complete count starts at beat 12 and the take at beat 16 (zero-based).
   return 16 * Math.max(1, Math.ceil((elapsed + 4) / 16));
@@ -25,18 +24,18 @@ export function nextTakeBeat(elapsed:number) {
 export type LayerPlan = {scene:number;slot:number;startBeat:number;base:number;beat:number;meter:number;bars:number};
 
 export function countLayer(ctx:AudioContext, speakers:AudioNode, plan:LayerPlan) {
-  const layer=LAYERS[takeSlot(plan.scene)%LAYERS.length], notes:OscillatorNode[]=[];
+  const layer=LAYERS[plan.slot], notes:OscillatorNode[]=[];
   for(let i=0;i<plan.meter;i++){
     const when=plan.base-(plan.meter-i)*plan.beat;
     const at=Math.max(ctx.currentTime,when), end=when+Math.min(plan.beat*.34,.15);
     if(end<=at+.004)continue;
     const osc=ctx.createOscillator(), gain=ctx.createGain();
     osc.type=layer.wave;
-    const interval=layer.gesture==="escalera" || layer.gesture==="ensamble" ? [1,1.25,1.5,2][i%4] : i===0 ? 1.5 : 1;
+    const interval=i===0 ? 1.5 : 1;
     if (plan.scene<TEMPERAMENT_SCENE) osc.frequency.setValueAtTime(i===0?333:222,at);
     else {
       osc.frequency.setValueAtTime(layer.pitch*interval,at);
-      osc.frequency.exponentialRampToValueAtTime(layer.pitch*interval*(layer.gesture==="golpe"?.42:.94),end);
+      osc.frequency.exponentialRampToValueAtTime(layer.pitch*interval*(plan.slot===0?.42:.94),end);
     }
     gain.gain.setValueAtTime(.0001,at);
     gain.gain.exponentialRampToValueAtTime(i===0?.115:.075,at+.003);

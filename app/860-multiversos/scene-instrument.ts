@@ -12,7 +12,7 @@ export const SCENE_INSTRUMENT_NAMES = {
   70: "Bombo psy", 71: "Bajo rodante", 72: "Contratiempo", 73: "Ácido", 74: "Arpegio Goa",
   75: "Percusión metálica", 76: "Atmósfera", 77: "Resonancia", 78: "Lead en octavas", 79: "Ensamble psy",
   80: "Contrabajo", 81: "Bandoneón", 82: "Marcato", 83: "Cuerdas", 84: "Milonga",
-  85: "Arrastre", 86: "Bordoneo", 87: "Ensamble de tango", 88: "Piano solo", 89: "Sala",
+  85: "Arrastre", 86: "Bordoneo", 87: "Ensamble de tango", 88: "Piano solo", 89: "Sintetizador de sala",
 } as const;
 
 type InstrumentScene = keyof typeof SCENE_INSTRUMENT_NAMES;
@@ -57,7 +57,7 @@ function orchestration(scene: InstrumentScene, note: number): {color: Color; rhy
     case 58: return {color:"pluck",rhythm:arpeggio};
     case 59: return {color:note<52?"kick":"lead",rhythm:note<52?downbeats:goa};
     case 16: return {color:"hollow"};
-    case 19: case 77: return {color:"hollow"};
+    case 19: case 77: case 89: return {color:"hollow"};
     case 32: return {color:"bass"};
     case 33: case 76: return {color:"pad"};
     case 34: return {color:kit(note)};
@@ -300,7 +300,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     press(id:string,note:number,velocity:number,pad?:number){
       release(id);
       if(ctx.state!=="running")return;
-      if(scene===89){onAttack(0,velocity);window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));return;}
+      if(scene===89)window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));
       const {color,rhythm}=orchestration(scene,note);
       const {bpm,origin}=beat(), interval=60/bpm/(rhythm?.divisions ?? 1);
       const now=ctx.currentTime;

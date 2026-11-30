@@ -33,7 +33,9 @@ export function useCodaInstrument(scene:number, atmosphere:Atmosphere, output:Ga
       active.get(id)?.();
       if(!velocity || clock.state!=="running")return;
       if(ringing.size>=24)ringing.values().next().value?.();
-      const {scene,atmosphere:{sound,groove}}=current.current;
+      const {scene,atmosphere}=current.current;
+      const {groove}=atmosphere;
+      const sound=scene<=91 && destination===bus ? "campana" : atmosphere.sound;
       const feel=phrasing[groove];
       const level=(.015+.28*((111-scene)/21)**1.5)*Math.max(.13,velocity);
       const hz=222*2**((midi-57)/12), now=clock.currentTime;

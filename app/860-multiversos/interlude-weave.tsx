@@ -30,7 +30,7 @@ function follow(value:number, target:number, rate:number, dt:number) {
 
 function makeOrbit(i:number) {
   return {
-    angle:[-.5,2.45,.45,1.8][i], opening:0, energy:0, played:false,
+    angle:[-.5,2.45,.45,1.8][i], opening:0, energy:0, played:false, speed:0, rest:null as number|null,
     partials:Float32Array.of(.62,.16,.11,.07,.04),
   };
 }
@@ -153,7 +153,20 @@ export function InterludeWeave({scene,seconds,cue,paused}:Props) {
           const target=Math.max(drive,backing);
           s.energy=follow(s.energy,target,target>s.energy?16:3.6,dt);
           const pace=.15+i*.027+bloom*.12+s.energy*(2.75+i*.43)*tempo;
-          s.angle+=direction[i]*dt*pace*(motion.matches ? .20 : 1);
+          if (voice?.note && (voice.released===Infinity || now-voice.note.started<.10)) {
+            s.speed=follow(s.speed,direction[i]*pace*(motion.matches ? .20 : 1),12,dt);
+            s.angle+=s.speed*dt;
+            s.rest=null;
+          } else if (s.speed!==0 || s.rest!==null) {
+            // A damped return preserves the tangent at release and settles just behind it.
+            s.rest ??= s.angle-s.speed*.09;
+            const offset=s.angle-s.rest, slope=s.speed+3*offset, decay=Math.exp(-3*dt);
+            s.angle=s.rest+(offset+slope*dt)*decay;
+            s.speed=(s.speed-3*slope*dt)*decay;
+            if (Math.abs(s.speed)+Math.abs(s.angle-s.rest)<.001) {
+              s.angle=s.rest; s.speed=0; s.rest=null;
+            }
+          }
           if(s.played && i<3) s.opening=follow(s.opening,1,7.5,dt);
         }
         if(i<3)s.opening=Math.max(s.opening,rise(WEAVE_STARTS[i],WEAVE_STARTS[i]+2.5,pos));

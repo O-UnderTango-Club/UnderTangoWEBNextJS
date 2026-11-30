@@ -1,4 +1,7 @@
 export const EXTENDED_STYLE = `
+  .piano-voice-slots { position:absolute; z-index:5; left:50%; bottom:5%; transform:translateX(-50%); display:flex; gap:.4rem; margin:0; padding:0; list-style:none; pointer-events:none }
+  .piano-voice-slots li { display:grid; place-items:center; box-sizing:border-box; width:clamp(2rem,6vw,3.5rem); height:2rem; background:#0b1523cc; color:#8af2c5; border-bottom:2px solid currentColor; border-radius:.25rem; font:600 1rem system-ui }
+  .piano-voice-slots li:nth-child(2){color:#83afff} .piano-voice-slots li:nth-child(3){color:#ffbd76} .piano-voice-slots li:nth-child(4){color:#d5e2ef}
   .voice-loop-strip { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .65rem; padding:.4rem .65rem; border-bottom:1px solid #534b60; color:#f4f0f7; }
   .voice-loop-strip output { color:#d5c2ed; font-variant-numeric:tabular-nums; }
   .voice-loop-strip small { max-width:16rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

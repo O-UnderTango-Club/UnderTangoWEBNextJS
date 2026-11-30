@@ -32,7 +32,7 @@ import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableE
 import { TypeProjection } from "./type-projection";
 import { AudienceProjection, type CameraStatus, type CameraTreatment } from "./audience-projection";
 import { AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
-import { createPianoNotation, PianoNotes, type PianoNotation } from "./piano-notation";
+import { createPianoNotation, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
 import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
 import { isPlayedPercussionScene, useScorePercussion, type PercussionCapture, type PercussionCursor } from "./score-percussion";
@@ -1439,6 +1439,8 @@ function ModuleZero({
   const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" ? cameraMode : sceneNumber === 68 ? "ascii" : "contour";
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
   const [notesOverride,setNotesOverride] = useState<boolean|null>(null);
+  const [slotsOverride,setSlotsOverride] = useState<boolean|null>(null);
+  const showSlots = slotsOverride ?? isWeaveCue(sceneNumber);
   const showNotes = notesOverride ?? (sceneNumber!==null && sceneNumber>=PIANO_NOTATION_FIRST_CUE);
   const [showWhiteboard,setShowWhiteboard] = useState(false);
   const [whiteboardRevision,setWhiteboardRevision] = useState(0);
@@ -1611,6 +1613,7 @@ function ModuleZero({
     autoCameraStarted.current = false;
     setCameraStatus("off");
     setNotesOverride(null);
+    setSlotsOverride(null);
     setShowWhiteboard(false);
     setWhiteboardRevision(version=>version+1);
     setCue(null);
@@ -2582,6 +2585,7 @@ function ModuleZero({
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
         interaction={cameraInteraction} onStatus={setCameraStatus} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
+      {cue && showSlots && <PianoVoiceSlots source={pianoNotes} />}
       {cue && showNotes && <PianoNotes source={pianoNotes} />}
       {sceneNumber !== null && sceneNumber > 0 && (!liveSet && !coda || sceneNumber===68) && <StimulusBar scene={sceneNumber} paused={paused}
         notes={noteScene ? noteInput.sounding : undefined} tuning={extended.a4}
@@ -2818,6 +2822,9 @@ function ModuleZero({
         </details>
         <AudiovisualControls audiovisuals={audiovisuals} />
         <LightingSender scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
+        <label className="zero-subtitle-toggle">Mostrar cuatro voces
+          <input type="checkbox" checked={showSlots} onChange={event=>setSlotsOverride(event.currentTarget.checked)} />
+        </label>
         <label className="zero-subtitle-toggle">Mostrar notas del piano
           <input type="checkbox" role="switch" checked={showNotes}
             onChange={event=>setNotesOverride(event.currentTarget.checked)} />

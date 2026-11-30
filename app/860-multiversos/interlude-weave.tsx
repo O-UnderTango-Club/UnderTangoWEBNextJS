@@ -1,223 +1,245 @@
 import { useLayoutEffect, useRef } from "react";
-import { ORIGINAL_NOTES } from "./frequency-tuning";
-import { WEAVE_STARTS } from "./interlude-gesture";
+import { WEAVE_STARTS, type WeaveVoice } from "./interlude-gesture";
 import { useProjectionSignals } from "./projection-signals";
 
 const turn = 2 * Math.PI;
-const colors = ["#8af2c5", "#699fff", "#f6b875"] as const;
+const inks = ["#8af2c5", "#699fff", "#f6b875", "#d5e2ef"] as const;
+const radii = [.36, .70, .83, .94];
+const depths = [.56, .43, .40, .45];
+const tilts = [-.16, -.36, .41, -.04];
+const direction = [1, 1, -1, -1];
+const sampleCount = 48;
+const partialCount = 5;
+const sin = Array.from({length:partialCount}, (_, k) =>
+  Float32Array.from({length:sampleCount}, (_, j) => Math.sin(turn * j * (k + 1) / sampleCount)));
+const cos = Array.from({length:partialCount}, (_, k) =>
+  Float32Array.from({length:sampleCount}, (_, j) => Math.cos(turn * j * (k + 1) / sampleCount)));
 
-function rise(from: number, to: number, value: number) {
-  const x = Math.max(0, Math.min(1, (value - from) / (to - from)));
-  return x * x * (3 - 2 * x);
-}
-
-type Point = { x: number; y: number };
+type Point = {x:number; y:number};
 type Ink = CanvasRenderingContext2D;
+type Props = {scene:number; seconds:number; cue:{context:AudioContext; beginsAt:number}; paused:boolean};
 
-// Wide, inclined orbits share a centre. Their intersection becomes the warp of the weave.
-function orbit(angle: number, tilt: number, radius: number, depth: number, bend: number): Point {
-  const x = radius * Math.cos(angle);
-  const y = radius * (depth * Math.sin(angle) + bend * Math.sin(3 * angle));
-  return { x: x * Math.cos(tilt) - y * Math.sin(tilt), y: x * Math.sin(tilt) + y * Math.cos(tilt) };
+function rise(from:number, to:number, value:number) {
+  const x = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return x*x*(3-2*x);
 }
 
-function trace(g: Ink, color: string | CanvasGradient, opacity: number, width: number) {
-  g.strokeStyle = color;
-  g.globalAlpha = opacity * .12;
-  g.lineWidth = width * 4;
-  g.stroke();
-  g.globalAlpha = opacity;
-  g.lineWidth = width;
-  g.stroke();
+function follow(value:number, target:number, rate:number, dt:number) {
+  return value + (target-value)*(1-Math.exp(-rate*dt));
 }
 
-function dot(g: Ink, p: Point, radius: number, color: string, opacity: number) {
-  g.fillStyle = color;
-  g.globalAlpha = opacity;
-  g.beginPath();
-  g.arc(p.x, p.y, radius, 0, turn);
-  g.fill();
+function makeOrbit(i:number) {
+  return {
+    angle:[-.5,2.45,.45,1.8][i], opening:0, energy:0, played:false,
+    partials:Float32Array.of(.62,.16,.11,.07,.04),
+  };
 }
+type Orbit = ReturnType<typeof makeOrbit>;
 
-type Props = { scene: number; seconds: number; cue: { context: AudioContext; beginsAt: number }; paused: boolean };
-
-export function InterludeWeave({ scene, seconds, cue, paused }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const signals = useProjectionSignals();
-  // Only the current passage holds memory. Its scored position also works on a cold entry or F5.
-  const memory = useRef({ scene, position: scene, opening: [0, 0, 0], heard: [0, 0, 0], energy: [0, 0, 0], breath: 0,
-    samples: new Uint8Array(193).fill(128) });
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    const g = canvas?.getContext("2d");
-    if (!canvas || !g) return;
-    const ink = g;
-    const state = memory.current;
-    const entry = scene + Math.max(0, Math.min(1, (cue.context.currentTime - cue.beginsAt) / seconds));
-    if (entry < state.position - .02 || scene > state.scene + 1) {
-      state.opening.fill(0);
-      state.heard.fill(0);
-      state.energy.fill(0);
-      state.samples.fill(128);
-      state.breath = 0;
+// Five harmonic magnitudes from one period of this particular key. Discarding phase
+// makes the contour periodic and smooth even for a hard saw, a drum or noisy input.
+function readNote(motion:Orbit, voice:WeaveVoice | undefined, data:Float32Array<ArrayBuffer>,
+    samples:Float32Array<ArrayBuffer>, strengths:Float32Array<ArrayBuffer>, now:number, dt:number) {
+  const note=voice?.note;
+  if (!voice || !note) return 0;
+  const gate=Math.exp(-3.1*Math.max(0,now-voice.released));
+  if (gate<.004) return 0;
+  motion.played=true;
+  note.meter.getFloatTimeDomainData(data);
+  const period=Math.min(data.length-2,Math.max(5,note.meter.context.sampleRate/note.frequency));
+  let power=0;
+  for (let j=0; j<sampleCount; j++) {
+    const pos=j*period/sampleCount, base=Math.floor(pos);
+    const v=data[base]+(data[base+1]-data[base])*(pos-base);
+    samples[j]=v;
+    power+=v*v;
+  }
+  const rms=Math.sqrt(power/sampleCount);
+  if (rms>.0005) {
+    let total=0;
+    for (let k=0; k<partialCount; k++) {
+      let real=0, imaginary=0;
+      for (let j=0; j<sampleCount; j++) {
+        real+=cos[k][j]*samples[j]; imaginary+=sin[k][j]*samples[j];
+      }
+      const strength=Math.hypot(real,imaginary)/Math.sqrt(k+1);
+      total+=(strengths[k]=strength);
     }
-    state.scene = scene;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let lastPaint = -Infinity;
-    let pending = 0;
-    const surface = canvas;
-    function paint(now: number, resize = false) {
-      const w = surface.clientWidth, h = surface.clientHeight;
-      if (!w || !h || (!resize && now - lastPaint < (motion.matches ? 100 : 32))) return;
-      const dt = Number.isFinite(lastPaint) ? Math.min(.15, (now - lastPaint) / 1000) : 1 / 30;
-      lastPaint = now;
-      const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / w);
-      const pw = Math.max(1, Math.round(w * scale)), ph = Math.max(1, Math.round(h * scale));
-      if (surface.width !== pw || surface.height !== ph) { surface.width = pw; surface.height = ph; }
-      ink.setTransform(pw / w, 0, 0, ph / h, 0, 0);
-      ink.clearRect(0, 0, w, h);
-      const signal = signals.current;
-      // A boundary is an integer, even if the operator edited the preceding cue's duration.
-      const position = scene + Math.max(0, Math.min(1, (cue.context.currentTime - cue.beginsAt) / seconds));
-      state.position = position;
-      const phase = (position - 46) * (motion.matches ? .21 : .85);
-      const weave = rise(53, 55.6, position);
-      const bloom = rise(55.5, 59.5, position);
-      const span = Math.min(w * .40, h * .66);
-      const pen = Math.max(1, Math.min(2.4, span / 170));
-      for (let i = 0; i < ORIGINAL_NOTES.length; i++) {
-        const pitch = signal.frequency > 0 ? Math.abs(12 * Math.log2(signal.frequency / ORIGINAL_NOTES[i])) : Infinity;
-        const played = signal.attack * (1 - rise(.35, 1.1, pitch));
-        const target = Math.max(played, signal.harmonics[i]);
-        if (!paused && !resize) {
-          state.energy[i] += (target - state.energy[i]) * (1 - Math.exp(-dt * (target > state.energy[i] ? 8 : 2.7)));
-          const invitation = Math.max(signals.weave?.levels[i] ?? 0, position >= WEAVE_STARTS[i] ? target : 0);
-          state.heard[i] = Math.max(state.heard[i], invitation);
-          state.opening[i] += Math.max(0, state.heard[i] - state.opening[i]) * (1 - Math.exp(-dt * 3.2));
+    if (total>.001) for (let k=0; k<partialCount; k++) {
+      motion.partials[k]=follow(motion.partials[k],strengths[k]/total,8,dt);
+    }
+  }
+  const attack=Math.exp(-3.7*Math.max(0,now-note.started));
+  return gate*Math.min(1,note.velocity*(.57+.43*attack)+Math.min(.28,rms*2.3));
+}
+
+function point(orbit:Orbit, i:number, a:number, span:number, weave:number, bloom:number, breath:number):Point {
+  const e=orbit.energy, drift=orbit.angle*.64;
+  // The same contour carries the bead, the main line and the woven threads.
+  let contour=0;
+  for (let k=0; k<partialCount; k++) {
+    contour+=orbit.partials[k]*Math.sin((k+2)*a-drift+(i+1)*(k+1)*.64);
+  }
+  const texture=.14*Math.sin((i+3)*a+drift)+contour;
+  const radius=span*radii[i]*(1+(.025+.18*e+.035*bloom)*texture);
+  const tilt=tilts[i]+.044*e*Math.sin(drift)+bloom*.026*Math.sin(drift+breath);
+  const x=radius*Math.cos(a);
+  const y=radius*((depths[i]+.078*e)*Math.sin(a)+(.012+.048*weave+.046*e)*Math.sin(3*a+drift+i));
+  return {x:x*Math.cos(tilt)-y*Math.sin(tilt),y:x*Math.sin(tilt)+y*Math.cos(tilt)};
+}
+
+function trace(g:Ink, color:string|CanvasGradient, alpha:number, width:number) {
+  g.strokeStyle=color;
+  g.globalAlpha=alpha*.15; g.lineWidth=width*4; g.stroke();
+  g.globalAlpha=alpha; g.lineWidth=width; g.stroke();
+}
+
+function dot(g:Ink, p:Point, r:number, color:string, alpha:number) {
+  g.fillStyle=color; g.globalAlpha=alpha;
+  g.beginPath(); g.arc(p.x,p.y,r,0,turn); g.fill();
+}
+
+function bead(g:Ink, p:Point, size:number, color:string, center:string, alpha:number) {
+  dot(g,p,size*3.2,color,alpha*.065);
+  dot(g,p,size*1.65,color,alpha*.23);
+  dot(g,p,size,color,alpha);
+  dot(g,p,size*.68,center,alpha);
+}
+
+export function InterludeWeave({scene,seconds,cue,paused}:Props) {
+  const canvasRef=useRef<HTMLCanvasElement>(null);
+  const signals=useProjectionSignals();
+  const memory=useRef({scene,position:scene,orbits:inks.map((_,i)=>makeOrbit(i)),breath:0,silver:0});
+  useLayoutEffect(()=>{
+    const surface=canvasRef.current;
+    const ink=surface?.getContext("2d");
+    if(!surface || !ink) return;
+    const state=memory.current;
+    const entry=scene+Math.max(0,Math.min(1,(cue.context.currentTime-cue.beginsAt)/seconds));
+    if(entry<state.position-.02 || scene>state.scene+1) {
+      state.orbits=inks.map((_,i)=>makeOrbit(i)); state.breath=0; state.silver=0;
+    }
+    state.scene=scene;
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const data=new Float32Array(2048), samples=new Float32Array(sampleCount), strengths=new Float32Array(partialCount);
+    let lastPaint=-Infinity, pending=0;
+
+    function paint(stamp:number, resize=false) {
+      const w=surface!.clientWidth, h=surface!.clientHeight;
+      if(!w || !h || (!resize && stamp-lastPaint<(motion.matches?95:31))) return;
+      const dt=Number.isFinite(lastPaint)?Math.min(.16,(stamp-lastPaint)/1000):1/30;
+      lastPaint=stamp;
+      const advance=!paused && !resize;
+      const scale=Math.min(devicePixelRatio||1,1.5,1600/w);
+      const pw=Math.max(1,Math.round(w*scale)), ph=Math.max(1,Math.round(h*scale));
+      if(surface!.width!==pw || surface!.height!==ph) {surface!.width=pw;surface!.height=ph;}
+      const g=ink!;
+      g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);
+      g.translate(w/2,h*.51);g.lineCap="round";g.lineJoin="round";
+      const now=cue.context.currentTime, signal=signals.current;
+      const pos=scene+Math.max(0,Math.min(1,(now-cue.beginsAt)/seconds));
+      state.position=pos;
+      const weave=rise(53,55.6,pos), bloom=rise(55.5,59.5,pos);
+      const span=Math.min(w*.40,h*.67), pen=Math.max(1,Math.min(2.5,span/168));
+      const orbits=state.orbits;
+      const tempo=Math.max(.5,Math.min(2,(signal.bpm||111)/111));
+      for(let i=0;i<4;i++) {
+        const s=orbits[i];
+        if(advance) {
+          const voice=signals.weave?.voices[i];
+          const drive=readNote(s,voice,data,samples,strengths,now,dt);
+          // Recorded material gives the scored lines a little motion between live notes.
+          const backing=i<3 && pos>=WEAVE_STARTS[i] ? .10*signal.harmonics[i] : 0;
+          const target=Math.max(drive,backing);
+          s.energy=follow(s.energy,target,target>s.energy?16:3.6,dt);
+          const pace=.15+i*.027+bloom*.12+s.energy*(2.75+i*.43)*tempo;
+          s.angle+=direction[i]*dt*pace*(motion.matches ? .20 : 1);
+          if(s.played && i<3) s.opening=follow(s.opening,1,7.5,dt);
         }
-        state.opening[i] = Math.max(state.opening[i], rise(WEAVE_STARTS[i], WEAVE_STARTS[i] + 2.5, position));
+        if(i<3)s.opening=Math.max(s.opening,rise(WEAVE_STARTS[i],WEAVE_STARTS[i]+2.5,pos));
       }
-      if (!paused && !resize) {
-        for (let i = 0; i < state.samples.length; i++)
-          state.samples[i] = signal.wave[Math.round(i * (signal.wave.length - 1) / (state.samples.length - 1))];
+      if(advance) {
+        const offbeat=(1-Math.cos(turn*signal.beat))*.5;
+        state.breath=follow(state.breath,offbeat*Math.min(1,signal.rms*5+signal.attack*.32),5,dt);
+        const target=rise(.025,.44,orbits[3].energy);
+        state.silver=follow(state.silver,target,target>state.silver?4:2.4,dt);
       }
-      const [wave, blue, amber] = state.opening;
-      const [fundamental, second, third] = state.energy;
-      // The offbeat only accents sounding material. It follows the same beat as the sample grid.
-      const offbeat = (1 - Math.cos(turn * signal.beat)) * .5;
-      const accent = motion.matches ? 0 : offbeat * Math.min(1, signal.rms * 5 + signal.attack * .35);
-      if (!paused) state.breath += (accent - state.breath) * (1 - Math.exp(-dt * 5));
-      const sway = bloom * (.035 * Math.sin(phase) + .035 * state.breath);
-      ink.translate(w / 2, h * .51);
-      ink.lineCap = "round";
-      ink.lineJoin = "round";
+      const silver=state.silver, pace=orbits[0].angle;
+      const at=(i:number,a:number)=>point(orbits[i],i,a,span,weave,bloom,state.breath);
+      const step=Math.max(24,Math.min(w,h)/12);
+      g.beginPath();
+      for(let x=0;x<w/2;x+=step){g.moveTo(x,-h);g.lineTo(x,h);if(x){g.moveTo(-x,-h);g.lineTo(-x,h);}}
+      for(let y=0;y<h*.52;y+=step){g.moveTo(-w/2,y);g.lineTo(w/2,y);if(y){g.moveTo(-w/2,-y);g.lineTo(w/2,-y);}}
+      g.strokeStyle="#58778c";g.lineWidth=.65;g.globalAlpha=.27;g.stroke();
 
-      const step = Math.max(24, Math.min(w, h) / 12);
-      ink.beginPath();
-      for (let x = 0; x < w / 2; x += step) {
-        ink.moveTo(x, -h); ink.lineTo(x, h);
-        if (x) { ink.moveTo(-x, -h); ink.lineTo(-x, h); }
-      }
-      for (let y = 0; y < h * .52; y += step) {
-        ink.moveTo(-w / 2, y); ink.lineTo(w / 2, y);
-        if (y) { ink.moveTo(-w / 2, -y); ink.lineTo(w / 2, -y); }
-      }
-      ink.strokeStyle = "#58778c"; ink.lineWidth = .65; ink.globalAlpha = .27; ink.stroke();
-
-      const light = ink.createRadialGradient(0, 0, 0, 0, 0, span * .94);
-      light.addColorStop(0, `rgb(${40 + bloom * 94}, ${108 - bloom * 12}, ${104 - bloom * 35})`);
-      light.addColorStop(.45, "#28496c"); light.addColorStop(1, "transparent");
-      ink.fillStyle = light; ink.globalAlpha = .12 + bloom * .12;
-      ink.fillRect(-span, -span, 2 * span, 2 * span);
-
-      // Fixed grains gather around the point; the same grains lift along the final wave.
-      for (let i = 1; i <= 54; i++) {
-        const a = i * 2.39996 + phase * .045;
-        const r = Math.sqrt(i / 54) * span * (.11 + .43 * (1 - wave) + bloom * .84);
-        const p = { x: Math.cos(a) * r, y: Math.sin(a) * r * .56 + bloom * Math.sin(a * 3 + phase) * span * .04 };
-        dot(ink, p, pen * (.45 + (i % 4) * .12), i % 3 ? colors[0] : colors[2], .14 + .21 * (1 - wave + bloom));
+      const light=g.createRadialGradient(0,0,0,0,0,span*1.1);
+      light.addColorStop(0,silver>.01?`rgb(${48+silver*101},${100+silver*57},${105+silver*66})`:"#306469");
+      light.addColorStop(.55,"#294562");light.addColorStop(1,"transparent");
+      g.fillStyle=light;g.globalAlpha=.14+.10*bloom+.16*silver;g.fillRect(-span*1.1,-span*1.1,2.2*span,2.2*span);
+      for(let i=1;i<=45;i++){
+        const a=i*2.39996+pace*.055, r=Math.sqrt(i/45)*span*(.12+.42*(1-orbits[0].opening)+bloom*.74);
+        const p={x:Math.cos(a)*r,y:Math.sin(a)*r*.56};
+        dot(g,p,pen*(.46+(i%4)*.12),silver>.25?inks[3]:inks[0],.16+.12*bloom);
       }
 
-      const bluePoint = (a: number) => orbit(a, -.32 + sway, span * (.73 + second * .055 + bloom * .075 * Math.sin(3 * a + phase)), .35, .055 * weave);
-      const amberPoint = (a: number) => orbit(a, .38 - sway, span * (.86 + third * .05 + bloom * .075 * Math.cos(2 * a - phase)), .29, -.065 * weave);
-      if (weave > 0) {
-        const count = 27;
-        for (let i = 0; i < count; i++) {
-          const coverage = rise(i / count - .08, (i + 1) / count, weave);
-          if (!coverage) continue;
-          const a = turn * i / count + phase * .13;
-          const b = bluePoint(a), c = amberPoint(a + .65 + .24 * Math.sin(phase * .42));
-          const midX = (b.x + c.x) * .36;
-          const midY = (b.y + c.y) * .65 + Math.sin(a * 3 + phase) * span * (.04 + sway);
-          ink.beginPath(); ink.moveTo(b.x, b.y);
-          ink.quadraticCurveTo(midX, midY, c.x, c.y);
-          const color = i % 3 === 0 ? colors[2] : colors[1];
-          trace(ink, color, coverage * (.22 + .19 * bloom + .12 * second), pen * .7);
-          if (bloom > 0 && i % 3 === 0) {
-            const t = .5 + .48 * Math.sin(i + phase + state.breath * .4), u = 1 - t;
-            const p = { x: u*u*b.x + 2*u*t*midX + t*t*c.x, y: u*u*b.y + 2*u*t*midY + t*t*c.y };
-            const r = pen * (9 + 9 * third);
-            const halo = ink.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-            halo.addColorStop(0, color); halo.addColorStop(1, "transparent");
-            ink.globalAlpha = bloom * .44; ink.fillStyle = halo;
-            ink.fillRect(p.x-r, p.y-r, 2*r, 2*r);
-            dot(ink, p, pen * (1.1 + state.breath), "#ffda9e", bloom * .90);
+      // When the fourth voice arrives, fine silver threads travel over the coloured weave.
+      const threads=Math.max(weave,silver);
+      if(threads>.005){
+        for(let j=0;j<26;j++){
+          const coverage=rise(j/26-.07,(j+1)/26,threads);
+          if(!coverage)continue;
+          const a=turn*j/26+pace*.16, b=at(1,a), c=at(2,a+.7+.22*Math.sin(orbits[2].angle*.52));
+          const mid={x:(b.x+c.x)*.34,y:(b.y+c.y)*.60+Math.sin(a*3+pace)*span*(.06+.03*state.breath)};
+          g.beginPath();g.moveTo(b.x,b.y);g.quadraticCurveTo(mid.x,mid.y,c.x,c.y);
+          trace(g,inks[j%3===0?2:1],coverage*(.18+.17*bloom),pen*.65);
+          if(silver>.005){
+            // A band of moving specular highlights rather than a change in screen brightness.
+            const glint=.5+.5*Math.cos(a*2-orbits[3].angle);
+            trace(g,inks[3],coverage*silver*(.19+.53*glint),pen*(.55+.32*glint));
           }
         }
       }
-      function drawOrbit(amount: number, point: (a: number) => Point, color: string, energy: number, direction: number) {
-        if (amount < .002) return;
-        const origin = direction * phase * .17;
-        const segments = Math.ceil(amount * 112);
-        ink.beginPath();
-        for (let i = 0; i <= segments; i++) {
-          const p = point(origin + direction * turn * amount * i / segments);
-          if (i) ink.lineTo(p.x, p.y); else ink.moveTo(p.x, p.y);
-        }
-        trace(ink, color, .70 + energy * .25, pen * (1.05 + energy * .44));
-        dot(ink, point(origin + direction * turn * amount), pen * (2.1 + energy * 1.3), color, .94);
-      }
-      const mintPoint = (a: number) => orbit(a, -.14 + sway, span * (.24 + fundamental * .06), .48, .02 * weave);
-      drawOrbit(wave * rise(.25, .95, wave), mintPoint, colors[0], fundamental, 1);
-      drawOrbit(blue, bluePoint, colors[1], second, 1);
-      drawOrbit(amber, amberPoint, colors[2], third, -1);
 
-      const source = { x: 0, y: 0 };
-      if (wave > .001) {
-        const width = span * wave;
-        const ribbon = ink.createLinearGradient(-width, 0, width, 0);
-        ribbon.addColorStop(0, colors[1]); ribbon.addColorStop(.48, colors[0]); ribbon.addColorStop(1, colors[2]);
-        // At the end the single trace fans into filaments, still anchored to its waveform.
-        const flanks = bloom > 0 ? 5 : 0;
-        for (let strand = -flanks; strand <= flanks; strand++) {
-          ink.beginPath();
-          for (let i = 0; i < state.samples.length; i++) {
-            const u = i / (state.samples.length - 1), edge = Math.sin(Math.PI * u);
-            const sample = (state.samples[i] - 128) / 128;
-            const carrier = Math.sin(turn * (u * (2 + .65 * weave) - phase * .20));
-            const spread = bloom * strand / 5 * (.14 + .13 * state.breath) * Math.sin(turn * u + phase * .6 + strand * .16);
-            const y = edge * wave * span * (carrier * (.052 + .13 * fundamental) + sample * .12 + spread);
-            if (strand === 0 && u === .5) source.y = y;
-            const x = (u * 2 - 1) * width;
-            if (i) ink.lineTo(x, y); else ink.moveTo(x, y);
-          }
-          if (strand === 0) trace(ink, colors[0], .89, pen * (1.1 + fundamental * .52));
-          else trace(ink, ribbon, bloom * (.25 + .16 * fundamental), pen * .72);
+      for(let i=0;i<4;i++){
+        const s=orbits[i], strength=s.energy, head=s.angle;
+        const amount=i===3?1:s.opening, alpha=i===3?silver:Math.min(1,amount*6);
+        if(alpha<.004 || amount<.002)continue;
+        // Grow out of the initial point, then close around it. Drawing the tail up to
+        // the moving head keeps each bead on its own wave, including during its attack.
+        const toPoint=(a:number)=>{
+          const p=at(i,a);
+          const unfold=i===0?rise(0,.78,amount):.82+.18*amount;
+          return {x:p.x*unfold,y:p.y*unfold};
+        };
+        const subdivisions=100, start=head-direction[i]*turn*amount;
+        g.beginPath();
+        for(let j=0;j<=subdivisions;j++){
+          const p=toPoint(start+(head-start)*j/subdivisions);
+          if(j)g.lineTo(p.x,p.y);else g.moveTo(p.x,p.y);
         }
+        trace(g,inks[i],alpha*(.69+strength*.26),pen*(1.02+strength*.65));
+        const tail=Math.min(amount*turn,.24+.98*strength);
+        for(let j=0;j<8;j++){
+          const a=head-direction[i]*tail*(1-j/8), b=head-direction[i]*tail*(1-(j+1)/8);
+          const p=toPoint(a), q=toPoint(b);
+          g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);
+          trace(g,inks[i],alpha*(.13+.079*j),pen*(1.05+.14*j+strength));
+        }
+        const p=toPoint(head), size=pen*((i===0?2.85:2.6)+strength*1.9);
+        bead(g,p,size,inks[i],["#f6fff9","#add4ff","#ffdb9b","#f9fbff"][i],alpha);
       }
-      const core = pen * (2.55 + fundamental * 1.5 + state.breath * bloom * 1.7);
-      dot(ink, source, core * 3.8, colors[0], .085);
-      dot(ink, source, core * 1.8, colors[0], .21);
-      dot(ink, source, core, "#d2ffe7", .96);
-      ink.globalAlpha = 1;
+      if(orbits[0].opening<.35) {
+        bead(g,{x:0,y:0},pen*2.65,inks[0],"#f6fff9",1-rise(.08,.35,orbits[0].opening));
+      }
+      g.globalAlpha=1;
     }
-    function loop(now: number) { paint(now); pending = requestAnimationFrame(loop); }
-    paint(performance.now(), true);
-    if (!paused) pending = requestAnimationFrame(loop);
-    const observer = new ResizeObserver(() => paint(performance.now(), true));
-    observer.observe(canvas);
-    return () => { cancelAnimationFrame(pending); observer.disconnect(); };
-  }, [scene, seconds, cue, paused, signals]);
+    function loop(stamp:number){paint(stamp);pending=requestAnimationFrame(loop);}
+    paint(performance.now(),true);
+    if(!paused) pending=requestAnimationFrame(loop);
+    const observer=new ResizeObserver(()=>paint(performance.now(),true));
+    observer.observe(surface);
+    return ()=>{cancelAnimationFrame(pending);observer.disconnect();};
+  },[scene,seconds,cue,paused,signals]);
   return <canvas className="live-set-drawing interlude-weave" ref={canvasRef} role="img"
-    aria-label="Trama de los interludios. Onda y órbita menta, órbitas azul y ámbar en respuesta al instrumento." />;
+    aria-label="Ondas circulares del piano. Grave en menta con punto blanco, segunda azul, tercera ámbar y cuarta plateada." />;
 }

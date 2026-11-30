@@ -66,7 +66,6 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     if(!usesSceneKeyboard(scene))return;
     const onAttack=(frequency:number,velocity:number)=>{
       attack.current={count:attack.current.count+1,frequency,velocity};
-      weaveGesture.strike(frequency,velocity);
     };
     const synth=percussionCursor && isPlayedPercussionScene(scene)
       ? createPlayedPercussion(scene,bus,percussionCursor,onAttack,tempoMode ? ()=>{
@@ -75,7 +74,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       } : undefined)
       : createSceneInstrument(scene,bus,a4,()=>({
         bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context),
-      }),onAttack);
+      }),onAttack,weaveGesture);
     const prefix=(device:string)=>`midi:${JSON.stringify(device)}:`;
     const pedals=new Set<string>(), sustained=new Set<string>();
     const play=(key:string,note:number,velocity:number)=>{

@@ -128,7 +128,7 @@ async function run() {
       check("Partitura portátil con las tres capas",c.mint>50 && c.blue>50 && c.amber>50);
       const extra=page.getByRole("switch",{name:"Refuerzo de 333 Hz"});
       check("El piloto abre con el refuerzo apagado",!await extra.isChecked());
-      await extra.check(); await midi(64,112); await midi(64,0);
+      await extra.check(); await midi(45,103); await midi(57,108); await midi(64,112); await midi(64,0); await midi(57,0); await midi(45,0);
       await page.waitForFunction(()=>window.ensayoSines[0]?.peak>.008);
       check("El seno opcional también suena en el piloto",await page.evaluate(()=>window.ensayoSines.length===1));
       await toggle.uncheck(); check("Comparación en la partitura portátil",await canvas.count()===0);
@@ -258,10 +258,10 @@ async function run() {
       await lighting.getByRole("button",{name:/crear/i}).click();
       await lighting.getByRole("button",{name:"Enviar cambios de escena"}).click();
       check("Lupera accesible en el tramo",await page.getByRole("region",{name:"Lupera de objetos sonoros"}).count()===1);
-      await extra.check(); await midi(64,112);
+      await extra.check(); await midi(45,103); await midi(57,108); await midi(64,112);
       await page.waitForFunction(()=>window.ensayoSines[0]?.peak>.008);
       await next.click(); await view.locator('[data-reference-scene="60"]').waitFor();
-      await midi(64,0); await page.waitForFunction(()=>window.ensayoSines[0]?.ended);
+      await midi(64,0); await midi(57,0); await midi(45,0); await page.waitForFunction(()=>window.ensayoSines[0]?.ended);
       check("La salida 59→60 libera la voz de 333 Hz",true);
       check("Entrada original de Primera voluntad",await canvas.count()===0 && await extra.count()===0);
       await back.click(); await canvas.waitFor();

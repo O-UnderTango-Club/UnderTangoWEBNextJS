@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {hasReferenceVisual, ReferenceVisual} from "./reference-visuals";
 import { useTempo } from "./tempo";
+import { InterludeWeave } from "./interlude-weave";
 import { ResonantVisuals } from "./resonant-visuals";
 import { useProjectionSignals } from "./projection-signals";
 import { StimulusBar } from "./stimulus-bar";
@@ -153,13 +154,14 @@ const style = `
 .zero-stage:has(>.live-set) {background:#080a11 !important;}
 .zero-stage:has(>.live-set) .zero-scene-number {color:#e6e7e9;}
 .live-set {position:relative;grid-row:1;width:100%;height:100%;min-height:0;overflow:hidden;isolation:isolate;container-type:size;color:#e3eceb;background:radial-gradient(ellipse at 58% 67%,#142025 0,#0b1116 52%,#06080b 95%);font-family:inherit;}
+.live-set[data-weave] {background:radial-gradient(ellipse at 50% 51%,#10212c 0,#09131f 52%,#040913 100%);}
 .live-set[data-family=psy] {background:radial-gradient(ellipse at 50% 52%,#1d1029 0,#0c101b 47%,#06070c 95%);}
 .live-set[data-family=tango] {color:#f0dfcb;background:radial-gradient(ellipse at 50% 53%,#2c1d1a,#0e0b0c 72%);}
 .live-set[data-family=cierre] {color:#e0d6c5;background:#0e0e10;}
 .live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
-.live-set[data-resonant] .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.live-set:is([data-resonant],[data-weave]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
 .live-set-center small,.live-set-count {font:500 clamp(.72rem,1.8cqw,1rem)/1.3 system-ui,sans-serif;}
@@ -182,19 +184,21 @@ export function LiveSetProjection(props: LiveSetProps) {
   const {setBpm,locked} = useTempo(scene);
   const playedPercussion=isPlayedPercussionScene(scene);
   const signals=useProjectionSignals();
-  const resonant=scene===44 || scene===54 || scene===78;
+  const weaveActive=signals.weave !== null;
+  const resonant=!weaveActive && (scene===44 || scene===54 || scene===78);
   const suggestedBpm = scene>=70 && scene<=79 ? 144 : scene>=80 && scene<=87 ? 112 : null;
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
-    {resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
+    {weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
+      : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
       : <SoundDrawing scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
-    {props.cue && hasReferenceVisual(scene) &&
+    {!weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}
-    {scene!==68 && <StimulusBar scene={scene} paused={paused} room={scene===89 && props.room} />}
+    {scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}
     <div className="live-set-heading">{scene===88 ? "El último café" : title}</div>
     {layers && <div className="live-set-center" data-take-status={props.takeStatus} data-slot={props.slot===null?undefined:props.slot+1}>
       {props.takeStatus==="Próximo compás" && props.slot!==null

@@ -13,6 +13,7 @@ type Props = {
   tuning?: number;
   resting?: boolean;
   interactiveObject?: boolean;
+  weave?: boolean;
 };
 
 const visualHints: Record<number, {audio:string; piano:string}> = {
@@ -61,7 +62,7 @@ function formatTime(seconds: number) {
 }
 
 /** This reads the projection's frame. It never requests media or opens an audio connection. */
-export function StimulusBar({ scene, paused, notes, loop, camera, room, ballot, tuning, resting, interactiveObject }: Props) {
+export function StimulusBar({ scene, paused, notes, loop, camera, room, ballot, tuning, resting, interactiveObject, weave }: Props) {
   const signals = useProjectionSignals();
   const audioNode = useRef<HTMLSpanElement>(null);
   const pianoNode = useRef<HTMLSpanElement>(null);
@@ -79,16 +80,20 @@ export function StimulusBar({ scene, paused, notes, loop, camera, room, ballot, 
   const hasCamera = sources.includes("camera");
   const videoAvailable = !hasCamera || camera === "live";
   const hasAudio = sources.includes("audio") && videoAvailable;
-  const hasPiano = sources.includes("piano") && videoAvailable;
+  const hasPiano = (weave || sources.includes("piano")) && videoAvailable;
   const hasGesture = scene === 1 && !!interactiveObject;
-  const hasTime = sources.includes("clock") && !resting;
+  const hasTime = (weave || sources.includes("clock")) && !resting;
   const hasTempo = sources.includes("tempo");
   const hasLoop = sources.includes("loop") && !!loop?.running;
   const hasTuning = sources.includes("tuning") && tuning !== undefined;
   const round = scene === 92 || scene === 96 || scene === 100;
   const result = scene === 93 || scene === 97 || scene === 101;
   const hasBallot = sources.includes("votes") && !!ballot && (round || result || !!ballot.choice);
-  const hasBands = scene === 44 || scene === 54 || scene === 78;
+  const hasBands = !weave && (scene === 44 || scene === 54 || scene === 78);
+  const hints = weave ? {
+    audio: "La onda y las tres órbitas responden a la mezcla alrededor de 111, 222 y 333 Hz.",
+    piano: "La altura y la intensidad del ataque abren la capa de su registro.",
+  } : visualHints[scene];
 
   useEffect(() => {
     if (!hasAudio && !hasTime && !hasPiano && !hasTempo && !hasGesture) return;
@@ -152,13 +157,13 @@ export function StimulusBar({ scene, paused, notes, loop, camera, room, ballot, 
       <i className="stimulus-lamp" aria-hidden="true" />Cámara
       {camera !== "live" && <span className="stimulus-reading">{camera === "waiting" ? "en espera" : "sin señal"}</span>}
     </span>}
-    {hasAudio && <span ref={audioNode} data-source="audio" title={visualHints[scene]?.audio ?? (room ? "Onda del micrófono de sala" : "Onda de la mezcla que alimenta la proyección")}>
+    {hasAudio && <span ref={audioNode} data-source="audio" title={hints?.audio ?? (room ? "Onda del micrófono de sala" : "Onda de la mezcla que alimenta la proyección")}>
       {room ? "Sala" : "Audio"}<canvas ref={wave} width={104} height={28} className="stimulus-wave" aria-hidden="true" />
       {hasBands && <span className="stimulus-bands" ref={bands} role="img" aria-label="Graves, medios y agudos">
         <i className="stimulus-band"/><i className="stimulus-band"/><i className="stimulus-band"/>
       </span>}
     </span>}
-    {hasPiano && <span ref={pianoNode} data-source="piano" title={visualHints[scene]?.piano ?? "Ataque de las teclas y altura tocada"}>
+    {hasPiano && <span ref={pianoNode} data-source="piano" title={hints?.piano ?? "Ataque de las teclas y altura tocada"}>
       <i className="stimulus-lamp" aria-hidden="true"/>Piano <span className="stimulus-reading" ref={pitch}/>
     </span>}
     {hasGesture && <span ref={gestureNode} data-source="gesture" title="Arrastre y rotación del objeto con el puntero o las flechas">

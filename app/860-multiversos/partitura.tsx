@@ -36,6 +36,7 @@ import { createPianoNotation, PianoNotes, type PianoNotation } from "./piano-not
 import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
 import { isPlayedPercussionScene, useScorePercussion, type PercussionCapture, type PercussionCursor } from "./score-percussion";
+import { isWeaveCue, useWeaveGesture } from "./interlude-gesture";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
 import { ExtendedArt, useExtendedArtAudio } from "./extended-art";
 import { FilterControls } from "./filter-controls";
@@ -1443,6 +1444,10 @@ function ModuleZero({
   const [whiteboardRevision,setWhiteboardRevision] = useState(0);
   const audiovisuals = useAudiovisuals();
   const [showStopwatch, setShowStopwatch] = useSavedSetting("showStopwatch", false);
+  const [weaveEnabled, setWeaveEnabled] = useSavedSetting("interludeWeave", true);
+  const weaveActive = weaveEnabled && isWeaveCue(sceneNumber);
+  const [weaveTone, setWeaveTone] = useState(false);
+  useEffect(() => { if (!weaveActive) setWeaveTone(false); }, [weaveActive]);
   const [filmControls, setFilmControls] = useState<HTMLDivElement | null>(null);
   const strikes = useRef<StrikeLog["current"]>({hits: [], energy: 0});
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
@@ -1534,7 +1539,8 @@ function ModuleZero({
   const percussionCue = isPlayedPercussionScene(extendedScene) ? cue : null;
   const percussionCursor = useMemo<PercussionCursor|null>(()=>percussionCue ? {step:null} : null,[percussionCue]);
   const percussionCapture=useRef<PercussionCapture["current"]>(null);
-  const extended = useExtendedPerformance(extendedScene, scoreClock, synthOutputRef, pianoRouting, manualOutput, firstMidi, percussionCursor, percussionCapture);
+  const weaveGesture = useWeaveGesture(weaveActive ? sceneNumber : null, cue, paused, weaveTone, manualOutput);
+  const extended = useExtendedPerformance(extendedScene, scoreClock, synthOutputRef, pianoRouting, manualOutput, firstMidi, percussionCursor, percussionCapture, weaveGesture);
   const liveAttack = extended.attack;
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
@@ -2002,14 +2008,14 @@ function ModuleZero({
       setOpeningRun({cue, output: outputRef.current});
     }
   }, [openingActive, cue]);
-  const film = sceneNumber === null ? undefined : sceneFilms.get(sceneNumber);
+  const film = sceneNumber === null || weaveActive ? undefined : sceneFilms.get(sceneNumber);
   const filmLayer = sceneNumber !== 1 && film && cue && outputRef.current
     ? <SceneVideo key={sceneNumber} film={film} cue={cue} paused={paused} output={outputRef.current} controls={filmControls} />
     : null;
   const audiovisualActive = sceneNumber !== null && audiovisuals.enabled &&
     audiovisuals.films.some(film=>sceneNumber>=film.scene && film.opacity>0);
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
-    percussionCursor, hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera);
+    percussionCursor, hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
   const coda = extendedScene !== null && extendedScene >= 90 ? extendedScene as CodaScene : null;
@@ -2605,7 +2611,7 @@ function ModuleZero({
           const score = ACTIVE_SCORE[index], seconds = durations[score.number];
           const recovered = score.number === recoveryCue?.number;
           const number=displaySceneNumber(score.number), percussion=ritualLayer(score.number);
-          const sceneFilm = sceneFilms.get(score.number);
+          const sceneFilm = weaveEnabled && isWeaveCue(score.number) ? undefined : sceneFilms.get(score.number);
           const {min,max} = limits[score.number];
           const takeSeconds=16*60/sceneTempo(tempoSettings,score.number);
           const layerType=isManualLayer(score.number) && score.number<TEMPERAMENT_SCENE ? (percussion ? "Percusión" : "Sonido") : null;
@@ -2783,6 +2789,13 @@ function ModuleZero({
           <input type="checkbox" role="switch" checked={showStopwatch}
             onChange={(event) => setShowStopwatch(event.currentTarget.checked)} />
         </label>
+        <label className="zero-subtitle-toggle">Trama de los interludios
+          <input type="checkbox" role="switch" checked={weaveEnabled}
+            onChange={event => setWeaveEnabled(event.currentTarget.checked)} />
+        </label>
+        {weaveActive && <label className="zero-subtitle-toggle" title="La nota que abre el ámbar suma un seno breve al sintetizador.">Refuerzo de 333 Hz
+          <input type="checkbox" role="switch" checked={weaveTone} onChange={event => setWeaveTone(event.currentTarget.checked)} />
+        </label>}
         <label className="zero-subtitle-toggle">Mostrar cámara
           <input type="checkbox" role="switch" checked={showCamera}
             onChange={event=>setCameraStatus(event.currentTarget.checked ? "opening" : "off")} />

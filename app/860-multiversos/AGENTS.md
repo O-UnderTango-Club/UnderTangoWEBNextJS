@@ -54,6 +54,8 @@ En **Ajustes de cámara** podés elegir **Color** o **ASCII (caracteres)**. **Au
 
 **Mostrar notas del piano** se enciende a partir de **El último café**, escena visible 87. Tocá un acorde con un bajo separado y comprobá que las notas aparezcan en cifrado americano, con el bajo al pie. Probá que se retiren al soltar las teclas o al levantar el pedal de sustain. **Activar pizarra** permite dibujar con el mouse sobre la proyección. **Borrar pizarra** limpia el dibujo.
 
+En esta rama de ensayo, **Trama de los interludios** está junto a **Mostrar cronómetro**. Abarca de **Despliegue** a **Ascenso** (45–58 en la consola, IDs 46–59). Empezá por Espejo y tocá La2, La3 y Mi4 en ese orden con La4 en 440 Hz. La onda se curva en la primera órbita menta y las notas siguientes abren la azul y la ámbar. Las tres pueden entrar antes de su momento escrito. **Refuerzo de 333 Hz** comienza apagado. Al habilitarlo, la misma nota que abre la órbita ámbar dispara un seno breve de 333 Hz por el fader del sintetizador, con ataque de 80 ms y caída a cero a los 720 ms. Al salir del tramo o al cambiar a la imagen anterior se desarma. Probá también la entrada directa a Ascenso y el regreso a Espejo. Desmarcá el interruptor durante la ejecución para comparar la proyección anterior sobre el mismo instrumento y el mismo pulso.
+
 ## Luces de sala
 
 Creá un enlace por ensayo en **Luces · Control de sala**. Abrí ese enlace en la notebook de QLC+ y conectá el panel al acceso web local de QLC+. Activá el automático desde la cabina y luego habilitá el envío desde 860. Las escenas con una función "860 E" y su número visible de tres cifras llevan la luz a ese estado. Probá el avance, un salto directo, el paso a manual y la recuperación tras un corte con dos conexiones distintas.

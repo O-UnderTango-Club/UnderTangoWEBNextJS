@@ -88,7 +88,7 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, djOutput, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
   children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
@@ -99,7 +99,9 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
   liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
   canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
-  analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null; startScene:()=>void; ready:boolean; scene?: string; input: GainNode | null; master: GainNode | null; paused: boolean;
+  analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null;
+  recordingMonitor: AudioNode | null; djOutput: AudioNode | null;
+  startScene:()=>void; ready:boolean; scene?: string; input: GainNode | null; master: GainNode | null; paused: boolean;
 }) {
   const [clips, setClips] = useState<Clip[]>([]);
   const {bpm,setBpm,clock,setLocked,loopBpm,loopClock,changeTempo,tempoMode,setTempoMode}=useTempo(tempoScene);
@@ -114,6 +116,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
   const playbackTempo=useRef(playbackBpm);
   playbackTempo.current=playbackBpm;
   const [room,setRoom] = useState(false);
+  const [recordDj, setRecordDj] = useState(false);
   const [bankMap,setBankMap]=useSavedSetting<Record<string,Assignment>>("sampleBankMidi",{});
   const target=useRef<number|null>(null);
   const [selected,setSelected]=useState<number|null>(null);
@@ -385,11 +388,16 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       node.connect(gain).connect(ctx.destination);
       const gate=ctx.createGain();
       const sources:AudioNode[]=[];
-      const desktop=!isolated && !plan && shared ? external.current : null;
-      const surface=desktop?.getVideoTracks()[0]?.getSettings().displaySurface;
-      if(!desktop || surface==="browser")sources.push(plan || isolated ? input : stereo.current ?? master);
-      if(desktop)sources.push(ctx.createMediaStreamSource(desktop));
-      if(!isolated && !plan && room && mic.current)sources.push(ctx.createMediaStreamSource(mic.current));
+      const instrumentTake = Boolean(plan) || isolated;
+      const desktop = !instrumentTake && shared ? external.current : null;
+      const surface = desktop?.getVideoTracks()[0]?.getSettings().displaySurface;
+      if (!desktop || surface === "browser") {
+        const mix = recordDj ? stereo.current ?? monitor : recordingMonitor;
+        sources.push(instrumentTake ? input : mix ?? master);
+        if (instrumentTake && recordDj && djOutput) sources.push(djOutput);
+      }
+      if (desktop) sources.push(ctx.createMediaStreamSource(desktop));
+      if (!instrumentTake && room && mic.current) sources.push(ctx.createMediaStreamSource(mic.current));
       for(const source of sources)source.connect(gate);
       const protectedTake=protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
@@ -859,6 +867,9 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       <button disabled={!canPlayNote} aria-label="Tocar sonido de escena" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
         onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
         onKeyUp={stopTone}>Tocar · P</button>
+       <button type="button" aria-label="Grabar consola DJ" aria-pressed={recordDj}
+         title="Incluir la consola DJ en las próximas tomas" disabled={state !== "idle"}
+         onClick={() => setRecordDj(enabled => !enabled)}>G·DJ</button>
       {message && <small role="status">{message}</small>}
     </div>
     <div className="sample-bank" data-layers={hasScoredTake(takeScene)||undefined} aria-label="Banco de nueve samples">

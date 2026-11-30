@@ -17,7 +17,7 @@ export const filterForFader = (key:string) => MASTER_FILTERS.find(({id}) => filt
 export type FilterValues = Partial<Record<MasterFilter,number>>;
 const amount=(value:number|undefined)=>Number.isFinite(value) ? Math.min(100,Math.max(0,value ?? 0))/100 : 0;
 
-export function createMasterFilters(input:GainNode, output:GainNode, initial:FilterValues) {
+export function createMasterFilters(input: GainNode, output: GainNode, initial: FilterValues, sharedImpulse?: AudioBuffer) {
   const context=input.context;
   const oscillators:OscillatorNode[]=[];
   const nodes:AudioNode[]=[];
@@ -73,14 +73,19 @@ export function createMasterFilters(input:GainNode, output:GainNode, initial:Fil
   const echo=parallel(chorus.sum,delay);
 
   const room=keep(context.createConvolver());
-  const length=Math.round(context.sampleRate*2.2), impulse=context.createBuffer(2,length,context.sampleRate);
-  for(let channel=0;channel<2;channel++){
-    const wave=impulse.getChannelData(channel);
-    for(let i=Math.round(.018*context.sampleRate);i<length;i++){
-      wave[i]=(Math.random()*2-1)*Math.pow(1-i/length,3.1);
+  if (sharedImpulse) {
+    room.buffer = sharedImpulse;
+  } else {
+    const length = Math.round(context.sampleRate * 2.2);
+    const impulse = context.createBuffer(2, length, context.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const wave = impulse.getChannelData(channel);
+      for (let i = Math.round(.018 * context.sampleRate); i < length; i++) {
+        wave[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3.1);
+      }
     }
+    room.buffer = impulse;
   }
-  room.buffer=impulse;
   echo.sum.connect(room);
   const reverb=parallel(echo.sum,room);
   reverb.sum.connect(output);
@@ -108,7 +113,7 @@ export function createMasterFilters(input:GainNode, output:GainNode, initial:Fil
     blend(reverb,amount(values.reverb)*.65);
   }
   apply(initial,false);
-  return {apply,dispose(){
+  return {apply,reverbImpulse:room.buffer,dispose(){
     for(const oscillator of oscillators)oscillator.stop();
     input.disconnect(low);
     for(const node of nodes)node.disconnect();

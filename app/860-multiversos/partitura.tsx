@@ -1492,9 +1492,11 @@ function ModuleZero({
   const roomAnalyser=useRef<AnalyserNode|null>(null);
   const countingTake = useRef(false);
   const sceneMonitor=useRef<WaveShaperNode|null>(null);
-  const filterRack = useRef<ReturnType<typeof createMasterFilters> | null>(null);
+  const recordingMonitor = useRef<WaveShaperNode | null>(null);
+  const djOutputRef = useRef<GainNode | null>(null);
+  const filterRacks = useRef<ReturnType<typeof createMasterFilters>[]>([]);
   const loopMix = useRef<GainNode | null>(null);
-  const mixMaster = useRef<GainNode | null>(null);
+  const mixMasters = useRef<GainNode[]>([]);
   const outputRef = useRef<GainNode | null>(null);
   const masterVolumeRef = useRef(masterVolume);
   const synthOutputRef = useRef<GainNode | null>(null);
@@ -1586,10 +1588,12 @@ function ModuleZero({
     const context = audioRef.current;
     audioRef.current = null;
     sceneMonitor.current = null;
-    filterRack.current?.dispose();
-    filterRack.current = null;
+    recordingMonitor.current = null;
+    djOutputRef.current = null;
+    for (const rack of filterRacks.current) rack.dispose();
+    filterRacks.current = [];
     loopMix.current = null;
-    mixMaster.current = null;
+    mixMasters.current = [];
     outputRef.current = null;
     synthOutputRef.current = null;
     if (context && context.state !== "closed") void context.close();
@@ -1644,11 +1648,13 @@ function ModuleZero({
   }, [cue, finishedTake, enterNumberedScene, extendedScene, nextAfterSeconds, nextTimedScene, paused, previewMode, reset]);
 
   useEffect(() => () => stop(), [stop]);
-  useEffect(() => { filterRack.current?.apply(filters); }, [filters]);
+  useEffect(() => {
+    for (const rack of filterRacks.current) rack.apply(filters);
+  }, [filters]);
 
   useEffect(() => {
     masterVolumeRef.current = masterVolume;
-    if (mixMaster.current) setOutputVolume(mixMaster.current, masterVolume);
+    for (const output of mixMasters.current) setOutputVolume(output, masterVolume);
   }, [masterVolume]);
   useEffect(() => {
     synthVolumeRef.current = synthVolume;
@@ -1704,21 +1710,31 @@ function ModuleZero({
       const context = new AudioContext();
       audioRef.current = context;
       const masterOutput = context.createGain();
+      const performanceMix = context.createGain();
+      const djOutput = context.createGain();
       const combined = context.createGain();
       const sceneMaster = context.createGain();
-      sceneMaster.gain.value = masterVolumeRef.current / 100;
-      masterOutput.connect(combined);
+      const recordingMaster = context.createGain();
+      for (const output of [sceneMaster, recordingMaster]) output.gain.value = masterVolumeRef.current / 100;
+      // The DJ joins the speaker mix after the instrument and sample playback split off.
+      masterOutput.connect(performanceMix).connect(combined);
+      djOutput.connect(combined);
       const rack = createMasterFilters(combined, sceneMaster, filterValues.current);
+      const recordingRack = createMasterFilters(performanceMix, recordingMaster, filterValues.current, rack.reverbImpulse);
       const monitor = protectPeaks(sceneMaster, SPEAKER_CEILING);
+      const recording = protectPeaks(recordingMaster, SPEAKER_CEILING);
       monitor.connect(context.destination);
       if (startPaused) await context.suspend();
       else await resumeAudioOutput(context);
       if (run !== runRef.current || audioRef.current !== context) return;
-      rack.apply(filterValues.current);
-      filterRack.current = rack;
-      loopMix.current = combined;
+      const racks = [rack, recordingRack];
+      for (const rack of racks) rack.apply(filterValues.current);
+      filterRacks.current = racks;
+      loopMix.current = performanceMix;
       sceneMonitor.current = monitor;
-      mixMaster.current = sceneMaster;
+      recordingMonitor.current = recording;
+      djOutputRef.current = djOutput;
+      mixMasters.current = [sceneMaster, recordingMaster];
       outputRef.current = masterOutput;
       const synthOutput = context.createGain();
       synthOutput.gain.value = synthVolumeRef.current / 100;
@@ -2519,7 +2535,9 @@ function ModuleZero({
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
-        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={sceneMonitor.current} ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={loopMix.current} paused={paused}>
+        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={sceneMonitor.current}
+        recordingMonitor={recordingMonitor.current} djOutput={djOutputRef.current}
+        ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={loopMix.current} paused={paused}>
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} paused={paused} finish={finishOpeningFilm} />}
       {!liveSet && !coda && filmLayer}
@@ -2799,7 +2817,7 @@ function ModuleZero({
         <button type="button" aria-pressed={calibration} onClick={toggleCalibration}>
           {calibration ? "Tocá la tecla más grave · Cancelar" : "Tecla más grave de los cubos · MIDI " + firstMidi}
         </button>
-        <DjConsole output={cue ? outputRef.current : null} inputs={midiInputs}
+        <DjConsole output={cue ? djOutputRef.current : null} inputs={midiInputs}
           scene={sceneNumber} cue={cue} paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}
           learning={learningFader && !isVolumeFader(learningFader) && !isTempoFader(learningFader) ? learningFader : null} learn={learnFader}/>

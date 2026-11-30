@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { protectPeaks, RECORDING_CEILING } from "./peak-protection";
 import { captureFactory } from "./measure-recorder";
 import { useSavedSetting } from "./saved-setting";
-import { BANK_ACTIONS, LOOP_TEMPO, SCENE_TEMPO, type BankAssignment as Assignment } from "./control-map";
+import { BANK_ACTIONS, LOOP_TEMPO, SCENE_TEMPO, SETTINGS_PREFIX, type BankAssignment as Assignment } from "./control-map";
 
 import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
@@ -24,6 +24,24 @@ type BankMessage = {id:string;alias?:string;value:number;type:"cc"|"note"|"bend"
 
 type Mode = "matrix" | "live";
 const BANK_SIZE = 9;
+const DEFAULT_SAMPLE_VOLUME = 75;
+const sampleVolumeKey = (slot: number) => SETTINGS_PREFIX + "sampleBankVolume:" + slot;
+
+function readBankVolumes() {
+  const levels = new Map<number, number>();
+  for (let slot = 0; slot < BANK_SIZE; slot++) {
+    try {
+      const saved = localStorage.getItem(sampleVolumeKey(slot));
+      if (saved === null) continue;
+      const value = Number(saved);
+      if (saved === String(value) && Number.isInteger(value) && value >= 0 && value <= 100) levels.set(slot, value);
+    } catch {
+      // The bank can still be mixed when browser storage is unavailable.
+    }
+  }
+  return levels;
+}
+
 type RecordingBatch = { version:number; lastCompleted:number };
 type Recording = { kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
@@ -115,7 +133,24 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
   const [bankSlot,setBankSlot]=useState(0);
   const [bankLearn,setBankLearn]=useState<BankAction|null>(null);
   const downControls=useRef(new Set<string>());
-  const bankVolumes=useRef(new Map<number,number>());
+  const [bankVolumes, setBankVolumes] = useState(readBankVolumes);
+  const latestBankVolumes = useRef(bankVolumes);
+
+  function changeBankVolume(slot: number, value: number) {
+    if (!Number.isFinite(value) || !Number.isInteger(slot) || slot < 0 || slot >= BANK_SIZE) return;
+    const volume = Math.max(0, Math.min(100, Math.round(value)));
+    const levels = latestBankVolumes.current;
+    // Keep the latest value per slot, even when two tabs adjust different slots.
+    try { localStorage.setItem(sampleVolumeKey(slot), String(volume)); }
+    catch { /* Keep the value for this session. */ }
+    if (levels.get(slot) === volume) return;
+    const next = new Map(levels).set(slot, volume);
+    latestBankVolumes.current = next;
+    setBankVolumes(next);
+    if (occupied.current.has(slot)) {
+      setClips(all => all.map(clip => clip.slot === slot && clip.volume !== volume ? {...clip, volume} : clip));
+    }
+  }
   const [matrix,setMatrix]=useSavedSetting("mixerMatrixEnabled",true);
   const [live,setLive]=useSavedSetting("mixerLiveEnabled",false);
   const [state,setState] = useState<"idle"|"padding"|"recording">("idle");
@@ -360,7 +395,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       protectedTake.connect(node);
       const click=plan ? countLayer(ctx,master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
-      const volume=replaced?.volume ?? bankVolumes.current.get(slot) ?? 75;
+      const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
       const bridge=plan ? firstRepeat(ctx,protectedTake,master,base,cycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
       const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
@@ -416,7 +451,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
           id,slot,stopped,layer:plan?.scene ?? (isolated ? takeScene : undefined) ?? undefined,mode:kind,scene:label,buffer,meter,bars:takeBars,
           recordedBpm:bpm,
           launchBeat:kind==="matrix" ? (base+cycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
-          volume:old?.volume ?? bankVolumes.current.get(slot) ?? volume,muted:old?.muted ?? false,
+          volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? volume,muted:old?.muted ?? false,
         }]);
         if(!pending.current.size)setState("idle");
       };
@@ -655,9 +690,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const clip=clips.find(c=>c.slot===slot);
       if(action==="volume"){
         chooseDestination(slot);
-        const volume=Math.round(value*100);
-        bankVolumes.current.set(slot,volume);
-        if(occupied.current.has(slot))setClips(all=>all.map(c=>c.slot===slot?{...c,volume}:c));
+        changeBankVolume(slot, value * 100);
         return;
       }
       if(!value){downControls.current.delete(id);return;}
@@ -835,8 +868,10 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const recordedName=clip?.layer ? takeName(clip.layer) : clip?.scene;
       const padName=hasScoredTake(takeScene) ? (isTake ? takeName(takeScene) : recordedName ?? LAYERS[slot]?.name ?? "Libre") : "";
       const padStatus=isTake ? (activeCount!==null ? "Entrada "+activeCount+" / "+meter : takeStatus) : "";
+      const savedVolume = bankVolumes.get(slot);
       if(!clip)return <button className="sample-empty" aria-label={`Espacio ${slot+1} libre`} aria-pressed={selected===slot}
-        data-selected={selected===slot} data-take={isTake || undefined} onClick={()=>chooseDestination(slot)} key={slot}>S{slot+1}{padName && <span className="pad-title">{padName}</span>}{padStatus && <small>{padStatus}</small>}</button>;
+        title={savedVolume === undefined ? undefined : `Volumen guardado ${savedVolume}%`}
+        data-selected={selected===slot} data-take={isTake || undefined} onClick={()=>chooseDestination(slot)} key={slot}>S{slot+1}{savedVolume !== undefined && <small> · {savedVolume}%</small>}{padName && <span className="pad-title">{padName}</span>}{padStatus && <small>{padStatus}</small>}</button>;
       const waitingForPlay=master && launchContext.current.get(clip.buffer)===master.context && clip.launchBeat!==undefined
         && master.context.currentTime<loopClock(master.context,playbackBpm)+clip.launchBeat*playbackBeat;
       const status = clip.stopped ? "Detenido" : waitingForPlay ? "Espera del 1" : clip.once ? "Una vuelta" : "En marcha";
@@ -858,11 +893,11 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       <button title="Reproducir al comienzo del próximo ciclo de este loop" aria-label="Reproducir en el próximo tiempo 1" disabled={!master||paused} onClick={()=>launch(clip.id,"next")}>▶₁</button>
       <span className="sample-info" id={`sample-info-${slot}`} title={description}>{description}</span>
       <input aria-label={"Volumen del sonido " + clip.id} type="range" min="0" max="100" value={clip.volume}
-        onChange={e => { const volume = Number(e.target.value); setClips(all => all.map(c => c.id === clip.id ? {...c,volume} : c)); }} />
+        onChange={e => changeBankVolume(slot, Number(e.currentTarget.value))} />
       {previous.current.has(slot) && <button title="Recuperar la toma anterior" aria-label="Deshacer toma" disabled={reservedSlots.current.has(slot)} onClick={()=>{
         const old=previous.current.get(slot);if(!old)return;
         previous.current.delete(slot);halt(clip.id);
-        setClips(all=>all.map(c=>c.id===clip.id?{...old,stopped:true}:c));
+        setClips(all=>all.map(c=>c.id===clip.id?{...old,volume:latestBankVolumes.current.get(slot) ?? c.volume,stopped:true}:c));
       }}>⟲</button>}
       <button disabled={reservedSlots.current.has(slot)} title="Eliminar sample" aria-label={"Eliminar sonido " + clip.id} onClick={() => {halt(clip.id);previous.current.delete(slot);occupied.current.delete(slot);setMessage("");setClips(all => all.filter(c => c.id !== clip.id));}}>×</button>
       <SampleWaveform key={clip.id} id={clip.id} slot={slot} buffer={clip.buffer} cursors={waveCursors.current}

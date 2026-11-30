@@ -120,6 +120,25 @@ async function run() {
     const back = page.getByRole("button",{name:"Escena anterior",exact:true});
     async function midi(note, velocity) { return page.evaluate(([n,v])=>window.ensayoNota(n,v),[note,velocity]); }
     await row(46).waitFor();
+    const settings=page.locator(".zero-player-settings");
+    const summary=settings.locator(":scope > summary");
+    const master=page.locator("#zero-master-volume");
+    const list=page.locator(".zero-settings");
+    const scrolls=()=>list.evaluate(el=>{
+      const before=el.scrollTop;
+      el.scrollTop=before>0 ? 0 : 100;
+      const moved=el.scrollTop!==before;
+      el.scrollTop=before;
+      return moved && el.clientHeight>60;
+    });
+    check("Ajustes cerrado deja visibles el transporte y las escenas",!await master.isVisible() && await pause.isVisible() && await scrolls());
+    await summary.click();
+    const original=await master.inputValue();
+    await master.focus(); await master.press(original==="0" ? "ArrowRight" : "ArrowLeft");
+    const edited=await master.inputValue();
+    await summary.click(); await summary.click();
+    check("El máster conserva el ajuste al plegar",edited!==original && await master.inputValue()===edited);
+    check("La lista también se desplaza con Ajustes abierto",await scrolls());
     check("Números de consola e IDs",await row(46).getAttribute("data-scene")==="45" && await row(60).getAttribute("data-scene")==="59");
     check("Trama habilitada en la copia de ensayo",await toggle.isChecked());
     if (portable) {
@@ -133,6 +152,7 @@ async function run() {
       check("El seno opcional también suena en el piloto",await page.evaluate(()=>window.ensayoSines.length===1));
       await toggle.uncheck(); check("Comparación en la partitura portátil",await canvas.count()===0);
       await page.reload({waitUntil:"domcontentloaded",timeout:120000});
+      await summary.click();
       check("Preferencia conservada en el piloto",!await toggle.isChecked());
     } else {
       // These edits are applied by the UI in this disposable browser context.
@@ -263,6 +283,7 @@ async function run() {
       await page.waitForTimeout(350); await extra.check();
       await page.reload({waitUntil:"domcontentloaded",timeout:120000});
       await row(59).waitFor();
+      await summary.click();
       check("F5 recupera Ascenso",await row(59).getAttribute("data-recovered")==="true" || await row(59).getAttribute("aria-current")==="step");
       const restore=page.locator('.zero-general-play button').first();
       await restore.click();

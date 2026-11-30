@@ -2346,6 +2346,9 @@ function ModuleZero({
       .master-filter-face:focus-within {outline:2px solid #b8d9ff;outline-offset:2px;}
       .zero-controls .master-filter-face input[type=range] {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;
         cursor:ns-resize;touch-action:none;}
+      .zero-player-settings { margin-top:.4rem; }
+      .zero-player-settings > summary { cursor:pointer; padding:.48rem .6rem; border:1px solid #414a5c; border-radius:.3rem; background:#202635; }
+      .zero-player-settings-body { max-height:min(32dvh,32cqh); overflow:auto; overscroll-behavior:contain; padding:.35rem .25rem; }
       .zero-control-bar { padding: .85rem var(--zero-controls-padding) .4rem; border-top: 1px solid #30333d; }
       .zero-controls {position:relative;container:operator / size;}
       .dj-drawer {position:relative;margin-top:.4rem;color:#e5e9f3;font:500 .81rem/1.35 system-ui,sans-serif;}
@@ -2776,67 +2779,72 @@ function ModuleZero({
           </button>
         </div>
         {transportMidi.learning && ["play","pauseScene","stopScene"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
-        <VolumeControl id="zero-master-volume" label="Volumen master" sound="sonido" volume={masterVolume} onChange={setMasterVolume}
-          target={MASTER_FADER} binding={faderBindings[MASTER_FADER]} learning={learningFader === MASTER_FADER} learn={learnFader} />
-        <VolumeControl id="zero-synth-volume" label="Volumen del sintetizador" sound="sintetizador" volume={synthVolume} onChange={setSynthVolume}
-          target={SYNTH_FADER} binding={faderBindings[SYNTH_FADER]} learning={learningFader === SYNTH_FADER} learn={learnFader} />
-        <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
-          onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
-        {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}
-        <label className="zero-subtitle-toggle">
-          Activar subtítulos
-          <input type="checkbox" role="switch" checked={showSubtitles}
-            onChange={(event) => setShowSubtitles(event.currentTarget.checked)} />
-        </label>
-        <label className="zero-subtitle-toggle">
-          Mostrar cronómetro
-          <input type="checkbox" role="switch" checked={showStopwatch}
-            onChange={(event) => setShowStopwatch(event.currentTarget.checked)} />
-        </label>
-        <label className="zero-subtitle-toggle">Trama de los interludios
-          <input type="checkbox" role="switch" checked={weaveEnabled}
-            onChange={event => setWeaveEnabled(event.currentTarget.checked)} />
-        </label>
-        {weaveActive && <label className="zero-subtitle-toggle" title="La nota que abre el ámbar suma un seno breve al sintetizador.">Refuerzo de 333 Hz
-          <input type="checkbox" role="switch" checked={weaveTone} onChange={event => setWeaveTone(event.currentTarget.checked)} />
-        </label>}
-        <label className="zero-subtitle-toggle">Mostrar cámara
-          <input type="checkbox" role="switch" checked={showCamera}
-            onChange={event=>setCameraStatus(event.currentTarget.checked ? "opening" : "off")} />
-        </label>
-        {CAMERA_MESSAGES[cameraStatus] && <small role="status">{CAMERA_MESSAGES[cameraStatus]}</small>}
-        <details className="camera-settings">
-          <summary>Ajustes de cámara</summary>
-          <label>Modo de cámara
-            <select value={cameraMode} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|CameraTreatment)}>
-              <option value="auto">Automático (según escena)</option>
-              <option value="contour">Color</option>
-              <option value="ascii">ASCII (caracteres)</option>
-            </select>
-          </label>
-          <label>
-            <span>Interacción con la proyección <span aria-hidden="true">{cameraInteraction}%</span></span>
-            <input type="range" min="0" max="100" value={cameraInteraction} aria-valuetext={cameraInteraction+"%"}
-              onChange={event=>setCameraAmount(event.currentTarget.valueAsNumber)} />
-          </label>
+        <details className="zero-player-settings">
+          <summary>Ajustes</summary>
+          <div className="zero-player-settings-body">
+            <VolumeControl id="zero-master-volume" label="Volumen master" sound="sonido" volume={masterVolume} onChange={setMasterVolume}
+              target={MASTER_FADER} binding={faderBindings[MASTER_FADER]} learning={learningFader === MASTER_FADER} learn={learnFader} />
+            <VolumeControl id="zero-synth-volume" label="Volumen del sintetizador" sound="sintetizador" volume={synthVolume} onChange={setSynthVolume}
+              target={SYNTH_FADER} binding={faderBindings[SYNTH_FADER]} learning={learningFader === SYNTH_FADER} learn={learnFader} />
+            <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
+              onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
+            {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}
+            <label className="zero-subtitle-toggle">
+              Activar subtítulos
+              <input type="checkbox" role="switch" checked={showSubtitles}
+                onChange={(event) => setShowSubtitles(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">
+              Mostrar cronómetro
+              <input type="checkbox" role="switch" checked={showStopwatch}
+                onChange={(event) => setShowStopwatch(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Trama de los interludios
+              <input type="checkbox" role="switch" checked={weaveEnabled}
+                onChange={event => setWeaveEnabled(event.currentTarget.checked)} />
+            </label>
+            {weaveActive && <label className="zero-subtitle-toggle" title="La nota que abre el ámbar suma un seno breve al sintetizador.">Refuerzo de 333 Hz
+              <input type="checkbox" role="switch" checked={weaveTone} onChange={event => setWeaveTone(event.currentTarget.checked)} />
+            </label>}
+            <label className="zero-subtitle-toggle">Mostrar cámara
+              <input type="checkbox" role="switch" checked={showCamera}
+                onChange={event=>setCameraStatus(event.currentTarget.checked ? "opening" : "off")} />
+            </label>
+            {CAMERA_MESSAGES[cameraStatus] && <small role="status">{CAMERA_MESSAGES[cameraStatus]}</small>}
+            <details className="camera-settings">
+              <summary>Ajustes de cámara</summary>
+              <label>Modo de cámara
+                <select value={cameraMode} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|CameraTreatment)}>
+                  <option value="auto">Automático (según escena)</option>
+                  <option value="contour">Color</option>
+                  <option value="ascii">ASCII (caracteres)</option>
+                </select>
+              </label>
+              <label>
+                <span>Interacción con la proyección <span aria-hidden="true">{cameraInteraction}%</span></span>
+                <input type="range" min="0" max="100" value={cameraInteraction} aria-valuetext={cameraInteraction+"%"}
+                  onChange={event=>setCameraAmount(event.currentTarget.valueAsNumber)} />
+              </label>
+            </details>
+            <AudiovisualControls audiovisuals={audiovisuals} />
+            <LightingSender scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
+            <label className="zero-subtitle-toggle">Mostrar cuatro voces
+              <input type="checkbox" checked={showSlots} onChange={event=>setSlotsOverride(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Mostrar notas del piano
+              <input type="checkbox" role="switch" checked={showNotes}
+                onChange={event=>setNotesOverride(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Activar pizarra
+              <input type="checkbox" role="switch" checked={showWhiteboard}
+                onChange={event=>setShowWhiteboard(event.currentTarget.checked)} />
+            </label>
+            {showWhiteboard && <button type="button" onClick={()=>setWhiteboardRevision(version=>version+1)}>Borrar pizarra</button>}
+            <button type="button" aria-pressed={calibration} onClick={toggleCalibration}>
+              {calibration ? "Tocá la tecla más grave · Cancelar" : "Tecla más grave de los cubos · MIDI " + firstMidi}
+            </button>
+          </div>
         </details>
-        <AudiovisualControls audiovisuals={audiovisuals} />
-        <LightingSender scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
-        <label className="zero-subtitle-toggle">Mostrar cuatro voces
-          <input type="checkbox" checked={showSlots} onChange={event=>setSlotsOverride(event.currentTarget.checked)} />
-        </label>
-        <label className="zero-subtitle-toggle">Mostrar notas del piano
-          <input type="checkbox" role="switch" checked={showNotes}
-            onChange={event=>setNotesOverride(event.currentTarget.checked)} />
-        </label>
-        <label className="zero-subtitle-toggle">Activar pizarra
-          <input type="checkbox" role="switch" checked={showWhiteboard}
-            onChange={event=>setShowWhiteboard(event.currentTarget.checked)} />
-        </label>
-        {showWhiteboard && <button type="button" onClick={()=>setWhiteboardRevision(version=>version+1)}>Borrar pizarra</button>}
-        <button type="button" aria-pressed={calibration} onClick={toggleCalibration}>
-          {calibration ? "Tocá la tecla más grave · Cancelar" : "Tecla más grave de los cubos · MIDI " + firstMidi}
-        </button>
         <DjConsole output={cue ? djOutputRef.current : null} inputs={midiInputs}
           scene={sceneNumber} cue={cue} paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}

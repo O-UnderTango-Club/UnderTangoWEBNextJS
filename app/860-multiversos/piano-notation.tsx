@@ -85,6 +85,18 @@ export function createPianoNotation() {
 
 export type PianoNotation = ReturnType<typeof createPianoNotation>;
 
+export function PianoVoiceSlots({source}:{source:PianoNotation}) {
+  const notes=useSyncExternalStore(source.subscribe,source.getSnapshot,()=>empty);
+  return <ol className="piano-voice-slots" aria-label="Cuatro voces del piano">
+    {["Menta","Azul","Ámbar","Plata"].map((color,index)=>{
+      const midi=notes[index===3 ? Math.max(3,notes.length-1) : index];
+      const pitch=midi===undefined ? null : pianoNoteName(midi);
+      const label=pitch ? pitch.name+pitch.octave : "";
+      return <li key={color} aria-label={color+" "+label} data-midi={midi}>{label}</li>;
+    })}
+  </ol>;
+}
+
 export function PianoNotes({source}:{source:PianoNotation}) {
   const notes=useSyncExternalStore(source.subscribe,source.getSnapshot,()=>empty);
   if (!notes.length) return null;

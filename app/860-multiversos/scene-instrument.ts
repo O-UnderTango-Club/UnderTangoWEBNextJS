@@ -1,4 +1,5 @@
 /** The performance instruments feed the same scene bus as the score and sample recorder. */
+import type { WeaveGesture } from "./interlude-gesture";
 import { cubeIndexForMidi } from "./extended-scenes";
 import { harmonicFrequencyAt } from "./frequency-tuning";
 import { SHOW_INTERLUDES, TEMPERAMENT_SCENE } from "./show-score";
@@ -99,7 +100,7 @@ function noiseBuffer(ctx: BaseAudioContext) {
 }
 
 type Sound = {release:(time:number)=>void; mute:()=>void};
-function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: number, velocity: number, time: number, done: (s:Sound)=>void): Sound {
+function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: number, velocity: number, time: number, done: (s:Sound)=>void, meter?: AnalyserNode): Sound {
   const ctx=bus.context;
   const envelope=ctx.createGain();
   const filter=ctx.createBiquadFilter();
@@ -108,6 +109,8 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   filter.frequency.value=limit;
   filter.Q.value=.7;
   filter.connect(envelope).connect(bus);
+  // The analyser only listens. The sounding path and its gain stay the same.
+  if (meter) envelope.connect(meter);
   const sources: AudioScheduledSourceNode[]=[];
   const nodes: AudioNode[]=[filter,envelope];
   const piano=color==="piano", pad=color==="pad" || color==="strings";
@@ -233,7 +236,7 @@ export function schedulePercussionHit(output:GainNode,scene:InstrumentScene,voic
 
 type Beat = {bpm:number; origin:number};
 export function createSceneInstrument(scene: InstrumentScene, output: GainNode, tuning:number, beat:()=>Beat,
-  onAttack:(frequency:number,velocity:number)=>void) {
+  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture) {
   const ctx=output.context;
   const bus=ctx.createGain();
   bus.gain.value=.82;
@@ -245,7 +248,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     bus.connect(delay).connect(feedback);feedback.connect(delay);feedback.connect(output);
   }
   const voices=new Set<Sound>();
-  type Held = {note:number; velocity:number; color:Color; rhythm?:Rhythm; next:number; notes:Set<Sound>};
+  type Held = {note:number; velocity:number; color:Color; rhythm?:Rhythm; next:number; notes:Set<Sound>; meter?:AnalyserNode};
   const keys=new Map<string,Held>();
   let timer:number|undefined;
   function frequency(note:number,color:Color) {
@@ -263,7 +266,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   function hit(key:Held, at:number, step:number, duration?:number) {
     const hz=frequency(key.note+step,key.color);
     if(voices.size>=48)voices.values().next().value?.mute();
-    const sound=makeSound(bus,scene,key.color,hz,key.velocity,at,s=>{voices.delete(s);key.notes.delete(s);});
+    const sound=makeSound(bus,scene,key.color,hz,key.velocity,at,s=>{voices.delete(s);key.notes.delete(s);},key.meter);
     voices.add(sound);key.notes.add(sound);
     if(duration!==undefined)sound.release(at+duration);
   }
@@ -286,6 +289,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   function release(id:string) {
     const key=keys.get(id);if(!key)return;
     keys.delete(id);
+    if (key.meter) weave?.release(id);
     // Remove scheduled attacks on the next subdivision as soon as the hand lifts.
     key.notes.forEach(s=>s.release(ctx.currentTime));
     if(timer!==undefined && !Array.from(keys.values()).some(k=>k.rhythm)){
@@ -293,7 +297,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     }
   }
   return {
-    press(id:string,note:number,velocity:number){
+    press(id:string,note:number,velocity:number,pad?:number){
       release(id);
       if(ctx.state!=="running")return;
       if(scene===89){onAttack(0,velocity);window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));return;}
@@ -301,8 +305,10 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
       const {bpm,origin}=beat(), interval=60/bpm/(rhythm?.divisions ?? 1);
       const now=ctx.currentTime;
       const next=Math.floor((now-origin)/interval)+1;
-      const key:Held={color,rhythm,note,velocity,next,notes:new Set()};keys.set(id,key);
-      onAttack(frequency(note,color),velocity);
+      const hz=frequency(note,color);
+      const meter=weave?.press(id,note,hz,velocity,pad);
+      const key:Held={color,rhythm,note,velocity,next,notes:new Set(),meter};keys.set(id,key);
+      onAttack(hz,velocity);
       hit(key,now,0,rhythm?Math.min(interval*rhythm.gate,Math.max(.022,origin+next*interval-now)):undefined);
       if(rhythm && timer===undefined){schedule();timer=window.setInterval(schedule,25);}
     },
@@ -310,7 +316,9 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     releaseFrom(prefix:string){for(const id of keys.keys())if(id.startsWith(prefix))release(id);},
     releaseAll(){for(const id of keys.keys())release(id);},
     close(){
-      window.clearInterval(timer);keys.clear();voices.forEach(voice=>voice.mute());
+      window.clearInterval(timer);
+      for (const [id,key] of keys) if (key.meter) weave?.release(id);
+      keys.clear();voices.forEach(voice=>voice.mute());
       bus.disconnect();delay?.disconnect();feedback?.disconnect();
     },
   };

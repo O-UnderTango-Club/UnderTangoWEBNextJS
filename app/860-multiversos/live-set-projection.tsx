@@ -5,6 +5,7 @@ import { InterludeWeave } from "./interlude-weave";
 import { ResonantVisuals } from "./resonant-visuals";
 import { useProjectionSignals } from "./projection-signals";
 import { FoldProjection } from "./fold-projection";
+import { drawStitchedHand } from "./stitched-hand";
 import { drawPaper } from "./bandoneon-paper";
 import { drawFlower } from "./strings-flower";
 import { drawStarPair } from "./star-pair";
@@ -15,6 +16,7 @@ import {isPlayedPercussionScene,percussionStep} from "./score-percussion";
 
 type MeterRef = {current: AnalyserNode | null};
 type LiveSetProps = {
+  hand?:boolean;
   paper?:boolean;
   flower?:boolean;
   tunnel?:boolean;
@@ -41,7 +43,7 @@ type LiveSetProps = {
   room: boolean;
 };
 
-function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower, paper}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm"|"fourPoles"|"starPair"|"flower"|"paper">) {
+function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower, paper, hand}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm"|"fourPoles"|"starPair"|"flower"|"paper"|"hand">) {
   const surface = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
   useEffect(() => {
@@ -64,6 +66,13 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
       const pixelsW = Math.max(1, Math.round(w*scale)), pixelsH = Math.max(1, Math.round(h*scale));
       if (canvas.width !== pixelsW || canvas.height !== pixelsH) {canvas.width = pixelsW; canvas.height = pixelsH;}
       ctx.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
+      if (hand && scene===86) {
+        const f=signals.current;
+        const energy=Math.min(1,f.rms*4+f.attack*.55);
+        breath+=(energy-breath)*(1-Math.exp(-dt*5));
+        drawStitchedHand(ctx,w,h,f,breath,reduceMotion);
+        return;
+      }
       if (paper && scene===81) {
         const target=Math.min(1,signals.current.rms*6);
         breath+=(target-breath)*(1-Math.exp(-dt*3));
@@ -145,7 +154,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  },[analyser,bpm,paused,scene,signals,fourPoles,starPair,flower,paper]);
+  },[analyser,bpm,paused,scene,signals,fourPoles,starPair,flower,paper,hand]);
   return <canvas ref={surface} className="live-set-drawing" aria-hidden="true" />;
 }
 
@@ -223,14 +232,14 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}
     {weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
       : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
-      : <SoundDrawing paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+      : <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
     {layers && props.loopDrawing}
     {!tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}

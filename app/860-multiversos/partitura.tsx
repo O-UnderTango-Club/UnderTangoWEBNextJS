@@ -1450,6 +1450,7 @@ function ModuleZero({
   const audiovisuals = useAudiovisuals();
   const [showStopwatch, setShowStopwatch] = useSavedSetting("showStopwatch", false);
   const [weaveEnabled, setWeaveEnabled] = useSavedSetting("interludeWeave", true);
+  const [hand,setHand] = useState(true);
   const [paper,setPaper] = useSavedSetting("bandoneonPaper",true);
   const [flower,setFlower] = useSavedSetting("stringsFlower",true);
   const [tunnel,setTunnel] = useSavedSetting("interferenceTunnel",true);
@@ -2530,7 +2531,7 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
@@ -2792,6 +2793,9 @@ function ModuleZero({
             </label>
             <label className="zero-subtitle-toggle">Órbitas de la lupera
               <input type="checkbox" role="switch" checked={loopOrbits} onChange={e=>setLoopOrbits(e.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Mano bordada · Bordoneo
+              <input type="checkbox" role="switch" checked={hand} onChange={event=>setHand(event.currentTarget.checked)} />
             </label>
             <label className="zero-subtitle-toggle">Luz de papel · Bandoneón
               <input type="checkbox" role="switch" checked={paper} onChange={event=>setPaper(event.currentTarget.checked)} />

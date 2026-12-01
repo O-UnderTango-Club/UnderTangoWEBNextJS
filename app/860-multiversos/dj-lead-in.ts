@@ -4,7 +4,7 @@ import { ACTIVE_SCORE } from "./show-score";
 export type LeadInClock = { context: AudioContext; bpm: number; origin: number };
 type Cue = { context: AudioContext; beginsAt: number };
 export type LeadIn = { scene: number; bpm: number; phase: number; root?: number };
-export type LeadInPlan = { bpm: number; beginsAt: number; endsAt: number; origin: number; layers: number; root?: number };
+export type LeadInPlan = { bpm: number; beginsAt: number; endsAt: number; origin: number; layers: number; transitions: number[]; root?: number };
 
 export function leadInPlan(scene: number | null, cue: Cue | null, first: LeadIn | null,
     durations: number[]): LeadInPlan | null {
@@ -13,9 +13,14 @@ export function leadInPlan(scene: number | null, cue: Cue | null, first: LeadIn 
   const launch = ACTIVE_SCORE.findIndex(entry => entry.number === first.scene);
   const distance = launch - index;
   if (index < 0 || distance < 1 || distance > 3) return null;
-  const untilLaunch = ACTIVE_SCORE.slice(index, launch).reduce((sum, entry) => sum + durations[entry.number], 0);
-  const endsAt = cue.beginsAt + untilLaunch;
-  return { bpm: first.bpm, beginsAt: cue.beginsAt, endsAt, origin: endsAt + first.phase, layers: 3 - distance, root: first.root };
+  let endsAt = cue.beginsAt;
+  const transitions: number[] = [];
+  for (const entry of ACTIVE_SCORE.slice(index, launch)) {
+    endsAt += durations[entry.number];
+    if (entry.number !== ACTIVE_SCORE[launch - 1].number) transitions.push(endsAt);
+  }
+  return { bpm: first.bpm, beginsAt: cue.beginsAt, endsAt, origin: endsAt + first.phase,
+    layers: 3 - distance, transitions, root: first.root };
 }
 
 const kicks = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -131,20 +136,21 @@ export function createLeadIn(output: GainNode) {
     },
     beat(at: number, index: number, plan: LeadInPlan) {
       const quarter = 60 / plan.bpm;
+      const layers = plan.layers + plan.transitions.filter(time => time <= at).length;
       const beat = ((index % 4) + 4) % 4;
       const strength = beat === 0 ? .97 : beat === 2 ? .85 : .79;
       const source = context.createBufferSource(), level = context.createGain();
       source.buffer = sample;
-      level.gain.value = strength * (.78 + .1 * plan.layers);
+      level.gain.value = strength * (.78 + .1 * layers);
       source.connect(level).connect(input);
       voice(source, level, at, at + sample.duration);
-      if (plan.root === undefined || plan.layers === 0) return;
+      if (plan.root === undefined || layers === 0) return;
       const bar = Math.floor(index / 4);
       const turnaround = ((bar % 4) + 4) % 4 === 2;
       const bassAt = at + quarter * .52;
       const duration = (start: number, length: number) => Math.min(length, plan.endsAt - start);
       tone(plan.root, beat === 3 && turnaround ? 7 : 0, bassAt, duration(bassAt, quarter * .46), .103);
-      if (beat !== 0 || plan.layers < 2) return;
+      if (beat !== 0 || layers < 2) return;
       const notes = turnaround ? [12, 20, 24, 25] : [12, 15, 19, 26];
       for (const note of notes) tone(plan.root, note, at, duration(at, quarter * 3.83), .022);
     },
@@ -191,7 +197,9 @@ export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, co
       }
       scheduled = plan;
       next = Math.max(next, Math.ceil((now - .008 - plan.origin) / beat));
-      for (let at = plan.origin + next * beat; at < Math.min(plan.endsAt - .012, now + .195); at = plan.origin + ++next * beat) {
+      // Preload and decoding of a track can briefly block the main thread, especially in the LAN bundle.
+      const deadline = Math.min(plan.endsAt - .012, now + Math.max(1.7, Math.min(3.2, beat * 4)));
+      for (let at = plan.origin + next * beat; at < deadline; at = plan.origin + ++next * beat) {
         if (at + .001 < plan.beginsAt) continue;
         last = Math.max(at, now);
         player.beat(last, next, plan);

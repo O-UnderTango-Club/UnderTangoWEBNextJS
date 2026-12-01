@@ -10,7 +10,7 @@ import { useSavedSetting } from "./saved-setting";
 import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
 import { TempoControl, type TempoMidi } from "./tempo-control";
-import { leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-in";
+import { FOCUS_CUE, leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-in";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
 type Track = { id:string; name:string; url:string; bpm?:number; trim?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number };
@@ -294,8 +294,8 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   </div>;
 }
 
-export function DjConsole({output,scoreOutput,dryKick,inputs,scene,cue,durations,leadInClock,paused,suppressAutoEntry,connectMidi,tempoMidi}: {
-  output:AudioBus; scoreOutput:AudioBus; dryKick:AudioBus; inputs:MidiDevice[]; suppressAutoEntry:boolean; scene:ShowScene|null; cue:ScoreCue|null;
+export function DjConsole({output,scoreOutput,dryKick,inputs,scene,cue,durations,leadInClock,paused,holdFocusPads,connectMidi,tempoMidi}: {
+  output:AudioBus; scoreOutput:AudioBus; dryKick:AudioBus; inputs:MidiDevice[]; holdFocusPads:boolean; scene:ShowScene|null; cue:ScoreCue|null;
   durations:number[]; leadInClock:{ current: LeadInClock | null };
   paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;tempoMidi:TempoMidi;
 }) {
@@ -320,7 +320,7 @@ export function DjConsole({output,scoreOutput,dryKick,inputs,scene,cue,durations
   const automatic = DJ_PADS.flatMap(pad => {
     const preset = presets[pad], at = padScene(pad, preset);
     const track = library.find(item => item.id === preset.trackId);
-    return at && track && !(suppressAutoEntry && at === scene) ? [{ pad, at, track, preset }] : [];
+    return at && track && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;
@@ -554,7 +554,7 @@ export function DjConsole({output,scoreOutput,dryKick,inputs,scene,cue,durations
     setCueNotice("");
   },[output]);
   useEffect(() => {
-    if (!cue || !output || scene === null || paused || suppressAutoEntry) return;
+    if (!cue || !output || scene === null || paused || (holdFocusPads && scene === FOCUS_CUE)) return;
     const {context,beginsAt} = cue;
     if (sceneEntry.current?.cue !== cue || sceneEntry.current.scene !== scene) {
       const pads = DJ_PADS.flatMap(pad => {
@@ -591,7 +591,7 @@ export function DjConsole({output,scoreOutput,dryKick,inputs,scene,cue,durations
     }
     startPads();
     return () => window.clearTimeout(timer);
-  }, [cue, deckPads, launchPad, library, output, paused, presets, scene, suppressAutoEntry]);
+  }, [cue, deckPads, launchPad, library, output, paused, presets, scene, holdFocusPads]);
 
   function sceneOnDeck(pad: DjPad, scene: ShowScene) {
     if (scene === 0) return undefined;

@@ -1501,7 +1501,7 @@ function ModuleZero({
   const [activeSamplingMs, setActiveSamplingMs] = useState(SCENE_TIME_DEFAULT_SAMPLE_MS);
   const [previewMode, setPreviewMode] = useState<ModuleZeroScene | null>(null);
   const [paused, setPaused] = useState(false);
-  const [directFocus, setDirectFocus] = useState(false);
+  const [holdFocusPads, setHoldFocusPads] = useState(false);
   const [transportBusy, setTransportBusy] = useState(false);
   const [sceneSteps, setSceneSteps] = useState<(-1 | 1)[]>([]);
   const [cue, setCue] = useState<SceneZeroCue | null>(null);
@@ -1587,7 +1587,7 @@ function ModuleZero({
   });
   const enterNumberedScene = useCallback((mode: NumberedScene, context: AudioContext, asPreview: boolean, beginsAt = context.currentTime, direct = false) => {
     stopArmed.current = false;
-    setDirectFocus(direct && mode === FOCUS_CUE);
+    setHoldFocusPads(held => mode === FOCUS_CUE ? direct : held && typeof mode === "number" && mode > FOCUS_CUE);
     setCue({ context, beginsAt });
     setPreviewMode(asPreview ? mode : null);
     enterStage(mode);
@@ -1737,7 +1737,7 @@ function ModuleZero({
     setScheduledRest(restSeconds);
     setVoiceUnavailable(false);
     setPreviewMode(previewOnly ? mode : null);
-    setDirectFocus(false);
+    setHoldFocusPads(false);
     enterStage("preparing");
     try {
       const context = new AudioContext();
@@ -2887,7 +2887,7 @@ function ModuleZero({
         <DjConsole output={cue && !finished ? audioMix.current?.dj ?? null : null}
           scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null}
           dryKick={cue && !finished ? audioMix.current?.dryKick ?? null : null}
-          suppressAutoEntry={sceneNumber === FOCUS_CUE && directFocus} inputs={midiInputs}
+          holdFocusPads={holdFocusPads} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock}
           paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}

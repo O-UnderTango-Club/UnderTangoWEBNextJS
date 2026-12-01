@@ -191,7 +191,7 @@ export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, co
       }
       scheduled = plan;
       next = Math.max(next, Math.ceil((now - .008 - plan.origin) / beat));
-      for (let at = plan.origin + next * beat; at < Math.min(plan.endsAt - .012, now + .085); at = plan.origin + ++next * beat) {
+      for (let at = plan.origin + next * beat; at < Math.min(plan.endsAt - .012, now + .195); at = plan.origin + ++next * beat) {
         if (at + .001 < plan.beginsAt) continue;
         last = Math.max(at, now);
         player.beat(last, next, plan);

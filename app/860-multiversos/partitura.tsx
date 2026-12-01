@@ -2,7 +2,7 @@
 
 import { useSavedSetting } from "./saved-setting";
 import {
-  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
+  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, LOOP_VOLUME_FADER, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
   SYNTH_FADER, TEMPO_FADER_LABELS, VOLUME_FADER_LABELS, type CcBinding, type FaderTarget, type VolumeFader,
 } from "./control-map";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -40,8 +40,8 @@ import { isWeaveCue, useWeaveGesture } from "./interlude-gesture";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
 import { ExtendedArt, useExtendedArtAudio } from "./extended-art";
 import { FilterControls } from "./filter-controls";
-import { createMasterFilters, filterForFader, type FilterValues, type MasterFilter } from "./master-filters";
-import { protectPeaks, SPEAKER_CEILING } from "./peak-protection";
+import { filterForFader, type FilterValues, type MasterFilter } from "./master-filters";
+import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
 import { midiBpm, sceneTempo, useTempo, TempoProvider } from "./tempo";
@@ -1346,7 +1346,7 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
 
   const muted = volume === 0;
   const soundAction = muted ? "Restaurar " + sound : "Silenciar " + sound;
-  const midiTarget = target === MASTER_FADER ? "volumen" : "volumen del sintetizador";
+  const midiTarget = target === MASTER_FADER ? "volumen" : VOLUME_FADER_LABELS[target].toLowerCase();
   const midiAction = learning ? "Cancelar asignación del fader" :
     (binding ? "Reasignar fader al " : "Asignar fader al ") + midiTarget;
   const assignment = binding ? (binding.inputName || binding.inputId) + " · " +
@@ -1389,7 +1389,7 @@ const CAMERA_MESSAGES: Record<CameraStatus,string> = {
 };
 
 function ModuleZero({
-  firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume,
+  firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume, loopVolume, setLoopVolume,
   learnFader, learningFader, faderBindings, faderSignal, pianoRouting, connectMidi, midiConnection, midiInputs,
   filters, setFilter, tempoSceneRef, pianoNotes,
 }: {
@@ -1400,6 +1400,8 @@ function ModuleZero({
   setMasterVolume: (value: number) => void;
   synthVolume: number;
   setSynthVolume: (value: number) => void;
+  loopVolume: number;
+  setLoopVolume: (value: number) => void;
   learnFader: (target: FaderTarget) => void;
   learningFader: FaderTarget | null;
   faderBindings: Record<string, CcBinding>;
@@ -1434,9 +1436,9 @@ function ModuleZero({
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");
   const autoCameraStarted = useRef(false);
   const showCamera = cameraStatus === "opening" || cameraStatus === "live";
-  const [cameraMode,setCameraMode] = useSavedSetting<"auto"|CameraTreatment>("cameraMode","auto");
+  const [cameraMode,setCameraMode] = useSavedSetting<"auto"|"auto-square"|CameraTreatment>("cameraMode","auto");
   const [cameraAmount,setCameraAmount] = useSavedSetting("cameraInteraction",60);
-  const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" ? cameraMode : sceneNumber === 68 ? "ascii" : "contour";
+  const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" || cameraMode === "square" ? cameraMode : cameraMode === "auto-square" && sceneNumber !== null && [68,88,89].includes(sceneNumber) ? "square" : sceneNumber === 68 ? "ascii" : "contour";
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
   const [notesOverride,setNotesOverride] = useState<boolean|null>(null);
   const [slotsOverride,setSlotsOverride] = useState<boolean|null>(null);
@@ -1447,6 +1449,12 @@ function ModuleZero({
   const audiovisuals = useAudiovisuals();
   const [showStopwatch, setShowStopwatch] = useSavedSetting("showStopwatch", false);
   const [weaveEnabled, setWeaveEnabled] = useSavedSetting("interludeWeave", true);
+  const [paper,setPaper] = useSavedSetting("bandoneonPaper",true);
+  const [flower,setFlower] = useSavedSetting("stringsFlower",true);
+  const [tunnel,setTunnel] = useSavedSetting("interferenceTunnel",true);
+  const [folds,setFolds] = useSavedSetting("goaFolds",true);
+  const [starPair,setStarPair] = useSavedSetting("garageStarPair",true);
+  const [fourPoles,setFourPoles] = useSavedSetting("fourPoles",true);
   const weaveActive = weaveEnabled && isWeaveCue(sceneNumber);
   const [weaveTone, setWeaveTone] = useState(false);
   useEffect(() => { if (!weaveActive) setWeaveTone(false); }, [weaveActive]);
@@ -1498,12 +1506,8 @@ function ModuleZero({
   const spiralAnalyser=useRef<AnalyserNode|null>(null);
   const roomAnalyser=useRef<AnalyserNode|null>(null);
   const countingTake = useRef(false);
-  const sceneMonitor=useRef<WaveShaperNode|null>(null);
-  const recordingMonitor = useRef<WaveShaperNode | null>(null);
-  const djOutputRef = useRef<GainNode | null>(null);
-  const filterRacks = useRef<ReturnType<typeof createMasterFilters>[]>([]);
-  const loopMix = useRef<GainNode | null>(null);
-  const mixMasters = useRef<GainNode[]>([]);
+  const audioMix = useRef<ReturnType<typeof createPerformanceMix> | null>(null);
+  const loopVolumeRef = useRef(loopVolume);
   const outputRef = useRef<GainNode | null>(null);
   const masterVolumeRef = useRef(masterVolume);
   const synthOutputRef = useRef<GainNode | null>(null);
@@ -1549,7 +1553,7 @@ function ModuleZero({
   },[liveAttack]);
   const directionSeconds = extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0;
   useExtendedArtAudio(extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
-  useScorePercussion(extendedScene,cue,paused,loopMix.current);
+  useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
   const hitPoint = useCallback((hit: PointStrike) => {
@@ -1595,13 +1599,8 @@ function ModuleZero({
     waitingCues.current.clear();
     const context = audioRef.current;
     audioRef.current = null;
-    sceneMonitor.current = null;
-    recordingMonitor.current = null;
-    djOutputRef.current = null;
-    for (const rack of filterRacks.current) rack.dispose();
-    filterRacks.current = [];
-    loopMix.current = null;
-    mixMasters.current = [];
+    audioMix.current?.dispose();
+    audioMix.current = null;
     outputRef.current = null;
     synthOutputRef.current = null;
     if (context && context.state !== "closed") void context.close();
@@ -1657,14 +1656,15 @@ function ModuleZero({
   }, [cue, finishedTake, enterNumberedScene, extendedScene, nextAfterSeconds, nextTimedScene, paused, previewMode, reset]);
 
   useEffect(() => () => stop(), [stop]);
-  useEffect(() => {
-    for (const rack of filterRacks.current) rack.apply(filters);
-  }, [filters]);
-
+  useEffect(() => { audioMix.current?.setFilters(filters); }, [filters]);
   useEffect(() => {
     masterVolumeRef.current = masterVolume;
-    for (const output of mixMasters.current) setOutputVolume(output, masterVolume);
+    audioMix.current?.setMasterVolume(masterVolume);
   }, [masterVolume]);
+  useEffect(() => {
+    loopVolumeRef.current = loopVolume;
+    audioMix.current?.setLoopVolume(loopVolume);
+  }, [loopVolume]);
   useEffect(() => {
     synthVolumeRef.current = synthVolume;
     if (synthOutputRef.current) setOutputVolume(synthOutputRef.current, synthVolume);
@@ -1718,32 +1718,15 @@ function ModuleZero({
     try {
       const context = new AudioContext();
       audioRef.current = context;
-      const masterOutput = context.createGain();
-      const performanceMix = context.createGain();
-      const djOutput = context.createGain();
-      const combined = context.createGain();
-      const sceneMaster = context.createGain();
-      const recordingMaster = context.createGain();
-      for (const output of [sceneMaster, recordingMaster]) output.gain.value = masterVolumeRef.current / 100;
-      // The DJ joins the speaker mix after the instrument and sample playback split off.
-      masterOutput.connect(performanceMix).connect(combined);
-      djOutput.connect(combined);
-      const rack = createMasterFilters(combined, sceneMaster, filterValues.current);
-      const recordingRack = createMasterFilters(performanceMix, recordingMaster, filterValues.current, rack.reverbImpulse);
-      const monitor = protectPeaks(sceneMaster, SPEAKER_CEILING);
-      const recording = protectPeaks(recordingMaster, SPEAKER_CEILING);
-      monitor.connect(context.destination);
+      const mix = createPerformanceMix(context, filterValues.current, masterVolumeRef.current, loopVolumeRef.current);
       if (startPaused) await context.suspend();
       else await resumeAudioOutput(context);
       if (run !== runRef.current || audioRef.current !== context) return;
-      const racks = [rack, recordingRack];
-      for (const rack of racks) rack.apply(filterValues.current);
-      filterRacks.current = racks;
-      loopMix.current = performanceMix;
-      sceneMonitor.current = monitor;
-      recordingMonitor.current = recording;
-      djOutputRef.current = djOutput;
-      mixMasters.current = [sceneMaster, recordingMaster];
+      mix.setFilters(filterValues.current);
+      mix.setMasterVolume(masterVolumeRef.current);
+      mix.setLoopVolume(loopVolumeRef.current);
+      audioMix.current = mix;
+      const masterOutput = mix.input;
       outputRef.current = masterOutput;
       const synthOutput = context.createGain();
       synthOutput.gain.value = synthVolumeRef.current / 100;
@@ -2543,13 +2526,14 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
-        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={sceneMonitor.current}
-        recordingMonitor={recordingMonitor.current} djOutput={djOutputRef.current}
-        ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={loopMix.current} paused={paused}>
+        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
+        recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
+        djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}
+        ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={audioMix.current?.samples ?? null} paused={paused}>
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} paused={paused} finish={finishOpeningFilm} />}
       {!liveSet && !coda && filmLayer}
@@ -2786,6 +2770,8 @@ function ModuleZero({
               target={MASTER_FADER} binding={faderBindings[MASTER_FADER]} learning={learningFader === MASTER_FADER} learn={learnFader} />
             <VolumeControl id="zero-synth-volume" label="Volumen del sintetizador" sound="sintetizador" volume={synthVolume} onChange={setSynthVolume}
               target={SYNTH_FADER} binding={faderBindings[SYNTH_FADER]} learning={learningFader === SYNTH_FADER} learn={learnFader} />
+            <VolumeControl id="zero-loop-volume" label="Volumen de la lupera" sound="lupera" volume={loopVolume} onChange={setLoopVolume}
+              target={LOOP_VOLUME_FADER} binding={faderBindings[LOOP_VOLUME_FADER]} learning={learningFader === LOOP_VOLUME_FADER} learn={learnFader} />
             <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
               onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
             {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}
@@ -2798,6 +2784,24 @@ function ModuleZero({
               Mostrar cronómetro
               <input type="checkbox" role="switch" checked={showStopwatch}
                 onChange={(event) => setShowStopwatch(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Luz de papel · Bandoneón
+              <input type="checkbox" role="switch" checked={paper} onChange={event=>setPaper(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Flor · Cuerdas
+              <input type="checkbox" role="switch" checked={flower} onChange={event=>setFlower(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Túnel · Interferencia
+              <input type="checkbox" role="switch" checked={tunnel} onChange={event=>setTunnel(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Pliegues · Arpegio Goa
+              <input type="checkbox" role="switch" checked={folds} onChange={event=>setFolds(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Estrellas · Garage
+              <input type="checkbox" role="switch" checked={starPair} onChange={event=>setStarPair(event.currentTarget.checked)} />
+            </label>
+            <label className="zero-subtitle-toggle">Cuatro focos · Atmósfera
+              <input type="checkbox" role="switch" checked={fourPoles} onChange={event=>setFourPoles(event.currentTarget.checked)} />
             </label>
             <label className="zero-subtitle-toggle">Trama de los interludios
               <input type="checkbox" role="switch" checked={weaveEnabled}
@@ -2814,9 +2818,11 @@ function ModuleZero({
             <details className="camera-settings">
               <summary>Ajustes de cámara</summary>
               <label>Modo de cámara
-                <select value={cameraMode} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|CameraTreatment)}>
+                <select value={cameraMode} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|"auto-square"|CameraTreatment)}>
                   <option value="auto">Automático (según escena)</option>
                   <option value="contour">Color</option>
+                  <option value="auto-square">Automático con Código H en 67, 87 y 88</option>
+                  <option value="square">Código H · Ventana roja y verde</option>
                   <option value="ascii">ASCII (caracteres)</option>
                 </select>
               </label>
@@ -2845,7 +2851,7 @@ function ModuleZero({
             </button>
           </div>
         </details>
-        <DjConsole output={cue ? djOutputRef.current : null} inputs={midiInputs}
+        <DjConsole output={cue ? audioMix.current?.dj ?? null : null} inputs={midiInputs}
           scene={sceneNumber} cue={cue} paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}
           learning={learningFader && !isVolumeFader(learningFader) && !isTempoFader(learningFader) ? learningFader : null} learn={learnFader}/>
@@ -2869,6 +2875,7 @@ function Partitura860() {
   const [calibration, setCalibration] = useState(false);
   const [masterVolume, setMasterVolume] = useSavedSetting("masterVolume", 100);
   const [synthVolume, setSynthVolume] = useSavedSetting("liveInstrumentVolume", 100);
+  const [loopVolume, setLoopVolume] = useSavedSetting("loopVolume", DEFAULT_LOOP_VOLUME);
   const [faderSignal, setFaderSignal] = useState("");
   const [ccMap, setCcMap] = useSavedSetting<Record<string, CcBinding>>("ccMap", {});
   const [filters, setFilters] = useSavedSetting<FilterValues>("masterFilters", {});
@@ -3023,6 +3030,7 @@ function Partitura860() {
           const effect=filterForFader(target);
           if (target === SYNTH_FADER) setSynthVolume(percent);
           else if (target === MASTER_FADER) setMasterVolume(percent);
+          else if (target === LOOP_VOLUME_FADER) setLoopVolume(percent);
           else if (effect) setFilter(effect.id,percent);
           if (learning !== null || isVolumeFader(target)) {
             const name = isVolumeFader(target) ? VOLUME_FADER_LABELS[target] : effect?.label;
@@ -3136,6 +3144,7 @@ function Partitura860() {
       <h1 className={styles.scoreTitle}>860 Multiversos</h1>
       <ModuleZero firstMidi={firstMidi} calibration={calibration} toggleCalibration={() => setCalibration(value => !value)}
         masterVolume={masterVolume} setMasterVolume={setMasterVolume} synthVolume={synthVolume} setSynthVolume={setSynthVolume}
+        loopVolume={loopVolume} setLoopVolume={setLoopVolume}
         faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
         filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} connectMidi={connectMidi}
         midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />

@@ -4,7 +4,7 @@ import { drawVideoFrame, projectionLight, sampleStageVideo, soundDisplacement, t
 import { useProjectionSignals } from "./projection-signals";
 
 export type CameraStatus = "off" | "opening" | "live" | "permission" | "unavailable" | "disconnected";
-export type CameraTreatment = "contour" | "ascii";
+export type CameraTreatment = "contour" | "ascii" | "square";
 
 type Props = {
   treatment: CameraTreatment;
@@ -69,7 +69,7 @@ export function AudienceProjection({ interaction, live, onStatus, treatment }: P
       audio:signals.current,
       image:strength.current>0 ? readStage(time,width,height) : null,
     });
-    if (treatment === "ascii") return drawAsciiCamera(video, surface, readEnvironment);
+    if (treatment !== "contour") return drawAsciiCamera(video, surface, readEnvironment, treatment === "square");
     const sampler = document.createElement("canvas");
     sampler.width = columns; sampler.height = rows;
     const pixels = sampler.getContext("2d", { willReadFrequently: true });

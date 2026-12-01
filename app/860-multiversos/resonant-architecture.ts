@@ -1,4 +1,4 @@
-export type ResonantFrame = {low:number; mid:number; high:number; attack:number; time:number; beat:number};
+export type ResonantFrame = {low:number; mid:number; high:number; attack:number; time:number; beat:number; travel?:number};
 type Vec = [number,number,number];
 type Face = {points:Vec[]; normal:Vec; shade:number[]};
 
@@ -94,19 +94,35 @@ void main(){
     color+=max(0.,1.-abs(rim-.173)*105.)*resolvable*vec3(.038,.038,.06);
     cell=fract(cell*3.);
   }
+#ifdef TUNNEL
+  vec2 tile=fract(uv+4.5)-.5;
+  float mask=grain(floor(world+4.49).xz+vec2(floor(world.y+4.49)*7.,0.));
+  float panel=max(abs(tile.x)*1.6,abs(tile.y)*2.8);
+  vec3 light=mask>.79?vec3(1.,.40,.065):mask>.59?vec3(.98,.10,.46):vec3(.035,.79,.88);
+  float groove=max(abs(tile.x),abs(tile.y));
+  color=vec3(.036,.049,.065)*(.55+key+fleck*.35)+vec3(.07,.085,.10)*exp(-52.*abs(groove-.34));
+  color+=light*step(.45,mask)*(.78*(1.-smoothstep(.26,.31,panel))+.29*exp(-3.6*panel));
+  color*=ao*(.70+.30*ao)*exp(-.055*max(depth,0.));
+#else
   color*=ao*ao;
   color=mix(color,vec3(.046,.035,.12),1.-exp(-max(0.,depth)*.046));
+#endif
   gl_FragColor=vec4(color,1.);
 }`;
 
 function camera(f:ResonantFrame){
   const t=f.time;
+  if(f.travel!==undefined){
+    const s=f.travel*f.travel*(3-2*f.travel);
+    return {eye:[.09*Math.sin(t*.3),.07*Math.cos(t*.31),-8+7.4*s] as Vec,
+      yaw:.042*Math.cos(t*.23),pitch:.034*Math.sin(t*.22),focal:1.55};
+  }
   return {eye:[.56*Math.sin(t*.18),.16*Math.cos(t*.23),-3.46+.54*Math.sin(t*.25)+f.low*.23] as Vec,
     yaw:.47+.18*Math.sin(t*.16)+f.attack*.065,
     pitch:.19+.1*Math.sin(t*.23)-f.mid*.04, focal:1.4-f.low*.08+.017*Math.cos(f.beat*Math.PI*2)};
 }
 
-function buildGL(){
+function buildGL(tunnel:boolean){
   const surface=document.createElement("canvas");
   const gl=surface.getContext("webgl",{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:false});
   if(!gl)return null;
@@ -118,7 +134,7 @@ function buildGL(){
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   };
   if(!program||!buffer){dispose();return null;}
-  for(const [kind,code] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,fragmentSource]] as const){
+  for(const [kind,code] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,(tunnel?"#define TUNNEL\n":"")+fragmentSource]] as const){
     const shader=gl.createShader(kind);
     if(!shader){dispose();return null;}
     compiled.push(shader);
@@ -129,7 +145,7 @@ function buildGL(){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){dispose();return null;}
   gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  const faces=buildSponge(3),vertices=new Float32Array(faces.length*6*7);
+  const faces=buildSponge(tunnel?2:3),vertices=new Float32Array(faces.length*6*7);
   let p=0;
   for(const face of faces)for(const i of [0,1,2,0,2,3]){
     vertices.set(face.points[i],p);vertices.set(face.normal,p+3);vertices[p+6]=face.shade[i];p+=7;
@@ -140,11 +156,11 @@ function buildGL(){
   }
   const uniform=(name:string)=>gl.getUniformLocation(program,name);
   const eye=uniform("eye"),rotation=uniform("rotation"),projection=uniform("projection"),levels=uniform("levels"),time=uniform("t"),offset=uniform("offsetZ");
-  gl.enable(gl.DEPTH_TEST);gl.clearColor(.048,.037,.112,1);
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(tunnel?.013:.048,tunnel?.017:.037,tunnel?.022:.112,1);
   const vertexCount=p/7;
   return {dispose,draw(ctx:CanvasRenderingContext2D,w:number,h:number,f:ResonantFrame){
     if(gl.isContextLost())return false;
-    const pixels=Math.min(ctx.canvas.width/w,1480/w,1120/h);
+    const pixels=Math.min(ctx.canvas.width/w,(tunnel?960:1480)/w,(tunnel?720:1120)/h);
     const pw=Math.max(1,Math.round(w*pixels)),ph=Math.max(1,Math.round(h*pixels));
     if(surface.width!==pw||surface.height!==ph){surface.width=pw;surface.height=ph;gl.viewport(0,0,pw,ph);}
     const cam=camera(f);
@@ -174,14 +190,14 @@ function clipNear(points:ScreenPoint[]){
   return out;
 }
 
-export function makeArchitecture(){
-  const gl=buildGL();let spare:Face[]|undefined;
+export function makeArchitecture(tunnel=false){
+  const gl=buildGL(tunnel);let spare:Face[]|undefined;
   return {dispose:()=>gl?.dispose(),draw(ctx:CanvasRenderingContext2D,w:number,h:number,f:ResonantFrame){
     if(gl?.draw(ctx,w,h,f))return;
     spare??=buildSponge(2);
     const cam=camera(f),cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
     const polygons:{points:ScreenPoint[];color:string;depth:number}[]=[];
-    ctx.fillStyle="#17102d";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=tunnel?"#040509":"#17102d";ctx.fillRect(0,0,w,h);
     for(const shift of [0,9])for(const {points,normal,shade} of spare){
       const a=points[0],dx=cam.eye[0]-a[0],dy=cam.eye[1]-a[1],dz=cam.eye[2]-a[2]-shift;
       if(normal[0]*dx+normal[1]*dy+normal[2]*dz<=0)continue;
@@ -197,7 +213,8 @@ export function makeArchitecture(){
       const shadeValue=(.61+.22*normal[1]-.22*normal[0]-.16*normal[2])*(.8+.2*shade[0]);
       const pool=.65+.35*Math.sin(a[0]*.7+a[1]*1.7+f.time*.22);
       const l=10+shadeValue*39/(1+depth*.034)+f.high*4;
-      const color="hsl("+Math.round(239+pool*20)+","+Math.round(20+pool*51+f.mid*12)+"%,"+Math.round(l)+"%)";
+      const patch=Math.abs(Math.sin(a[0]*3.2+a[1]*7.1+(a[2]+shift)*2.3));
+      const color=tunnel ? (patch>.76 ? "hsl("+[34,325,182][Math.abs(Math.floor(a[0]+a[1]+a[2]))%3]+" 74% "+Math.round(18+18*shadeValue/(1+.06*depth))+"%)" : "#19212b") : "hsl("+Math.round(239+pool*20)+","+Math.round(20+pool*51+f.mid*12)+"%,"+Math.round(l)+"%)";
       polygons.push({points:screen,depth,color});
     }
     polygons.sort((a,b)=>b.depth-a.depth);

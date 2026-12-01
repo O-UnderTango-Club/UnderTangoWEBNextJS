@@ -4,12 +4,23 @@ import { useTempo } from "./tempo";
 import { InterludeWeave } from "./interlude-weave";
 import { ResonantVisuals } from "./resonant-visuals";
 import { useProjectionSignals } from "./projection-signals";
+import { FoldProjection } from "./fold-projection";
+import { drawPaper } from "./bandoneon-paper";
+import { drawFlower } from "./strings-flower";
+import { drawStarPair } from "./star-pair";
+import { drawFourPoles } from "./four-poles";
 import { StimulusBar } from "./stimulus-bar";
 import { LAYERS } from "./layer-take";
 import {isPlayedPercussionScene,percussionStep} from "./score-percussion";
 
 type MeterRef = {current: AnalyserNode | null};
 type LiveSetProps = {
+  paper?:boolean;
+  flower?:boolean;
+  tunnel?:boolean;
+  folds?:boolean;
+  starPair?:boolean;
+  fourPoles?:boolean;
   filmLayer: ReactNode;
   cue: {context:AudioContext;beginsAt:number}|null;
   seconds: number;
@@ -29,7 +40,7 @@ type LiveSetProps = {
   room: boolean;
 };
 
-function SoundDrawing({scene, analyser, paused, bpm}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm">) {
+function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower, paper}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm"|"fourPoles"|"starPair"|"flower"|"paper">) {
   const surface = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
   useEffect(() => {
@@ -39,9 +50,12 @@ function SoundDrawing({scene, analyser, paused, bpm}: Pick<LiveSetProps,"scene"|
     wave.fill(128);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, previous = -100, low = 0;
+    let breath=0;
+    const openings=[0,0,0,0];
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (now - previous < (reduceMotion ? 95 : 32)) return;
+      const dt=Math.min(.15,(now-previous)/1000);
       previous = now;
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
@@ -49,6 +63,20 @@ function SoundDrawing({scene, analyser, paused, bpm}: Pick<LiveSetProps,"scene"|
       const pixelsW = Math.max(1, Math.round(w*scale)), pixelsH = Math.max(1, Math.round(h*scale));
       if (canvas.width !== pixelsW || canvas.height !== pixelsH) {canvas.width = pixelsW; canvas.height = pixelsH;}
       ctx.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
+      if (paper && scene===81) {
+        const target=Math.min(1,signals.current.rms*6);
+        breath+=(target-breath)*(1-Math.exp(-dt*3));
+        drawPaper(ctx,w,h,signals.current.time,breath,reduceMotion);
+        return;
+      }
+      if (flower && scene===83) {
+        drawFlower(ctx,w,h,signals.current.time,Math.min(1,signals.current.rms*4),reduceMotion);
+        return;
+      }
+      if (starPair && scene===65) {
+        drawStarPair(ctx,w,h,reduceMotion ? 0 : signals.current.time/5);
+        return;
+      }
       const node = analyser.current;
       if (node) {node.getByteFrequencyData(bins);node.getByteTimeDomainData(wave);}
       else {bins.fill(0);wave.fill(128);}
@@ -59,7 +87,9 @@ function SoundDrawing({scene, analyser, paused, bpm}: Pick<LiveSetProps,"scene"|
       const cyan = scene < 40, tango = scene >= 80;
       const hue = cyan ? 151 + (scene-32)*7 : tango ? 30 : 177 + ((scene-63)*17)%110;
       const color = (alpha: number, shift=0) => "hsla("+((hue+shift)%360)+",78%,68%,"+alpha+")";
-      if (scene >= 70 && scene <= 79) {
+      if (fourPoles && scene===76) {
+        drawFourPoles(ctx,w,h,signals.current,bins,openings,dt,reduceMotion);
+      } else if (scene >= 70 && scene <= 79) {
         const centerY = h*.52, span = Math.hypot(w,h)*.57;
         const points = 6 + (scene-70)%4;
         const rotation = phase*.032;
@@ -114,7 +144,7 @@ function SoundDrawing({scene, analyser, paused, bpm}: Pick<LiveSetProps,"scene"|
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  },[analyser,bpm,paused,scene,signals]);
+  },[analyser,bpm,paused,scene,signals,fourPoles,starPair,flower,paper]);
   return <canvas ref={surface} className="live-set-drawing" aria-hidden="true" />;
 }
 
@@ -154,6 +184,7 @@ const style = `
 .zero-stage:has(>.live-set) {background:#080a11 !important;}
 .zero-stage:has(>.live-set) .zero-scene-number {color:#e6e7e9;}
 .live-set {position:relative;grid-row:1;width:100%;height:100%;min-height:0;overflow:hidden;isolation:isolate;container-type:size;color:#e3eceb;background:radial-gradient(ellipse at 58% 67%,#142025 0,#0b1116 52%,#06080b 95%);font-family:inherit;}
+.live-set[data-tunnel-active] > .interlude-weave {visibility:hidden;}
 .live-set[data-weave] {background:radial-gradient(ellipse at 50% 51%,#10212c 0,#09131f 52%,#040913 100%);}
 .live-set[data-family=psy] {background:radial-gradient(ellipse at 50% 52%,#1d1029 0,#0c101b 47%,#06070c 95%);}
 .live-set[data-family=tango] {color:#f0dfcb;background:radial-gradient(ellipse at 50% 53%,#2c1d1a,#0e0b0c 72%);}
@@ -161,7 +192,7 @@ const style = `
 .live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
-.live-set:is([data-resonant],[data-weave]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
 .live-set-center small,.live-set-count {font:500 clamp(.72rem,1.8cqw,1rem)/1.3 system-ui,sans-serif;}
@@ -185,18 +216,21 @@ export function LiveSetProjection(props: LiveSetProps) {
   const playedPercussion=isPlayedPercussionScene(scene);
   const signals=useProjectionSignals();
   const weaveActive=signals.weave !== null;
+  const tunnel=scene===54 && props.tunnel;
   const resonant=!weaveActive && (scene===44 || scene===54 || scene===78);
   const suggestedBpm = scene>=70 && scene<=79 ? 144 : scene>=80 && scene<=87 ? 112 : null;
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
+    {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}
     {weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
-      : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
-      : <SoundDrawing scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
-    {!weaveActive && props.cue && hasReferenceVisual(scene) &&
+      : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
+      : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
+      : <SoundDrawing paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+    {!tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}
     {scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}
     <div className="live-set-heading">{scene===88 ? "El último café" : title}</div>

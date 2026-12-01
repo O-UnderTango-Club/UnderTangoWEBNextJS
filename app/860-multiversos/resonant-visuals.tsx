@@ -284,14 +284,14 @@ function makeFire():Painter {
 
 const descriptions:Record<Scene,string>={44:"Espiral de cristales dicroicos",54:"Cámara fractal de interferencia",78:"Caligrafía de fuego"};
 
-export function ResonantVisuals({scene,signals,paused}:{scene:Scene;signals:{current:ResonantFrame};paused:boolean}){
+export function ResonantVisuals({scene,signals,paused,tunnelSeconds}:{tunnelSeconds?:number;scene:Scene;signals:{current:ResonantFrame};paused:boolean}){
   const surface=useRef<HTMLCanvasElement|null>(null);
   const pausedRef=useRef(paused);
   pausedRef.current=paused;
   useEffect(()=>{
     const canvas=surface.current,ctx=canvas?.getContext("2d",{alpha:false});
     if(!canvas||!ctx)return;
-    const architecture=scene===54?makeArchitecture():null;
+    const architecture=scene===54?makeArchitecture(tunnelSeconds!==undefined):null;
     const paint=architecture?.draw??(scene===44?makeCrystals():makeFire());
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf=0,last=-Infinity,lastTime=signals.current.time,motionTime=lastTime*(media.matches ? .16 : 1);
@@ -299,7 +299,7 @@ export function ResonantVisuals({scene,signals,paused}:{scene:Scene;signals:{cur
     const size=new ResizeObserver(()=>{force=true;});size.observe(canvas);
     const draw=(now:number)=>{
       raf=requestAnimationFrame(draw);
-      if(!force&&(document.hidden||pausedRef.current||now-last<(media.matches?82:32)))return;
+      if(!force&&(document.hidden||pausedRef.current||now-last<(media.matches?82:tunnelSeconds?45:32)))return;
       const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
       last=now;force=false;
       const density=Math.min(window.devicePixelRatio||1,1.6,1920/w,1400/h);
@@ -309,10 +309,10 @@ export function ResonantVisuals({scene,signals,paused}:{scene:Scene;signals:{cur
       const signal=signals.current,delta=Math.max(0,signal.time-lastTime);lastTime=signal.time;
       // The audio clock stops during transport pauses. Reduced motion uses the same score at a quieter speed.
       motionTime+=delta*(media.matches ? .16 : 1);
-      paint(ctx,w,h,{...signal,time:motionTime});
+      paint(ctx,w,h,{...signal,time:motionTime,travel:tunnelSeconds ? (media.matches ? .32 : Math.min(1,signal.time/Math.max(.1,tunnelSeconds))) : undefined});
     };
     draw(performance.now());
     return ()=>{cancelAnimationFrame(raf);size.disconnect();architecture?.dispose();};
-  },[scene,signals]);
-  return <canvas className="live-set-drawing" data-resonant-scene={scene} ref={surface} role="img" aria-label={descriptions[scene]} />;
+  },[scene,signals,tunnelSeconds]);
+  return <canvas className="live-set-drawing" data-resonant-scene={scene} data-tunnel={tunnelSeconds!==undefined || undefined} ref={surface} role="img" aria-label={descriptions[scene]} />;
 }

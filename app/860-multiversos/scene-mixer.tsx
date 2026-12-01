@@ -88,7 +88,7 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, djOutput, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
   children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
@@ -96,11 +96,11 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
   tempoScene:number|null; tempoMidi:TempoMidi; percussionCapture:PercussionCapture;
-  liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
+  paper:boolean; flower:boolean; tunnel:boolean; folds:boolean; starPair:boolean; fourPoles:boolean; liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
   canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
   analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null;
-  recordingMonitor: AudioNode | null; djOutput: AudioNode | null;
+  recordingDj: AudioNode | null; score: AudioNode | null; recordingMonitor: AudioNode | null; djOutput: AudioNode | null;
   startScene:()=>void; ready:boolean; scene?: string; input: GainNode | null; master: GainNode | null; paused: boolean;
 }) {
   const [clips, setClips] = useState<Clip[]>([]);
@@ -392,7 +392,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const desktop = !instrumentTake && shared ? external.current : null;
       const surface = desktop?.getVideoTracks()[0]?.getSettings().displaySurface;
       if (!desktop || surface === "browser") {
-        const mix = recordDj ? stereo.current ?? monitor : recordingMonitor;
+        const mix = recordDj ? recordingDj : recordingMonitor;
         sources.push(instrumentTake ? input : mix ?? master);
         if (instrumentTake && recordDj && djOutput) sources.push(djOutput);
       }
@@ -401,7 +401,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       for(const source of sources)source.connect(gate);
       const protectedTake=protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan ? countLayer(ctx,master,plan) : null;
+      const click=plan ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -789,7 +789,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
     </output>}
-    {liveSet && analyser && <LiveSetProjection filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
+    {liveSet && analyser && <LiveSetProjection paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
       analyser={showRoomInput ? roomMeter : analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
       position={activeCount===null ? position : activeCount-1} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
       slot={currentTake?.slot ?? null} takeStatus={takeStatus}

@@ -20,6 +20,9 @@ export const EXTENDED_STYLE = `
   .audience-projection { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; opacity:0; }
   .audience-projection[data-live=true] { opacity:.36; animation:cameraFade .45s ease both; }
   .audience-projection[data-interacting=true] { mix-blend-mode:screen; }
+  .audience-projection[data-treatment=square][data-live=true] { opacity:1; mix-blend-mode:normal; }
+  .audience-projection[data-treatment=square] video { opacity:0; }
+  .audience-projection[data-treatment=square] canvas { mix-blend-mode:normal; }
   @keyframes cameraFade { from { opacity:0; } }
   .audience-projection video,.audience-projection canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .audience-projection canvas { mix-blend-mode:screen; }

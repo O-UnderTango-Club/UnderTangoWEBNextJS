@@ -11,9 +11,10 @@ import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
 import { TempoControl, type TempoMidi } from "./tempo-control";
 import { leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-in";
+import { useKickTrack } from "./electronic-kick";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
-type Track = { id:string; name:string; url:string; bpm?:number; trim?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number };
+type Track = { id:string; name:string; url:string; bpm?:number; trim?:number; fadeIn?:number; downbeat?:number };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number };
@@ -28,7 +29,6 @@ const unEstiloDificil: Track = {
   url: "/multiversos/hardstyle.mp3",
   bpm: 152,
   downbeat: .027,
-  leadInRoot: 41, // F2, the tonal center of the recorded entrance.
   // Keep the score's existing level with the crossfader centred.
   trim: .48 / Math.SQRT1_2,
   fadeIn: .08,
@@ -294,12 +294,12 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   </div>;
 }
 
-export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInClock,paused,connectMidi,tempoMidi}: {
-  output:AudioBus; scoreOutput:AudioBus; inputs:MidiDevice[]; scene:ShowScene|null; cue:ScoreCue|null;
+export function DjConsole({output,pulseKick,leadKick,inputs,scene,cue,durations,leadInClock,transportRun,paused,connectMidi,tempoMidi}: {
+  output:AudioBus; pulseKick:AudioBus; leadKick:AudioBus; transportRun:number; inputs:MidiDevice[]; scene:ShowScene|null; cue:ScoreCue|null;
   durations:number[]; leadInClock:{ current: LeadInClock | null };
   paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;tempoMidi:TempoMidi;
 }) {
-  const {djBpm,changeTempo}=useTempo();
+  const {generalBpm,djBpm,changeTempo}=useTempo();
   const [trackBpms,setTrackBpms]=useSavedSetting<Record<string,number>>("djTrackBpms",{});
   const [library,setLibrary]=useState<Track[]>(defaultTracks);
   const [cross,setCross]=useState(50);
@@ -332,8 +332,9 @@ export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInC
   const firstBeat = automatic && bar ? ((automatic.track.downbeat ?? 0) - padStart(automatic.preset)) / rate : 0;
   const phase = bar ? ((firstBeat % bar) + bar) % bar : 0;
   const guide = leadInPlan(scene, cue, automatic && !alreadyPlaying
-    ? { scene: automatic.at, bpm: effective, phase, root: automatic.track.leadInRoot } : null, durations);
-  useDjLeadIn(guide, scoreOutput, cue?.context ?? null, leadInClock);
+    ? { scene: automatic.at, bpm: effective, phase } : null, durations);
+  useKickTrack(pulseKick, cue, generalBpm, guide?.endsAt, transportRun, paused);
+  useDjLeadIn(guide, leadKick, cue?.context ?? null, leadInClock);
 
   const [launches,setLaunches]=useState<Partial<Record<DeckSide,Launch>>>({});
   const pending=useRef(new Set<DeckSide>());
@@ -350,7 +351,7 @@ export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInC
     if (active) busy.current.add(side);
     else busy.current.delete(side);
   },[]);
-  const prepareAt = guide?.layers === 2 ? guide.endsAt : undefined;
+  const prepareAt = guide?.launchesNext ? guide.endsAt : undefined;
   const autoPad = automatic?.pad;
   const autoTrackId = automatic?.track.id;
   const autoStart = padStart(automatic?.preset);

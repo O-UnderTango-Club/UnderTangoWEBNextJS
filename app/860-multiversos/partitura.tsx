@@ -44,6 +44,7 @@ import { FilterControls } from "./filter-controls";
 import { filterForFader, type FilterValues, type MasterFilter } from "./master-filters";
 import { createLoopGestureSource } from "./loop-gestures";
 import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
+import { DEFAULT_KICK_VOLUME } from "./electronic-kick";
 import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
 import { midiBpm, sceneTempo, useTempo, TempoProvider } from "./tempo";
@@ -1420,6 +1421,7 @@ function ModuleZero({
   pianoNotes: PianoNotation;
 }) {
   const [stage, setStage] = useState<ModuleStage>("ready");
+  const [kickVolume, setKickVolume] = useSavedSetting("electronicKickVolume", DEFAULT_KICK_VOLUME);
   const finished = stage === "finished";
   const [recoveryScene, setRecoveryScene] = useState(readLastPlayedScene);
   const [scanState, setScanState] = useState<"idle" | "busy" | "done">("idle");
@@ -1517,6 +1519,8 @@ function ModuleZero({
   const countingTake = useRef(false);
   const audioMix = useRef<ReturnType<typeof createPerformanceMix> | null>(null);
   const loopVolumeRef = useRef(loopVolume);
+  const kickVolumeRef = useRef(kickVolume);
+  const transportRun = useRef(0);
   const outputRef = useRef<GainNode | null>(null);
   const masterVolumeRef = useRef(masterVolume);
   const synthOutputRef = useRef<GainNode | null>(null);
@@ -1687,6 +1691,10 @@ function ModuleZero({
     audioMix.current?.setLoopVolume(loopVolume);
   }, [loopVolume]);
   useEffect(() => {
+    kickVolumeRef.current = kickVolume;
+    audioMix.current?.setKickVolume(kickVolume);
+  }, [kickVolume]);
+  useEffect(() => {
     synthVolumeRef.current = synthVolume;
     if (synthOutputRef.current) setOutputVolume(synthOutputRef.current, synthVolume);
   }, [synthVolume]);
@@ -1725,6 +1733,7 @@ function ModuleZero({
   };
 
   const start = async (mode: ModuleZeroScene = "opening", previewOnly = false, startPaused = false) => {
+    if (stage === "ready" || stage === "finished") transportRun.current++;
     stop();
     const run = runRef.current;
     stopArmed.current = false;
@@ -1739,13 +1748,14 @@ function ModuleZero({
     try {
       const context = new AudioContext();
       audioRef.current = context;
-      const mix = createPerformanceMix(context, filterValues.current, masterVolumeRef.current, loopVolumeRef.current);
+      const mix = createPerformanceMix(context, filterValues.current, masterVolumeRef.current, loopVolumeRef.current, kickVolumeRef.current);
       if (startPaused) await context.suspend();
       else await resumeAudioOutput(context);
       if (run !== runRef.current || audioRef.current !== context) return;
       mix.setFilters(filterValues.current);
       mix.setMasterVolume(masterVolumeRef.current);
       mix.setLoopVolume(loopVolumeRef.current);
+      mix.setKickVolume(kickVolumeRef.current);
       audioMix.current = mix;
       const masterOutput = mix.input;
       outputRef.current = masterOutput;
@@ -2413,6 +2423,9 @@ function ModuleZero({
       .zero-general-play {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px;}
       .zero-controls .zero-general-play .transport-midi-button {width:auto;padding:0 .3rem;font:600 .64rem/1 system-ui;}
       .zero-general-play .transport-midi-button[aria-pressed=true] {background:#664481;}
+      .zero-kick-volume { display: grid; gap: .28rem; margin: .65rem 0 .55rem; }
+      .zero-kick-volume label { font-weight: 600; }
+      .zero-kick-volume input { width: 100%; margin: 0; }
       .zero-transport svg { width: min(70%, 1.2rem); height: auto; fill: currentColor; }
       .zero-volume {
         display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
@@ -2786,6 +2799,14 @@ function ModuleZero({
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM5 5l11 7-11 7z" /></svg>
           </button>
         </div>
+        <div className="zero-kick-volume">
+          <div className="zero-volume-label">
+            <label htmlFor="zero-kick-volume">Volumen del bombo</label>
+            <output htmlFor="zero-kick-volume">{kickVolume} %</output>
+          </div>
+          <input id="zero-kick-volume" type="range" min={0} max={100} step={1} value={kickVolume}
+            aria-valuetext={kickVolume + " %"} onChange={event=>setKickVolume(event.currentTarget.valueAsNumber)} />
+        </div>
         {transportMidi.learning && ["play","pauseScene","stopScene"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
         <details className="zero-player-settings">
           <summary>Ajustes</summary>
@@ -2882,8 +2903,9 @@ function ModuleZero({
           </div>
         </details>
         <DjConsole output={cue && !finished ? audioMix.current?.dj ?? null : null}
-          scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} inputs={midiInputs}
-          scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock}
+          pulseKick={cue && !finished ? audioMix.current?.pulseKick ?? null : null}
+          leadKick={cue && !finished ? audioMix.current?.leadKick ?? null : null} inputs={midiInputs}
+          scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock} transportRun={transportRun.current}
           paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}
           learning={learningFader && !isVolumeFader(learningFader) && !isTempoFader(learningFader) ? learningFader : null} learn={learnFader}/>

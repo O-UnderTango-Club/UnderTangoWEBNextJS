@@ -1,5 +1,5 @@
 export type LightingLink = { session: string; sender: string; receiver: string };
-export type LightingState = { scene: number | null; sequence: number; sentAt: string | null };
+export type LightingState = { scene: number | null; sequence: number; level?: number | null; sentAt: string | null };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const isLightingKey = (value: unknown): value is string => typeof value === "string" && uuid.test(value);

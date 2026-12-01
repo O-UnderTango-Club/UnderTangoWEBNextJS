@@ -63,23 +63,34 @@ export function createKickSpace(output: GainNode) {
   const dark = context.createBiquadFilter();
   dark.type = "lowpass";
   dark.frequency.value = 1350;
-  input.connect(wash).connect(dark);
+  const send = context.createGain(), returnWet = context.createGain();
+  input.connect(send).connect(wash).connect(dark);
+  returnWet.connect(output);
 
   const delay = context.createDelay(4);
   const repeats = context.createGain(), echo = context.createGain();
   repeats.gain.value = .38;
   echo.gain.value = .56;
-  dark.connect(delay).connect(echo).connect(output);
+  dark.connect(delay).connect(echo).connect(returnWet);
   delay.connect(repeats).connect(delay);
 
   const reverb = context.createConvolver(), tail = context.createGain();
   reverb.buffer = clubSpace(context);
   tail.gain.value = .92;
-  dark.connect(reverb).connect(tail).connect(output);
+  dark.connect(reverb).connect(tail).connect(returnWet);
   echo.connect(reverb);
-  const nodes = [input, wash, dark, delay, repeats, echo, reverb, tail];
+  const nodes = [input, send, wash, dark, delay, repeats, echo, reverb, tail, returnWet];
   return {
     input,
+    setDry(dry: boolean) {
+      const time = context.currentTime;
+      for (const node of [send, returnWet]) {
+        const gain = node.gain;
+        gain.cancelScheduledValues(time);
+        gain.setValueAtTime(gain.value, time);
+        gain.linearRampToValueAtTime(dry ? 0 : 1, time + .009);
+      }
+    },
     tempo(seconds: number) {
       delay.delayTime.setValueAtTime(Math.min(3.95, seconds * .75), context.currentTime);
     },
@@ -90,7 +101,7 @@ export function createKickSpace(output: GainNode) {
 type Cue = { context: AudioContext; beginsAt: number };
 type Phase = { context: BaseAudioContext; run: number; origin: number; seconds: number;
   time: number; releasedAt: number; paused: boolean };
-type Track = { gate: GainNode; phase: Phase };
+type Track = { gate: GainNode; phase: Phase; space: ReturnType<typeof createKickSpace> };
 
 function pulseBuffer(context: BaseAudioContext, seconds: number) {
   const hit = kickTake(context);
@@ -107,7 +118,7 @@ function nextBeat(origin: number, seconds: number, after: number) {
 }
 
 export function useKickTrack(output: GainNode | null, cue: Cue | null, bpm: number, guideEnd: number | undefined,
-    run: number, paused: boolean) {
+    run: number, paused: boolean, dry: boolean) {
   const latest = useRef({ cue, guideEnd, paused });
   latest.current = { cue, guideEnd, paused };
   const clock = useRef<Phase | null>(null);
@@ -139,9 +150,9 @@ export function useKickTrack(output: GainNode | null, cue: Cue | null, bpm: numb
     const space = createKickSpace(gate);
     space.tempo(seconds);
     source.connect(space.input);
-    track.current = { gate, phase };
+    track.current = { gate, phase, space };
     // A looping source keeps the transport grid on the audio thread during renders and media loads.
-    source.start(nextBeat(origin, seconds, Math.max(current.beginsAt, now + .012)));
+    source.start(nextBeat(origin, seconds, Math.max(current.beginsAt, context.currentTime + .012)));
 
     return () => {
       track.current = null;
@@ -184,4 +195,8 @@ export function useKickTrack(output: GainNode | null, cue: Cue | null, bpm: numb
       gate.gain.setValueAtTime(1, nextBeat(origin, seconds, handoff + .012));
     }
   }, [guideEnd, output, bpm, run]);
+
+  useLayoutEffect(() => {
+    track.current?.space.setDry(dry);
+  }, [dry, output, bpm, run]);
 }

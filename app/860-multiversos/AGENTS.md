@@ -42,6 +42,8 @@ En las escenas visibles 63, 65, 66 y 71, **Secuencia al BPM de escena** repite e
 
 **Volumen del bombo** está debajo del transporte. Sube o baja el mismo sonido electrónico de la escena visible 56. Fuera de la entrada sigue **BPM general**. Durante la entrada, el arreglo a tempo del primer pad reemplaza el pulso general y el fader controla su bombo. Probá un cambio de BPM, una transición, el fader en cero y Stop. El 60 % reproduce el nivel original de la 56 durante la entrada. El bombo tiene su propio eco y reverberación y queda sujeto al volumen máster. El teclado queda libre para hacer el acompañamiento.
 
+En **Foco** (57), el bombo se escucha seco, con un ataque por negra. Al probar o retomar Foco, los pads asignados a esa escena quedan disponibles manualmente y el cue siguiente conserva su arranque. Probá la recuperación con un pad asignado a Foco y otro a la 59.
+
 ## Consola DJ
 
 Los pads 1 y 2 pertenecen al deck A y los pads 3 y 4 al B. En **Temas guardados**, **Cargar en pad** asigna el tema elegido a uno de los cuatro pads. Con una escena en marcha, un toque lo reproduce y el siguiente lo pausa en su posición. Si su deck contiene otro tema, el pad lo reemplaza y el otro canal sigue sonando. El botón físico de carga prepara el otro pad de ese deck mientras está en pausa. El selector **Esc.** junto a cada botón MIDI dispara el tema de ese pad al entrar en la escena elegida. **0** deja el pad en modo manual. Los temas musicales automáticos pasan por estos selectores. Los botones **MIDI** aprenden los pads, el crossfader y los faders de volumen A y B. Al cambiar de puerto se usa el nombre del dispositivo cuando es único. Verificá en el Órganon que los siete controles y las asignaciones previas aparezcan en la exportación.

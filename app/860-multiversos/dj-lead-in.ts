@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { ACTIVE_SCORE } from "./show-score";
-import { createKickSpace, kickTake } from "./electronic-kick";
+import { kickTake } from "./electronic-kick";
 
 export type LeadInClock = { context: AudioContext; bpm: number; origin: number };
 type Cue = { context: AudioContext; beginsAt: number };
@@ -34,11 +34,8 @@ type Hit = { at: number; stop: () => void };
 function createLeadIn(kickOutput: GainNode, scoreOutput: GainNode) {
   const context = kickOutput.context;
   const sample = kickTake(context);
-  const wet = context.createGain();
-  const dry = context.createGain();
-  wet.connect(kickOutput);
-  dry.connect(kickOutput);
-  const space = createKickSpace(wet);
+  const kick = context.createGain();
+  kick.connect(kickOutput);
 
   const toneBus = context.createBiquadFilter();
   toneBus.type = "lowpass";
@@ -80,34 +77,18 @@ function createLeadIn(kickOutput: GainNode, scoreOutput: GainNode) {
   }
 
   return {
-    setFocus(focus?: FocusWindow) {
-      const now = context.currentTime;
-      const gain = wet.gain;
-      gain.cancelScheduledValues(now);
-      if (!focus || now >= focus.end) {
-        gain.setTargetAtTime(1, now, .012);
-      } else if (now >= focus.start) {
-        gain.setValueAtTime(0, now);
-        gain.setValueAtTime(1, focus.end);
-      } else {
-        gain.setValueAtTime(1, Math.max(now, focus.start - .055));
-        gain.linearRampToValueAtTime(0, focus.start);
-        gain.setValueAtTime(1, focus.end);
-      }
-    },
-    tempo: space.tempo,
     beat(at: number, index: number, plan: LeadInPlan) {
       const quarter = 60 / plan.bpm;
       const layers = plan.layers + plan.transitions.filter(time => time <= at).length;
       const beat = ((index % 4) + 4) % 4;
       const strength = beat === 0 ? .97 : beat === 2 ? .85 : .79;
-      const clean = plan.focus && at >= plan.focus.start - .001 && at < plan.focus.end - .001;
+      const inFocus = plan.focus && at >= plan.focus.start - .001 && at < plan.focus.end - .001;
       const source = context.createBufferSource(), level = context.createGain();
       source.buffer = sample;
       level.gain.value = strength * .78;
-      source.connect(level).connect(clean ? dry : space.input);
+      source.connect(level).connect(kick);
       voice(source, level, at, at + sample.duration);
-      if (clean || plan.root === undefined || layers === 0) return;
+      if (inFocus || plan.root === undefined || layers === 0) return;
       const bar = Math.floor(index / 4);
       const turnaround = ((bar % 4) + 4) % 4 === 2;
       const bassAt = at + quarter * .52;
@@ -121,16 +102,13 @@ function createLeadIn(kickOutput: GainNode, scoreOutput: GainNode) {
     close() {
       const disconnect = () => {
         for (const hit of hits) hit.stop();
-        space.dispose();
-        for (const node of [wet, dry, toneBus, tones]) node.disconnect();
+        for (const node of [kick, toneBus, tones]) node.disconnect();
       };
       if (context.state !== "running") { disconnect(); return; }
       const now = context.currentTime;
       cancelAfter(now);
-      wet.gain.cancelScheduledValues(now);
-      wet.gain.setTargetAtTime(0, now, .105);
+      kick.gain.setTargetAtTime(0, now, .012);
       tones.gain.setTargetAtTime(0, now, .105);
-      dry.gain.setTargetAtTime(0, now, .012);
       window.setTimeout(disconnect, 650);
     },
   };
@@ -160,10 +138,6 @@ export function useDjLeadIn(plan: LeadInPlan | null, kickOutput: GainNode | null
         player.cancelAfter(now);
         if (last > now) last = -Infinity;
         next = Math.ceil((Math.max(now + .012, plan.beginsAt, last + beat * .68) - plan.origin) / beat);
-        player.tempo(beat);
-      }
-      if (!scheduled || plan.focus?.start !== scheduled.focus?.start || plan.focus?.end !== scheduled.focus?.end) {
-        player.setFocus(plan.focus);
       }
       scheduled = plan;
       next = Math.max(next, Math.ceil((now - .008 - plan.origin) / beat));

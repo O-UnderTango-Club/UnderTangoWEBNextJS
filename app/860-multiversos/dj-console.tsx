@@ -334,7 +334,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const phase = bar ? ((firstBeat % bar) + bar) % bar : 0;
   const guide = leadInPlan(scene, cue, automatic && !alreadyPlaying
     ? { scene: automatic.at, bpm: effective, phase, root: automatic.track.leadInRoot } : null, durations);
-  useKickTrack(pulseKick, cue, generalBpm, guide?.endsAt, transportRun, paused, scene === FOCUS_CUE);
+  useKickTrack(pulseKick, cue, generalBpm, guide?.endsAt, transportRun, paused);
   useDjLeadIn(guide, leadKick, scoreOutput, cue?.context ?? null, leadInClock);
 
   const [launches,setLaunches]=useState<Partial<Record<DeckSide,Launch>>>({});

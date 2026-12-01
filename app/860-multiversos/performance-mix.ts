@@ -52,7 +52,7 @@ export function createPerformanceMix(
     return output;
   });
   const houseRack = createMasterFilters(house, masters[0], filters);
-  // The kick already has its room and echo. Extra mixer effects would produce off-grid repeats.
+  // Keep the kick dry while it still follows the master volume and peak protection.
   pulseKick.connect(masters[0]);
   leadKick.connect(masters[0]);
   const racks = [

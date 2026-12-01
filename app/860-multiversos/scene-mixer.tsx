@@ -90,7 +90,7 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
@@ -99,7 +99,7 @@ export function SceneMixer({children, paper, flower, tunnel, folds, starPair, fo
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
   tempoScene:number|null; tempoMidi:TempoMidi; percussionCapture:PercussionCapture;
-  paper:boolean; flower:boolean; tunnel:boolean; folds:boolean; starPair:boolean; fourPoles:boolean; liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
+  hand:boolean; paper:boolean; flower:boolean; tunnel:boolean; folds:boolean; starPair:boolean; fourPoles:boolean; liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
   canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
   analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null;
@@ -797,7 +797,7 @@ export function SceneMixer({children, paper, flower, tunnel, folds, starPair, fo
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
     </output>}
-    {liveSet && analyser && <LiveSetProjection loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
+    {liveSet && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
         clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
         paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
       analyser={showRoomInput ? roomMeter : analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}

@@ -26,7 +26,9 @@ export async function POST(request: NextRequest) {
   } catch {
     return json({ error: "Mensaje inválido." }, 400);
   }
-  const { action, scene, sequence, level } = body;
+  const { action, scene, sequence, level, elapsed, held } = body;
+  if (elapsed != null && (typeof elapsed !== "number" || !Number.isInteger(elapsed) || elapsed < 0 || elapsed > 2147483647))
+    return json({ error: "Tiempo de escena inválido." }, 400);
   if (level != null && (typeof level !== "number" || !Number.isInteger(level) || level < 0 || level > 255))
     return json({ error: "Intensidad inválida." }, 400);
   if (action !== "create" && action !== "read" && action !== "send" && action !== "close")
@@ -35,7 +37,7 @@ export async function POST(request: NextRequest) {
   const key = action === "create" ? randomUUID() : body.key;
   const receiver = action === "create" ? randomUUID() : null;
   if (!isLightingKey(session) || !isLightingKey(key)) return json({ error: "Abrí el enlace de luces de la función." }, 403);
-  if (action === "send" && (typeof scene !== "number" || !Number.isInteger(scene) || scene < 0 || scene > SHOW_SCENE_COUNT ||
+  if (action === "send" && ((scene !== null && (typeof scene !== "number" || !Number.isInteger(scene) || scene < 0 || scene > SHOW_SCENE_COUNT)) ||
       typeof sequence !== "number" || !Number.isInteger(sequence) || sequence < 1 || sequence > 2147483647))
     return json({ error: "Escena o mensaje inválido." }, 400);
 
@@ -45,11 +47,11 @@ export async function POST(request: NextRequest) {
   const headers: Record<string, string> = { "Content-Type": "application/json", apikey: secret };
   if (secret.startsWith("eyJ")) headers.Authorization = "Bearer " + secret;
   try {
-    const response = await fetch(new URL("/rest/v1/rpc/ut_860_lighting_live", url), {
+    const response = await fetch(new URL("/rest/v1/rpc/ut_860_lighting_backup", url), {
       method: "POST", cache: "no-store", headers, signal: AbortSignal.timeout(4500),
       body: JSON.stringify({
         p_action: action, p_session: session, p_key: hash(key), p_receiver: receiver ? hash(receiver) : null,
-        p_level: action === "send" ? level ?? null : null, p_scene: action === "send" ? scene : null, p_sequence: action === "send" ? sequence : null,
+        p_elapsed: elapsed ?? null, p_held: held === true, p_level: action === "send" ? level ?? null : null, p_scene: action === "send" ? scene : null, p_sequence: action === "send" ? sequence : null,
       }),
     });
     if (response.ok) return json(action === "create" ? { session, sender: key, receiver } : await response.json());

@@ -63,7 +63,7 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
       const range = scene >= 62 && scene <= 78 ? 90 : scene === 87 ? 32 : 65;
       const target = (scene === 60 ? 145 : 172) + range * peak;
       level += Math.max(-12, Math.min(15, target - level));
-      const next = Math.round(level);
+      const next = Math.min(255, Math.max(0, Math.round(level)));
       if (Math.abs(next - last) < 3) return;
       busy = true;
       try { await send(scene, next); if (!disposed) last = next; }

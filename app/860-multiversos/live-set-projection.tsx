@@ -6,6 +6,7 @@ import { ResonantVisuals } from "./resonant-visuals";
 import { useProjectionSignals } from "./projection-signals";
 import { FoldProjection } from "./fold-projection";
 import { drawStitchedHand } from "./stitched-hand";
+import { ReactiveStudy, studyForScene } from "./reactive-studies";
 import { drawPaper } from "./bandoneon-paper";
 import { drawFlower } from "./strings-flower";
 import { drawStarPair } from "./star-pair";
@@ -199,10 +200,10 @@ const style = `
 .live-set[data-family=psy] {background:radial-gradient(ellipse at 50% 52%,#1d1029 0,#0c101b 47%,#06070c 95%);}
 .live-set[data-family=tango] {color:#f0dfcb;background:radial-gradient(ellipse at 50% 53%,#2c1d1a,#0e0b0c 72%);}
 .live-set[data-family=cierre] {color:#e0d6c5;background:#0e0e10;}
-.live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.live-set .live-set-study,.live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
-.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
 .live-set-center small,.live-set-count {font:500 clamp(.72rem,1.8cqw,1rem)/1.3 system-ui,sans-serif;}
@@ -227,18 +228,20 @@ export function LiveSetProjection(props: LiveSetProps) {
   const signals=useProjectionSignals();
   const weaveActive=signals.weave !== null;
   const tunnel=scene===54 && props.tunnel;
+  const study = studyForScene(scene);
   const resonant=!weaveActive && (scene===44 || scene===54 || scene===78);
   const suggestedBpm = scene>=70 && scene<=79 ? 144 : scene>=80 && scene<=87 ? 112 : null;
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}
     {weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
       : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
+      : study ? <ReactiveStudy key={study} study={study} paused={paused} />
       : <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
     {layers && props.loopDrawing}
     {!tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&

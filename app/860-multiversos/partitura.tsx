@@ -26,6 +26,7 @@ import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "
 import { previousSceneDurations } from "./previous-durations";
 import { CodaProjection } from "./coda-projection";
 import { useHostedBallot } from "./coda-host";
+import { studyForScene } from "./reactive-studies";
 import { LightingSender } from "./lighting-sender";
 import { atmosphereLabel } from "./coda-ballot";
 import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableExtendedScene, useExtendedPerformance } from "./extended-performance";
@@ -2022,7 +2023,8 @@ function ModuleZero({
   const audiovisualActive = sceneNumber !== null && audiovisuals.enabled &&
     audiovisuals.films.some(film=>sceneNumber>=film.scene && film.opacity>0);
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
-    percussionCursor, lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null);
+    percussionCursor, lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null,
+    studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
   const coda = finished ? 111 : extendedScene !== null && extendedScene >= 90 ? extendedScene as CodaScene : null;

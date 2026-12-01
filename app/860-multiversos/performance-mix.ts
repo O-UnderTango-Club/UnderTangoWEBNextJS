@@ -29,7 +29,8 @@ export function createPerformanceMix(
   synth.connect(input);
   synthHouse.gain.value = Math.SQRT2 - 1;
   synth.connect(synthHouse).connect(house);
-  protectPeaks(loopLevel, LOOP_PEAK).connect(house);
+  const sampleMonitor = protectPeaks(loopLevel, LOOP_PEAK);
+  sampleMonitor.connect(house);
 
   // The recorder hears the original sample mix even when the performer rides the house fader.
   const record = context.createGain();
@@ -53,7 +54,7 @@ export function createPerformanceMix(
   const [monitor, recording, recordingDj] = masters.map(node => protectPeaks(node, SPEAKER_CEILING));
   monitor.connect(context.destination);
   return {
-    input, score, synth, dj, samples, monitor, recording, recordingDj,
+    input, score, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj,
     setMasterVolume(volume: number) {
       for (const output of masters) setOutputVolume(output, volume);
     },

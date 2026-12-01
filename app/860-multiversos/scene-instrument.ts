@@ -1,4 +1,5 @@
 /** The performance instruments feed the same scene bus as the score and sample recorder. */
+import type { LoopGestureSource } from "./loop-gestures";
 import type { WeaveGesture } from "./interlude-gesture";
 import { cubeIndexForMidi } from "./extended-scenes";
 import { harmonicFrequencyAt } from "./frequency-tuning";
@@ -236,7 +237,7 @@ export function schedulePercussionHit(output:GainNode,scene:InstrumentScene,voic
 
 type Beat = {bpm:number; origin:number};
 export function createSceneInstrument(scene: InstrumentScene, output: GainNode, tuning:number, beat:()=>Beat,
-  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture) {
+  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture, gestures?: LoopGestureSource) {
   const ctx=output.context;
   const bus=ctx.createGain();
   bus.gain.value=.82;
@@ -289,6 +290,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   function release(id:string) {
     const key=keys.get(id);if(!key)return;
     keys.delete(id);
+    gestures?.release(ctx, id);
     if (key.meter) weave?.release(id);
     // Remove scheduled attacks on the next subdivision as soon as the hand lifts.
     key.notes.forEach(s=>s.release(ctx.currentTime));
@@ -308,6 +310,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
       const hz=frequency(note,color);
       const meter=weave?.press(id,note,hz,velocity,pad);
       const key:Held={color,rhythm,note,velocity,next,notes:new Set(),meter};keys.set(id,key);
+      gestures?.press(ctx, id, note, hz, velocity);
       onAttack(hz,velocity);
       hit(key,now,0,rhythm?Math.min(interval*rhythm.gate,Math.max(.022,origin+next*interval-now)):undefined);
       if(rhythm && timer===undefined){schedule();timer=window.setInterval(schedule,25);}
@@ -317,7 +320,10 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     releaseAll(){for(const id of keys.keys())release(id);},
     close(){
       window.clearInterval(timer);
-      for (const [id,key] of keys) if (key.meter) weave?.release(id);
+      for (const [id,key] of keys) {
+        gestures?.release(ctx, id);
+        if (key.meter) weave?.release(id);
+      }
       keys.clear();voices.forEach(voice=>voice.mute());
       bus.disconnect();delay?.disconnect();feedback?.disconnect();
     },

@@ -22,6 +22,7 @@ type LiveSetProps = {
   starPair?:boolean;
   fourPoles?:boolean;
   filmLayer: ReactNode;
+  loopDrawing: ReactNode;
   cue: {context:AudioContext;beginsAt:number}|null;
   seconds: number;
   scene: number;
@@ -230,6 +231,7 @@ export function LiveSetProjection(props: LiveSetProps) {
       : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
       : <SoundDrawing paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+    {layers && props.loopDrawing}
     {!tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}
     {scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}

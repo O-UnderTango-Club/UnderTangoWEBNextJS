@@ -20,7 +20,15 @@ export function createPerformanceMix(
 
   const house = context.createGain();
   score.connect(house);
-  dj.connect(house);
+  const djHouse = context.createGain();
+  djHouse.gain.value = .5;
+  dj.connect(djHouse).connect(house);
+  const synth = context.createGain();
+  const synthHouse = context.createGain();
+  // The original unity path feeds the monitor and isolated recording taps.
+  synth.connect(input);
+  synthHouse.gain.value = Math.SQRT2 - 1;
+  synth.connect(synthHouse).connect(house);
   protectPeaks(loopLevel, LOOP_PEAK).connect(house);
 
   // The recorder hears the original sample mix even when the performer rides the house fader.
@@ -45,7 +53,7 @@ export function createPerformanceMix(
   const [monitor, recording, recordingDj] = masters.map(node => protectPeaks(node, SPEAKER_CEILING));
   monitor.connect(context.destination);
   return {
-    input, score, dj, samples, monitor, recording, recordingDj,
+    input, score, synth, dj, samples, monitor, recording, recordingDj,
     setMasterVolume(volume: number) {
       for (const output of masters) setOutputVolume(output, volume);
     },

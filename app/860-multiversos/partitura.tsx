@@ -41,6 +41,7 @@ import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
 import { ExtendedArt, useExtendedArtAudio } from "./extended-art";
 import { FilterControls } from "./filter-controls";
 import { filterForFader, type FilterValues, type MasterFilter } from "./master-filters";
+import { createLoopGestureSource } from "./loop-gestures";
 import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
@@ -1503,6 +1504,9 @@ function ModuleZero({
   const previousDeadline = useRef<{cue: SceneZeroCue; seconds: number} | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const settingsRef = useRef<HTMLDivElement | null>(null);
+  const [lightsArmed,setLightsArmed] = useState(false);
+  const [loopOrbits,setLoopOrbits] = useSavedSetting("loopOrbits",true);
+  const loopGestures = useMemo(createLoopGestureSource, []);
   const spiralAnalyser=useRef<AnalyserNode|null>(null);
   const roomAnalyser=useRef<AnalyserNode|null>(null);
   const countingTake = useRef(false);
@@ -1546,7 +1550,7 @@ function ModuleZero({
   const percussionCursor = useMemo<PercussionCursor|null>(()=>percussionCue ? {step:null} : null,[percussionCue]);
   const percussionCapture=useRef<PercussionCapture["current"]>(null);
   const weaveGesture = useWeaveGesture(weaveActive ? sceneNumber : null, cue, paused, weaveTone, manualOutput);
-  const extended = useExtendedPerformance(extendedScene, scoreClock, synthOutputRef, pianoRouting, manualOutput, firstMidi, percussionCursor, percussionCapture, weaveGesture);
+  const extended = useExtendedPerformance(extendedScene, scoreClock, synthOutputRef, pianoRouting, manualOutput, firstMidi, percussionCursor, percussionCapture, weaveGesture, loopGestures);
   const liveAttack = extended.attack;
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
@@ -1730,7 +1734,7 @@ function ModuleZero({
       outputRef.current = masterOutput;
       const synthOutput = context.createGain();
       synthOutput.gain.value = synthVolumeRef.current / 100;
-      synthOutput.connect(masterOutput);
+      synthOutput.connect(mix.synth);
       synthOutputRef.current = synthOutput;
 
       if (typeof mode === "number" || isNoteScene(mode)) {
@@ -2001,7 +2005,7 @@ function ModuleZero({
   const audiovisualActive = sceneNumber !== null && audiovisuals.enabled &&
     audiovisuals.films.some(film=>sceneNumber>=film.scene && film.opacity>0);
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
-    percussionCursor, hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null);
+    percussionCursor, lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
   const coda = extendedScene !== null && extendedScene >= 90 ? extendedScene as CodaScene : null;
@@ -2530,7 +2534,8 @@ function ModuleZero({
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(extendedScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
-        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
+        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
+        loopGestures={loopGestures} loopOrbits={loopOrbits} loopVolume={loopVolume}
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}
         ready={ready} startScene={()=>void start()} scene={activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={audioMix.current?.samples ?? null} paused={paused}>
@@ -2785,6 +2790,9 @@ function ModuleZero({
               <input type="checkbox" role="switch" checked={showStopwatch}
                 onChange={(event) => setShowStopwatch(event.currentTarget.checked)} />
             </label>
+            <label className="zero-subtitle-toggle">Órbitas de la lupera
+              <input type="checkbox" role="switch" checked={loopOrbits} onChange={e=>setLoopOrbits(e.currentTarget.checked)} />
+            </label>
             <label className="zero-subtitle-toggle">Luz de papel · Bandoneón
               <input type="checkbox" role="switch" checked={paper} onChange={event=>setPaper(event.currentTarget.checked)} />
             </label>
@@ -2833,7 +2841,7 @@ function ModuleZero({
               </label>
             </details>
             <AudiovisualControls audiovisuals={audiovisuals} />
-            <LightingSender scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
+            <LightingSender onArmedChange={setLightsArmed} durations={durations} signals={signals} paused={paused} scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
             <label className="zero-subtitle-toggle">Mostrar cuatro voces
               <input type="checkbox" checked={showSlots} onChange={event=>setSlotsOverride(event.currentTarget.checked)} />
             </label>

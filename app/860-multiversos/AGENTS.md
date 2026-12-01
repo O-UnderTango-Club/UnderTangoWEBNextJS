@@ -26,7 +26,7 @@ Hasta la escena 29 visible se conserva la afinación microtonal de 111 Hz. Bach 
 
 Las luces, las ondas de la lupera y su reproducción comparten el origen del compás. **En vivo** registra el audio en el lugar del ciclo donde se tocó. Un sonido que entra en el segundo compás se dibuja y vuelve a sonar en ese compás. Probá también una toma que cruza del último compás al primero.
 
-El teclado, MIDI y el botón de sonido tocan el instrumento de la escena indicada. Al pausar se puede tocar ese mismo instrumento mientras el reloj y las grabaciones esperan. Sin escena activa, el teclado queda en silencio.
+El teclado, MIDI y el botón de sonido tocan el instrumento de la escena indicada. Al pausar se puede tocar ese mismo instrumento mientras el reloj y las grabaciones esperan. El sintetizador de cierre entra en Fin y sigue tocable tras terminar la partitura. Stop apaga el audio y vuelve al inicio. Play empieza de nuevo.
 
 **Stop general** tiene su propio botón MIDI junto al stop de la partitura. La primera pulsación pausa la escena en el punto actual. La segunda vuelve al inicio de la obra. Play entre ambas pulsaciones reanuda la escena y reinicia la secuencia de Stop. **Vaciar lupera** requiere dos pulsaciones del mismo botón dentro de tres segundos. Una pulsación muestra la confirmación. La segunda detiene el banco, cancela sus tomas en curso y libera S1 a S9, incluido el historial de deshacer de esas tomas. Verificá el stop y el vaciado con audio de prueba en un perfil descartable.
 

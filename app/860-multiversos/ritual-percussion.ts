@@ -19,6 +19,8 @@ export function createRitualInstrument(scene:number, output:GainNode, firstMidi:
   const context=output.context;
   const buffer=excitation(context);
   const tails=new Set<()=>void>();
+  const bus=context.createGain();
+  bus.connect(output);
   function strike(note:number, velocity:number) {
     if (velocity<=0 || context.state!=="running")return;
     if (tails.size>=16) tails.values().next().value?.();
@@ -39,7 +41,7 @@ export function createRitualInstrument(scene:number, output:GainNode, firstMidi:
     body.gain.setValueAtTime(.0001,now);
     body.gain.exponentialRampToValueAtTime(.36*velocity,now+.006);
     body.gain.exponentialRampToValueAtTime(.0001,end);
-    carrier.connect(lowpass).connect(body).connect(output);
+    carrier.connect(lowpass).connect(body).connect(bus);
     const transient=context.createBufferSource(), band=context.createBiquadFilter(), snap=context.createGain();
     transient.buffer=buffer;
     band.type="bandpass";
@@ -47,7 +49,7 @@ export function createRitualInstrument(scene:number, output:GainNode, firstMidi:
     band.Q.value=1.2;
     snap.gain.setValueAtTime(velocity*patch.noise,now);
     snap.gain.exponentialRampToValueAtTime(.0001,now+.048);
-    transient.connect(band).connect(snap).connect(output);
+    transient.connect(band).connect(snap).connect(bus);
     const sources=[carrier,mod,transient];
     const nodes=[...sources,depth,body,lowpass,band,snap];
     function disconnect(){
@@ -70,5 +72,11 @@ export function createRitualInstrument(scene:number, output:GainNode, firstMidi:
     computerNote:(_id,note,down)=>{ if(down)strike(firstMidi+note-60,.82); },
     releaseMidi:()=>{},
   };
-  return {routing,strike,close:()=>{for(const stop of tails)stop();}};
+  function close() {
+    const dispose = () => { for (const stop of tails) stop(); bus.disconnect(); };
+    if (context.state !== "running") { dispose(); return; }
+    bus.gain.setTargetAtTime(0,context.currentTime,.045);
+    window.setTimeout(dispose,250);
+  }
+  return {routing,strike,close};
 }

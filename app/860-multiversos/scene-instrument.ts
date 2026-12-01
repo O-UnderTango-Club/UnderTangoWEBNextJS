@@ -23,6 +23,7 @@ export function usesSceneKeyboard(scene: number | null): scene is InstrumentScen
 
 type Color = "bass" | "pad" | "stab" | "acid" | "lead" | "hollow" | "piano" | "pluck" |
   "reed" | "strings" | "doubleBass" | "drag" | "kick" | "snare" | "clap" | "hat" | "metal" | "tom";
+type Patch = { color: Color; rhythm?: Rhythm; settlesTo?: Color };
 type Rhythm = { divisions: number; steps: readonly (number | null)[]; gate: number };
 // Steps are semitone offsets. Resting the first sixteenth leaves room for the kick.
 const roll: Rhythm = { divisions: 4, steps: [null, 0, 0, 0], gate: .73 };
@@ -37,7 +38,7 @@ const downbeats: Rhythm = { divisions: 1, steps: [0], gate: .66 };
 function kit(note: number): Color {
   return (["kick", "hat", "snare", "metal", "snare", "tom", "hat", "tom", "metal", "tom", "hat", "hat"] as const)[note % 12];
 }
-function orchestration(scene: InstrumentScene, note: number): {color: Color; rhythm?: Rhythm} {
+function orchestration(scene: InstrumentScene, note: number): Patch {
   switch (scene) {
     case 40: return {color:"pluck",rhythm:offbeat};
     case 41: return {color:"pad"};
@@ -48,15 +49,15 @@ function orchestration(scene: InstrumentScene, note: number): {color: Color; rhy
     case 48: return {color:"hollow",rhythm:offbeat};
     case 49: return {color:note<54?"bass":"strings"};
     case 50: return {color:"doubleBass"};
-    case 51: return {color:"metal",rhythm:breakHat};
-    case 52: return {color:kit(note),rhythm:downbeats};
+    case 51: return note<60 ? {color:"metal",rhythm:breakHat,settlesTo:"hollow"} : {color:"hollow"};
+    case 52: return note<60 ? {color:kit(note),rhythm:downbeats,settlesTo:"pluck"} : {color:"pluck"};
     case 53: return {color:"pad",rhythm:arpeggio};
     case 54: return {color:"acid",rhythm:garage};
     case 55: return {color:"strings",rhythm:offbeat};
-    case 56: return {color:note<56?"kick":"tom",rhythm:downbeats};
+    case 56: return note<56 ? {color:"kick",rhythm:downbeats,settlesTo:"bass"} : {color:"pad"};
     case 57: return {color:"bass",rhythm:roll};
     case 58: return {color:"pluck",rhythm:arpeggio};
-    case 59: return {color:note<52?"kick":"lead",rhythm:note<52?downbeats:goa};
+    case 59: return note<52 ? {color:"bass",rhythm:offbeat} : {color:"lead",rhythm:arpeggio};
     case 16: return {color:"hollow"};
     case 19: case 77: case 89: return {color:"hollow"};
     case 32: return {color:"bass"};
@@ -71,10 +72,10 @@ function orchestration(scene: InstrumentScene, note: number): {color: Color; rhy
     case 65: return {color:"bass",rhythm:garage};
     case 68: return {color:note<52?"kick":"acid",rhythm:note<52?downbeats:roll};
     case 69: return {color:"lead",rhythm:arpeggio};
-    case 70: return {color:"kick",rhythm:downbeats};
+    case 70: return note<60 ? {color:"kick",rhythm:downbeats,settlesTo:"bass"} : {color:"pad"};
     case 71: return {color:"bass",rhythm:roll};
     case 74: return {color:"acid",rhythm:goa};
-    case 75: return {color:note%2?"hat":"metal"};
+    case 75: return {color:note>=60?"hollow":note%2?"hat":"metal"};
     case 79: return note<42?{color:"kick",rhythm:downbeats}:note<60?{color:"bass",rhythm:roll}:{color:"acid",rhythm:goa};
     case 80: return {color:"doubleBass"};
     case 81: return {color:"reed"};
@@ -118,8 +119,8 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   const bass=color==="bass" || color==="doubleBass";
   const drums=["kick","snare","clap","hat","metal","tom"].includes(color);
   const struck=drums || ["pluck","stab","doubleBass"].includes(color);
-  const attack=pad?(scene===76?.22:.11):color==="reed" || color==="drag"?.035:.003;
-  const releaseTime=pad?.34:piano?.14:color==="reed"?.1:.045;
+  const attack=pad?(scene===76?.22:.11):drums?.003:color==="reed" || color==="drag"?.034:.012;
+  const releaseTime=pad?.42:piano?.15:color==="reed"?.16:.09;
   const peak=(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
   const amp=envelope.gain;
   amp.setValueAtTime(.00001,time);
@@ -152,9 +153,9 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     filter.Q.value=q;
   }
   if(bass || color==="acid"){
-    osc(color==="doubleBass"?"triangle":"sawtooth",1,.52);osc("sine",1,.6);
+    osc(color==="doubleBass"?"triangle":"sawtooth",1,.45);osc("sine",1,.62);
     if(color==="doubleBass")osc("sawtooth",2,.22,0,.075);
-    sweep(hz*(color==="acid"?18:8)*(1+velocity),hz*(color==="acid"?2.5:1.7),color==="acid"?.22:.12,color==="acid"?4.2:1.1);
+    sweep(Math.min(4300,hz*(color==="acid"?12:7)*(1+velocity)),hz*(color==="acid"?2.5:1.7),color==="acid"?.24:.15,color==="acid"?2.45:1.05);
   } else if(piano || color==="pluck"){
     // Piano strings lose their upper partials faster than their fundamental.
     osc(piano?"triangle":"sawtooth",1,.73);
@@ -178,23 +179,24 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
       }
       amp.exponentialRampToValueAtTime(.00001,time+.155);
     }
-    else if(color==="hat")noise("highpass",6400,1.15);
-    else {osc("square",1,.32);osc("square",1.48,.23);osc("triangle",2.71,.23);noise("highpass",4700,.38);}
+    else if(color==="hat"){noise("bandpass",4320,.74);sweep(5100,3900,.07,.68);}
+    else {osc("sine",1,.36);osc("triangle",1.48,.29);osc("triangle",2.71,.2);noise("bandpass",3100,.19);sweep(5200,2550,.16,.72);}
   } else if(pad || color==="reed" || color==="drag" || color==="lead" || color==="stab"){
     const reed=color==="reed" || color==="drag";
-    const main=osc(reed?"square":"sawtooth",1,.56);
-    osc("sawtooth",1,.37,pad?8:reed?3:-7);
+    const main=osc(reed?"square":"sawtooth",1,.49);
+    osc("sawtooth",1,.29,pad?8:reed?3:-7);
+    osc("sine",1,.23);
     if(scene===78 || pad || reed) osc("triangle",2,.24);
     if(scene===76)osc("sine",1.498,.3,-3);
     if(scene===64){osc("sawtooth",2**(3/12),.22);osc("triangle",2**(10/12),.22);}
     if(color==="drag"){main.detune.setValueAtTime(-180,time);main.detune.linearRampToValueAtTime(0,time+.145);}
-    if(pad || reed)sweep(hz*2.7,hz*(5+velocity*5),pad?.32:.14);
-    else sweep(hz*(7+velocity*7),hz*(color==="stab"?2.2:4.3),.18,1.25);
+    if(pad || reed)sweep(hz*2.7,Math.min(4100,hz*(5+velocity*3.5)),pad?.32:.16);
+    else sweep(Math.min(4400,hz*(5+velocity*5)),hz*(color==="stab"?2.2:3.8),.22,1.02);
   } else {
     const carrier=osc("sine",1,.95);
     const mod=ctx.createOscillator(), depth=ctx.createGain();
     mod.frequency.value=hz*(scene===77?1.498:2);
-    depth.gain.setValueAtTime(hz*(.25+2*velocity),time);
+    depth.gain.setValueAtTime(Math.min(850,hz*(.24+1.26*velocity)),time);
     depth.gain.setTargetAtTime(hz*.16,time+.02,.26);
     mod.connect(depth).connect(carrier.frequency);sources.push(mod);nodes.push(depth);
   }
@@ -249,7 +251,8 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     bus.connect(delay).connect(feedback);feedback.connect(delay);feedback.connect(output);
   }
   const voices=new Set<Sound>();
-  type Held = {note:number; velocity:number; color:Color; rhythm?:Rhythm; next:number; notes:Set<Sound>; meter?:AnalyserNode};
+  type Held = { note: number; velocity: number; color: Color; rhythm?: Rhythm; next: number;
+    origin: number; interval: number; settles?: { color: Color; at: number }; notes: Set<Sound>; meter?: AnalyserNode };
   const keys=new Map<string,Held>();
   let timer:number|undefined;
   function frequency(note:number,color:Color) {
@@ -278,13 +281,33 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     for(const key of keys.values()){
       const pattern=key.rhythm;if(!pattern)continue;
       const interval=60/bpm/pattern.divisions;
-      key.next=Math.max(key.next,Math.ceil((now-origin-.012)/interval));
+      const earliest=Math.ceil((now-origin-.012)/interval);
+      if (key.origin !== origin || key.interval !== interval) {
+        key.origin = origin;
+        key.interval = interval;
+        key.next = earliest;
+      }
+      key.next=Math.max(key.next,earliest);
       while(origin+key.next*interval<now+.075){
-        const offset=pattern.steps[((key.next%pattern.steps.length)+pattern.steps.length)%pattern.steps.length];
         const at=Math.max(now,origin+key.next*interval);
+        if (key.settles && at >= key.settles.at) {
+          key.color = key.settles.color;
+          delete key.rhythm;
+          delete key.settles;
+          onAttack(frequency(key.note,key.color),key.velocity);
+          hit(key,at,0);
+          break;
+        }
+        const offset=pattern.steps[((key.next%pattern.steps.length)+pattern.steps.length)%pattern.steps.length];
         if(offset!==null)hit(key,at,offset,interval*pattern.gate);
         key.next++;
       }
+    }
+    stopIdleTimer();
+  }
+  function stopIdleTimer() {
+    if(timer!==undefined && !Array.from(keys.values()).some(k=>k.rhythm)){
+      window.clearInterval(timer);timer=undefined;
     }
   }
   function release(id:string) {
@@ -294,22 +317,21 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     if (key.meter) weave?.release(id);
     // Remove scheduled attacks on the next subdivision as soon as the hand lifts.
     key.notes.forEach(s=>s.release(ctx.currentTime));
-    if(timer!==undefined && !Array.from(keys.values()).some(k=>k.rhythm)){
-      window.clearInterval(timer);timer=undefined;
-    }
+    stopIdleTimer();
   }
   return {
     press(id:string,note:number,velocity:number,pad?:number){
       release(id);
       if(ctx.state!=="running")return;
       if(scene===89)window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));
-      const {color,rhythm}=orchestration(scene,note);
+      const {color,rhythm,settlesTo}=orchestration(scene,note);
       const {bpm,origin}=beat(), interval=60/bpm/(rhythm?.divisions ?? 1);
       const now=ctx.currentTime;
       const next=Math.floor((now-origin)/interval)+1;
       const hz=frequency(note,color);
       const meter=weave?.press(id,note,hz,velocity,pad);
-      const key:Held={color,rhythm,note,velocity,next,notes:new Set(),meter};keys.set(id,key);
+      const settles = settlesTo ? { color: settlesTo, at: now + 240 / bpm } : undefined;
+      const key:Held={color,rhythm,note,velocity,next,origin,interval,settles,notes:new Set(),meter};keys.set(id,key);
       gestures?.press(ctx, id, note, hz, velocity);
       onAttack(hz,velocity);
       hit(key,now,0,rhythm?Math.min(interval*rhythm.gate,Math.max(.022,origin+next*interval-now)):undefined);
@@ -324,8 +346,16 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
         gestures?.release(ctx, id);
         if (key.meter) weave?.release(id);
       }
-      keys.clear();voices.forEach(voice=>voice.mute());
-      bus.disconnect();delay?.disconnect();feedback?.disconnect();
+      keys.clear();
+      const dispose = () => {
+        voices.forEach(voice=>voice.mute());
+        bus.disconnect();delay?.disconnect();feedback?.disconnect();
+      };
+      if (ctx.state !== "running") { dispose(); return; }
+      const now = ctx.currentTime;
+      bus.gain.setTargetAtTime(0,now,.043);
+      feedback?.gain.setTargetAtTime(0,now,.061);
+      window.setTimeout(dispose,260);
     },
   };
 }

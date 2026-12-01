@@ -14,6 +14,7 @@ import {ritualLayer} from "./ritual-patterns";
 import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
 import { TEMPERAMENT_SCENE } from "./show-score";
 import { useTempo } from "./tempo";
+import type { LeadInClock } from "./dj-lead-in";
 import type { WeaveGesture } from "./interlude-gesture";
 
 type OutputRef = { current: GainNode | null };
@@ -26,7 +27,8 @@ export function isPlayableExtendedScene(scene: ExtendedScene | null) {
 
 export function useExtendedPerformance(scene: ExtendedScene | null, clock: AudioContext | null, output: OutputRef,
   routing: { current: PerformanceInput | null }, manualOutput: GainNode | null, firstMidi: number,
-  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture, loopGestures: LoopGestureSource) {
+  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture, loopGestures: LoopGestureSource,
+  leadInClock: { current: LeadInClock | null }) {
   const [selected, setSelected] = useSavedSetting<CubeTrack>("selected", 0);
   const [a4, setA4] = useSavedSetting("a4", DEFAULT_A4);
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
@@ -73,9 +75,11 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         const capture=percussionCapture.current;
         return {bpm:transport.current.bpm,capture:capture?.context===bus.context ? capture : undefined};
       } : undefined)
-      : createSceneInstrument(scene,bus,a4,()=>({
-        bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context),
-      }),onAttack,weaveGesture,loopGestures);
+      : createSceneInstrument(scene,bus,a4,()=>{
+        const guide = leadInClock.current;
+        return guide?.context === bus.context ? guide
+          : { bpm: transport.current.bpm, origin: transport.current.beatOrigin(bus.context) };
+      },onAttack,weaveGesture,loopGestures);
     const prefix=(device:string)=>`midi:${JSON.stringify(device)}:`;
     const pedals=new Set<string>(), sustained=new Set<string>();
     const play=(key:string,note:number,velocity:number)=>{
@@ -120,7 +124,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur",releaseAll);document.removeEventListener("visibilitychange",hidden);
       synth.close();
     };
-  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures]);
+  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures,leadInClock]);
 
 
   useEffect(() => {

@@ -6,7 +6,7 @@ import type {PercussionCursor} from "./score-percussion";
 
 function emptyFrame() {
   return {noteCount:0,low:0, mid:0, high:0, rms:0, attack:0, frequency:0, time:0, beat:0, beats:0, gesture:0,
-    bpm:0, hasAudio:false, harmonics:new Float32Array(ORIGINAL_NOTES.length), wave:new Uint8Array(1024).fill(128)};
+    bpm:0, hasAudio:false, sampleRms:0, harmonics:new Float32Array(ORIGINAL_NOTES.length), wave:new Uint8Array(1024).fill(128)};
 }
 export type ProjectionSignals = {current:ReturnType<typeof emptyFrame>;percussion:PercussionCursor|null;weave:WeaveGesture|null};
 export type ProjectionMeter = {current:AnalyserNode|null};
@@ -27,7 +27,7 @@ function bandLevel(bins:Uint8Array, widthHz:number, fromHz:number, toHz:number) 
 
 export function useSceneSignals(scene:number|null, context:AudioContext|null, beginsAt:number,
     paused:boolean, mix:ProjectionMeter, room:ProjectionMeter, strikes:ProjectionAttack,
-    percussion:PercussionCursor|null, captureBands=false, weave:WeaveGesture|null=null):ProjectionSignals {
+    percussion:PercussionCursor|null, captureBands=false, weave:WeaveGesture|null=null, sampleOutput:AudioNode|null=null):ProjectionSignals {
   const state = useRef<ReturnType<typeof emptyFrame>|null>(null);
   const frame=state.current ?? (state.current=emptyFrame());
   const signals=useMemo(()=>({current:frame,percussion,weave}),[frame,percussion,weave]);
@@ -45,6 +45,13 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
     frame.harmonics.fill(0);
     frame.low=frame.mid=frame.high=frame.rms=frame.attack=frame.frequency=frame.gesture=0;
     frame.hasAudio=false;
+    frame.sampleRms=0;
+    const sampleMeter = sampleOutput?.context === context ? context.createAnalyser() : null;
+    const samples = sampleMeter ? new Float32Array(1024) : null;
+    if (sampleMeter) {
+      sampleMeter.fftSize = 1024;
+      sampleOutput?.connect(sampleMeter);
+    }
     function sample(timestamp:number) {
       const ctx=context!;
       const now=ctx.currentTime;
@@ -64,6 +71,12 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
         seen=note.count;lastAttack=now;velocity=note.velocity;frame.frequency=note.frequency;
       }
       frame.attack=velocity*Math.exp(-5.5*Math.max(0,now-lastAttack));
+      if (sampleMeter && samples) {
+        sampleMeter.getFloatTimeDomainData(samples);
+        let power = 0;
+        for (const sample of samples) power += sample * sample;
+        frame.sampleRms = Math.sqrt(power / samples.length);
+      }
       const node=(scene===89 && room.current) || mix.current;
       frame.hasAudio=Boolean(node);
       if (node) {
@@ -92,7 +105,10 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
       }
     }
     sample(performance.now());
-    return ()=>cancelAnimationFrame(pending);
-  },[scene,context,beginsAt,paused,mix,room,strikes,signals,captureBands,weave]);
+    return () => {
+      cancelAnimationFrame(pending);
+      if (sampleMeter) sampleOutput?.disconnect(sampleMeter);
+    };
+  },[scene,context,beginsAt,paused,mix,room,strikes,signals,captureBands,weave,sampleOutput]);
   return signals;
 }

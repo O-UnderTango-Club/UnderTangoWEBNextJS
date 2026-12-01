@@ -2827,7 +2827,7 @@ function ModuleZero({
               </label>
             </details>
             <AudiovisualControls audiovisuals={audiovisuals} />
-            <LightingSender signals={signals} paused={paused} scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
+            <LightingSender durations={durations} signals={signals} paused={paused} scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
             <label className="zero-subtitle-toggle">Mostrar cuatro voces
               <input type="checkbox" checked={showSlots} onChange={event=>setSlotsOverride(event.currentTarget.checked)} />
             </label>

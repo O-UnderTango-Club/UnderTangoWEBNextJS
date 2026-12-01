@@ -1,0 +1,84 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>860 · Luces de sala</title>
+<style>html{color-scheme:dark;background:#101419;color:#edf3ee;font:18px system-ui}main{max-width:760px;margin:8vh auto;padding:1rem}h1{font-size:1.7rem}output{display:block;font-size:1.6rem;margin:1rem 0}button,select,a{font:inherit;padding:.65em;margin:.2em;border-radius:6px}button{cursor:pointer}button:disabled{opacity:.45}button:first-of-type{background:#b2edce;color:#13261b}small{display:block;color:#bdd0c6;margin:1rem 0}select{max-width:100%}</style>
+<main><h1>860 · Luces de sala</h1><p id="link">QLC+ desconectado</p><button id="connect">Conectar QLC+</button><button id="auto" disabled>Activar automático</button><output id="status" aria-live="polite">En espera</output><p id="cue"></p>
+<label>Arrancar desde <select id="select"></select></label><div><button id="play" disabled>Play de respaldo</button><button id="hold" disabled>Sostener escena</button><button id="next" disabled>Avanzar</button><button id="stop" disabled>Detener</button></div><small id="timing"></small><button id="save">Guardar copia sin Internet</button></main>
+<script id="score" type="application/json">[["El conjunto vacío · Ruido blanco",10],["La entidad mínima · Primer golpe",15],["Dos puntos · Del golpe al armónico",19],["Espacio",9],["Tiempo y giro",12],["Cruce",8],["Esfera",10],["Los cuatro ruidos",12],["Blanco y rosa",7],["La esfera en reposo",10],["Una nota · 111 Hz",9],["Dos notas · 111 y 999 Hz",9],["Nueve alturas",13],["El cubo",16],["Visor de acordes",22],["Tres visores melódicos",25],["Vibración y condición inicial",10],["Tres cubos · Semitonos",6],["El timbre",6],["Armónicos",6],["Filtro resonante",6],["Saturación",6],["Trémolo",6],["Modulación en anillo",6],["Chorus",6],["Flanger",6],["Phaser",6],["Eco",6],["Reverberación",6],["Ecos en estéreo",6],["Bach · Temperamento igual y ondas concéntricas",18],["Bajo de pulso",26],["Pads abiertos",23],["Batería electrónica",26],["Arpegio",18],["Acordes cortos",16],["Bajo ácido",20],["Melodía de sierra",20],["Ensamble temperado · Un estilo difícil",27],["Pulso residual",8],["Contraluz",8],["El punto pensado",18],["Eco de letras",7],["Órbita",8],["Espiral expansiva",18],["Despliegue",8],["Desfase",8],["Espejo",8],["Convergencia",8],["Umbral",8],["Grano",8],["Trama",8],["Deriva",8],["Interferencia",8],["Campo",8],["Latido",8],["Oleaje",8],["Foco",8],["Ascenso",12],["Primera voluntad · Hardstyle",22],["Seguimos de pie · Público",40],["Letras de pie",20],["Dub",13],["House",13],["Garage",13],["Breakbeat",13],["Electro",13],["Techno · Cámara ASCII",18],["Trance",18],["Bombo psy",22],["Bajo rodante",32],["Contratiempo",20],["Ácido",24],["Arpegio Goa",26],["Percusión metálica",18],["Atmósfera",20],["Resonancia",20],["Lead en octavas",26],["Ensamble psy",34],["Contrabajo",22],["Bandoneón",24],["Marcato",19],["Cuerdas",20],["Milonga",22],["Arrastre",18],["Bordoneo",20],["Ensamble de tango",26],["El último café · Piano y voz",180],["Ruido de la sala",18],["La sala respira",10],["La sala elige",20],["Primera votación",28],["Primer eco",12],["Estela",8],["Penumbra",9],["Segunda votación",28],["Segundo eco",12],["Resonancia",8],["Remanso",9],["Última votación",28],["Último eco",12],["Distancia",8],["Decantación",8],["Memoria",8],["Créditos",14],["Agradecimientos",13],["La Cabaña de los Muñecos",11],["Al público",10],["Última luz",8],["Reposo",8],["Fin",7]]</script><script>
+'use strict';
+const el=id=>document.getElementById(id);
+const score=JSON.parse(el('score').textContent);
+const params=new URLSearchParams(location.hash.slice(1));
+const live=location.protocol!=='file:' && params.has('session') && params.has('key');
+const times=(params.get('times')||'').split(',').map(Number);
+if(times.length===score.length && times.every(n=>Number.isFinite(n)&&n>0&&n<=86400)) score.forEach((c,i)=>c[1]=times[i]);
+for(const [i,[title]] of score.entries())el('select').add(new Option(i+' · '+title,i));
+el('timing').textContent='Recorrido previsto: '+Math.round(score.reduce((n,c)=>n+c[1],0)/60)+' min · QLC+ local con Cabana_860_Reactiva.qxw abierto.';
+el('save').onclick=()=>{
+ const copy=document.documentElement.cloneNode(true);
+ copy.querySelector('#score').textContent=JSON.stringify(score);
+ copy.querySelector('#select').replaceChildren();
+ const url=URL.createObjectURL(new Blob(['<!doctype html>'+copy.outerHTML],{type:'text/html'}));
+ const a=document.createElement('a');a.href=url;a.download='860-respaldo.html';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+let ws=null,faders=new Map(),mode='manual',n=0,elapsed=0,held=false,level=0,seq=0,lastLive=0;
+let previous=performance.now(), lastPoll=false;
+const output=new Map();
+function send(id,v){if(ws?.readyState===1 && output.get(id)!==v){ws.send(id+'|'+v);if(v)output.set(id,v);else output.delete(id)}}
+function silence(){for(const id of [...output.keys()])send(id,0)}
+function stop(){silence();mode='manual';held=false;render()}
+function render(){
+ const ready=faders.size===111;
+ el('connect').disabled=ready;el('auto').disabled=!ready||!live;el('play').disabled=!ready;
+ el('next').disabled=el('hold').disabled=mode!=='local';
+ el('stop').disabled=mode==='manual';
+ el('hold').textContent=held?'Continuar':'Sostener escena';
+ el('status').textContent=({manual:'Manual',waiting:'Esperando señal en vivo',local:'Respaldo local',live:'Reactivo en vivo'})[mode];
+ el('cue').textContent=mode==='local'||mode==='live'?'Escena '+n+' · '+score[n][0]+' · '+Math.floor(elapsed)+' s':'';
+}
+el('connect').onclick=()=>{
+ if(ws)ws.close();const sock=new WebSocket('ws://127.0.0.1:9999/qlcplusWS');ws=sock;
+ sock.onopen=()=>sock.send('QLC+API|getFunctionsList');
+ sock.onmessage=e=>{if(ws!==sock)return;const a=String(e.data).split('|');if(a[1]!=='getFunctionsList')return;
+ const found=new Map();for(let i=3;i<a.length;i+=2){const m=/^860 E(\d{3}) F(\d+)$/.exec(a[i]);if(m)found.set(+m[1],+m[2])}
+ if(score.every((_,i)=>found.has(i)))faders=found;
+ el('link').textContent=faders.size===111?'QLC+ conectado · 111 escenas':'Abrí Cabana_860_Reactiva.qxw y volvé a conectar';render()};
+ sock.onclose=()=>{if(ws!==sock)return;faders.clear();output.clear();mode='manual';el('link').textContent='QLC+ desconectado · volver a conectar';render()};
+ sock.onerror=()=>{el('link').textContent='Revisá QLC+ local con acceso web en puerto 9999'};
+};
+el('auto').onclick=()=>{if(mode!=='local'){stop();mode='waiting'}seq=0;render()};
+el('play').onclick=()=>{n=Number(el('select').value);elapsed=0;level=172;held=false;mode='local';render()};
+el('hold').onclick=()=>{held=!held;render()};
+el('next').onclick=()=>{if(n<110){n++;elapsed=0;held=false}render()};
+el('stop').onclick=stop;
+async function poll(){
+ if(!live||lastPoll||mode==='manual')return;lastPoll=true;
+ try{const r=await fetch('/api/860-luces',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'read',session:params.get('session'),key:params.get('key')}),signal:AbortSignal.timeout(2500)});
+ if(!r.ok)return;const s=await r.json();
+ if(mode==='manual'||!Number.isInteger(s.sequence)||s.sequence<=seq)return;
+ seq=s.sequence;
+ if(s.scene===null){if(seq>0){stop();mode='waiting';render()}return}
+ if(!score[s.scene]||!Number.isFinite(s.elapsed)||Date.now()-Date.parse(s.sentAt)>6500)return;
+ lastLive=performance.now();mode='live';n=s.scene;level=s.level??172;elapsed=s.elapsed/1000;held=!!s.held;render();
+ }catch{}finally{lastPoll=false}
+}
+function tick(){
+ const now=performance.now(),dt=Math.max(0,(now-previous)/1000);previous=now;
+ if(mode!=='local'&&mode!=='live')return;
+ if(!held)elapsed+=dt;
+ if(mode==='live'&&now-lastLive>=6500)mode='local';
+ if(mode==='local'){
+ while(!held && elapsed>=score[n][1]){if(n===110){elapsed=score[n][1];held=true;break}elapsed-=score[n][1];n++}
+ const depth=n>=62&&n<=78?42:n===87?10:24;
+ level=170+depth*(.5-.5*Math.cos(2*Math.PI*elapsed/(n>=62&&n<=78?7:13)));
+ }
+ const current=faders.get(n);if(current===undefined)return;
+ const step=Math.max(1,Math.round(Math.min(dt,.25)*160));
+ for(const id of new Set([...output.keys(),current])){
+ const v=output.get(id)||0,target=id===current?Math.round(level):0;
+ send(id,v+Math.sign(target-v)*Math.min(step,Math.abs(target-v)));
+ }
+ render();
+}
+window.addEventListener('pagehide',stop);
+render();setInterval(tick,100);setInterval(poll,650);
+</script></html>

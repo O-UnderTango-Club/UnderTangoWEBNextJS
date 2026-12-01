@@ -1,3 +1,5 @@
+import { LoopOrbits } from "./loop-orbits";
+import { loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { protectPeaks, RECORDING_CEILING } from "./peak-protection";
@@ -46,7 +48,7 @@ type RecordingBatch = { version:number; lastCompleted:number };
 type Recording = { kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
   slot:number; stopped:boolean; once?:boolean; launchBeat?:number; layer?:number; mode:Mode;
-  id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; muted:boolean; volume:number;
+  id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; wave:Float32Array; gestures:readonly LoopGesture[]; muted:boolean; volume:number;
 };
 type Voice = {
   bpm:number; rate:number; gain:GainNode; source:AudioBufferSourceNode; dispose:()=>void;
@@ -88,7 +90,8 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, djOutput, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+  loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
   children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
@@ -96,11 +99,11 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
   tempoScene:number|null; tempoMidi:TempoMidi; percussionCapture:PercussionCapture;
-  liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
+  paper:boolean; flower:boolean; tunnel:boolean; folds:boolean; starPair:boolean; fourPoles:boolean; liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
   canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
   analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null;
-  recordingMonitor: AudioNode | null; djOutput: AudioNode | null;
+  recordingDj: AudioNode | null; score: AudioNode | null; recordingMonitor: AudioNode | null; djOutput: AudioNode | null;
   startScene:()=>void; ready:boolean; scene?: string; input: GainNode | null; master: GainNode | null; paused: boolean;
 }) {
   const [clips, setClips] = useState<Clip[]>([]);
@@ -392,7 +395,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       const desktop = !instrumentTake && shared ? external.current : null;
       const surface = desktop?.getVideoTracks()[0]?.getSettings().displaySurface;
       if (!desktop || surface === "browser") {
-        const mix = recordDj ? stereo.current ?? monitor : recordingMonitor;
+        const mix = recordDj ? recordingDj : recordingMonitor;
         sources.push(instrumentTake ? input : mix ?? master);
         if (instrumentTake && recordDj && djOutput) sources.push(djOutput);
       }
@@ -401,16 +404,19 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       for(const source of sources)source.connect(gate);
       const protectedTake=protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan ? countLayer(ctx,master,plan) : null;
+      const click=plan ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
       const bridge=plan ? firstRepeat(ctx,protectedTake,master,base,cycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
       const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
+      let gestureEnd = end;
+      const gestures = loopGestures.capture(ctx, base, end, length / ctx.sampleRate, offset / ctx.sampleRate);
       let released=false;
       const dispose=()=>{
         if(released)return;
         released=true;
+        gestures.cancel();
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
         for(const source of sources)source.disconnect(gate);
@@ -418,6 +424,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       };
       function finish(){
         gate.gain.setValueAtTime(0,ctx.currentTime);
+        gestureEnd = Math.min(end, ctx.currentTime);
         capture.finish(Math.round(ctx.currentTime*ctx.sampleRate));
       }
       if(isolated)manualTake.current={cue,finish};
@@ -427,6 +434,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       function onLoop(channels:Float32Array[]){
         if(released || attempt!==generation.current)return;
         if(plan){countingTake.current=false;setCountIn(null);if(cue)onTakeComplete(cue);}
+        const recordedGestures = gestures.finish(gestureEnd);
         dispose();pending.current.delete(kind);
         const old=currentClips.current.find(c=>c.slot===slot);
         if((plan || isolated) && !channels.some(ch=>ch.some(value=>Math.abs(value)>.0002))){
@@ -457,7 +465,7 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
         }
         setClips(all=>[...all.filter(c=>c.slot!==slot),{
           id,slot,stopped,layer:plan?.scene ?? (isolated ? takeScene : undefined) ?? undefined,mode:kind,scene:label,buffer,meter,bars:takeBars,
-          recordedBpm:bpm,
+          recordedBpm:bpm, wave:loopWave(buffer), gestures:recordedGestures,
           launchBeat:kind==="matrix" ? (base+cycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
           volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? volume,muted:old?.muted ?? false,
         }]);
@@ -789,7 +797,9 @@ export function SceneMixer({children, filmLayer, stageBackground, extendedDark, 
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
     </output>}
-    {liveSet && analyser && <LiveSetProjection filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
+    {liveSet && analyser && <LiveSetProjection loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
+        clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
+        paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
       analyser={showRoomInput ? roomMeter : analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
       position={activeCount===null ? position : activeCount-1} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
       slot={currentTake?.slot ?? null} takeStatus={takeStatus}

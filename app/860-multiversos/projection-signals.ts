@@ -5,7 +5,7 @@ import {useTempo} from "./tempo";
 import type {PercussionCursor} from "./score-percussion";
 
 function emptyFrame() {
-  return {low:0, mid:0, high:0, rms:0, attack:0, frequency:0, time:0, beat:0, beats:0, gesture:0,
+  return {noteCount:0,low:0, mid:0, high:0, rms:0, attack:0, frequency:0, time:0, beat:0, beats:0, gesture:0,
     bpm:0, hasAudio:false, harmonics:new Float32Array(ORIGINAL_NOTES.length), wave:new Uint8Array(1024).fill(128)};
 }
 export type ProjectionSignals = {current:ReturnType<typeof emptyFrame>;percussion:PercussionCursor|null;weave:WeaveGesture|null};
@@ -59,6 +59,7 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
       frame.gesture*=Math.exp(-.005*(timestamp-lastSample));
       lastSample=timestamp;
       const note=strikes.current;
+      frame.noteCount=note.count;
       if (note.count!==seen) {
         seen=note.count;lastAttack=now;velocity=note.velocity;frame.frequency=note.frequency;
       }

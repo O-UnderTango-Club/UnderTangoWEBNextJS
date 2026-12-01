@@ -24,7 +24,14 @@ export default function Luces860() {
   const seen = useRef(0);
   const generation = useRef(0);
 
+  const activeFader = useRef<number | null>(null);
+  function releaseFader() {
+    if (activeFader.current !== null && socket.current?.readyState === WebSocket.OPEN)
+      socket.current.send(activeFader.current + "|0");
+    activeFader.current = null;
+  }
   function setArm(enabled: boolean) {
+    if (!enabled) releaseFader();
     generation.current++;
     arm.current = enabled;
     setAutomatic(enabled);
@@ -38,7 +45,7 @@ export default function Luces860() {
       setPair({ session, key });
       setNetwork("Conectando con 860…");
     }
-    return () => { socket.current?.close(); socket.current = null; arm.current = false; };
+    return () => { releaseFader(); socket.current?.close(); socket.current = null; arm.current = false; };
   }, []);
 
   useEffect(() => {
@@ -57,9 +64,19 @@ export default function Luces860() {
           seen.current = state.sequence;
           const check = generation.current;
           try {
+            const current = map.current.get(state.scene);
+            const tag = current?.name.match(/ F(\d+)$/);
+            if (current && tag) {
+              const slider = Number(tag[1]);
+              if (activeFader.current !== slider) releaseFader();
+              connection.send(slider + "|" + (state.level ?? 200));
+              activeFader.current = slider;
+              setApplied(current.name + " · nivel enviado " + (state.level ?? 200));
+            } else {
             const look = await activateQlcLook(connection, map.current, state.scene,
               () => arm.current && generation.current === check && socket.current === connection);
             if (look) setApplied(look.name);
+            }
           } catch {
             setArm(false);
             setQlc("QLC+ no confirmó la escena. Control manual activo.");
@@ -133,7 +150,7 @@ export default function Luces860() {
     </div>
     <div className={styles.link} role="region" aria-label="Conexiones">
       <p role="status">{network}</p><p role="status">{qlc}</p>
-      {applied && <p role="status">QLC+ confirmó · {applied}</p>}
+      {applied && <p role="status">Luz · {applied}</p>}
       <div>
         <button type="button" onClick={connect}>Conectar QLC+</button>
         <button type="button" disabled={!automatic && (!linked || !looks.size)}
@@ -142,6 +159,7 @@ export default function Luces860() {
     </div>
     <details className={styles.guide}>
       <summary>Preparar la prueba</summary>
+      <p><a href="/860-multiversos/respaldo.html">Abrir respaldo de luces y guardar copia sin Internet</a></p>
       <ol>
         <li><a href="/860-multiversos/luces-ensayo.qxw" download>Descargá el proyecto QLC+ de ensayo</a> y abrilo en QLC+ iniciado con <code>--web</code>.</li>
         <li>Abrí el enlace que se crea desde 860. En esta página, conectá QLC+ y permití el acceso local si Chrome te lo pide.</li>

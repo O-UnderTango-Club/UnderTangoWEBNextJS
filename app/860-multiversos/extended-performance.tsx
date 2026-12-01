@@ -1,3 +1,4 @@
+import type { LoopGestureSource } from "./loop-gestures";
 import { useSavedSetting } from "./saved-setting";
 import { TOP_KEYS } from "./control-map";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -25,7 +26,7 @@ export function isPlayableExtendedScene(scene: ExtendedScene | null) {
 
 export function useExtendedPerformance(scene: ExtendedScene | null, clock: AudioContext | null, output: OutputRef,
   routing: { current: PerformanceInput | null }, manualOutput: GainNode | null, firstMidi: number,
-  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture) {
+  percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture, loopGestures: LoopGestureSource) {
   const [selected, setSelected] = useSavedSetting<CubeTrack>("selected", 0);
   const [a4, setA4] = useSavedSetting("a4", DEFAULT_A4);
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
@@ -74,7 +75,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       } : undefined)
       : createSceneInstrument(scene,bus,a4,()=>({
         bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context),
-      }),onAttack,weaveGesture);
+      }),onAttack,weaveGesture,loopGestures);
     const prefix=(device:string)=>`midi:${JSON.stringify(device)}:`;
     const pedals=new Set<string>(), sustained=new Set<string>();
     const play=(key:string,note:number,velocity:number)=>{
@@ -119,7 +120,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur",releaseAll);document.removeEventListener("visibilitychange",hidden);
       synth.close();
     };
-  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture]);
+  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures]);
 
 
   useEffect(() => {

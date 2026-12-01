@@ -62,8 +62,8 @@ const padDeck = (pad: DjPad): DeckSide => DECK_PADS.A.includes(pad) ? "A" : "B";
 
 function padScene(pad: DjPad, preset: PadPreset): ShowScene {
   if (!preset.trackId) return 0;
-  // Visible scene 39 has stable score ID 40.
-  return preset.autoScene ?? (pad === "pad1" && preset.trackId === unEstiloDificil.id ? 40 : 0);
+  // Primera voluntad is visible scene 59 (stable score ID 60).
+  return preset.autoScene ?? (pad === "pad1" && preset.trackId === unEstiloDificil.id ? 60 : 0);
 }
 const defaultPads: Record<DjPad, PadPreset> = {
   pad1: {trackId: unEstiloDificil.id},

@@ -48,7 +48,7 @@ function createPercussionOutput(output:GainNode) {
   bus.connect(output);
   const voices:{sound:ReturnType<typeof schedulePercussionHit>;at:number}[]=[];
   return {
-    hit(scene:PercussionScene,voice:PercussionVoice,time:number,velocityScale=1) {
+    hit(scene:PercussionScene|57|58|59,voice:PercussionVoice,time:number,velocityScale=1) {
       while(voices.length && voices[0].at+.42<=context.currentTime) voices.shift();
       if(voices.length>=48) voices.shift()?.sound.mute();
       voices.push({sound:schedulePercussionHit(bus,scene,voice,time,velocityScale),at:time});
@@ -166,7 +166,7 @@ export function useScorePercussion(scene:number|null,cue:{context:AudioContext;b
     paused:boolean,output:GainNode|null) {
   const {bpm,clock}=useTempo(scene);
   useEffect(()=>{
-    if(scene!==34 || !cue || !output || paused || output.context!==cue.context)return;
+    if((scene!==34 && scene!==57 && scene!==58 && scene!==59) || !cue || !output || paused || output.context!==cue.context)return;
     const {context,beginsAt}=cue;
     const origin=clock(context), stepSeconds=60/bpm/4;
     const drums=createPercussionOutput(output);
@@ -178,9 +178,18 @@ export function useScorePercussion(scene:number|null,cue:{context:AudioContext;b
       while(origin+next*stepSeconds<now+.085){
         const stepAt=origin+next*stepSeconds;
         const elapsed=(stepAt-beginsAt)/stepSeconds/4;
-        for(const [layer,{voice,steps}] of PERCUSSION_PATTERNS[scene].entries()){
-          if(rhythmLayerVisible(scene,layer,elapsed+1e-6) && (steps as readonly number[]).includes(next%16)){
-            drums.hit(scene,voice,Math.max(now,stepAt));
+        if(scene===34) {
+          for(const [layer,{voice,steps}] of PERCUSSION_PATTERNS[scene].entries()){
+            if(rhythmLayerVisible(scene,layer,elapsed+1e-6) && (steps as readonly number[]).includes(next%16)){
+              drums.hit(scene,voice,Math.max(now,stepAt));
+            }
+          }
+        } else {
+          // Pulso en blancas, luego negras. Ascenso acentúa el primer tiempo.
+          const spacing=scene===57 ? 8 : 4;
+          if(next%spacing===0) {
+            const strength=scene===57 ? .82 : scene===58 ? .98 : next%16===0 ? 1.3 : 1.12;
+            drums.hit(scene,"kick",Math.max(now,stepAt),strength);
           }
         }
         next++;

@@ -8,6 +8,7 @@ export const JOURNAL_KEY = "860-multiversos:organon:v1";
 export const RECOVERED_CONTROLS = "860-controles-recuperados";
 export const MASTER_FADER = "-1";
 export const SYNTH_FADER = "synth-volume";
+export const LOOP_VOLUME_FADER = "loop-volume";
 export const SCENE_TEMPO = "scene-tempo";
 export const LOOP_TEMPO = "loop-tempo";
 export const DJ_TEMPO = "dj-tempo";
@@ -21,6 +22,7 @@ export const TEMPO_FADER_LABELS = {
 export const VOLUME_FADER_LABELS = {
   [MASTER_FADER]: "Máster",
   [SYNTH_FADER]: "Volumen del sintetizador",
+  [LOOP_VOLUME_FADER]: "Volumen de la lupera",
 } as const;
 export type VolumeFader = keyof typeof VOLUME_FADER_LABELS;
 export type TempoFader = keyof typeof TEMPO_FADER_LABELS;

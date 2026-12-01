@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lightingRequest, type LightingLink, type LightingState } from "./lighting-relay";
 
-export function LightingSender({ scene }: { scene: number | null }) {
+import type { ProjectionSignals } from "./projection-signals";
+
+export function LightingSender({ scene, signals, paused }: { scene: number | null; signals: ProjectionSignals; paused: boolean }) {
   const [room, setRoom] = useState<LightingLink | null>(null);
   const [href, setHref] = useState("");
   const [armed, setArmed] = useState(false);
@@ -25,7 +27,7 @@ export function LightingSender({ scene }: { scene: number | null }) {
     } finally { setBusy(false); }
   }
 
-  const send = useCallback(async (number: number) => {
+  const send = useCallback(async (number: number, level?: number) => {
     if (!room) return;
     pending.current?.abort();
     const controller = new AbortController();
@@ -34,7 +36,7 @@ export function LightingSender({ scene }: { scene: number | null }) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const result = await lightingRequest<LightingState>({
-          action: "send", session: room.session, key: room.sender, scene: number, sequence: sent,
+          action: "send", level, session: room.session, key: room.sender, scene: number, sequence: sent,
         }, controller.signal);
         if (!controller.signal.aborted && sent === sequence.current && result.sequence === sent)
           setStatus("Escena " + number + " enviada.");
@@ -44,12 +46,34 @@ export function LightingSender({ scene }: { scene: number | null }) {
       }
     }
     if (sent === sequence.current) setStatus("La escena " + number + " no llegó al enlace.");
+    throw new Error("Envío interrumpido");
   }, [room]);
 
   useEffect(() => {
-    if (armed && scene !== null) void send(scene);
-    return () => pending.current?.abort();
-  }, [armed, scene, send]);
+    if (!armed || scene === null) return;
+    let level = scene === 60 ? 145 : 172;
+    let peak = 0, last = -1, busy = false, disposed = false;
+    const sample = window.setInterval(() => {
+      const f = signals.current;
+      const activity = paused ? 0 : Math.min(1, Math.max(f.rms * 4, f.attack, f.gesture, f.low * .7, f.high * .45));
+      peak = Math.max(activity, peak * .90);
+    }, 50);
+    async function publish() {
+      if (busy || disposed || scene === null) return;
+      const range = scene >= 62 && scene <= 78 ? 90 : scene === 87 ? 32 : 65;
+      const target = (scene === 60 ? 145 : 172) + range * peak;
+      level += Math.max(-12, Math.min(15, target - level));
+      const next = Math.round(level);
+      if (Math.abs(next - last) < 3) return;
+      busy = true;
+      try { await send(scene, next); if (!disposed) last = next; }
+      catch { /* Reintentar el nivel en la próxima lectura. */ }
+      finally { busy = false; }
+    }
+    void publish();
+    const timer = window.setInterval(() => void publish(), 650);
+    return () => { disposed = true; clearInterval(timer); clearInterval(sample); pending.current?.abort(); };
+  }, [armed, scene, send, signals, paused]);
 
   async function closeRoom() {
     if (!room) return;
@@ -78,8 +102,8 @@ export function LightingSender({ scene }: { scene: number | null }) {
         </button>
       </div>
       <div>
-        <button type="button" disabled={armed || busy} onClick={() => void send(60)}>Probar 60</button>
-        <button type="button" disabled={armed || busy} onClick={() => void send(61)}>Probar 61</button>
+        <button type="button" disabled={armed || busy} onClick={() => void send(60).catch(() => {})}>Probar 60</button>
+        <button type="button" disabled={armed || busy} onClick={() => void send(61).catch(() => {})}>Probar 61</button>
         <button type="button" disabled={busy} onClick={() => void closeRoom()}>Cerrar enlace</button>
       </div>
     </> : <button type="button" disabled={busy} onClick={() => void createRoom()}>Crear enlace de luces</button>}

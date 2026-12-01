@@ -3,8 +3,10 @@ import { ACTIVE_SCORE } from "./show-score";
 
 export type LeadInClock = { context: AudioContext; bpm: number; origin: number };
 type Cue = { context: AudioContext; beginsAt: number };
+export const FOCUS_CUE = 58; // Foco is numbered 57 at the console.
+type FocusWindow = { start: number; end: number };
 export type LeadIn = { scene: number; bpm: number; phase: number; root?: number };
-export type LeadInPlan = { bpm: number; beginsAt: number; endsAt: number; origin: number; layers: number; transitions: number[]; root?: number };
+export type LeadInPlan = { bpm: number; beginsAt: number; endsAt: number; origin: number; layers: number; transitions: number[]; focus?: FocusWindow; root?: number };
 
 export function leadInPlan(scene: number | null, cue: Cue | null, first: LeadIn | null,
     durations: number[]): LeadInPlan | null {
@@ -15,12 +17,15 @@ export function leadInPlan(scene: number | null, cue: Cue | null, first: LeadIn 
   if (index < 0 || distance < 1 || distance > 3) return null;
   let endsAt = cue.beginsAt;
   const transitions: number[] = [];
+  let focus: FocusWindow | undefined;
   for (const entry of ACTIVE_SCORE.slice(index, launch)) {
+    const start = endsAt;
     endsAt += durations[entry.number];
+    if (entry.number === FOCUS_CUE) focus = { start, end: endsAt };
     if (entry.number !== ACTIVE_SCORE[launch - 1].number) transitions.push(endsAt);
   }
   return { bpm: first.bpm, beginsAt: cue.beginsAt, endsAt, origin: endsAt + first.phase,
-    layers: 3 - distance, transitions, root: first.root };
+    layers: 3 - distance, transitions, focus, root: first.root };
 }
 
 const kicks = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -61,12 +66,14 @@ function clubSpace(context: BaseAudioContext) {
 
 type Hit = { at: number; stop: () => void };
 
-export function createLeadIn(output: GainNode) {
+function createLeadIn(output: GainNode, dryOutput: GainNode) {
   const context = output.context;
   const sample = kickTake(context);
   const input = context.createGain();
   const mix = context.createGain();
   input.connect(mix).connect(output);
+  const dry = context.createGain();
+  dry.connect(dryOutput);
 
   const wash = context.createBiquadFilter();
   wash.type = "highpass";
@@ -94,7 +101,7 @@ export function createLeadIn(output: GainNode) {
   toneBus.type = "lowpass";
   toneBus.frequency.value = 1080;
   toneBus.connect(mix);
-  const nodes = [input, wash, dark, delay, repeats, echo, reverb, tail, toneBus, mix];
+  const nodes = [input, wash, dark, delay, repeats, echo, reverb, tail, toneBus, mix, dry];
   const hits = new Set<Hit>();
 
   function voice(source: AudioScheduledSourceNode, gain: GainNode, at: number, endsAt: number) {
@@ -130,6 +137,21 @@ export function createLeadIn(output: GainNode) {
   }
 
   return {
+    setFocus(focus?: FocusWindow) {
+      const now = context.currentTime;
+      const gain = mix.gain;
+      gain.cancelScheduledValues(now);
+      if (!focus || now >= focus.end) {
+        gain.setTargetAtTime(1, now, .012);
+      } else if (now >= focus.start) {
+        gain.setValueAtTime(0, now);
+        gain.setValueAtTime(1, focus.end);
+      } else {
+        gain.setValueAtTime(1, Math.max(now, focus.start - .055));
+        gain.linearRampToValueAtTime(0, focus.start);
+        gain.setValueAtTime(1, focus.end);
+      }
+    },
     tempo(seconds: number) {
       const now = context.currentTime;
       delay.delayTime.setValueAtTime(Math.min(3.95, seconds * .75), now);
@@ -139,12 +161,13 @@ export function createLeadIn(output: GainNode) {
       const layers = plan.layers + plan.transitions.filter(time => time <= at).length;
       const beat = ((index % 4) + 4) % 4;
       const strength = beat === 0 ? .97 : beat === 2 ? .85 : .79;
+      const clean = plan.focus && at >= plan.focus.start - .001 && at < plan.focus.end - .001;
       const source = context.createBufferSource(), level = context.createGain();
       source.buffer = sample;
-      level.gain.value = strength * (.78 + .1 * layers);
-      source.connect(level).connect(input);
+      level.gain.value = strength * (clean ? .78 : .78 + .1 * layers);
+      source.connect(level).connect(clean ? dry : input);
       voice(source, level, at, at + sample.duration);
-      if (plan.root === undefined || layers === 0) return;
+      if (clean || plan.root === undefined || layers === 0) return;
       const bar = Math.floor(index / 4);
       const turnaround = ((bar % 4) + 4) % 4 === 2;
       const bassAt = at + quarter * .52;
@@ -163,13 +186,15 @@ export function createLeadIn(output: GainNode) {
       if (context.state !== "running") { disconnect(); return; }
       const now = context.currentTime;
       cancelAfter(now);
+      mix.gain.cancelScheduledValues(now);
       mix.gain.setTargetAtTime(0, now, .105);
+      dry.gain.setTargetAtTime(0, now, .012);
       window.setTimeout(disconnect, 650);
     },
   };
 }
 
-export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, context: AudioContext | null,
+export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, dryOutput: GainNode | null, context: AudioContext | null,
     clock: { current: LeadInClock | null }) {
   const current = useRef(plan);
   current.current = plan;
@@ -181,8 +206,8 @@ export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, co
   }, [bpm, clock, context, origin]);
 
   useEffect(() => {
-    if (!active || !output || output.context !== context) return;
-    const player = createLeadIn(output);
+    if (!active || !output || !dryOutput || output.context !== context || dryOutput.context !== context) return;
+    const player = createLeadIn(output, dryOutput);
     let scheduled: LeadInPlan | null = null;
     let next = 0, last = -Infinity;
     function schedule() {
@@ -194,6 +219,9 @@ export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, co
         if (last > now) last = -Infinity;
         next = Math.ceil((Math.max(now + .012, plan.beginsAt, last + beat * .68) - plan.origin) / beat);
         player.tempo(beat);
+      }
+      if (!scheduled || plan.focus?.start !== scheduled.focus?.start || plan.focus?.end !== scheduled.focus?.end) {
+        player.setFocus(plan.focus);
       }
       scheduled = plan;
       next = Math.max(next, Math.ceil((now - .008 - plan.origin) / beat));
@@ -208,5 +236,5 @@ export function useDjLeadIn(plan: LeadInPlan | null, output: GainNode | null, co
     schedule();
     const timer = window.setInterval(schedule, 20);
     return () => { window.clearInterval(timer); player.close(); };
-  }, [active, context, output]);
+  }, [active, context, output, dryOutput]);
 }

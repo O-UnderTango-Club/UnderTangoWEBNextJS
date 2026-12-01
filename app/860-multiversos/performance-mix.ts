@@ -45,6 +45,9 @@ export function createPerformanceMix(
     output.gain.value = masterVolume / 100;
     return output;
   });
+  // Foco keeps a single dry onset even when the performer has echo or reverb on the master.
+  const dryKick = context.createGain();
+  for (const volume of masters) dryKick.connect(volume);
   const houseRack = createMasterFilters(house, masters[0], filters);
   const racks = [
     houseRack,
@@ -54,7 +57,7 @@ export function createPerformanceMix(
   const [monitor, recording, recordingDj] = masters.map(node => protectPeaks(node, SPEAKER_CEILING));
   monitor.connect(context.destination);
   return {
-    input, score, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj,
+    input, score, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj, dryKick,
     setMasterVolume(volume: number) {
       for (const output of masters) setOutputVolume(output, volume);
     },

@@ -52,7 +52,7 @@ import { SceneMixer } from "./scene-mixer";
 import { SceneVideo, sceneFilms } from "./scene-video";
 import { usesSceneKeyboard } from "./scene-instrument";
 import { DjConsole } from "./dj-console";
-import type { LeadInClock } from "./dj-lead-in";
+import { FOCUS_CUE, type LeadInClock } from "./dj-lead-in";
 import { DJ_CONTROL, DJ_MIDI, herculesCommand, isInpulse200, type DjCommand, type DjMidiMessage } from "./dj-midi";
 import { VOICE_CUES } from "./voice-loop";
 import { ProjectionSignalContext, useProjectionSignals, useSceneSignals } from "./projection-signals";
@@ -1501,6 +1501,7 @@ function ModuleZero({
   const [activeSamplingMs, setActiveSamplingMs] = useState(SCENE_TIME_DEFAULT_SAMPLE_MS);
   const [previewMode, setPreviewMode] = useState<ModuleZeroScene | null>(null);
   const [paused, setPaused] = useState(false);
+  const [directFocus, setDirectFocus] = useState(false);
   const [transportBusy, setTransportBusy] = useState(false);
   const [sceneSteps, setSceneSteps] = useState<(-1 | 1)[]>([]);
   const [cue, setCue] = useState<SceneZeroCue | null>(null);
@@ -1584,8 +1585,9 @@ function ModuleZero({
     firstMidi, scene: noteScene, ownsInput: noteScene !== null || stage === "preparing", splitNote, learnSplit,
     output: manualOutput, routing: pianoRouting, onStrike: noteStrike,
   });
-  const enterNumberedScene = useCallback((mode: NumberedScene, context: AudioContext, asPreview: boolean, beginsAt = context.currentTime) => {
+  const enterNumberedScene = useCallback((mode: NumberedScene, context: AudioContext, asPreview: boolean, beginsAt = context.currentTime, direct = false) => {
     stopArmed.current = false;
+    setDirectFocus(direct && mode === FOCUS_CUE);
     setCue({ context, beginsAt });
     setPreviewMode(asPreview ? mode : null);
     enterStage(mode);
@@ -1735,6 +1737,7 @@ function ModuleZero({
     setScheduledRest(restSeconds);
     setVoiceUnavailable(false);
     setPreviewMode(previewOnly ? mode : null);
+    setDirectFocus(false);
     enterStage("preparing");
     try {
       const context = new AudioContext();
@@ -1755,7 +1758,7 @@ function ModuleZero({
       synthOutputRef.current = synthOutput;
 
       if (typeof mode === "number" || isNoteScene(mode)) {
-        enterNumberedScene(mode, context, previewOnly);
+        enterNumberedScene(mode, context, previewOnly, context.currentTime, true);
         return;
       }
 
@@ -2035,9 +2038,9 @@ function ModuleZero({
     let start = 0;
     return durations.map(seconds => { const cue = start; start += seconds; return cue; });
   }, [durations]);
-  const playMode = (mode: ModuleZeroScene, asPreview: boolean, startPaused = false) => {
+  const playMode = (mode: ModuleZeroScene, asPreview: boolean, startPaused = false, direct = false) => {
     if ((typeof mode === "number" || isNoteScene(mode)) && (breathing || noteScene || extendedScene) && cue) {
-      enterNumberedScene(mode, cue.context, asPreview);
+      enterNumberedScene(mode, cue.context, asPreview, cue.context.currentTime, direct);
       return;
     }
     void start(mode, asPreview, startPaused);
@@ -2722,7 +2725,7 @@ function ModuleZero({
             </div>}
             {previewMode !== null && isActive && !preparing
               ? <button type="button" className="zero-play" onClick={stopScene}>Detener prueba</button>
-              : <button type="button" className="zero-play" disabled={!canStart} onClick={() => playMode(mode, true)}>Probar escena</button>}
+              : <button type="button" className="zero-play" disabled={!canStart} onClick={() => playMode(mode, true, false, true)}>Probar escena</button>}
             {mode === "time" && <button type="button" className="zero-continue" disabled={!canStart}
               onClick={() => void start("time")}>Reproducir desde 3 → 4</button>}
             {mode === "return" && <button type="button" className="zero-continue" disabled={!canStart}
@@ -2882,7 +2885,9 @@ function ModuleZero({
           </div>
         </details>
         <DjConsole output={cue && !finished ? audioMix.current?.dj ?? null : null}
-          scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} inputs={midiInputs}
+          scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null}
+          dryKick={cue && !finished ? audioMix.current?.dryKick ?? null : null}
+          suppressAutoEntry={sceneNumber === FOCUS_CUE && directFocus} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock}
           paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
         <FilterControls values={filters} change={setFilter} bindings={faderBindings}

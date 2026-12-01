@@ -294,8 +294,8 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   </div>;
 }
 
-export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInClock,paused,connectMidi,tempoMidi}: {
-  output:AudioBus; scoreOutput:AudioBus; inputs:MidiDevice[]; scene:ShowScene|null; cue:ScoreCue|null;
+export function DjConsole({output,scoreOutput,dryKick,inputs,scene,cue,durations,leadInClock,paused,suppressAutoEntry,connectMidi,tempoMidi}: {
+  output:AudioBus; scoreOutput:AudioBus; dryKick:AudioBus; inputs:MidiDevice[]; suppressAutoEntry:boolean; scene:ShowScene|null; cue:ScoreCue|null;
   durations:number[]; leadInClock:{ current: LeadInClock | null };
   paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;tempoMidi:TempoMidi;
 }) {
@@ -320,7 +320,7 @@ export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInC
   const automatic = DJ_PADS.flatMap(pad => {
     const preset = presets[pad], at = padScene(pad, preset);
     const track = library.find(item => item.id === preset.trackId);
-    return at && track ? [{ pad, at, track, preset }] : [];
+    return at && track && !(suppressAutoEntry && at === scene) ? [{ pad, at, track, preset }] : [];
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;
@@ -333,7 +333,7 @@ export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInC
   const phase = bar ? ((firstBeat % bar) + bar) % bar : 0;
   const guide = leadInPlan(scene, cue, automatic && !alreadyPlaying
     ? { scene: automatic.at, bpm: effective, phase, root: automatic.track.leadInRoot } : null, durations);
-  useDjLeadIn(guide, scoreOutput, cue?.context ?? null, leadInClock);
+  useDjLeadIn(guide, scoreOutput, dryKick, cue?.context ?? null, leadInClock);
 
   const [launches,setLaunches]=useState<Partial<Record<DeckSide,Launch>>>({});
   const pending=useRef(new Set<DeckSide>());
@@ -554,7 +554,7 @@ export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInC
     setCueNotice("");
   },[output]);
   useEffect(() => {
-    if (!cue || !output || scene === null || paused) return;
+    if (!cue || !output || scene === null || paused || suppressAutoEntry) return;
     const {context,beginsAt} = cue;
     if (sceneEntry.current?.cue !== cue || sceneEntry.current.scene !== scene) {
       const pads = DJ_PADS.flatMap(pad => {
@@ -591,7 +591,7 @@ export function DjConsole({output,scoreOutput,inputs,scene,cue,durations,leadInC
     }
     startPads();
     return () => window.clearTimeout(timer);
-  }, [cue, deckPads, launchPad, library, output, paused, presets, scene]);
+  }, [cue, deckPads, launchPad, library, output, paused, presets, scene, suppressAutoEntry]);
 
   function sceneOnDeck(pad: DjPad, scene: ShowScene) {
     if (scene === 0) return undefined;

@@ -26,7 +26,9 @@ export async function POST(request: NextRequest) {
   } catch {
     return json({ error: "Mensaje inválido." }, 400);
   }
-  const { action, scene, sequence } = body;
+  const { action, scene, sequence, level } = body;
+  if (level != null && (typeof level !== "number" || !Number.isInteger(level) || level < 0 || level > 255))
+    return json({ error: "Intensidad inválida." }, 400);
   if (action !== "create" && action !== "read" && action !== "send" && action !== "close")
     return json({ error: "Acción inválida." }, 400);
   const session = action === "create" ? randomUUID() : body.session;
@@ -43,11 +45,11 @@ export async function POST(request: NextRequest) {
   const headers: Record<string, string> = { "Content-Type": "application/json", apikey: secret };
   if (secret.startsWith("eyJ")) headers.Authorization = "Bearer " + secret;
   try {
-    const response = await fetch(new URL("/rest/v1/rpc/ut_860_lighting", url), {
+    const response = await fetch(new URL("/rest/v1/rpc/ut_860_lighting_live", url), {
       method: "POST", cache: "no-store", headers, signal: AbortSignal.timeout(4500),
       body: JSON.stringify({
         p_action: action, p_session: session, p_key: hash(key), p_receiver: receiver ? hash(receiver) : null,
-        p_scene: action === "send" ? scene : null, p_sequence: action === "send" ? sequence : null,
+        p_level: action === "send" ? level ?? null : null, p_scene: action === "send" ? scene : null, p_sequence: action === "send" ? sequence : null,
       }),
     });
     if (response.ok) return json(action === "create" ? { session, sender: key, receiver } : await response.json());

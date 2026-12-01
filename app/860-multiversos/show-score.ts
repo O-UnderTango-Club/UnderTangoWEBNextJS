@@ -1,3 +1,5 @@
+import { LAYER_SCENE_NAMES } from "./loop-layers";
+
 // Original phase lengths are also used to recover older saved performances.
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
@@ -48,9 +50,9 @@ const cues = [
   [23, "Trémolo", 6], [24, "Modulación en anillo", 6], [25, "Chorus", 6],
   [26, "Flanger", 6], [27, "Phaser", 6], [28, "Eco", 6], [29, "Reverberación", 6],
   [30, "Ecos en estéreo", 6], [TEMPERAMENT_SCENE, "Bach · Temperamento igual y ondas concéntricas", 18],
-  [32, "Bajo de pulso", 26], [33, "Pads abiertos", 23], [34, "Batería electrónica", 26],
-  [35, "Arpegio", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
-  [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
+  [32, LAYER_SCENE_NAMES[32], 26], [33, LAYER_SCENE_NAMES[33], 23], [34, LAYER_SCENE_NAMES[34], 26],
+  [35, LAYER_SCENE_NAMES[35], 18], [36, LAYER_SCENE_NAMES[36], 16], [37, LAYER_SCENE_NAMES[37], 20],
+  [38, LAYER_SCENE_NAMES[38], 20], [39, LAYER_SCENE_NAMES[39] + " · Un estilo difícil", 27],
   [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "El punto pensado", 18],
   [43, SHOW_INTERLUDES[43], 7], [44, SHOW_INTERLUDES[44], 8], [45, "Espiral expansiva", 18],
   [46, SHOW_INTERLUDES[46], 8], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],

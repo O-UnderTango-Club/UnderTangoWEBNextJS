@@ -3,7 +3,7 @@ import { lightingRequest, type LightingLink, type LightingState } from "./lighti
 
 import type { ProjectionSignals } from "./projection-signals";
 
-export function LightingSender({ scene, signals, paused }: { scene: number | null; signals: ProjectionSignals; paused: boolean }) {
+export function LightingSender({ scene, signals, paused, durations }: { durations: number[]; scene: number | null; signals: ProjectionSignals; paused: boolean }) {
   const [room, setRoom] = useState<LightingLink | null>(null);
   const [href, setHref] = useState("");
   const [armed, setArmed] = useState(false);
@@ -16,8 +16,8 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
     setBusy(true);
     try {
       const link = await lightingRequest<LightingLink>({ action: "create" });
-      const target = new URL("/860-multiversos/luces", window.location.origin);
-      target.hash = new URLSearchParams({ session: link.session, key: link.receiver }).toString();
+      const target = new URL("/860-multiversos/respaldo.html", window.location.origin);
+      target.hash = new URLSearchParams({ session: link.session, key: link.receiver, times: durations.filter((_, i) => i !== 17).join(',') }).toString();
       sequence.current = 0;
       setRoom(link);
       setHref(target.href);
@@ -27,7 +27,7 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
     } finally { setBusy(false); }
   }
 
-  const send = useCallback(async (number: number, level?: number) => {
+  const send = useCallback(async (number: number | null, level?: number, elapsed = 0, held = false) => {
     if (!room) return;
     pending.current?.abort();
     const controller = new AbortController();
@@ -36,7 +36,7 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const result = await lightingRequest<LightingState>({
-          action: "send", level, session: room.session, key: room.sender, scene: number, sequence: sent,
+          action: "send", level, elapsed, held, session: room.session, key: room.sender, scene: number, sequence: sent,
         }, controller.signal);
         if (!controller.signal.aborted && sent === sequence.current && result.sequence === sent)
           setStatus("Escena " + number + " enviada.");
@@ -50,8 +50,10 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
   }, [room]);
 
   useEffect(() => {
-    if (!armed || scene === null) return;
+    if (!armed) return;
+    if (scene === null) { void send(null).catch(() => {}); return; }
     let level = scene === 60 ? 145 : 172;
+    let lastHeartbeat = 0;
     let peak = 0, last = -1, busy = false, disposed = false;
     const sample = window.setInterval(() => {
       const f = signals.current;
@@ -64,9 +66,9 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
       const target = (scene === 60 ? 145 : 172) + range * peak;
       level += Math.max(-12, Math.min(15, target - level));
       const next = Math.min(255, Math.max(0, Math.round(level)));
-      if (Math.abs(next - last) < 3) return;
+      if (Math.abs(next - last) < 3 && performance.now() - lastHeartbeat < 1650) return;
       busy = true;
-      try { await send(scene, next); if (!disposed) last = next; }
+      try { await send(scene, next, Math.round(Math.max(0, signals.current.time) * 1000), paused); if (!disposed) { last = next; lastHeartbeat = performance.now(); } }
       catch { /* Reintentar el nivel en la próxima lectura. */ }
       finally { busy = false; }
     }
@@ -97,7 +99,7 @@ export function LightingSender({ scene, signals, paused }: { scene: number | nul
       <div>
         <button type="button" onClick={() => void navigator.clipboard.writeText(href)
           .then(() => setStatus("Enlace copiado."), () => setStatus("Seleccioná y copiá el enlace."))}>Copiar enlace</button>
-        <button type="button" disabled={busy} onClick={() => setArmed(!armed)}>
+        <button type="button" disabled={busy} onClick={() => { setArmed(!armed); if (armed) void send(null).catch(() => {}); }}>
           {armed ? "Pausar envío" : "Enviar cambios de escena"}
         </button>
       </div>

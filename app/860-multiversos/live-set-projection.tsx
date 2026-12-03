@@ -44,6 +44,96 @@ type LiveSetProps = {
   room: boolean;
 };
 
+const METAL_RELIEF_SCENE = 75; // Escena 74 visible: la numeración pública omite la cue 17.
+const reliefTurn = 2*Math.PI;
+type ReliefFrame = {time:number; rms:number; attack:number; frequency:number};
+
+function drawMetalRelief(ctx:CanvasRenderingContext2D,w:number,h:number,f:ReliefFrame,energy:number,reduced:boolean) {
+  const motion = reduced ? 0 : f.time;
+  const span = Math.hypot(w,h)*.81;
+  const cast = Math.min(1,w/h);
+  const focalX = w*.5 + Math.sin(motion*.31)*w*.045;
+  const focalY = h*.49 + Math.sin(motion*.27)*h*.045;
+  const hit = Math.max(0,Math.min(1,f.attack));
+  const pitch = f.frequency>0 ? Math.max(-2,Math.min(2,Math.log2(f.frequency/220))) : 0;
+  const cycles = motion*.63;
+  const travel = cycles % 1;
+  const sectors = 19, levels = 12, slice = reliefTurn/sectors;
+  ctx.clearRect(0,0,w,h);
+  const shade = ctx.createRadialGradient(focalX,focalY,0,focalX,focalY,span*.95);
+  shade.addColorStop(0,"#030408f5");
+  shade.addColorStop(.48,"#070a13e8");
+  shade.addColorStop(1,"#10121be0");
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,w,h);
+  ctx.save();
+  ctx.translate(focalX,focalY);
+  ctx.lineJoin="round";
+  const ry=(r:number)=>r*(.86+.36*(1-cast));
+  const point=(r:number,a:number)=>[r*Math.cos(a),ry(r)*Math.sin(a)] as const;
+  for(let ring=0;ring<levels;ring++){
+    const index=ring+travel;
+    const radius=span*.045*Math.exp(index*.305);
+    if(radius>span*1.6) continue;
+    const outside=radius*1.167, inside=radius*.865;
+    const drift=motion*.11 + index*.165 + (reduced?0:hit*pitch*.036);
+    const mist=Math.min(1,index*.34)*Math.min(1,(levels-index)*.9);
+    const contrast=mist*(.45+.25*energy);
+    ctx.lineWidth=.65+Math.min(1,radius/span)*.95;
+    ctx.strokeStyle=`rgba(198,220,241,${contrast*.65})`;
+    ctx.beginPath();
+    for(let cell=0;cell<sectors;cell++){
+      const a=cell*slice+drift, gap=slice*.042;
+      const lo=a-slice*.5+gap, hi=a+slice*.5-gap;
+      const corners=[point(inside,lo+.07),point(outside,lo-.045),point(outside,hi-.045),point(inside,hi+.07)];
+      const first=corners[0], last=corners[3];
+      ctx.moveTo((first[0]+last[0])*.5,(first[1]+last[1])*.5);
+      for(let i=0;i<4;i++){
+        const c=corners[i],next=corners[(i+1)%4];
+        ctx.quadraticCurveTo(c[0],c[1],(c[0]+next[0])*.5,(c[1]+next[1])*.5);
+      }
+      ctx.closePath();
+    }
+    ctx.stroke();
+
+    for(let cell=0;cell<sectors;cell++){
+      const a=cell*slice+drift;
+      const [x,y]=point(radius,a);
+      if(Math.abs(x)>w*.81 || Math.abs(y)>h*.78) continue;
+      const wave=.5+.5*Math.sin(a*3.02-index*.73+motion*2.1);
+      const swell=.5+.5*Math.sin(a*2.86+motion*1.35+index*.55);
+      const depth=radius*(.064+.07*wave+energy*(.031+.048*swell)+(reduced?0:hit*.043*wave));
+      const body=Math.max(1.25,radius*(.049+.013*swell));
+      const layers=radius<span*.15 ? 3 : 5;
+      const tangentX=-Math.sin(a),tangentY=Math.cos(a);
+      const tilt=(swell-.48)*depth*.56;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(a+.12*Math.sin(a+motion*.53));
+      for(let level=0;level<layers;level++){
+        const t=level/(layers-1);
+        const inset=t*depth;
+        const width=body*(.79+.45*t),height=body*(.70+.19*t);
+        const marker=(cell+(ring-Math.floor(cycles))*3)%11===0 && level===layers-1;
+        ctx.globalAlpha=Math.min(.92,contrast*(.64+.59*t)+hit*.12*wave*mist);
+        ctx.strokeStyle=marker ? "#c1e5ff" : t>.65 ? "#f4f6ff" : "#a1adbf";
+        ctx.lineWidth=.55+Math.min(1.35,radius/span*1.6);
+        ctx.beginPath();
+        ctx.roundRect(-inset-width*.5,(t*t*tilt)*(tangentX+tangentY*.35)-height*.5,width,height,Math.min(width,height)*.19);
+        ctx.stroke();
+        if(marker && radius>span*.26){
+          ctx.globalAlpha*=.54;
+          ctx.beginPath();
+          ctx.roundRect(-inset-width*.23,(t*t*tilt)*(tangentX+tangentY*.35)-height*.23,width*.46,height*.46,width*.09);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
 function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower, paper, hand}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm"|"fourPoles"|"starPair"|"flower"|"paper"|"hand">) {
   const surface = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
@@ -67,6 +157,13 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
       const pixelsW = Math.max(1, Math.round(w*scale)), pixelsH = Math.max(1, Math.round(h*scale));
       if (canvas.width !== pixelsW || canvas.height !== pixelsH) {canvas.width = pixelsW; canvas.height = pixelsH;}
       ctx.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
+      if (scene===METAL_RELIEF_SCENE) {
+        const f=signals.current;
+        const target=Math.min(1,Math.max(0,f.rms*5));
+        breath+=(target-breath)*(1-Math.exp(-dt*4.5));
+        drawMetalRelief(ctx,w,h,f,breath,reduceMotion);
+        return;
+      }
       if (hand && scene===86) {
         const f=signals.current;
         const energy=Math.min(1,f.rms*4+f.attack*.55);
@@ -156,7 +253,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   },[analyser,bpm,paused,scene,signals,fourPoles,starPair,flower,paper,hand]);
-  return <canvas ref={surface} className="live-set-drawing" aria-hidden="true" />;
+  return <canvas ref={surface} className="live-set-drawing" data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} aria-hidden="true" />;
 }
 
 function LayerMark({index,pulse,meter}: {index:number;pulse:number;meter:number}) {
@@ -203,7 +300,7 @@ const style = `
 .live-set .live-set-study,.live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
-.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
 .live-set-center small,.live-set-count {font:500 clamp(.72rem,1.8cqw,1rem)/1.3 system-ui,sans-serif;}
@@ -234,7 +331,7 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}

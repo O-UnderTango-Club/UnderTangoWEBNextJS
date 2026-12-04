@@ -103,9 +103,9 @@ export function DiagonalStudy({cue,startBeat,inverse,bpm,clock,output,paused,aud
     let failed=false, began=false, done=false, disposed=false, frame=0, lastClick=-1, traceAt:number|undefined;
     let utterance:SpeechSynthesisUtterance|undefined, timer=0, endTime=Infinity;
     const synth=window.speechSynthesis;
-    const asset=inverse?"siete":"dos";
+    const asset=inverse?"/multiversos/diagonal-siete.wav":"/multiversos/diagonal-dos.wav";
     const controller=new AbortController();
-    void fetch("/multiversos/diagonal-"+asset+".wav",{signal:controller.signal}).then(r=>{
+    void fetch(asset,{signal:controller.signal}).then(r=>{
       if(!r.ok) throw new Error("voice"); return r.arrayBuffer();
     }).then(bytes=>ctx.decodeAudioData(bytes)).then(v=>{voice=v;}).catch(()=>{failed=true;});
     const fallback=()=>{

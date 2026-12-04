@@ -26,6 +26,8 @@ export function earlyInstrument(scene: EarlyScene, output: GainNode, beginsAt: n
   bus.connect(output);
   const held = new Map<string, (immediate: boolean) => void>();
   const noise = scene === "opening" || scene === "noise" || scene === "return" ? sceneNoiseBuffers(ctx) : null;
+  // A direct jump to the opening drum must not generate the noise spectra on the first key.
+  if (scene === "beacon" || scene === "line") sceneNoiseBuffers(ctx);
   const tails: ReturnType<typeof strikeMembrane>[] = [];
   const balance = () => bus.gain.setTargetAtTime(1 / Math.sqrt(Math.max(1, held.size)), ctx.currentTime, 0.012);
 
@@ -91,6 +93,9 @@ export function earlyInstrument(scene: EarlyScene, output: GainNode, beginsAt: n
     const attack = scene === "time" ? .16 : scene === "breath" ? 0.065 : textural ? 0.016 : 0.009;
     const peak = strength * (textural ? 0.65 : scene === "breath" ? 0.105 : 0.235);
     envelope.gain.setValueAtTime(0, now);
+    if (scene === "time" || scene === "breath") {
+      envelope.gain.linearRampToValueAtTime(peak * .36, now + .005);
+    }
     envelope.gain.linearRampToValueAtTime(peak, now + attack);
     envelope.gain.setTargetAtTime(peak * 0.83, now + attack, 0.2);
     sources[0].onended = () => { for (const node of [...sources, ...nodes]) node.disconnect(); };

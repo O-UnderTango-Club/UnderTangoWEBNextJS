@@ -6,6 +6,7 @@ import { protectPeaks, SPEAKER_CEILING } from "./peak-protection";
 export const DEFAULT_LOOP_VOLUME = 67;
 const LOOP_MAX_GAIN = 3;
 const LOOP_PEAK = .36;
+const HOUSE_CEILING = .92;
 
 export function createPerformanceMix(
   context: BaseAudioContext, filters: FilterValues, masterVolume: number, loopVolume: number,
@@ -21,22 +22,26 @@ export function createPerformanceMix(
   samples.connect(loopLevel);
 
   const house = context.createGain();
-  score.connect(house);
+  const live = context.createGain();
+  score.connect(live);
   const pulseKick = context.createGain(), leadKick = context.createGain();
   const levels = kickLevels(kickVolume);
   pulseKick.gain.value = levels.pulse;
   leadKick.gain.value = levels.entrance;
   const djHouse = context.createGain();
-  djHouse.gain.value = .5;
+  // At the equal-power midpoint, a single deck at full volume plays at unity.
+  djHouse.gain.value = Math.SQRT2;
   dj.connect(djHouse).connect(house);
   const synth = context.createGain();
   const synthHouse = context.createGain();
   // The original unity path feeds the monitor and isolated recording taps.
   synth.connect(input);
   synthHouse.gain.value = Math.SQRT2 - 1;
-  synth.connect(synthHouse).connect(house);
+  synth.connect(synthHouse).connect(live);
   const sampleMonitor = protectPeaks(loopLevel, LOOP_PEAK);
-  sampleMonitor.connect(house);
+  sampleMonitor.connect(live);
+  // Leave room above the live instruments for the mastered tracks.
+  protectPeaks(live, SPEAKER_CEILING).connect(house);
 
   // The recorder hears the original sample mix even when the performer rides the house fader.
   const record = context.createGain();
@@ -53,14 +58,18 @@ export function createPerformanceMix(
   });
   const houseRack = createMasterFilters(house, masters[0], filters);
   // Keep the kick dry while it still follows the master volume and peak protection.
-  pulseKick.connect(masters[0]);
-  leadKick.connect(masters[0]);
+  const dryKicks = context.createGain();
+  pulseKick.connect(dryKicks);
+  leadKick.connect(dryKicks);
+  protectPeaks(dryKicks, SPEAKER_CEILING).connect(masters[0]);
   const racks = [
     houseRack,
     createMasterFilters(record, masters[1], filters, houseRack.reverbImpulse),
     createMasterFilters(recordWithDj, masters[2], filters, houseRack.reverbImpulse),
   ];
-  const [monitor, recording, recordingDj] = masters.map(node => protectPeaks(node, SPEAKER_CEILING));
+  const monitor = protectPeaks(masters[0], HOUSE_CEILING);
+  const recording = protectPeaks(masters[1], SPEAKER_CEILING);
+  const recordingDj = protectPeaks(masters[2], SPEAKER_CEILING);
   monitor.connect(context.destination);
   return {
     input, score, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj, pulseKick, leadKick,

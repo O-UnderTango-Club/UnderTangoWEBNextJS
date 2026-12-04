@@ -14,7 +14,7 @@ import { FOCUS_CUE, leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-
 import { useKickTrack } from "./electronic-kick";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
-type Track = { id:string; name:string; url:string; bpm?:number; trim?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number };
+type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number };
@@ -30,8 +30,6 @@ const unEstiloDificil: Track = {
   bpm: 152,
   downbeat: .027,
   leadInRoot: 41, // F2, the tonal center of the recorded entrance.
-  // Keep the score's existing level with the crossfader centred.
-  trim: .48 / Math.SQRT1_2,
   fadeIn: .08,
 };
 const trancePsicomusical: Track = {
@@ -141,7 +139,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
     player.defaultPlaybackRate=speed;
     player.playbackRate=speed;
   },[speed,route.version]);
-  const level = crossGain * (track?.trim ?? 1) * volume / 100;
+  const level = crossGain * volume / 100;
   useEffect(() => {
     const control = gain.current;
     if (control) control.gain.setTargetAtTime(level,control.context.currentTime,.015);

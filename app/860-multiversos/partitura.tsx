@@ -1752,7 +1752,7 @@ function ModuleZero({
     setHoldFocusPads(false);
     enterStage("preparing");
     try {
-      const context = new AudioContext();
+      const context = new AudioContext({ latencyHint: "interactive" });
       audioRef.current = context;
       const mix = createPerformanceMix(context, filterValues.current, masterVolumeRef.current, loopVolumeRef.current, kickVolumeRef.current);
       if (startPaused) await context.suspend();
@@ -3119,8 +3119,8 @@ function Partitura860() {
         }
         if (kind===0x90 && second>0) {
           if (learning!==null) setFaderSignal("Mové un fader MIDI o Pitch Bend para asignar el control.");
-          pianoNotes.midiNote(input.id,channel,first,true);
           piano?.midiNote(input.id,channel,first,second/127);
+          pianoNotes.midiNote(input.id,channel,first,true);
         } else if (kind===0x80 || kind===0x90) {
           piano?.midiNote(input.id,channel,first,0);
         } else if (kind===0xb0) {

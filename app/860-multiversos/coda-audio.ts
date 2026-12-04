@@ -54,6 +54,9 @@ export function useCodaInstrument(scene:number, atmosphere:Atmosphere, output:Ga
       source.connect(filter).connect(gain).connect(destination);
       const attack=feel.attack*(sound==="aire"?.18:.015);
       gain.gain.setValueAtTime(.00001,now);
+      if (destination === bus && attack > .02) {
+        gain.gain.linearRampToValueAtTime(level * .36, now + .005);
+      }
       gain.gain.exponentialRampToValueAtTime(Math.max(.0001,level),now+attack);
       gain.gain.exponentialRampToValueAtTime(.00001,end);
       let released=false;

@@ -124,6 +124,10 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   const peak=(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
   const amp=envelope.gain;
   amp.setValueAtTime(.00001,time);
+  if (pad || color === "reed" || color === "drag") {
+    // The key speaks first. The rest of the swell keeps its original duration.
+    amp.linearRampToValueAtTime(peak * .36, time + .005);
+  }
   amp.exponentialRampToValueAtTime(peak,time+attack);
   const natural=color==="kick"?.36:color==="tom"?.26:(color==="snare" || color==="clap")?.2:color==="hat"?.075:color==="metal"?.3:
     color==="doubleBass"?.9:color==="pluck"?1.1:color==="stab"?.28:0;

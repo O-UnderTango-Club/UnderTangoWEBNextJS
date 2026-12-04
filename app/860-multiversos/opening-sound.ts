@@ -91,8 +91,8 @@ export function whiteOverture(output: GainNode, start: number, seconds: number) 
 }
 
 // An early reflection on each side gives the struck skin a room without a long wash over the next attack.
-export function strikeMembrane(bus: GainNode, note: number, velocity: number, universal = false) {
-  const ctx = bus.context, now = ctx.currentTime;
+export function strikeMembrane(bus: GainNode, note: number, velocity: number, universal = false, now = bus.context.currentTime) {
+  const ctx = bus.context;
   const pitch = universal ? 55.5 : 54 * 2 ** ((note % 19) / 20);
   const depth = Math.max(.045, Math.min(1, velocity));
   const pan = ((note % 12) / 11 - .5) * .72;

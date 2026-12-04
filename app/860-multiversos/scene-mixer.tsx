@@ -1,5 +1,6 @@
-import { isNumberStudy, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
+import { isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
+import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
 import { metalLoop, ThreeStudy } from "./three-study";
 import { NumberStudy } from "./number-study";
@@ -213,8 +214,10 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
     const recordedBpm = Math.max(60, playbackTempo.current);
     const vertical = isVerticalStudy(takeScene), descending = takeScene === SIX_STUDY_CUE;
     const diagonal = isDiagonalStudy(takeScene);
-    const slots = diagonal ? (takeScene===SEVEN_STUDY_CUE ? [0,7,2,5,1,6] : [0,7,2,5,1]) : takeScene === NUMBER_STUDY_CUE ? [0] : !vertical ? [0,7] : descending ? [0,7,2,5] : [0,7,2];
-    const names:Record<number,string> = {0:"Bombo del 1", 7:"Bombo invertido del 8", 2:"Metal del 3", 5:"Metal invertido del 6", 1:"Güiro del 2", 6:"Güiro invertido del 7"};
+    const closing=isClosingStudy(takeScene);
+    const order=[0,7,2,5,1,6,3,4];
+    const slots=order.slice(0,1+Number(takeScene)-NUMBER_STUDY_CUE);
+    const names=["Bombo del 1","Güiro del 2","Metal del 3","Hi-hat del 4","Metal del 5","Metal invertido del 6","Madera del 7","Bombo invertido del 8"];
     let active = true;
     let retry: number | undefined;
     void makeStudyLoops(context, recordedBpm).then(drums => {
@@ -229,31 +232,41 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         const downbeat = Math.ceil((nowBeat-.00001)/8)*8;
         const oldThree = currentClips.current.find(c => c.studySlot === 2);
         const phase = oldThree?.phaseBeat ?? downbeat;
-        const entry = descending ? phase + Math.max(0, Math.ceil((nowBeat-phase-.00001)/3))*3 : downbeat;
+        const segment=takeScene===FIVE_STUDY_CUE?32:16;
+        const period=takeScene===SEVEN_STUDY_CUE?7:takeScene===FOUR_STUDY_CUE?4:takeScene===FIVE_STUDY_CUE?5:0;
+        const segmentStart=Math.floor(nowBeat/segment)*segment;
+        const patternOrigin=nowBeat>segmentStart+period-1+.00001 ? segmentStart+segment : segmentStart;
+        const entry = period ? patternOrigin : descending ? phase + Math.max(0, Math.ceil((nowBeat-phase-.00001)/3))*3 : downbeat;
         const rows = slots.map((slot): Clip => {
           const old = currentClips.current.find(c => c.slot === slot);
           const metal = slot===2 || slot===5;
-          const guiro = slot===1 || slot===6;
-          const clipPhase = guiro ? 0 : phase;
-          const staged = !diagonal && (!vertical || (slot===2 && !descending));
+          const guiro = slot===1;
+          const stride = slot===6 ? 7 : slot===3 ? 4 : slot===4 ? 5 : 0;
+          const meter=stride || (guiro ? 2 : metal ? 3 : 4);
+          const clipPhase = stride ? (stride===period ? patternOrigin : Math.floor(nowBeat/(stride===5?32:16))*(stride===5?32:16)) : guiro ? 0 : phase;
+          const staged = !closing && !diagonal && (!vertical || (slot===2 && !descending));
           if (old?.studySlot === slot) {
             if (staged) { halt(old.id); return {...old,stopped:true,once:false,phaseBeat:undefined}; }
-            if (!old.stopped && !old.once && launchContext.current.get(old.buffer)===context) return old;
+            if (stride!==period || !period || old.phaseBeat===clipPhase) {
+              if (!old.stopped && !old.once && launchContext.current.get(old.buffer)===context) return old;
+            }
             halt(old.id);
             launchContext.current.set(old.buffer,context);
-            return {...old, stopped:false, once:false, launchBeat:entry, phaseBeat:metal || guiro ? clipPhase : 0};
+            return {...old, stopped:false, once:false, launchBeat:stride===period && period ? entry : downbeat, phaseBeat:metal || guiro || stride ? clipPhase : 0};
           }
           if (old) { halt(old.id); previous.current.set(slot,old); }
-          const buffer = guiro ? guiroLoop(context,recordedBpm,slot===6) : metal ? metalLoop(context,recordedBpm,slot===5) : drums[slot===0 ? 0 : 1];
+          const buffer = stride ? pulseLoop(context,recordedBpm,stride) : guiro ? guiroLoop(context,recordedBpm) : metal ? metalLoop(context,recordedBpm,slot===5) : drums[slot===0 ? 0 : 1];
           occupied.current.add(slot);
           launchContext.current.set(buffer,context);
-          return {slot, studySlot:slot, scene:names[slot], buffer, id:++serial.current, launchBeat:entry,
-            phaseBeat:(metal || guiro) && !staged ? clipPhase : undefined, recordedBpm, mode:"matrix", meter:guiro ? 2 : metal ? 3 : 4, bars:metal || guiro ? 1 : 2,
+          return {slot, studySlot:slot, scene:names[slot], buffer, id:++serial.current, launchBeat:stride || period ? (stride===period ? entry : Math.min(downbeat,entry)) : entry,
+            phaseBeat:(metal || guiro || stride) && !staged ? clipPhase : undefined, recordedBpm, mode:"matrix", meter, bars:metal || guiro || stride ? 1 : 2,
             stopped:staged, muted:false, volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? DEFAULT_SAMPLE_VOLUME,
             gestures:[], wave:loopWave(buffer)};
         });
-        setClips(all => [...all.filter(c => !slots.includes(c.slot)), ...rows]);
-        setThreeEntry(vertical || diagonal ? {cue, beat:entry} : null);
+        const later=new Set(currentClips.current.filter(c=>c.studySlot!==undefined && !slots.includes(c.slot) && !c.stopped).map(c=>c.id));
+        later.forEach(halt);
+        setClips(all => [...all.filter(c => !slots.includes(c.slot)).map(c=>later.has(c.id)?{...c,stopped:true}:c), ...rows]);
+        setThreeEntry(vertical || diagonal || closing ? {cue, beat:entry} : null);
       };
       install();
     }).catch(() => { if (active) setMessage("No se pudieron preparar los samples del estudio numerológico."); });
@@ -854,11 +867,13 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
     {children}
+    {isClosingStudy(takeScene) && takeScene!==null && cue && input && <ClosingStudy key={takeScene+":"+cue.beginsAt}
+      scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
     {isDiagonalStudy(takeScene) && cue && input && <DiagonalStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
       cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
     {isVerticalStudy(takeScene) && cue && input && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
       bpm={playbackBpm} clock={loopClock} output={input} audible={studyMetronome} paused={paused}/>}
-    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}

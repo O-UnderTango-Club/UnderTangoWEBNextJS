@@ -64,7 +64,7 @@ const defaultTracks: Track[] = [
 const AUTO_SCENES = ACTIVE_SCORE.filter(({number}) => number !== 0);
 const djLibrary = "860-multiversos-dj";
 const DECKS = ["A","B"] as const;
-const DECK_PADS: Record<DeckSide, readonly DjPad[]> = {A:["pad1","pad2","padA3"], B:["pad3","pad4"]};
+const DECK_PADS: Record<DeckSide, readonly DjPad[]> = {A:["pad1","pad2"], B:["pad3","pad4","padA3"]};
 const padDeck = (pad: DjPad): DeckSide => DECK_PADS.A.includes(pad) ? "A" : "B";
 
 function padScene(pad: DjPad, preset: PadPreset): ShowScene {
@@ -96,6 +96,14 @@ function initialPads(): Record<DjPad, PadPreset> {
 function initialDeckPads(presets: Record<DjPad, PadPreset>): Record<DeckSide, DjPad> {
   const initial: Record<DeckSide, DjPad> = {A:"pad1", B:"pad3"};
   try {
+    // Migrate the selected pads along with the prelude. Keep the stable preset and MIDI identifiers.
+    const previousPads = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "djDeckPads") ?? "null");
+    if (previousPads) {
+      if (DECK_PADS.A.includes(previousPads.A)) initial.A=previousPads.A;
+      if (previousPads.A==="padA3") initial.B="padA3";
+      else if (DECK_PADS.B.includes(previousPads.B)) initial.B=previousPads.B;
+      return initial;
+    }
     const saved = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "djDeckFilesV2") ??
       localStorage.getItem(SETTINGS_PREFIX + "djDeckFiles") ?? "null");
     for (const side of DECKS) {
@@ -311,7 +319,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const [volumeA,setVolumeA]=useSavedSetting("djDeckVolumeA",100);
   const [volumeB,setVolumeB]=useSavedSetting("djDeckVolumeB",100);
   const [presets,setPresets]=useSavedSetting("djPadPresetsV3",initialPads);
-  const [deckPads,setDeckPads]=useSavedSetting("djDeckPads",()=>initialDeckPads(presets));
+  const [deckPads,setDeckPads]=useSavedSetting("djDeckPadsV2",()=>initialDeckPads(presets));
   const [midiMap,setMidiMap]=useSavedSetting<DjMidiMap>("djMidi",{});
   const mapRef=useRef(midiMap);
   mapRef.current=midiMap;
@@ -548,7 +556,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
       const c=(e as CustomEvent<DjCommand>).detail;
       // A controller can send Load and Play before the next browser paint.
       if(c.action==="load")flushSync(()=>stageOtherPad(c.side));
-      if(c.action==="pad" && !mapRef.current[c.pad]) triggerPad(c.pad);
+      if(c.action==="pad" && (c.pad==="padA3" || !mapRef.current[c.pad])) triggerPad(c.pad);
     };
     window.addEventListener(DJ_CONTROL,receive);return ()=>window.removeEventListener(DJ_CONTROL,receive);
   });

@@ -1,5 +1,6 @@
-import { isNumberStudy, isVerticalStudy, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
+import { isNumberStudy, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
+import { DiagonalStudy, guiroLoop } from "./diagonal-study";
 import { metalLoop, ThreeStudy } from "./three-study";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
@@ -211,8 +212,9 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
     const context = cue.context;
     const recordedBpm = Math.max(60, playbackTempo.current);
     const vertical = isVerticalStudy(takeScene), descending = takeScene === SIX_STUDY_CUE;
-    const slots = takeScene === NUMBER_STUDY_CUE ? [0] : !vertical ? [0,7] : descending ? [0,7,2,5] : [0,7,2];
-    const names:Record<number,string> = {0:"Bombo del 1", 7:"Bombo invertido del 8", 2:"Metal del 3", 5:"Metal invertido del 6"};
+    const diagonal = isDiagonalStudy(takeScene);
+    const slots = diagonal ? (takeScene===SEVEN_STUDY_CUE ? [0,7,2,5,1,6] : [0,7,2,5,1]) : takeScene === NUMBER_STUDY_CUE ? [0] : !vertical ? [0,7] : descending ? [0,7,2,5] : [0,7,2];
+    const names:Record<number,string> = {0:"Bombo del 1", 7:"Bombo invertido del 8", 2:"Metal del 3", 5:"Metal invertido del 6", 1:"Güiro del 2", 6:"Güiro invertido del 7"};
     let active = true;
     let retry: number | undefined;
     void makeStudyLoops(context, recordedBpm).then(drums => {
@@ -231,25 +233,27 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         const rows = slots.map((slot): Clip => {
           const old = currentClips.current.find(c => c.slot === slot);
           const metal = slot===2 || slot===5;
-          const staged = !vertical || (slot===2 && !descending);
+          const guiro = slot===1 || slot===6;
+          const clipPhase = guiro ? 0 : phase;
+          const staged = !diagonal && (!vertical || (slot===2 && !descending));
           if (old?.studySlot === slot) {
             if (staged) { halt(old.id); return {...old,stopped:true,once:false,phaseBeat:undefined}; }
             if (!old.stopped && !old.once && launchContext.current.get(old.buffer)===context) return old;
             halt(old.id);
             launchContext.current.set(old.buffer,context);
-            return {...old, stopped:false, once:false, launchBeat:entry, phaseBeat:metal ? phase : 0};
+            return {...old, stopped:false, once:false, launchBeat:entry, phaseBeat:metal || guiro ? clipPhase : 0};
           }
           if (old) { halt(old.id); previous.current.set(slot,old); }
-          const buffer = metal ? metalLoop(context,recordedBpm,slot===5) : drums[slot===0 ? 0 : 1];
+          const buffer = guiro ? guiroLoop(context,recordedBpm,slot===6) : metal ? metalLoop(context,recordedBpm,slot===5) : drums[slot===0 ? 0 : 1];
           occupied.current.add(slot);
           launchContext.current.set(buffer,context);
           return {slot, studySlot:slot, scene:names[slot], buffer, id:++serial.current, launchBeat:entry,
-            phaseBeat:metal && !staged ? phase : undefined, recordedBpm, mode:"matrix", meter:metal ? 3 : 4, bars:metal ? 1 : 2,
+            phaseBeat:(metal || guiro) && !staged ? clipPhase : undefined, recordedBpm, mode:"matrix", meter:guiro ? 2 : metal ? 3 : 4, bars:metal || guiro ? 1 : 2,
             stopped:staged, muted:false, volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? DEFAULT_SAMPLE_VOLUME,
             gestures:[], wave:loopWave(buffer)};
         });
         setClips(all => [...all.filter(c => !slots.includes(c.slot)), ...rows]);
-        setThreeEntry(vertical ? {cue, beat:entry} : null);
+        setThreeEntry(vertical || diagonal ? {cue, beat:entry} : null);
       };
       install();
     }).catch(() => { if (active) setMessage("No se pudieron preparar los samples del estudio numerológico."); });
@@ -850,9 +854,11 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
     {children}
+    {isDiagonalStudy(takeScene) && cue && input && <DiagonalStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
+      cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
     {isVerticalStudy(takeScene) && cue && input && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
       bpm={playbackBpm} clock={loopClock} output={input} audible={studyMetronome} paused={paused}/>}
-    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}

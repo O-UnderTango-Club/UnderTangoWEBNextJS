@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 const mod = (n:number, m:number) => ((n % m) + m) % m;
 
-// One brushed-metal scrape feeds both slots. The reverse loop uses these exact samples.
-export function guiroLoop(ctx: AudioContext, bpm:number, inverse:boolean) {
+// The natural brushed-metal scrape belongs to S2.
+export function guiroLoop(ctx: AudioContext, bpm:number) {
   const rate=ctx.sampleRate, beat=rate*60/bpm;
   const length=Math.round(Math.min(.49*rate,beat*.96));
   const scrape=new Float32Array(length);
@@ -48,15 +48,12 @@ export function guiroLoop(ctx: AudioContext, bpm:number, inverse:boolean) {
   const gain=.27/Math.max(.001,Math.abs(scrape[peak]));
   for(let i=0;i<length;i++)scrape[i]*=gain;
   const loop=ctx.createBuffer(1,Math.round(2*beat),rate), out=loop.getChannelData(0);
-  if(inverse) {
-    const at=Math.round(beat)+peak;
-    for(let i=0;i<scrape.length;i++) out[mod(at-i,out.length)]=scrape[i];
-  } else out.set(scrape);
+  out.set(scrape);
   return loop;
 }
 
 // Columns advance by one. Each row down subtracts three, so the rows repeat in threes.
-function gridNumber(row:number,col:number) {
+export function gridNumber(row:number,col:number) {
   return mod(col - 3*row, 9);
 }
 
@@ -183,8 +180,9 @@ export function DiagonalStudy({cue,startBeat,inverse,bpm,clock,output,paused,aud
         }
         if(elapsed>=16 && !began && (voice || failed))speak();
         if(began && !utterance && !source && !done){if(voice)fallback();else if(failed && endTime===Infinity)endTime=now+3.5;}
-        if((done || now>=endTime) && traceAt===undefined)traceAt=2*Math.ceil(elapsed/2)+(inverse?1:0);
-        const step=traceAt===undefined||elapsed<traceAt?-1:Math.floor((elapsed-traceAt)/2);
+        const interval=inverse?7:2, offset=inverse?6:0;
+        if((done || now>=endTime) && traceAt===undefined)traceAt=offset+interval*Math.ceil((elapsed-offset)/interval);
+        const step=traceAt===undefined||elapsed<traceAt?-1:Math.floor((elapsed-traceAt)/interval);
         if(now-lastFrame>=1/55 || lastFrame<0){
           drawGrid(node!,Math.max(0,elapsed),inverse,step);
           node!.dataset.stage=step>=0?"diagonal":elapsed>=16?"voz":elapsed>=8?"grilla":elapsed>=4?"tres-filas":"centro";

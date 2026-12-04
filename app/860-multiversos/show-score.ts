@@ -6,9 +6,14 @@ export const THREE_STUDY_CUE = 24;
 export const SIX_STUDY_CUE = 25;
 export const TWO_STUDY_CUE = 26;
 export const SEVEN_STUDY_CUE = 27;
+export const FOUR_STUDY_CUE = 28;
+export const FIVE_STUDY_CUE = 29;
+export const IDENTITY_CUE = 30;
+export const SUMMARY_CUE = 31;
+export const isClosingStudy = (cue:number|null) => cue!==null && cue>=FOUR_STUDY_CUE && cue<=SUMMARY_CUE;
 export const isDiagonalStudy = (cue: number | null) => cue === TWO_STUDY_CUE || cue === SEVEN_STUDY_CUE;
 export const isVerticalStudy = (cue: number | null) => cue === THREE_STUDY_CUE || cue === SIX_STUDY_CUE;
-export const isNumberStudy = (cue: number | null) => cue === NUMBER_STUDY_CUE || cue === MIRROR_STUDY_CUE || isVerticalStudy(cue) || isDiagonalStudy(cue);
+export const isNumberStudy = (cue: number | null) => cue === NUMBER_STUDY_CUE || cue === MIRROR_STUDY_CUE || isVerticalStudy(cue) || isDiagonalStudy(cue) || isClosingStudy(cue);
 export const NUMEROLOGY_PROLOGUE_CUE = 21;
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
@@ -60,8 +65,8 @@ const cues = [
   [19, "El timbre", 6],
   [20, "Armónicos", 6], [NUMEROLOGY_PROLOGUE_CUE, "Mapa numerológico", 16], [NUMBER_STUDY_CUE, "Ensayo numerológico · La sucesión", 0],
   [MIRROR_STUDY_CUE, "Ensayo numerológico · La dirección del 8", 0], [THREE_STUDY_CUE, "Ensayo numerológico · La vertical del 3", 0], [SIX_STUDY_CUE, "Ensayo numerológico · El descenso del 6", 0],
-  [TWO_STUDY_CUE, "Ensayo numerológico · La diagonal del 2", 0], [SEVEN_STUDY_CUE, "Ensayo numerológico · El espejo del 7", 0], [28, "Eco", 6], [29, "Reverberación", 6],
-  [30, "Ecos en estéreo", 6], [TEMPERAMENT_SCENE, "Bach · Temperamento igual y ondas concéntricas", 18],
+  [TWO_STUDY_CUE, "Ensayo numerológico · La diagonal del 2", 0], [SEVEN_STUDY_CUE, "Ensayo numerológico · El espejo del 7", 0], [FOUR_STUDY_CUE, "Ensayo numerológico · La diagonal del 4", 0], [FIVE_STUDY_CUE, "Ensayo numerológico · La diagonal del 5", 0],
+  [IDENTITY_CUE, "Ensayo numerológico · El centro 0/9", 0], [SUMMARY_CUE, "Ensayo numerológico · Ocho direcciones", 0],
   [32, "Bajo de pulso", 26], [33, "Pads abiertos", 23], [34, "Batería electrónica", 26],
   [35, "Arpegio", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],

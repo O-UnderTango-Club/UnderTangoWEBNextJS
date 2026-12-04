@@ -14,6 +14,7 @@ const mediaList = path.join(temp, "medios.json");
 const partial = path.join(destination, "." + process.pid + ".zip.tmp");
 
 try {
+  require("./prepare-scene-films.cjs");
   execFileSync(process.execPath, [path.join(__dirname, "build.cjs"), "--publico", score, "", mediaList]);
   const guide = fs.readFileSync(path.join(destination, "materiales.html"), "utf8")
     .replace('href="./860-Multiversos.zip"', 'href="https://www.undertangoclub.com/860-multiversos/860-Multiversos.zip"');

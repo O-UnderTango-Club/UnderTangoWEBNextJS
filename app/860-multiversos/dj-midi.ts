@@ -4,8 +4,9 @@ export type DjCommand =
   | { action: "load" | "play" | "cue"; side: DeckSide }
   | { action: "pad"; pad: DjPad };
 export const DJ_FADERS = {cross:"Crossfader A/B",volumeA:"Volumen deck A",volumeB:"Volumen deck B"} as const;
-export const DJ_PADS = ["pad1","pad2","pad3","pad4"] as const;
-export const DJ_MIDI_NAMES = {...DJ_FADERS, pad1:"Pad 1", pad2:"Pad 2", pad3:"Pad 3", pad4:"Pad 4"} as const;
+export const DJ_PADS = ["pad1","pad2","pad3","pad4","padA3"] as const;
+const FACTORY_PADS = ["pad1","pad2","pad3","pad4"] as const;
+export const DJ_MIDI_NAMES = {...DJ_FADERS, pad1:"Pad 1", pad2:"Pad 2", pad3:"Pad 3", pad4:"Pad 4", padA3:"Pad 3 A"} as const;
 export type DjPad = typeof DJ_PADS[number];
 export type DjMidiTarget = keyof typeof DJ_MIDI_NAMES;
 export type DjBinding = {id:string;alias?:string;label:string};
@@ -28,7 +29,7 @@ export function herculesCommand(inputId: string, data: ArrayLike<number>, held: 
   const channel = status & 15, kind = status & 0xf0;
   if (kind !== 0x90 && kind !== 0x80) return false;
   const transport = control === 7 ? "play" : control === 6 ? "cue" : control === 13 ? "load" : null;
-  const pad = channel === 6 || (channel === 7 && control > 0) ? DJ_PADS[control] : undefined;
+  const pad = channel === 6 || (channel === 7 && control > 0) ? FACTORY_PADS[control] : undefined;
   const command: DjCommand | null = pad ? {action:"pad", pad}
     : transport && (channel === 1 || channel === 2) ? {action:transport, side:channel === 1 ? "A" : "B"} : null;
   if (!command) return false;

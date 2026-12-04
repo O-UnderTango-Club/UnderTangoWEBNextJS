@@ -48,6 +48,8 @@ En **Foco** (57), el bombo se escucha seco, con un ataque por negra. Al probar o
 
 Los pads 1 y 2 pertenecen al deck A y los pads 3 y 4 al B. En **Temas guardados**, **Cargar en pad** asigna el tema elegido a uno de los cuatro pads. Con una escena en marcha, un toque lo reproduce y el siguiente lo pausa en su posición. Si su deck contiene otro tema, el pad lo reemplaza y el otro canal sigue sonando. El botón físico de carga prepara el otro pad de ese deck mientras está en pausa. El selector **Esc.** junto a cada botón MIDI dispara el tema de ese pad al entrar en la escena elegida. **0** deja el pad en modo manual. Los temas musicales automáticos pasan por estos selectores. Los botones **MIDI** aprenden los pads, el crossfader y los faders de volumen A y B. Al cambiar de puerto se usa el nombre del dispositivo cuando es único. Verificá en el Órganon que los siete controles y las asignaciones previas aparezcan en la exportación.
 
+«Preludio Futurista» tiene un Pad 3 propio en el deck A, distinto del Pad 3 existente del deck B. Abre automáticamente en Eco de letras (42 visible), a velocidad original y desde el principio. La pista dura 5:17,48: sigue por las escenas siguientes hasta su final, antes de la entrada de preparación del Hardstyle. El videoclip dura 30 segundos y después vuelve el dibujo de Eco de letras. Otra pulsación pausa y la siguiente retoma. Para el botón físico, usá MIDI del Pad 3 A con un botón libre. El videoclip sigue el reloj del tema al 80 % y su pista no se mezcla con el máster.
+
 ## Cámara y audiovisuales
 
 La cámara empieza apagada al abrir 860 y se activa al entrar en la escena visible 60. **Mostrar cámara** controla la señal durante toda la función. Probá que siga al avanzar de escena y que apagarla libere la webcam.

@@ -134,6 +134,72 @@ function drawMetalRelief(ctx:CanvasRenderingContext2D,w:number,h:number,f:Relief
   ctx.restore();
 }
 
+const PRISM_DISC_SCENE = 72; // 71 visible · Contratiempo.
+
+function drawPrismDisc(
+  ctx:CanvasRenderingContext2D,w:number,h:number,f:ReliefFrame,body:number,impulse:number,reduced:boolean,
+) {
+  const t=reduced ? 0 : f.time;
+  const size=Math.min(w,h), radius=size*(.385+.021*body);
+  const turn=Math.PI*2, tilt=.14+.25*(.5+.5*Math.sin(t*.39));
+  const pitch=Number.isFinite(f.frequency) && f.frequency>0 ? Math.log2(f.frequency/220) : 0;
+  const angle=-.1+.14*Math.sin(t*.30);
+  const cx=w*.5, cy=h*.47;
+  const project=(r:number,a:number)=>{
+    const wave=Math.sin(r*20-t*3.6)*impulse*.043*(reduced ? 0 : 1);
+    const bend=1+.095*Math.cos(4*a)*Math.pow(1-r,1.2);
+    const x=Math.cos(a)*(r+wave)*bend, y=Math.sin(a)*(r+wave);
+    const depth=.17*(1-r*r);
+    return [radius*(x*Math.cos(tilt)+depth*Math.sin(tilt)),radius*y] as const;
+  };
+  ctx.clearRect(0,0,w,h);
+  ctx.save();
+  const glow=ctx.createRadialGradient(cx,cy,size*.035,cx,cy,size*.66);
+  glow.addColorStop(0,"rgba(29,20,100,.55)");
+  glow.addColorStop(.55,"rgba(8,16,57,.57)");
+  glow.addColorStop(1,"rgba(2,5,18,.12)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  ctx.translate(cx,cy);ctx.rotate(angle);
+  const rings=9;
+  for(let ring=0;ring<rings;ring++){
+    const r0=.09+ring*.10,r1=r0+.093;
+    const count=ring<2 ? 12 : ring<5 ? 16 : 20;
+    for(let cell=0;cell<count;cell++){
+      const step=turn/count, center=cell*step+Math.sin(t*.43+ring*.58)*.08+ring*.027;
+      const a=center-step*.49,b=center+step*.49;
+      const tip=center+step*(ring%2 ? -.14 : .14);
+      const p0=project(r0,a),p1=project(r1,a),p2=project(r1,b),p3=project(r0,b);
+      const ridge=project(r0+(r1-r0)*.27,tip);
+      const rim=project(r1,tip);
+      const progress=.5+.5*Math.cos(ring*.68-t*2.4);
+      const highlight=.66+.17*body+.14*impulse*progress;
+      const colorShift=Math.max(-25,Math.min(25,pitch*8))+15*Math.sin(t*.38+ring*.23);
+      const gradient=ctx.createLinearGradient(ridge[0],ridge[1],rim[0],rim[1]);
+      const spectrum=[[0,52,66],[.21,28,58],[.39,344,58],[.59,287,63],[.78,207,63],[1,166,48]];
+      for(const [stop,hue,light] of spectrum) {
+        gradient.addColorStop(stop,`hsla(${(hue+colorShift+360)%360},91%,${light}%,${highlight})`);
+      }
+      ctx.beginPath();ctx.moveTo(...p0);ctx.quadraticCurveTo(...rim,...p2);
+      ctx.lineTo(...p3);ctx.quadraticCurveTo(...ridge,...p0);ctx.closePath();
+      ctx.fillStyle=gradient;ctx.fill();
+      ctx.beginPath();ctx.moveTo(...p1);ctx.quadraticCurveTo(...ridge,...p2);
+      ctx.lineWidth=Math.max(.45,size*.0012);
+      ctx.strokeStyle="rgba(124,209,255,.29)";ctx.stroke();
+    }
+  }
+  for(let layer=0;layer<4;layer++){
+    const r=radius*(.093-layer*.017), shift=layer*.18;
+    ctx.beginPath();
+    for(let n=0;n<4;n++){
+      const a=n*Math.PI*.5+shift;const x=r*Math.cos(a),y=r*Math.sin(a);
+      if(n)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+    }
+    ctx.closePath();ctx.lineWidth=Math.max(.75,size*.002);
+    ctx.strokeStyle=["#9e75f2","#56d9f0","#ffd57a","#f67cad"][layer];ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower, paper, hand}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm"|"fourPoles"|"starPair"|"flower"|"paper"|"hand">) {
   const surface = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
@@ -144,7 +210,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     wave.fill(128);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, previous = -100, low = 0;
-    let breath=0;
+    let breath=0, prismImpulse=0;
     const openings=[0,0,0,0];
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
@@ -157,6 +223,14 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
       const pixelsW = Math.max(1, Math.round(w*scale)), pixelsH = Math.max(1, Math.round(h*scale));
       if (canvas.width !== pixelsW || canvas.height !== pixelsH) {canvas.width = pixelsW; canvas.height = pixelsH;}
       ctx.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
+      if (scene===PRISM_DISC_SCENE) {
+        const f=signals.current;
+        const target=Math.min(1,Math.max(0,f.rms*4.5));
+        breath+=(target-breath)*(1-Math.exp(-dt*4));
+        prismImpulse+=(Math.min(1,Math.max(0,f.attack))-prismImpulse)*(1-Math.exp(-dt*(f.attack>prismImpulse ? 14 : 4)));
+        drawPrismDisc(ctx,w,h,f,breath,prismImpulse,reduceMotion);
+        return;
+      }
       if (scene===METAL_RELIEF_SCENE) {
         const f=signals.current;
         const target=Math.min(1,Math.max(0,f.rms*5));
@@ -253,7 +327,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   },[analyser,bpm,paused,scene,signals,fourPoles,starPair,flower,paper,hand]);
-  return <canvas ref={surface} className="live-set-drawing" data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} aria-hidden="true" />;
+  return <canvas ref={surface} className="live-set-drawing" data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} aria-hidden="true" />;
 }
 
 function LayerMark({index,pulse,meter}: {index:number;pulse:number;meter:number}) {
@@ -300,7 +374,7 @@ const style = `
 .live-set .live-set-study,.live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
-.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief],[data-prism-disc]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
 .live-set-center small,.live-set-count {font:500 clamp(.72rem,1.8cqw,1rem)/1.3 system-ui,sans-serif;}
@@ -331,7 +405,7 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}

@@ -1,6 +1,6 @@
 import { strikeMembrane } from "./opening-sound";
 
-type Take = { buffer: AudioBuffer; peak: number };
+type Take = { forward: AudioBuffer; buffer: AudioBuffer; peak: number };
 type Pair = { strong: Take; soft: Take };
 let prepared: Promise<Pair> | undefined;
 
@@ -29,7 +29,9 @@ export function prepareMirrorMembranes(): Promise<Pair> {
         for (let i = 1; i <= release; i++)
           target[lead + i] = (channel[offset + peak + i] || 0) * (1 - i / release) ** 2;
       });
-      return { buffer, peak: lead / rate };
+      const forward = offline.createBuffer(2, frames, rate);
+      channels.forEach((channel, index) => forward.copyToChannel(channel.subarray(offset, offset + frames), index));
+      return { forward, buffer, peak: lead / rate };
     };
     return { strong: reverse(0), soft: reverse(frames) };
   }).catch(error => { prepared = undefined; throw error; });
@@ -69,4 +71,21 @@ export function mirrorPhrase(output: GainNode) {
       return true;
     }
   };
+}
+
+export async function makeStudyLoops(context: BaseAudioContext, bpm: number) {
+  const pair = await prepareMirrorMembranes();
+  const rate = pair.strong.buffer.sampleRate, frames = Math.round(8 * 60 / bpm * rate);
+  return [false, true].map(reverse => {
+    const loop = context.createBuffer(2, frames, rate);
+    for (const [take, at] of [[pair.strong, 0], [pair.soft, Math.round(frames / 2)]] as const) {
+      const start = at - (reverse ? Math.round(take.peak * rate) : 0);
+      const source = reverse ? take.buffer : take.forward;
+      for (let ch = 0; ch < 2; ch++) {
+        const data = source.getChannelData(ch), out = loop.getChannelData(ch);
+        for (let i = 0; i < data.length; i++) out[(start + frames + i) % frames] += data[i];
+      }
+    }
+    return loop;
+  });
 }

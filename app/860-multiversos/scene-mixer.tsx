@@ -1,4 +1,6 @@
-import { isNumberStudy, MIRROR_STUDY_CUE } from "./show-score";
+import { isNumberStudy, MIRROR_STUDY_CUE, THREE_STUDY_CUE } from "./show-score";
+import { makeStudyLoops } from "./mirror-membrane";
+import { ThreeStudy } from "./three-study";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
 import { loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
@@ -200,6 +202,40 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
     return ()=>{roomAnalyser.current=null;};
   },[showRoomInput,paused,input,roomMeter,roomAnalyser]);
   const [countIn,setCountIn] = useState<number|null>(null);
+  const [threeEntry, setThreeEntry] = useState<{ cue: NonNullable<typeof cue>; beat: number } | null>(null);
+  useEffect(() => {
+    if (takeScene !== THREE_STUDY_CUE || !cue || !master) { setThreeEntry(null); return; }
+    const context = cue.context;
+    const recordedBpm = Math.max(60, playbackTempo.current);
+    let active = true;
+    let retry: number | undefined;
+    void makeStudyLoops(context, recordedBpm).then(buffers => {
+      const install = () => {
+        if (!active) return;
+        if ([0, 7].some(slot => reservedSlots.current.has(slot))) {
+          retry = window.setTimeout(install, 50);
+          return;
+        }
+        const tempo = playbackTempo.current;
+        const beat = Math.max(0, Math.ceil(((context.currentTime - loopClock(context, tempo)) * tempo / 60 - .00001) / 8) * 8);
+        const rows = buffers.map((buffer, index): Clip => {
+          const slot = index === 0 ? 0 : 7;
+          const scene = index === 0 ? "Bombo del 1" : "Bombo invertido del 8";
+          const old = currentClips.current.find(c => c.slot === slot);
+          if (old && old.scene !== scene) previous.current.set(slot, old);
+          occupied.current.add(slot);
+          launchContext.current.set(buffer, context);
+          return {slot, scene, buffer, id:++serial.current, launchBeat:beat, recordedBpm, mode:"matrix", meter:4, bars:2,
+            stopped:false, muted:false, volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? DEFAULT_SAMPLE_VOLUME,
+            gestures:[], wave:loopWave(buffer)};
+        });
+        setClips(all => [...all.filter(c => c.slot !== 0 && c.slot !== 7), ...rows]);
+        setThreeEntry({cue, beat});
+      };
+      install();
+    }).catch(() => { if (active) setMessage("No se pudieron preparar los bombos del 1 y del 8."); });
+    return () => { active = false; window.clearTimeout(retry); };
+  }, [cue, master, takeScene, loopClock]);
   const armed = useRef<typeof cue>(null);
   const layer = useRef<LayerPlan|null>(null);
   const firstPasses = useRef(new Map<number,ReturnType<typeof firstRepeat>>());
@@ -795,7 +831,9 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
     {children}
-    {isNumberStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {takeScene === THREE_STUDY_CUE && cue && input && <ThreeStudy cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
+      bpm={playbackBpm} clock={loopClock} output={input} audible={studyMetronome} paused={paused}/>}
+    {isNumberStudy(takeScene) && takeScene !== THREE_STUDY_CUE && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}

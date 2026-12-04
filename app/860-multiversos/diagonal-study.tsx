@@ -30,10 +30,16 @@ export function guiroLoop(ctx: AudioContext, bpm:number, inverse:boolean) {
   return loop;
 }
 
+// Columns advance by one. Each row down subtracts three, so the rows repeat in threes.
 function gridNumber(row:number,col:number) {
-  const shift=[0,6,3][mod(row,3)]-3*Math.floor(row/3);
-  return mod(col+shift,9);
+  return mod(col - 3*row, 9);
 }
+
+function diagonalCycle(addend:number) {
+  return Array.from({length:9}, (_, i) => mod((i+1)*addend, 9));
+}
+
+const forwardCycle=diagonalCycle(2), reverseCycle=diagonalCycle(7);
 
 function drawGrid(canvas:HTMLCanvasElement, elapsed:number, inverse:boolean, step:number) {
   const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -46,7 +52,9 @@ function drawGrid(canvas:HTMLCanvasElement, elapsed:number, inverse:boolean, ste
   if(!g)return;
   g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);
   const dx=w/(w<h?9:17), dy=Math.min(h/15,dx*.9);
-  const freeze=16, travel=Math.min(Math.max(0,elapsed),freeze)*(inverse?-1:1);
+  // Both studies settle on the same matrix, with 2 at the center.
+  const freeze=16, remaining=freeze-Math.min(Math.max(0,elapsed),freeze);
+  const travel=(inverse ? remaining : -remaining)-2;
   const moving=elapsed<freeze, accent=inverse?"#95d8e4":"#f5be78";
   const columns=Math.ceil(w/dx/2)+2, rows=Math.ceil(h/dy/2)+1;
   const reach=elapsed<4 ? 0 : elapsed<8 ? 1 : Math.min(rows,2+Math.floor((elapsed-8)*rows/8));
@@ -55,30 +63,37 @@ function drawGrid(canvas:HTMLCanvasElement, elapsed:number, inverse:boolean, ste
   const nine=mark<.28 ? 1-smooth(mark/.28) : smooth((mark-3)/.28);
   const morph=elapsed<.28?0:nine;
   const size=Math.min(dx*.50,dy*.62);
-  const sequence=inverse?[7,5,3,1]:[2,4,6,8];
-  const current=step<0 ? -1 : mod(step,4);
+  const sequence=inverse ? reverseCycle : forwardCycle;
+  const current=step<0 ? -1 : mod(step,sequence.length);
+  const direction=inverse ? -1 : 1;
   const frozen=elapsed>=freeze;
   g.font="400 "+size+"px Georgia,serif";g.textAlign="center";g.textBaseline="middle";
   const cx=w/2,cy=h/2,originCol=Math.floor(-travel);
   for(let r=-reach;r<=reach;r++) for(let c=originCol-columns;c<=originCol+columns;c++) {
     const x=cx+(c+travel)*dx,y=cy+r*dy;
     const n=gridNumber(r,c), index=sequence.indexOf(n);
-    const active=current>=0 && index>=0 && index<=current;
-    if(active && index>0) {
-      const dir=inverse?-1:1;
+    const active=step>=index;
+    if(active && (index>0 || step>=sequence.length)) {
       g.strokeStyle=accent;g.globalAlpha=.48;g.lineWidth=1.5;
-      g.beginPath();g.moveTo(x,y);g.lineTo(x+dir*dx,y+dir*3*dy);g.stroke();
+      // Join adjacent cells, leaving room for the ring at each end of the segment.
+      const inset=size*.69/Math.hypot(dx,dy);
+      g.beginPath();g.moveTo(x+direction*dx*inset,y+direction*dy*inset);
+      g.lineTo(x+direction*dx*(1-inset),y+direction*dy*(1-inset));g.stroke();
     }
     g.globalAlpha=1;
+    if(active){
+      g.fillStyle="#16101e";
+      g.beginPath();g.arc(x,y,size*.69,0,Math.PI*2);g.fill();
+      g.strokeStyle=accent;g.lineWidth=index===current?2.4:1.2;
+      g.globalAlpha=index===current?1:.55;g.stroke();g.globalAlpha=1;
+    }
     if(n===0){
       const m=morph;
-      g.strokeStyle=moving?"#daae85":"#aa8e7c";g.lineWidth=Math.max(1.4,size*.069);
+      g.strokeStyle=active?accent:moving?"#daae85":"#aa8e7c";g.lineWidth=Math.max(1.4,size*.069);
       g.beginPath();g.ellipse(x,y-m*size*.13,size*(.23-.043*m),size*(.32-.13*m),0,0,2*Math.PI);g.stroke();
       g.beginPath();g.moveTo(x+size*(.25-.07*m),y-size*(.36-.22*m));
       g.lineTo(x+size*(-.25+.40*m),y+size*.35);g.stroke();
     } else {
-      g.fillStyle=active ? "#16101e" : "#15121e";
-      if(active){g.beginPath();g.arc(x,y,size*.69,0,Math.PI*2);g.fill();g.strokeStyle=accent;g.lineWidth=index===current?2.4:1.2;g.stroke();}
       g.fillStyle=active?accent:r===0?"#f4ead9":frozen?"#ac9eac":"#c5b9c6";g.fillText(String(n),x,y);
     }
   }
@@ -166,7 +181,7 @@ export function DiagonalStudy({cue,startBeat,inverse,bpm,clock,output,paused,aud
       .diagonal-study p{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:.38em .75em;
         text-align:center;background:#17131ff2;color:#fff0db;border-top:1px solid #9c8272;font:400 clamp(14px,min(3.3cqw,4.2cqh),32px)/1.25 Georgia,serif;}
     `}</style>
-    <canvas ref={canvas} role="img" aria-label={inverse?"Grilla y recorrido diagonal abajo a la derecha: 7, 5, 3, 1.":"Grilla y recorrido diagonal arriba a la izquierda: 2, 4, 6, 8."}/>
+    <canvas ref={canvas} role="img" aria-label={inverse?"Grilla y recorrido diagonal abajo a la derecha: 7, 5, 3, 1, 8, 6, 4, 2, 9 y vuelve al 7.":"Grilla y recorrido diagonal arriba a la izquierda: 2, 4, 6, 8, 1, 3, 5, 7, 9 y vuelve al 2."}/>
     {caption && <p>{inverse?"7 más 7 abre la diagonal en sentido contrario.":"2 más 2 da una nueva direccionalidad."}</p>}
   </div>;
 }

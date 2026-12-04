@@ -1,6 +1,6 @@
 export const MASTER_FILTERS = [
-  {id:"bass",label:"Graves",short:"Grav",description:"Realce de graves"},
-  {id:"treble",label:"Agudos",short:"Agud",description:"Atenuación de agudos"},
+  {id:"bass",label:"Graves",short:"Grav",description:"Realce de graves y atenuación suave de agudos"},
+  {id:"treble",label:"Agud",short:"Agud",description:"Atenuación de graves y realce suave de agudos"},
   {id:"drive",label:"Saturación",short:"Sat",description:"Saturación suave"},
   {id:"compress",label:"Compresión",short:"Comp",description:"Compresión paralela"},
   {id:"tremolo",label:"Trémolo",short:"Trém",description:"Modulación de volumen"},
@@ -99,8 +99,10 @@ export function createMasterFilters(input: GainNode, output: GainNode, initial: 
     const blend=(branch:ReturnType<typeof parallel>,value:number)=>{
       set(branch.dry.gain,1-value);set(branch.wet.gain,value);
     };
-    set(low.gain,amount(values.bass)*10);
-    set(high.gain,amount(values.treble)*-24);
+    const bass = amount(values.bass);
+    const treble = amount(values.treble);
+    set(low.gain, 10 * bass - 24 * treble);
+    set(high.gain, 3 * treble - 3 * bass);
     blend(saturation,amount(values.drive)*.72);
     blend(compressed,amount(values.compress)*.88);
     const trem=amount(values.tremolo)*.46;

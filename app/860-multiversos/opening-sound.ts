@@ -11,9 +11,13 @@ const KEY_COLORS = [0, 0, 1, 1, 2, 3, 3, 0, 1, 2, 2, 3] as const;
 export const noiseKey = (note: number) => NOISE_KEYS[KEY_COLORS[note % 12]];
 
 export type PointStrike = { clock: BaseAudioContext; time: number; note: number; frequency: number; velocity: number };
-export type StrikeLog = { current: { hits: PointStrike[]; energy: number } };
+export type StrikeLog = { current: { hits: (PointStrike & { revealWeight: number })[]; energy: number } };
 export const WAVE_SECONDS = 1.8;
-export const universeStrikeWeight = (velocity: number) => .45 + .55 * velocity;
+export function recordOpeningStrike(log: StrikeLog["current"], hit: PointStrike, scene: number | null): StrikeLog["current"] {
+  const revealWeight = (.45 + .55 * hit.velocity) * (scene === 2 ? 2 : 1);
+  const recent = log.hits.filter(previous => previous.clock.currentTime - previous.time < WAVE_SECONDS);
+  return { hits: [...recent.slice(-31), { ...hit, revealWeight }], energy: log.energy + revealWeight };
+}
 const FIRST_COLLISION_HZ = 2;
 export const FINAL_COLLISION_HZ = 111;
 const logRateRatio = Math.log(FINAL_COLLISION_HZ / FIRST_COLLISION_HZ);

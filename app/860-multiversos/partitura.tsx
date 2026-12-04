@@ -2,14 +2,14 @@
 
 import { useSavedSetting } from "./saved-setting";
 import {
-  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, LOOP_VOLUME_FADER, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
+  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, KICK_VOLUME_FADER, LOOP_VOLUME_FADER, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
   SYNTH_FADER, TEMPO_FADER_LABELS, VOLUME_FADER_LABELS, type CcBinding, type FaderTarget, type VolumeFader,
 } from "./control-map";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styles from "./page.module.css";
 import { frequencyPoint, OCTAVE_NOTES, ORIGINAL_NOTES, tuningAt, type FrequencyVector } from "./frequency-tuning";
 import { sceneNoiseBuffers, scheduleContinuationAudio } from "./scene-audio";
-import { collideIntoPitch, collisionTiming, loadQuestion, NOISE_KEYS, OPENING_QUESTION, pointTiming, speakQuestion, universeStrikeWeight, whiteOverture, WAVE_SECONDS, type PointStrike, type StrikeLog } from "./opening-sound";
+import { collideIntoPitch, collisionTiming, loadQuestion, NOISE_KEYS, OPENING_QUESTION, pointTiming, speakQuestion, recordOpeningStrike, whiteOverture, type PointStrike, type StrikeLog } from "./opening-sound";
 import { openingFraction, CollisionReadout, OpeningProjection } from "./opening-projection";
 import { CONTINUATION_SCENES, DEFAULT_PAIR, NOISE_COLORS, NOISE_IDS, type ContinuationScene, type NoiseColor, type NoisePair } from "./scene-cues";
 import { ContinuationProjection } from "./scene-visuals";
@@ -1394,7 +1394,7 @@ const CAMERA_MESSAGES: Record<CameraStatus,string> = {
 };
 
 function ModuleZero({
-  firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume, loopVolume, setLoopVolume,
+  firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume, loopVolume, setLoopVolume, kickVolume, setKickVolume,
   learnFader, learningFader, faderBindings, faderSignal, pianoRouting, connectMidi, midiConnection, midiInputs,
   filters, setFilter, tempoSceneRef, pianoNotes,
 }: {
@@ -1407,6 +1407,8 @@ function ModuleZero({
   setSynthVolume: (value: number) => void;
   loopVolume: number;
   setLoopVolume: (value: number) => void;
+  kickVolume: number;
+  setKickVolume: (value: number) => void;
   learnFader: (target: FaderTarget) => void;
   learningFader: FaderTarget | null;
   faderBindings: Record<string, CcBinding>;
@@ -1421,7 +1423,10 @@ function ModuleZero({
   pianoNotes: PianoNotation;
 }) {
   const [stage, setStage] = useState<ModuleStage>("ready");
-  const [kickVolume, setKickVolume] = useSavedSetting("electronicKickVolume", DEFAULT_KICK_VOLUME);
+  const lastAudibleKick = useRef(kickVolume || DEFAULT_KICK_VOLUME || 100);
+  useLayoutEffect(() => {
+    if (kickVolume > 0) lastAudibleKick.current = kickVolume;
+  }, [kickVolume]);
   const finished = stage === "finished";
   const [recoveryScene, setRecoveryScene] = useState(readLastPlayedScene);
   const [scanState, setScanState] = useState<"idle" | "busy" | "done">("idle");
@@ -1573,12 +1578,10 @@ function ModuleZero({
   useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
+  const openingSceneRef = useRef(sceneNumber);
+  useLayoutEffect(() => { openingSceneRef.current = sceneNumber; }, [sceneNumber]);
   const hitPoint = useCallback((hit: PointStrike) => {
-    const previous = strikes.current;
-    strikes.current = {
-      hits: [...previous.hits.filter(p => p.clock.currentTime - p.time < WAVE_SECONDS).slice(-31), hit],
-      energy: previous.energy + universeStrikeWeight(hit.velocity),
-    };
+    strikes.current = recordOpeningStrike(strikes.current, hit, openingSceneRef.current);
     liveAttack.current = {count: liveAttack.current.count + 1, frequency: hit.frequency, velocity: hit.velocity};
   }, [liveAttack]);
   useLayoutEffect(() => { strikes.current = {hits: [], energy: 0}; }, [scoreClock, openingActive]);
@@ -2110,6 +2113,8 @@ function ModuleZero({
       .scene-film-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.35rem 0; }
       .zero-controls .scene-film-controls button { min-height:32px; padding:.25rem .5rem; font-size:.78rem; }
       .scene-mixer-tools,.scene-mixer-row { display:flex; align-items:center; gap:.5rem; padding:.24rem .55rem; flex-wrap:wrap; }
+      .scene-mixer-tools {column-gap:.375rem;padding-inline-end:.25rem;}
+      .scene-play-tools {display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap;}
       .scene-mixer-tools .scene-record {color:#ff696f;font-size:1.15rem;line-height:1;min-width:2.5rem;}
       .scene-mixer-tools details[open] {display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;}
       .scene-mixer-tools summary {cursor:pointer;}
@@ -2427,6 +2432,8 @@ function ModuleZero({
       .zero-controls .zero-general-play .transport-midi-button {width:auto;padding:0 .3rem;font:600 .64rem/1 system-ui;}
       .zero-general-play .transport-midi-button[aria-pressed=true] {background:#664481;}
       .zero-kick-volume { display: grid; gap: .28rem; margin: .65rem 0 .55rem; }
+      .zero-controls .zero-kick-volume button {width:auto;min-height:1.7rem;padding:.15rem .35rem;font-size:.72rem;}
+      .zero-kick-volume button[aria-pressed=true] {background:#664481;}
       .zero-kick-volume label { font-weight: 600; }
       .zero-kick-volume input { width: 100%; margin: 0; }
       .zero-transport svg { width: min(70%, 1.2rem); height: auto; fill: currentColor; }
@@ -2566,7 +2573,8 @@ function ModuleZero({
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
       <SceneMixer hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
-        canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene} codaScene={coda} liveSet={liveSet}
+        canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
+        toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
@@ -2805,12 +2813,18 @@ function ModuleZero({
         <div className="zero-kick-volume">
           <div className="zero-volume-label">
             <label htmlFor="zero-kick-volume">Volumen del bombo</label>
+            <TransportMidiButton action="toggleKick" midi={transportMidi} />
+            <button type="button" aria-label="Asignar fader MIDI al volumen del bombo"
+              title="Mover un fader MIDI para controlar el volumen del bombo"
+              aria-pressed={learningFader === KICK_VOLUME_FADER} onClick={() => learnFader(KICK_VOLUME_FADER)}>
+              Fader{faderBindings[KICK_VOLUME_FADER] ? " ✓" : ""}
+            </button>
             <output htmlFor="zero-kick-volume">{kickVolume} %</output>
           </div>
           <input id="zero-kick-volume" type="range" min={0} max={100} step={1} value={kickVolume}
             aria-valuetext={kickVolume + " %"} onChange={event=>setKickVolume(event.currentTarget.valueAsNumber)} />
         </div>
-        {transportMidi.learning && ["play","pauseScene","stopScene"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
+        {transportMidi.learning && ["play","pauseScene","stopScene","toggleKick"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
         <details className="zero-player-settings">
           <summary>Ajustes</summary>
           <div className="zero-player-settings-body">
@@ -2934,6 +2948,7 @@ function Partitura860() {
   const [calibration, setCalibration] = useState(false);
   const [masterVolume, setMasterVolume] = useSavedSetting("masterVolume", 100);
   const [synthVolume, setSynthVolume] = useSavedSetting("liveInstrumentVolume", 100);
+  const [kickVolume, setKickVolume] = useSavedSetting("electronicKickVolume", DEFAULT_KICK_VOLUME);
   const [loopVolume, setLoopVolume] = useSavedSetting("loopVolume", DEFAULT_LOOP_VOLUME);
   const [faderSignal, setFaderSignal] = useState("");
   const [ccMap, setCcMap] = useSavedSetting<Record<string, CcBinding>>("ccMap", {});
@@ -3090,6 +3105,7 @@ function Partitura860() {
           if (target === SYNTH_FADER) setSynthVolume(percent);
           else if (target === MASTER_FADER) setMasterVolume(percent);
           else if (target === LOOP_VOLUME_FADER) setLoopVolume(percent);
+          else if (target === KICK_VOLUME_FADER) setKickVolume(percent);
           else if (effect) setFilter(effect.id,percent);
           if (learning !== null || isVolumeFader(target)) {
             const name = isVolumeFader(target) ? VOLUME_FADER_LABELS[target] : effect?.label;
@@ -3203,7 +3219,7 @@ function Partitura860() {
       <h1 className={styles.scoreTitle}>860 Multiversos</h1>
       <ModuleZero firstMidi={firstMidi} calibration={calibration} toggleCalibration={() => setCalibration(value => !value)}
         masterVolume={masterVolume} setMasterVolume={setMasterVolume} synthVolume={synthVolume} setSynthVolume={setSynthVolume}
-        loopVolume={loopVolume} setLoopVolume={setLoopVolume}
+        loopVolume={loopVolume} setLoopVolume={setLoopVolume} kickVolume={kickVolume} setKickVolume={setKickVolume}
         faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
         filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} connectMidi={connectMidi}
         midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />

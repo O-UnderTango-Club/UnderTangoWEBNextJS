@@ -82,9 +82,16 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
       @media(prefers-reduced-motion:reduce){.study-digit,.study-separator i,.study-separator span {transition:none;}}
     `}</style>
     <div className="study-line">
-      {Array.from({length:8}, (_, index) => <span className="study-digit" key={index} data-hidden={index >= count}>
-        {index + 1}{index + 1 === count && count < 8 && <small>+1</small>}
-      </span>)}
+      <div className="study-track">
+        {Array.from({length:Math.min(hit, 9)}, (_, index) => {
+          const serial = Math.max(1, hit - 8) + index;
+          const slot = serial - Math.max(1, hit - 7);
+          return <span key={serial} className="study-digit" data-rolling={serial > 8}
+            aria-hidden={slot < 0} style={{transform:`translateX(${slot * 100}%)`}}>
+            {(serial - 1) % 8 + 1}{serial === hit && count < 8 && <small>+1</small>}
+          </span>;
+        })}
+      </div>
       {count === 8 && <div className="study-brace"><b>9</b></div>}
       {hit > 8 && <div className="study-direction"><span className="study-arrow"/><p>El número 1 indica una direccionalidad precisa, que es aquella a la cual se dirige el siguiente número al sumarse 1.</p></div>}
       {hit >= 8 && <div className="study-separator" data-empty={count !== 8} aria-label={count === 8 ? "Cero sobre la barra" : "Conjunto vacío"}><i/><span>0</span></div>}

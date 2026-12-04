@@ -12,7 +12,7 @@ import { createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
 import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
-import { TEMPERAMENT_SCENE } from "./show-score";
+import { NUMEROLOGY_PROLOGUE_CUE, TEMPERAMENT_SCENE } from "./show-score";
 import { useTempo } from "./tempo";
 import type { LeadInClock } from "./dj-lead-in";
 import type { WeaveGesture } from "./interlude-gesture";
@@ -258,6 +258,11 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
   const liveNotes = [...new Set(live.flat())].sort((a, b) => a - b);
   const percussion=ritualLayer(scene);
   return <div className="extended-instrument" data-extended-scene={scene}>
+    {scene === NUMEROLOGY_PROLOGUE_CUE && <dl className="number-prologue" aria-label="Mapa numerológico">
+      <div><dt>0–9</dt><dd>Recorrimos los conceptos abstractos.</dd></div>
+      <div><dt>10–19</dt><dd>Con el primer material sonoro esbozamos nuestra primera creación.</dd></div>
+      <div><dt>20–29</dt><dd>Vamos a construir un mapa numerológico basado únicamente en la naturaleza propia de los números.</dd></div>
+    </dl>}
     {(scene === 31 || scene === 45) && <SpiralProjection analyser={analyser} attack={performance.attack} scene={scene} clock={clock} notes={liveNotes} />}
     <div className="extended-cubes" ref={strip} role="group" aria-label={percussion ? "Tres cubos de percusión" : "Tres cubos de frecuencias"}>
       {CUBE_TRACKS.map((track) => {
@@ -293,7 +298,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
         </div>;
       })}
     </div>
-    {performance.timbre && <>
+    {performance.timbre && scene !== NUMEROLOGY_PROLOGUE_CUE && <>
       <div className="extended-manual-strip">
         {!percussion && <LiveChordTimeline histories={histories} live={liveNotes} compact />}
       </div>

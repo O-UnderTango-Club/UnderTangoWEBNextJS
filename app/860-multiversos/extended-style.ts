@@ -7,6 +7,22 @@ export const EXTENDED_STYLE = `
   .voice-loop-strip small { max-width:16rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .zero-stage[data-extended-dark] .zero-scene-number { color: #eee9fa; }
   .extended-instrument { width: min(95%, 1120px); padding-top: min(clamp(26px, 6dvh, 56px), 8cqh); }
+  .extended-instrument:has(> .number-prologue) {
+    width:92%; padding-top:min(9cqh,3.5rem); display:grid; align-content:center; gap:2.4cqh;
+  }
+  .number-prologue { margin:0 auto; width:min(100%,88ch); color:#f5efdf; }
+  .number-prologue > div { display:grid; grid-template-columns:3.55em 1fr; align-items:baseline;
+    gap:.65em; padding:.28em 0; border-top:1px solid #75665a;
+    font:400 min(3.5cqw,4.9cqh,2.45rem)/1.18 Georgia,serif; }
+  .number-prologue dt { text-align:right; font-variant-numeric:lining-nums tabular-nums; color:#e8bd88; }
+  .number-prologue dd { margin:0; text-wrap:pretty; }
+  .number-prologue > div:last-child dd { color:#ffdfaf; }
+  .number-prologue + .extended-cubes { width:min(100%,78cqh); justify-self:center; }
+  .number-prologue + .extended-cubes .extended-cube-space { height:15cqh; }
+  .number-prologue + .extended-cubes .extended-cube { --cube-depth:min(53cqi,8cqh); }
+  @container scene-display (max-width:34rem) {
+    .number-prologue > div { font-size:min(4.25cqw,4.65cqh); }
+  }
   .extended-cubes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.4rem, 1.1vw, 1rem); }
   .extended-instrument:is([data-extended-scene="31"],[data-extended-scene="45"]) .extended-cubes { display:none; }
   .zero-stage:has(.voluntad-stage,.type-projection) { background:#080810 !important; }

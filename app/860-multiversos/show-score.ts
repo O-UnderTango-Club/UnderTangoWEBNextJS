@@ -1,4 +1,6 @@
 // Original phase lengths are also used to recover older saved performances.
+// Stable cue ID for the visible scene 20.
+export const NUMEROLOGY_PROLOGUE_CUE = 21;
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
 export const PIANO_NOTATION_FIRST_CUE = 88;
@@ -44,7 +46,7 @@ const cues = [
   [RETIRED_SCENE, "Serie armónica · 111 Hz", 0],
   [18, "Tres cubos · Semitonos", 6],
   [19, "El timbre", 6],
-  [20, "Armónicos", 6], [21, "Filtro resonante", 6], [22, "Saturación", 6],
+  [20, "Armónicos", 6], [NUMEROLOGY_PROLOGUE_CUE, "Mapa numerológico", 16], [22, "Saturación", 6],
   [23, "Trémolo", 6], [24, "Modulación en anillo", 6], [25, "Chorus", 6],
   [26, "Flanger", 6], [27, "Phaser", 6], [28, "Eco", 6], [29, "Reverberación", 6],
   [30, "Ecos en estéreo", 6], [TEMPERAMENT_SCENE, "Bach · Temperamento igual y ondas concéntricas", 18],

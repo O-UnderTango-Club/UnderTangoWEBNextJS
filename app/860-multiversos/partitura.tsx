@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { ACTIVE_SCORE, displaySceneNumber, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { ACTIVE_SCORE, displaySceneNumber, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1480,7 +1480,7 @@ function ModuleZero({
       const previous=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"sceneSeconds112") ?? "null");
       if(Array.isArray(previous) && previous.length===SHOW_SCORE.length){
         const formerDefaults=[20,6,8,8,8,8,8,8,8,8,8,8,12];
-        return previous.map((seconds,id)=>id>=18 && id<=30 && seconds===formerDefaults[id-18] ? 6 : seconds);
+        return previous.map((seconds,id)=>id>=18 && id<=30 && seconds===formerDefaults[id-18] ? SHOW_SCORE[id].seconds : seconds);
       }
     } catch { /* Use the score when storage is unavailable. */ }
     return resolveShowDurations(previousSceneDurations());
@@ -2667,7 +2667,7 @@ function ModuleZero({
                   } else field.value = String(seconds);
                 }} onKeyDown={event => {if(event.key === "Enter")event.currentTarget.blur();}} /> s</label>}
             </div>
-            <small>{scoreTime(cueStarts[score.number])} · {layerType && `${layerType} · `}{percussion?.name ?? score.title}</small>
+            <small>{scoreTime(cueStarts[score.number])} · {layerType && `${layerType} · `}{score.number === NUMEROLOGY_PROLOGUE_CUE ? `${score.title} · ${percussion?.name}` : percussion?.name ?? score.title}</small>
             {sceneFilm && <>
               <p className="scene-film-caption">Fondo · {sceneFilm.clip.title}</p>
               {isActive && <div ref={setFilmControls} />}

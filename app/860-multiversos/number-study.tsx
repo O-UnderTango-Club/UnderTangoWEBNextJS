@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { strikeMembrane } from "./opening-sound";
 
+import { mirrorPhrase } from "./mirror-membrane";
+
 type Cue = { context: AudioContext; beginsAt: number };
 
-export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycle, paused}: {
-  cue: Cue; output: GainNode; clickOutput: GainNode; audible: boolean; bpm: number; clock: (ctx: BaseAudioContext) => number; cycle: number; paused: boolean;
+export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clock, cycle, paused}: {
+  mirror: boolean; cue: Cue; output: GainNode; clickOutput: GainNode; audible: boolean; bpm: number; clock: (ctx: BaseAudioContext) => number; cycle: number; paused: boolean;
 }) {
   const [hit, setHit] = useState(0);
   const transport = useRef({bpm, clock, paused, audible});
@@ -16,6 +18,7 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
     clickBus.connect(clickOutput);
     let first: number | undefined;
     let scheduled = -1;
+    const reversed = mirror ? mirrorPhrase(output) : null;
     const tails = new Set<ReturnType<typeof strikeMembrane>>();
     function tick() {
       const {bpm, clock, paused, audible} = transport.current;
@@ -27,6 +30,7 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
       }
       const elapsed = (now - origin) / beat - first;
       setHit(elapsed < 0 ? 0 : 1 + Math.floor(elapsed));
+      const reverseReady = reversed?.schedule(now, origin + first * beat, beat);
       const pulse = Math.floor(elapsed + .04 / beat);
       if (pulse < 0 || pulse <= scheduled) return;
       scheduled = pulse;
@@ -43,6 +47,7 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
         tone.onended = () => { tone.disconnect(); envelope.disconnect(); };
         tone.start(onset); tone.stop(onset + .05);
       }
+      if (reverseReady) return;
       const position = pulse % 16 + 1;
       const strong = position === 1 || position === 9;
       if (!strong && position !== 5 && position !== 13) return;
@@ -51,11 +56,11 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
     }
     tick();
     const timer = window.setInterval(tick, 15);
-    return () => { window.clearInterval(timer); clickBus.disconnect(); for (const tail of tails) tail.close(); };
-  }, [cue, output, clickOutput]);
+    return () => { window.clearInterval(timer); clickBus.disconnect(); reversed?.stop(); for (const tail of tails) tail.close(); };
+  }, [cue, output, clickOutput, mirror]);
 
   const count = hit ? (hit - 1) % 8 + 1 : 0;
-  return <div className="number-study" data-count={count} data-pulse={hit} aria-label="Ensayo numerológico de Cieslik">
+  return <div className="number-study" data-mirror={mirror} data-count={count} data-pulse={hit} aria-label="Ensayo numerológico de Cieslik">
     <style>{`
       .number-study { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
         color:#fff2d7; background:radial-gradient(ellipse at center,#241a2e,#100d19 72%);
@@ -79,6 +84,12 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
       .study-separator span { font-size:.77em; transform:translateY(-1.15em); transition:transform .5s ease; }
       .study-separator[data-empty=true] i { transform:rotate(32deg); }
       .study-separator[data-empty=true] span { transform:translateY(0); }
+      .number-study[data-mirror=true] .study-line { direction:rtl; }
+      .number-study[data-mirror=true] .study-digit,.number-study[data-mirror=true] .study-direction p { direction:ltr; }
+      .number-study[data-mirror=true] .study-brace { left:calc(1.05em + 1%); right:1%; }
+      .number-study[data-mirror=true] .study-direction { left:1.05em; right:0; }
+      .number-study[data-mirror=true] .study-arrow { transform:scaleX(-1); }
+      @starting-style { .number-study[data-mirror=true] .study-digit[data-rolling=true] {transform:translateX(-100%) !important;} }
       @media(prefers-reduced-motion:reduce){.study-digit,.study-separator i,.study-separator span {transition:none;}}
     `}</style>
     <div className="study-line">
@@ -87,13 +98,14 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
           const serial = Math.max(1, hit - 8) + index;
           const slot = serial - Math.max(1, hit - 7);
           return <span key={serial} className="study-digit" data-rolling={serial > 8}
-            aria-hidden={slot < 0} style={{transform:`translateX(${slot * 100}%)`}}>
-            {(serial - 1) % 8 + 1}{serial === hit && count < 8 && <small>+1</small>}
+            aria-hidden={slot < 0} style={{transform:`translateX(${(mirror ? 7 - slot : slot) * 100}%)`}}>
+            {mirror ? 8 - (serial - 1) % 8 : (serial - 1) % 8 + 1}{serial === hit && count < 8 && <small>{mirror ? "+8" : "+1"}</small>}
           </span>;
         })}
       </div>
       {count === 8 && <div className="study-brace"><b>9</b></div>}
-      {hit > 8 && <div className="study-direction"><span className="study-arrow"/><p>El número 1 indica una direccionalidad precisa, que es aquella a la cual se dirige el siguiente número al sumarse 1.</p></div>}
+      {mirror && hit > 0 && hit <= 8 && <div className="study-direction"><p>{count === 8 ? "2 + 8 = 10 → 1 · 1 + 8 = 9" : `${10 - count} + 8 = ${18 - count} → ${9 - count}`}</p></div>}
+      {hit > 8 && <div className="study-direction"><span className="study-arrow"/><p>{mirror ? "El 8 indica la dirección exactamente contraria a la del 1. Al sumar 8 y reducir la suma a una cifra, llegamos al número anterior." : "El número 1 indica una direccionalidad precisa, que es aquella a la cual se dirige el siguiente número al sumarse 1."}</p></div>}
       {hit >= 8 && <div className="study-separator" data-empty={count !== 8} aria-label={count === 8 ? "Cero sobre la barra" : "Conjunto vacío"}><i/><span>0</span></div>}
     </div>
   </div>;

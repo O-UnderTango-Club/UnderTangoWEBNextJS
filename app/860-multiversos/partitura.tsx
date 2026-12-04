@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { ACTIVE_SCORE, displaySceneNumber, NUMBER_STUDY_CUE, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { ACTIVE_SCORE, displaySceneNumber, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -49,6 +49,7 @@ import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
 import { midiBpm, sceneTempo, useTempo, TempoProvider } from "./tempo";
 import { TempoControl, type TempoMidi } from "./tempo-control";
+import { prepareMirrorMembranes } from "./mirror-membrane";
 import { SceneMixer } from "./scene-mixer";
 import { SceneVideo, sceneFilms } from "./scene-video";
 import { usesSceneKeyboard } from "./scene-instrument";
@@ -1444,6 +1445,15 @@ function ModuleZero({
   const extendedPlaying = isPlayableExtendedScene(extendedScene);
   const filterValues = useRef(filters);
   filterValues.current = filters;
+  useEffect(() => {
+    const warm = () => { void prepareMirrorMembranes().catch(() => {}); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 100);
+    return () => window.clearTimeout(id);
+  }, []);
   const [studyMetronome, setStudyMetronome] = useSavedSetting("numberStudyMetronome", true);
   const [showSubtitles, setShowSubtitles] = useSavedSetting("showSubtitles", false);
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");
@@ -1665,7 +1675,7 @@ function ModuleZero({
   }, [enterStage]);
 
   useEffect(() => {
-    if (extendedScene === NUMBER_STUDY_CUE) return;
+    if (isNumberStudy(extendedScene)) return;
     if ((!nextTimedScene && extendedScene !== 111) || nextAfterSeconds === 0 || !cue || paused) return;
     if (hasScoredTake(extendedScene)) {
       if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null);
@@ -2610,7 +2620,7 @@ function ModuleZero({
         <ExtendedArt scene={TEMPERAMENT_SCENE} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused}/>}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
       {coda && cue && <CodaProjection ballot={ballot} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
-      {extendedScene && extendedScene !== NUMBER_STUDY_CUE && !liveSet && !coda && cue && !audienceScene && (extendedScene === 42 || extendedScene === 62
+      {extendedScene && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 42 || extendedScene === 62
         ? <TypeProjection scene={extendedScene} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} output={outputRef.current} analyser={spiralAnalyser} attack={extended.attack} />
         : extendedScene === 60
         ? <PrimeraVoluntad key={cue.beginsAt} clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
@@ -2660,7 +2670,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {score.number === NUMBER_STUDY_CUE ? <span>Avance manual · ciclo de 8 pulsos</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {isNumberStudy(score.number) ? <span>Avance manual · ciclo de 8 pulsos</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {
@@ -2669,7 +2679,7 @@ function ModuleZero({
                   } else field.value = String(seconds);
                 }} onKeyDown={event => {if(event.key === "Enter")event.currentTarget.blur();}} /> s</label>}
             </div>
-            <small>{scoreTime(cueStarts[score.number])} · {layerType && `${layerType} · `}{score.number === NUMEROLOGY_PROLOGUE_CUE ? `${score.title} · ${percussion?.name}` : percussion?.name ?? score.title}</small>
+            <small>{scoreTime(cueStarts[score.number])} · {layerType && `${layerType} · `}{(score.number === NUMEROLOGY_PROLOGUE_CUE || isNumberStudy(score.number) && percussion) ? `${score.title} · ${percussion?.name}` : percussion?.name ?? score.title}</small>
             {sceneFilm && <>
               <p className="scene-film-caption">Fondo · {sceneFilm.clip.title}</p>
               {isActive && <div ref={setFilmControls} />}
@@ -2680,9 +2690,9 @@ function ModuleZero({
               : "Cada tecla toca el siguiente golpe del ciclo."}</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
             {(mode === 31 || mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}
-            {score.number === NUMBER_STUDY_CUE && <label><input type="checkbox" checked={studyMetronome}
+            {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}
               onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
-            {score.number !== NUMBER_STUDY_CUE && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
+            {!isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
               aria-label={`Ajustar duración de la escena ${number}`} aria-valuetext={`${seconds} segundos`}
               onChange={event => editSeconds(score.number,event.currentTarget.valueAsNumber)} />}
             {mode === "opening" && <>
@@ -2924,7 +2934,7 @@ function ModuleZero({
           </div>
         </details>
         <DjConsole output={cue && !finished ? audioMix.current?.dj ?? null : null}
-          pulseKick={cue && !finished && sceneNumber !== NUMBER_STUDY_CUE ? audioMix.current?.pulseKick ?? null : null}
+          pulseKick={cue && !finished && !isNumberStudy(sceneNumber) ? audioMix.current?.pulseKick ?? null : null}
           leadKick={cue && !finished ? audioMix.current?.leadKick ?? null : null}
           scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} holdFocusPads={holdFocusPads} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock} transportRun={transportRun.current}

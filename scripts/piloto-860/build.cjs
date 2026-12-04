@@ -18,13 +18,13 @@ if (durationFile && (!Array.isArray(officialTimes) || officialTimes.length !== 1
 if (!portable && (controls.format !== "undertango-860/controles-v1" || !controls.settings)) throw Error("Falta el mapa del Órganon.");
 const entries = fs.readdirSync(route).filter(name => /\.tsx?$/.test(name) && !["page.tsx","layout.tsx"].includes(name));
 entries.push("organon/page.tsx", "votar/page.tsx");
-const mime = {".wav":"audio/wav",".mp3":"audio/mpeg",".ogg":"audio/ogg",".mp4":"video/mp4",".png":"image/png",".jpg":"image/jpeg"};
+const mime = {".wav":"audio/wav",".mp3":"audio/mpeg",".m4a":"audio/mp4",".ogg":"audio/ogg",".mp4":"video/mp4",".png":"image/png",".jpg":"image/jpeg"};
 const assets = new Map();
 function inlineAssets(source) {
   return source.replaceAll(/(["'])\/multiversos\/([\w.-]+)\1/g, (_, quote, asset) => {
     if (!assets.has(asset)) {
-      if (mediaListFile && asset==="tango-rave-overlay.mp4") {
-        // The ZIP already contains this large video. Keep its native file streaming.
+      if (mediaListFile && ["tango-rave-overlay.mp4","contando-lados-posadas.mp4","preludio-futurista.m4a"].includes(asset)) {
+        // These large assets are already included in the ZIP. Use native streaming.
         assets.set(asset,"./Audiovisuales/"+asset);
       } else {
         const bytes=fs.readFileSync(path.join(root,"public/multiversos",asset));

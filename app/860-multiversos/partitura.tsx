@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { ACTIVE_SCORE, displaySceneNumber, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1486,12 +1486,17 @@ function ModuleZero({
   const strikes = useRef<StrikeLog["current"]>({hits: [], energy: 0});
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
 
-  const [savedSeconds, setSavedSeconds] = useSavedSetting<number[]>("sceneSecondsManualLayers", () => {
+  const [savedSeconds, setSavedSeconds] = useSavedSetting<number[]>("sceneSecondsPrelude", () => {
     try {
+      const current=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"sceneSecondsManualLayers") ?? "null");
+      if(Array.isArray(current) && current.length===SHOW_SCORE.length) {
+        return current.map((seconds,id)=>id===FUTURIST_PRELUDE_CUE && seconds===7 ? SHOW_SCORE[id].seconds : seconds);
+      }
       const previous=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"sceneSeconds112") ?? "null");
       if(Array.isArray(previous) && previous.length===SHOW_SCORE.length){
         const formerDefaults=[20,6,8,8,8,8,8,8,8,8,8,8,12];
-        return previous.map((seconds,id)=>id>=18 && id<=30 && seconds===formerDefaults[id-18] ? SHOW_SCORE[id].seconds : seconds);
+        return previous.map((seconds,id)=>(id>=18 && id<=30 && seconds===formerDefaults[id-18]) || (id===FUTURIST_PRELUDE_CUE && seconds===7)
+          ? SHOW_SCORE[id].seconds : seconds);
       }
     } catch { /* Use the score when storage is unavailable. */ }
     return resolveShowDurations(previousSceneDurations());
@@ -2119,6 +2124,8 @@ function ModuleZero({
       .coda-stage:has(.coda-qr) > .reference-visual:is([data-reference-scene="92"],[data-reference-scene="96"],[data-reference-scene="100"]) {opacity:.78;}
       .coda-stage[data-reference-ballot] .coda-qr {width:min(100%,48cqh,30vw);margin-top:min(24cqh,13rem);}
       @container(max-width:430px){.coda-stage[data-reference-ballot] .coda-qr {width:min(100%,42cqh);}}
+      .live-set[data-scene="43"] > .scene-film { z-index:1; }
+      .live-set[data-scene="43"]:has(> .scene-film:not([hidden])) > .live-set-heading { visibility:hidden; }
       .scene-film[hidden] { display:none; }
       .live-set:has(> .scene-film:not([hidden])) > canvas[data-resonant-scene] { mix-blend-mode:screen; }
       .scene-film-caption { margin:.65rem 0 .25rem; font-size:.82rem; }
@@ -2406,6 +2413,7 @@ function ModuleZero({
       .dj-mix-row {display:grid;gap:.3rem;grid-template-columns:minmax(0,1fr) auto;align-items:center;}
       .dj-pad-bank {display:grid;gap:.3rem;border-inline-start:2px solid #73cbbd;padding-inline-start:.4rem;}
       .dj-pad-bank + .dj-pad-bank {border-color:#bb9bee;}
+      .dj-pad-bank[data-side="A"] .dj-pads {grid-template-columns:repeat(3,minmax(0,1fr));}
       .dj-pads {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;}
       .dj-pad-cell {min-width:0;display:grid;gap:.22rem;}
       .zero-controls .dj-pad {display:grid;gap:.1rem;min-width:0;text-align:left;}

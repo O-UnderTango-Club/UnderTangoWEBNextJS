@@ -6,6 +6,9 @@ export const isNumberStudy = (cue: number | null) => cue === NUMBER_STUDY_CUE ||
 export const NUMEROLOGY_PROLOGUE_CUE = 21;
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
+export const FUTURIST_PRELUDE_CUE = 43; // Eco de letras · escena 42 visible.
+// 206 s at Eco de letras + 114 s of following cues leave the 317.48 s
+// recording intact before the original Hardstyle 28 s lead-in.
 export const PIANO_NOTATION_FIRST_CUE = 88;
 
 export const SHOW_TRANSITIONS = { pointHold: 2.5, lineHold: 4, trailTurn: 3 } as const;
@@ -57,7 +60,7 @@ const cues = [
   [35, "Arpegio", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
   [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "El punto pensado", 18],
-  [43, SHOW_INTERLUDES[43], 7], [44, SHOW_INTERLUDES[44], 8], [45, "Espiral expansiva", 18],
+  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 206], [44, SHOW_INTERLUDES[44], 8], [45, "Espiral expansiva", 18],
   [46, SHOW_INTERLUDES[46], 8], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],
   [49, SHOW_INTERLUDES[49], 8], [50, SHOW_INTERLUDES[50], 8], [51, SHOW_INTERLUDES[51], 8],
   [52, SHOW_INTERLUDES[52], 8], [53, SHOW_INTERLUDES[53], 8], [54, SHOW_INTERLUDES[54], 8],

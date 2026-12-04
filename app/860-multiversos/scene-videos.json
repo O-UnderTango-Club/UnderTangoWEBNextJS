@@ -85,5 +85,26 @@
         "reason": "Después del piano y la voz, aparece el escenario físico y el video se funde a negro antes de que respire la sala."
       }
     ]
+  },
+  {
+    "title": "Contando lados vimos los cubos",
+    "source": "Multiversos 860 - Posadas 12-12 - Tipografia umbral.mp4",
+    "sha256": "14fd0287974142a956d51ddcaea6704aefd15aca42943df72477e803569746c1",
+    "src": "/multiversos/contando-lados-posadas.mp4",
+    "width": 1080,
+    "height": 1920,
+    "seconds": 30,
+    "audio": null,
+    "syncDeckTrack": "860-preludio-futurista",
+    "image": "Teselaciones arquimedianas, cubos y títulos del videoclip final de Posadas.",
+    "uses": [
+      {
+        "scene": 43,
+        "loop": false,
+        "opacity": 0.8,
+        "fit": "contain",
+        "reason": "El videoclip amplía el dibujo reactivo de Eco de letras y sigue el reloj de Preludio Futurista en el deck A."
+      }
+    ]
   }
 ]

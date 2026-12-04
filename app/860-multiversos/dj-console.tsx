@@ -5,7 +5,7 @@ import {DJ_CONTROL, DJ_MIDI, DJ_MIDI_NAMES, DJ_PADS, isDjPad, isInpulse200,
   type DeckSide, type DjCommand, type DjMidiMap, type DjMidiMessage, type DjMidiTarget, type DjPad} from "./dj-midi";
 import {MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment} from "./midi-reassignment";
 import { localMediaFiles, type LibraryFile } from "./media-library";
-import { ACTIVE_SCORE, displaySceneNumber, type ShowScene } from "./show-score";
+import { ACTIVE_SCORE, displaySceneNumber, FUTURIST_PRELUDE_CUE, type ShowScene } from "./show-score";
 import { useSavedSetting } from "./saved-setting";
 import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
@@ -14,7 +14,7 @@ import { FOCUS_CUE, leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-
 import { useKickTrack } from "./electronic-kick";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
-type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number };
+type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number; nativeSpeed?:boolean };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number };
@@ -50,8 +50,12 @@ const quero: Track = {
   url: "/multiversos/quero-ver-quem-sente-de-verdade.ogg",
   bpm: 150,
 };
+const futuristPrelude: Track = {
+  id: "860-preludio-futurista", name: "Preludio Futurista",
+  url: "/multiversos/preludio-futurista.m4a", nativeSpeed: true,
+};
 const defaultTracks: Track[] = [
-  unEstiloDificil, trancePsicomusical, unCuerpo, quero,
+  unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude,
   {id:"860-59", name:"een vriend van Hakken uit Nederland · fragmento", url:"/multiversos/repertorio-hakken.mp3", bpm:188},
   {id:"860-67", name:"Un Cuerpo Musical Electrónico · fragmento", url:"/multiversos/repertorio-cuerpo.mp3", bpm:137},
   {id:"860-79", name:"trance psicomusical · fragmento", url:"/multiversos/repertorio-trance.mp3", bpm:145},
@@ -60,19 +64,21 @@ const defaultTracks: Track[] = [
 const AUTO_SCENES = ACTIVE_SCORE.filter(({number}) => number !== 0);
 const djLibrary = "860-multiversos-dj";
 const DECKS = ["A","B"] as const;
-const DECK_PADS: Record<DeckSide, readonly [DjPad, DjPad]> = {A:["pad1","pad2"], B:["pad3","pad4"]};
+const DECK_PADS: Record<DeckSide, readonly DjPad[]> = {A:["pad1","pad2","padA3"], B:["pad3","pad4"]};
 const padDeck = (pad: DjPad): DeckSide => DECK_PADS.A.includes(pad) ? "A" : "B";
 
 function padScene(pad: DjPad, preset: PadPreset): ShowScene {
   if (!preset.trackId) return 0;
   // Primera voluntad is visible scene 59 (stable score ID 60).
-  return preset.autoScene ?? (pad === "pad1" && preset.trackId === unEstiloDificil.id ? 60 : 0);
+  return preset.autoScene ?? (pad === "pad1" && preset.trackId === unEstiloDificil.id ? 60
+    : pad === "padA3" && preset.trackId === futuristPrelude.id ? FUTURIST_PRELUDE_CUE : 0);
 }
 const defaultPads: Record<DjPad, PadPreset> = {
   pad1: {trackId: unEstiloDificil.id},
   pad2: {trackId: trancePsicomusical.id},
   pad3: {trackId: unCuerpo.id},
   pad4: {trackId: quero.id},
+  padA3: {trackId: futuristPrelude.id},
 };
 
 function initialPads(): Record<DjPad, PadPreset> {
@@ -131,7 +137,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   const consumedLaunch = useRef<Launch | undefined>(undefined);
   const [position,setPosition] = useState(0), [duration,setDuration] = useState(0);
   const [playing,setPlaying] = useState(false), [error,setError] = useState("");
-  const speed=deckPlaybackRate(targetBpm,originalBpm);
+  const speed=track?.nativeSpeed ? 1 : deckPlaybackRate(targetBpm,originalBpm);
   useLayoutEffect(()=>{
     const player=audio.current;
     if(!player)return;
@@ -256,7 +262,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   return <div className="dj-deck" role="region" aria-label={"Deck "+side} data-side={side} data-playing={playing}>
     <div className="dj-deck-head"><strong>Deck {side}</strong><small>{DJ_MIDI_NAMES[pad]}</small></div>
     <p className="dj-track">{track?.name ?? "Sin tema cargado"}</p>
-    {track && <div className="dj-track-tempo">
+    {track && !track.nativeSpeed && <div className="dj-track-tempo">
       <label title="BPM de referencia de la pista. Podés corregirlo si varía el pulso.">BPM original
         <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""}
           placeholder="BPM" min={MIN_BPM} max={MAX_BPM} step={1}
@@ -272,7 +278,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
         {Number((originalBpm*speed).toFixed(1))} BPM
       </output> : targetBpm>0 && <small>Ingresá el BPM original.</small>}
     </div>}
-    <audio key={route.version} ref={audio} preload="auto" src={track?.url}
+    <audio key={route.version} ref={audio} preload="auto" src={track?.url} data-dj-track={track?.id}
       onLoadedMetadata={e=>{const n=e.currentTarget.duration;setDuration(Number.isFinite(n)?n:0);
         if(resumeAt.current>0 && Number.isFinite(n)) e.currentTarget.currentTime=Math.min(resumeAt.current,n);}}
       onTimeUpdate={e=>setPosition(e.currentTarget.currentTime)}
@@ -319,7 +325,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const automatic = DJ_PADS.flatMap(pad => {
     const preset = presets[pad], at = padScene(pad, preset);
     const track = library.find(item => item.id === preset.trackId);
-    return at && track && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
+    return at && track && !track.nativeSpeed && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;
@@ -611,9 +617,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
       </small>}
       <small>Esc. programa el arranque del pad. Con 0, el pad queda manual.</small>
       {DECKS.map(side=>{
-        const [first, second] = DECK_PADS[side];
-        const scene = padScene(first,presets[first]);
-        return <div key={side} className="dj-pad-bank" role="group" aria-label={"Pads del deck "+side}>
+        return <div key={side} className="dj-pad-bank" data-side={side} role="group" aria-label={"Pads del deck "+side}>
           <strong>Deck {side}</strong>
           <div className="dj-pads">
             {DECK_PADS[side].map(pad=>{
@@ -650,8 +654,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
               </div>;
             })}
           </div>
-          {scene !== 0 && scene === padScene(second,presets[second]) &&
-            <small role="status">Escena {displaySceneNumber(scene)} compartida. En {side} arranca {DJ_MIDI_NAMES[first]}.</small>}
+
         </div>;
       })}
       <details className="dj-library">

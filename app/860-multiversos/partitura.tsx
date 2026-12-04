@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import styles from "./page.module.css";
 import { frequencyPoint, OCTAVE_NOTES, ORIGINAL_NOTES, tuningAt, type FrequencyVector } from "./frequency-tuning";
 import { sceneNoiseBuffers, scheduleContinuationAudio } from "./scene-audio";
-import { collideIntoPitch, collisionTiming, loadQuestion, NOISE_KEYS, OPENING_QUESTION, pointTiming, speakQuestion, universeStrikeWeight, whiteOverture, WAVE_SECONDS, type PointStrike, type StrikeLog } from "./opening-sound";
+import { collideIntoPitch, collisionTiming, loadQuestion, NOISE_KEYS, OPENING_QUESTION, pointTiming, speakQuestion, recordOpeningStrike, whiteOverture, type PointStrike, type StrikeLog } from "./opening-sound";
 import { openingFraction, CollisionReadout, OpeningProjection } from "./opening-projection";
 import { CONTINUATION_SCENES, DEFAULT_PAIR, NOISE_COLORS, NOISE_IDS, type ContinuationScene, type NoiseColor, type NoisePair } from "./scene-cues";
 import { ContinuationProjection } from "./scene-visuals";
@@ -1578,12 +1578,10 @@ function ModuleZero({
   useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
+  const openingSceneRef = useRef(sceneNumber);
+  useLayoutEffect(() => { openingSceneRef.current = sceneNumber; }, [sceneNumber]);
   const hitPoint = useCallback((hit: PointStrike) => {
-    const previous = strikes.current;
-    strikes.current = {
-      hits: [...previous.hits.filter(p => p.clock.currentTime - p.time < WAVE_SECONDS).slice(-31), hit],
-      energy: previous.energy + universeStrikeWeight(hit.velocity),
-    };
+    strikes.current = recordOpeningStrike(strikes.current, hit, openingSceneRef.current);
     liveAttack.current = {count: liveAttack.current.count + 1, frequency: hit.frequency, velocity: hit.velocity};
   }, [liveAttack]);
   useLayoutEffect(() => { strikes.current = {hits: [], energy: 0}; }, [scoreClock, openingActive]);

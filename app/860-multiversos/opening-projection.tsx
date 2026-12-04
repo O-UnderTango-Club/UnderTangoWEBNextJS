@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { collisionPulse, collisionTiming, FINAL_COLLISION_HZ, pointTiming, universeStrikeWeight, WAVE_SECONDS, type StrikeLog } from "./opening-sound";
+import { collisionPulse, collisionTiming, FINAL_COLLISION_HZ, pointTiming, WAVE_SECONDS, type StrikeLog } from "./opening-sound";
 
 type Cue = { context: AudioContext; beginsAt: number };
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -53,7 +53,7 @@ export function openingFraction(log: StrikeLog["current"], still: boolean) {
   let arrived = log.energy;
   for (const hit of log.hits) {
     const age = Math.max(0, hit.clock.currentTime - hit.time);
-    arrived -= universeStrikeWeight(hit.velocity) * (1 - ease(age / (still ? .14 : .95)));
+    arrived -= hit.revealWeight * (1 - ease(age / (still ? .14 : .95)));
   }
   return clamp(arrived / fullStrengthStrikes);
 }

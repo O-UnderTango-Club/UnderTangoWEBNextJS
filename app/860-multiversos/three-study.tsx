@@ -93,7 +93,7 @@ export function ThreeStudy({cue, startBeat, bpm, clock, output, audible, paused}
   }, [cue,startBeat,output,clock]);
   const step = Math.floor(pulse/3), firstVisible = Math.max(0,step-3);
   const gold="#efba76", blue="#87d7ea", ink="#fff0d9";
-  return <section className="three-study" aria-label="Ensayo numerológico de Cieslik · El tres" data-step={step}>
+  return <div role="group" className="three-study" aria-label="Ensayo numerológico de Cieslik · El tres" data-step={step}>
     <style>{`
       .three-study { position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(ellipse,#291e30,#110e1c 73%); color:#fff0d9; pointer-events:none; }
       .three-study svg { width:96%; height:78%; overflow:visible; font-family:Georgia,serif; }
@@ -123,5 +123,5 @@ export function ThreeStudy({cue, startBeat, bpm, clock, output, audible, paused}
       </g>}
     </svg>
     {step<0 && <p>{narration}{voiceFailed && <small> · Voz no disponible</small>}</p>}
-  </section>;
+  </div>;
 }

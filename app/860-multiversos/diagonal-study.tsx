@@ -41,7 +41,8 @@ export function guiroLoop(ctx: AudioContext, bpm:number, inverse:boolean) {
       mode.previous=mode.last;mode.last=ringing;sample+=ringing;
     }
     const fade=Math.min(1,(length-1-i)/(.038*rate));
-    scrape[i]=sample*fade*fade;
+    const attack=1+.95*Math.exp(-t/.012);
+    scrape[i]=sample*attack*fade*fade;
     if(Math.abs(scrape[i])>Math.abs(scrape[peak]))peak=i;
   }
   const gain=.27/Math.max(.001,Math.abs(scrape[peak]));

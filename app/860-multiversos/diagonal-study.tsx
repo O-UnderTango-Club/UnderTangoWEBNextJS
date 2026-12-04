@@ -2,26 +2,50 @@ import { useEffect, useRef, useState } from "react";
 
 const mod = (n:number, m:number) => ((n % m) + m) % m;
 
-// Wooden ridges excite a hollow resonator. Render both directions from the same scrape.
+// One brushed-metal scrape feeds both slots. The reverse loop uses these exact samples.
 export function guiroLoop(ctx: AudioContext, bpm:number, inverse:boolean) {
-  const rate = ctx.sampleRate, beat = rate*60/bpm;
-  const scrape = new Float32Array(Math.round(Math.min(.36*rate, beat*.86)));
-  let ridgePhase=1, age=0, ridgeGain=0, seed=71, peak=0;
-  for(let i=0; i<scrape.length; i++) {
-    const u=i/scrape.length;
-    ridgePhase += (55+75*u)/rate;
-    if(ridgePhase>=1) {
-      ridgePhase-=1; age=0;
-      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      ridgeGain=(.8+.2*seed/4294967296)*(1-.75*u);
+  const rate=ctx.sampleRate, beat=rate*60/bpm;
+  const length=Math.round(Math.min(.49*rate,beat*.96));
+  const scrape=new Float32Array(length);
+  const contact=Math.min(.145,length/rate*.44);
+  // Inharmonic partials of thin metal, with a little low body below the shimmer.
+  const modes=[
+    [1187,.046,.045],[2609,.13,.16],[3779,.21,.21],
+    [4967,.17,.15],[6581,.11,.10],[8243,.069,.045]
+  ].filter(([hz])=>hz<rate*.44).map(([hz,decay,gain])=>{
+    const phase=2*Math.PI*hz/rate, damping=Math.exp(-1/(rate*decay));
+    return {a:2*damping*Math.cos(phase),b:damping*damping,
+      drive:gain*Math.sin(phase),last:0,previous:0};
+  });
+  let seed=71;
+  const noise=()=>{
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    return seed/2147483648-1;
+  };
+  let nextRidge=0, ridgeGain=0, ridgeAge=0, lastNoise=0, peak=0;
+  for(let i=0;i<length;i++){
+    const t=i/rate, progress=Math.min(1,t/contact);
+    if(t<contact && i>=nextRidge){
+      ridgeAge=0;
+      ridgeGain=(1-progress)**1.35*(i===0?1:.58+.14*noise());
+      nextRidge=i+Math.round(rate*(.009+.010*progress)*(1+.22*noise()));
     }
-    const t=age++/rate;
-    const shell=Math.sin(2*Math.PI*810*t)*Math.exp(-320*t)
-      +.65*Math.sin(2*Math.PI*1810*t)*Math.exp(-520*t)
-      +.34*Math.sin(2*Math.PI*3200*t)*Math.exp(-800*t);
-    scrape[i]=.34*shell*ridgeGain*Math.min(1,(1-u)*26);
-    if(Math.abs(scrape[i])>Math.abs(scrape[peak])) peak=i;
+    const white=noise(), air=(white-lastNoise)*.5;
+    lastNoise=white;
+    const strike=ridgeAge===0?ridgeGain:0;
+    const brush=air*ridgeGain*Math.exp(-ridgeAge/(.0022*rate));
+    ridgeAge++;
+    let sample=.12*brush;
+    for(const mode of modes){
+      const ringing=mode.a*mode.last-mode.b*mode.previous+mode.drive*(strike+.11*brush);
+      mode.previous=mode.last;mode.last=ringing;sample+=ringing;
+    }
+    const fade=Math.min(1,(length-1-i)/(.038*rate));
+    scrape[i]=sample*fade*fade;
+    if(Math.abs(scrape[i])>Math.abs(scrape[peak]))peak=i;
   }
+  const gain=.27/Math.max(.001,Math.abs(scrape[peak]));
+  for(let i=0;i<length;i++)scrape[i]*=gain;
   const loop=ctx.createBuffer(1,Math.round(2*beat),rate), out=loop.getChannelData(0);
   if(inverse) {
     const at=Math.round(beat)+peak;

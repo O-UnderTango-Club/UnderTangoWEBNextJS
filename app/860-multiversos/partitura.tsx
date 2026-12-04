@@ -1444,6 +1444,7 @@ function ModuleZero({
   const extendedPlaying = isPlayableExtendedScene(extendedScene);
   const filterValues = useRef(filters);
   filterValues.current = filters;
+  const [studyMetronome, setStudyMetronome] = useSavedSetting("numberStudyMetronome", true);
   const [showSubtitles, setShowSubtitles] = useSavedSetting("showSubtitles", false);
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");
   const autoCameraStarted = useRef(false);
@@ -2573,7 +2574,7 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer studyMetronome={studyMetronome} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={coda} liveSet={liveSet}
         voiceScene={extendedScene === 31 || extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
@@ -2679,6 +2680,8 @@ function ModuleZero({
               : "Cada tecla toca el siguiente golpe del ciclo."}</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
             {(mode === 31 || mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}
+            {score.number === NUMBER_STUDY_CUE && <label><input type="checkbox" checked={studyMetronome}
+              onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
             {score.number !== NUMBER_STUDY_CUE && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
               aria-label={`Ajustar duración de la escena ${number}`} aria-valuetext={`${seconds} segundos`}
               onChange={event => editSeconds(score.number,event.currentTarget.valueAsNumber)} />}

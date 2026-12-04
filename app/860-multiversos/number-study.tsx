@@ -3,20 +3,22 @@ import { strikeMembrane } from "./opening-sound";
 
 type Cue = { context: AudioContext; beginsAt: number };
 
-export function NumberStudy({cue, output, bpm, clock, cycle, paused}: {
-  cue: Cue; output: GainNode; bpm: number; clock: (ctx: BaseAudioContext) => number; cycle: number; paused: boolean;
+export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycle, paused}: {
+  cue: Cue; output: GainNode; clickOutput: GainNode; audible: boolean; bpm: number; clock: (ctx: BaseAudioContext) => number; cycle: number; paused: boolean;
 }) {
   const [hit, setHit] = useState(0);
-  const transport = useRef({bpm, clock, paused});
-  transport.current = {bpm, clock, paused};
+  const transport = useRef({bpm, clock, paused, audible});
+  transport.current = {bpm, clock, paused, audible};
   const entryCycle = useRef(cycle);
   useLayoutEffect(() => {
     const ctx = cue.context;
+    const clickBus = ctx.createGain();
+    clickBus.connect(clickOutput);
     let first: number | undefined;
     let scheduled = -1;
     const tails = new Set<ReturnType<typeof strikeMembrane>>();
     function tick() {
-      const {bpm, clock, paused} = transport.current;
+      const {bpm, clock, paused, audible} = transport.current;
       if (paused || ctx.state !== "running") return;
       const origin = clock(ctx), beat = 60 / bpm, now = ctx.currentTime;
       if (first === undefined) {
@@ -24,47 +26,74 @@ export function NumberStudy({cue, output, bpm, clock, cycle, paused}: {
         first = Math.max(0, Math.ceil(((cue.beginsAt - origin) / beat - .00001) / length)) * length;
       }
       const elapsed = (now - origin) / beat - first;
-      setHit(elapsed < 0 ? 0 : 1 + Math.floor(elapsed / 8));
-      const half = Math.floor((elapsed + .04 / beat) / 4);
-      if (half < 0 || half <= scheduled) return;
-      const at = origin + (first + 4 * half) * beat;
-      scheduled = half;
+      setHit(elapsed < 0 ? 0 : 1 + Math.floor(elapsed));
+      const pulse = Math.floor(elapsed + .04 / beat);
+      if (pulse < 0 || pulse <= scheduled) return;
+      scheduled = pulse;
+      const at = origin + (first + pulse) * beat;
       if (now - at > .12) return;
+      const onset = Math.max(now, at);
+      if (audible) {
+        const tone = ctx.createOscillator(), envelope = ctx.createGain();
+        tone.frequency.value = 1400;
+        envelope.gain.setValueAtTime(.0001, onset);
+        envelope.gain.exponentialRampToValueAtTime(.14, onset + .002);
+        envelope.gain.exponentialRampToValueAtTime(.0001, onset + .045);
+        tone.connect(envelope).connect(clickBus);
+        tone.onended = () => { tone.disconnect(); envelope.disconnect(); };
+        tone.start(onset); tone.stop(onset + .05);
+      }
+      const position = pulse % 16 + 1;
+      const strong = position === 1 || position === 9;
+      if (!strong && position !== 5 && position !== 14) return;
       for (const tail of tails) if (now - tail.time > 1.5) tails.delete(tail);
-      tails.add(strikeMembrane(output, 42, half % 2 === 0 ? 1 : .16, true, Math.max(now, at)));
+      tails.add(strikeMembrane(output, 42, strong ? 1 : .16, true, onset));
     }
     tick();
     const timer = window.setInterval(tick, 15);
-    return () => { window.clearInterval(timer); for (const tail of tails) tail.close(); };
-  }, [cue, output]);
+    return () => { window.clearInterval(timer); clickBus.disconnect(); for (const tail of tails) tail.close(); };
+  }, [cue, output, clickOutput]);
 
   const count = hit ? (hit - 1) % 8 + 1 : 0;
-  return <div className="number-study" data-count={count} aria-label="Ensayo numerológico de Cieslik">
+  return <div className="number-study" data-count={count} data-pulse={hit} aria-label="Ensayo numerológico de Cieslik">
     <style>{`
       .number-study { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
         color:#fff2d7; background:radial-gradient(ellipse at center,#241a2e,#100d19 72%);
         font:400 min(8cqw,19cqh)/1 Georgia,serif; font-variant-numeric:lining-nums tabular-nums; }
       .study-line { display:grid; grid-template-columns:repeat(8,1fr) 1.05em; width:88%; align-items:center; text-align:center; position:relative; }
-      .study-digit { position:relative; }
-      .study-digit[data-hidden=true] { visibility:hidden; }
+      .study-track { grid-column:1/9; position:relative; height:1em; overflow:clip; overflow-clip-margin:.045em; padding-top:.65em; margin-top:-.65em; box-sizing:content-box; }
+      .study-digit { position:absolute; left:0; bottom:0; width:12.5%; transition:transform .15s ease-out; }
+      @starting-style { .study-digit[data-rolling=true] { transform:translateX(800%) !important; } }
+      .study-direction { position:absolute; left:0; right:1.05em; top:145%; }
+      .study-arrow { display:block; position:relative; border-top:2px solid #e8b77b; }
+      .study-arrow::after { content:""; position:absolute; right:0; top:-1px; width:.11em; height:.11em; border:solid #e8b77b; border-width:2px 2px 0 0; transform:translateY(-50%) rotate(45deg); }
+      .study-direction p { margin:.7em auto 0; max-width:56ch; font:400 min(3.7cqw,4.8cqh,2rem)/1.22 Georgia,serif; }
       .study-digit small { position:absolute; bottom:115%; left:50%; transform:translateX(-50%); color:#e9b670; font-size:.4em; }
       .study-brace { position:absolute; left:1%; right:calc(1.05em + 1%); bottom:120%; height:.22em;
-        border:solid #e8b77b; border-width:0 .025em .025em; border-radius:0 0 .18em .18em; }
-      .study-brace::after { content:""; position:absolute; left:50%; bottom:0; width:.12em; height:.12em;
-        border:solid #e8b77b; border-width:.025em .025em 0 0; transform:translate(-50%,50%) rotate(-45deg); background:#22192b; }
-      .study-brace b { position:absolute; bottom:.09em; left:50%; transform:translateX(-50%); font-size:.62em; font-weight:400; color:#e8b77b; }
+        border:solid #e8b77b; border-width:.025em .025em 0; border-radius:.18em .18em 0 0; }
+      .study-brace::after { content:""; position:absolute; left:50%; top:0; width:.12em; height:.12em;
+        border:solid #e8b77b; border-width:.025em .025em 0 0; transform:translate(-50%,-50%) rotate(135deg); background:#22192b; }
+      .study-brace b { position:absolute; bottom:.4em; left:50%; transform:translateX(-50%); font-size:.62em; font-weight:400; color:#e8b77b; }
       .study-separator { position:relative; height:1em; color:#e8b77b; display:grid; place-items:center; }
       .study-separator i { position:absolute; height:.94em; width:.045em; background:currentColor; transition:transform .5s ease; }
       .study-separator span { font-size:.77em; transform:translateY(-1.15em); transition:transform .5s ease; }
       .study-separator[data-empty=true] i { transform:rotate(32deg); }
       .study-separator[data-empty=true] span { transform:translateY(0); }
-      @media(prefers-reduced-motion:reduce){.study-separator i,.study-separator span {transition:none;}}
+      @media(prefers-reduced-motion:reduce){.study-digit,.study-separator i,.study-separator span {transition:none;}}
     `}</style>
     <div className="study-line">
-      {Array.from({length:8}, (_, index) => <span className="study-digit" key={index} data-hidden={index >= count}>
-        {index + 1}{index + 1 === count && count < 8 && <small>+1</small>}
-      </span>)}
+      <div className="study-track">
+        {Array.from({length:Math.min(hit, 9)}, (_, index) => {
+          const serial = Math.max(1, hit - 8) + index;
+          const slot = serial - Math.max(1, hit - 7);
+          return <span key={serial} className="study-digit" data-rolling={serial > 8}
+            aria-hidden={slot < 0} style={{transform:`translateX(${slot * 100}%)`}}>
+            {(serial - 1) % 8 + 1}{serial === hit && count < 8 && <small>+1</small>}
+          </span>;
+        })}
+      </div>
       {count === 8 && <div className="study-brace"><b>9</b></div>}
+      {hit > 8 && <div className="study-direction"><span className="study-arrow"/><p>El número 1 indica una direccionalidad precisa, que es aquella a la cual se dirige el siguiente número al sumarse 1.</p></div>}
       {hit >= 8 && <div className="study-separator" data-empty={count !== 8} aria-label={count === 8 ? "Cero sobre la barra" : "Conjunto vacío"}><i/><span>0</span></div>}
     </div>
   </div>;

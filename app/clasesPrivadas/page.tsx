@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 
 import Header from "../components/header";
 import Footer from "../components/footer";
@@ -32,6 +31,29 @@ export default function ClasesPrivadasPage() {
 
           <a href="https://wa.me/+5493757618270" className="hero-button" target="_blank">
             <i className="fab fa-whatsapp"></i> Reserva tu Clase por WhatsApp
+          </a>
+          <a className="tango-course-jump" href="#curso-online">
+            Ver el curso online ↓
+          </a>
+        </div>
+      </section>
+
+      <section className="tango-course" id="curso-online" aria-labelledby="curso-online-titulo">
+        <div className="tango-course-inner">
+          <div>
+            <p className="tango-course-kicker">Ø UnderTango Club · Curso online</p>
+            <h2 id="curso-online-titulo">El tango empieza caminando.</h2>
+            <p>De la caminata y el abrazo a los ochos y la musicalidad. Aprendé con 20 lecciones en español, a tu ritmo.</p>
+          </div>
+          <a
+            className="tango-course-button"
+            href="https://hotmart.com/es/marketplace/productos/20-lecciones-de-tango/F62016758K"
+            data-undertango-event="intent_click"
+            data-undertango-intent="aprender_tango"
+            data-undertango-subintent="curso_online_hotmart"
+            data-undertango-cta="Ver las 20 lecciones en Hotmart"
+          >
+            Ver las 20 lecciones en Hotmart →
           </a>
         </div>
       </section>

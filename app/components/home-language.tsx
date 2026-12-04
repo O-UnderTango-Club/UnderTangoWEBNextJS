@@ -34,6 +34,10 @@ const dictionary: Record<string, {en:string;pt:string}> = {
     "en": "A welcoming, hands-on experience to enjoy tango from the very first moment.",
     "pt": "Uma experiência simples e participativa para aproveitar o tango desde o primeiro momento."
   },
+  "Ver el curso de tango online →": {
+    pt: "Ver o curso de tango online →",
+    en: "See the online tango course →",
+  },
   "Quiero tomar una clase →": {
     "en": "I want a class →",
     "pt": "Quero fazer uma aula →"

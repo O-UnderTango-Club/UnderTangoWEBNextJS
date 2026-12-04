@@ -107,6 +107,7 @@ function paint(canvas:HTMLCanvasElement,scene:number,beat:number) {
     g.fillText(symbol(n),x(c),y(r));
   }
   g.restore();
+  g.textAlign="center";g.textBaseline="middle";
   let caption:string, detail:string;
   if(diagonal){
     const active=residue((step+1)*period), previous=residue(step*period)||9;

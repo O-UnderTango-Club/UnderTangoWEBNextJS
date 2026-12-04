@@ -1,4 +1,4 @@
-import { NUMBER_STUDY_CUE } from "./show-score";
+import { isNumberStudy, MIRROR_STUDY_CUE } from "./show-score";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
 import { loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
@@ -795,7 +795,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
     {children}
-    {takeScene === NUMBER_STUDY_CUE && cue && input && studyKick && <NumberStudy key={cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {isNumberStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}

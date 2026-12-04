@@ -45,7 +45,7 @@ export function NumberStudy({cue, output, clickOutput, audible, bpm, clock, cycl
       }
       const position = pulse % 16 + 1;
       const strong = position === 1 || position === 9;
-      if (!strong && position !== 5 && position !== 14) return;
+      if (!strong && position !== 5 && position !== 13) return;
       for (const tail of tails) if (now - tail.time > 1.5) tails.delete(tail);
       tails.add(strikeMembrane(output, 42, strong ? 1 : .16, true, onset));
     }

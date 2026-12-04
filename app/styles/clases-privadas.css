@@ -486,3 +486,71 @@ body {
     padding: 3rem 1rem;
   }
 }
+.tango-course-jump {
+  display: flex;
+  width: fit-content;
+  margin: 1rem auto 0;
+  color: #fff8ef;
+  background: #350410;
+  border: 1px solid #f1d4b7;
+  border-radius: 50px;
+  padding: .6rem 1.1rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.tango-course {
+  scroll-margin-top: 5rem;
+  padding: clamp(2.7rem, 7vw, 5rem) 1.5rem;
+  color: #fff8ef;
+  background: #350410;
+}
+
+.tango-course-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 2rem;
+  margin: 0 auto;
+  max-width: 69rem;
+}
+
+.tango-course-inner > div {
+  flex: 1 1 28rem;
+  min-width: 0;
+}
+
+.tango-course h2 {
+  line-height: 1.08;
+  font-size: clamp(2rem, 6vw, 3.6rem);
+  margin: .45rem 0 .8rem;
+}
+
+.tango-course-kicker {
+  color: #f1d4b7;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-size: .8rem;
+}
+
+.tango-course-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: .8rem 1.25rem;
+  background: #fff8ef;
+  border-radius: 50px;
+  color: #350410;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tango-course-button:hover {
+  text-decoration: underline;
+}
+
+.tango-course a:focus-visible, .tango-course-jump:focus-visible {
+  outline: 2px solid #f3ba8f;
+  outline-offset: 4px;
+}

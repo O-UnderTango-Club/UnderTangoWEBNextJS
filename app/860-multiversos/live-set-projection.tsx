@@ -259,6 +259,68 @@ function drawCrystalBass(
   ctx.restore();
 }
 
+const TRAIL_NETWORK_SCENE = 85; // Escena 84 visible · Arrastre.
+const trailNodes = [3,13,11,8,5,1];
+const trailClamp=(x:number)=>Math.min(1,Math.max(0,x));
+const trailNoise=(i:number)=>{const z=Math.sin(i*91.71+14.317)*43758.5453;return z-Math.floor(z);};
+
+function drawTrailNetwork(
+  ctx:CanvasRenderingContext2D,w:number,h:number,f:ReliefFrame,swell:number,age:number,key:number,reduced:boolean,
+) {
+  const horizon=h*.475, width=w*.86, height=h*.62;
+  const size=Math.min(w,h), motion=reduced ? 0 : f.time;
+  const morph=Math.sin(motion*.8)*.065;
+  ctx.clearRect(0,0,w,h);ctx.save();
+  const wash=ctx.createRadialGradient(w*.46,horizon,0,w*.46,horizon,w*.58);
+  wash.addColorStop(0,"rgba(46,15,39,.86)");
+  wash.addColorStop(.63,"rgba(14,5,20,.82)");
+  wash.addColorStop(1,"rgba(5,3,12,.82)");
+  ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+  const layers=trailNodes.map((count,layer)=>Array.from({length:count},(_,i)=>{
+    const u=count===1 ? .5 : i/(count-1), envelope=layer===0 ? .14 : 1-(layer-1)*.19;
+    const breath=1+morph+swell*.085;
+    const skew=layer===0 ? 0 : Math.sin(u*Math.PI)*size*.011;
+    const sway=Math.sin(motion*.62+layer*.8)*size*.016;
+    return {x:w*.065+layer*width/5+skew,y:horizon+(u-.5)*height*envelope*breath+sway};
+  }));
+  const link=(a:{x:number;y:number},b:{x:number;y:number})=>{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);};
+  ctx.beginPath();
+  for(let layer=0;layer<layers.length-1;layer++){
+    layers[layer].forEach((a,i)=>layers[layer+1].forEach((b,j)=>{
+      if(layer===0 || trailNoise(layer*379+i*43+j*11)<.70)link(a,b);
+    }));
+  }
+  ctx.lineWidth=Math.max(.45,size*.0009);ctx.strokeStyle="rgba(171,127,170,.34)";ctx.stroke();
+  const traveling=age>=0&&age<1.7;
+  const progress=reduced ? .52 : traveling ? trailClamp(age/1.12) : (motion*.27)%1;
+  const base=reduced ? .22+swell*.32 : traveling ? .34+.53*Math.exp(-age*.55) : .23+swell*.44;
+  for(let route=0;route<4;route++){
+    const nodes=layers.map((group,layer)=>group[(key*(2*layer+1)+route*(layer+3)+layer*layer)%group.length]);
+    for(let layer=0;layer<nodes.length-1;layer++){
+      const a=nodes[layer],b=nodes[layer+1];
+      const glow=Math.exp(-Math.pow((layer+.5-progress*5)*.86,2));
+      const alpha=base*(.25+.72*glow)*(route===0 ? 1 : .74);
+      ctx.beginPath();link(a,b);ctx.lineWidth=Math.max(2,size*.008);
+      ctx.strokeStyle=`rgba(243,64,150,${alpha*.20})`;ctx.stroke();
+      ctx.lineWidth=Math.max(1,size*.0022);
+      ctx.strokeStyle=`rgba(255,${route===0 ? 184 : 103},205,${alpha})`;ctx.stroke();
+      if(glow>.45){
+        const p=trailClamp(progress*5-layer);
+        ctx.beginPath();ctx.arc(a.x+(b.x-a.x)*p,a.y+(b.y-a.y)*p,Math.max(1,size*.0034),0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,230,246,${alpha*.91})`;ctx.fill();
+      }
+    }
+  }
+  for(const row of layers){
+    for(const p of row){
+      ctx.beginPath();ctx.arc(p.x,p.y,Math.max(1.4,size*.004),0,Math.PI*2);
+      ctx.fillStyle="#19101d";ctx.fill();ctx.lineWidth=Math.max(.55,size*.0012);
+      ctx.strokeStyle="rgba(231,197,223,.65)";ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower, paper, hand}: Pick<LiveSetProps,"scene"|"analyser"|"paused"|"bpm"|"fourPoles"|"starPair"|"flower"|"paper"|"hand">) {
   const surface = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
@@ -270,6 +332,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, previous = -100, low = 0;
     let breath=0, prismImpulse=0, crystalHit=0;
+    let trailTime=-10, trailStrike=0, trailKey=3;
     const openings=[0,0,0,0];
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
@@ -282,6 +345,18 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
       const pixelsW = Math.max(1, Math.round(w*scale)), pixelsH = Math.max(1, Math.round(h*scale));
       if (canvas.width !== pixelsW || canvas.height !== pixelsH) {canvas.width = pixelsW; canvas.height = pixelsH;}
       ctx.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
+      if (scene===TRAIL_NETWORK_SCENE) {
+        const f=signals.current;
+        const target=trailClamp(f.rms*5);
+        breath+=(target-breath)*(1-Math.exp(-dt*4));
+        if(f.attack>.045 && (f.attack>trailStrike+.045 || (f.frequency>0 && trailKey!==Math.abs(Math.round(69+12*Math.log2(f.frequency/440)))))) {
+          trailTime=f.time;
+          if(Number.isFinite(f.frequency) && f.frequency>0) trailKey=Math.abs(Math.round(69+12*Math.log2(f.frequency/440)));
+        }
+        trailStrike=f.attack;
+        drawTrailNetwork(ctx,w,h,f,breath,f.time-trailTime,trailKey,reduceMotion);
+        return;
+      }
       if (scene===CRYSTAL_BASS_SCENE) {
         const f=signals.current;
         const target=Math.min(1,Math.max(0,f.low*.76+f.rms*2));
@@ -394,7 +469,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   },[analyser,bpm,paused,scene,signals,fourPoles,starPair,flower,paper,hand]);
-  return <canvas ref={surface} className="live-set-drawing" data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} aria-hidden="true" />;
+  return <canvas ref={surface} className="live-set-drawing" data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} aria-hidden="true" />;
 }
 
 function LayerMark({index,pulse,meter}: {index:number;pulse:number;meter:number}) {
@@ -438,11 +513,11 @@ const style = `
 .live-set[data-family=psy] {background:radial-gradient(ellipse at 50% 52%,#1d1029 0,#0c101b 47%,#06070c 95%);}
 .live-set[data-family=tango] {color:#f0dfcb;background:radial-gradient(ellipse at 50% 53%,#2c1d1a,#0e0b0c 72%);}
 .live-set[data-family=cierre] {color:#e0d6c5;background:#0e0e10;}
-.live-set[data-crystal-bass] .live-set-drawing {opacity:.92;}
+.live-set:is([data-crystal-bass],[data-trail-network]) .live-set-drawing {opacity:.92;}
 .live-set .live-set-study,.live-set .live-set-drawing {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
-.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief],[data-prism-disc],[data-crystal-bass]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.live-set:is([data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief],[data-prism-disc],[data-crystal-bass],[data-trail-network]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
 .live-set-center small,.live-set-count {font:500 clamp(.72rem,1.8cqw,1rem)/1.3 system-ui,sans-serif;}
@@ -473,7 +548,7 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-family={family} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div className="live-set" data-scene={scene} data-family={family} data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}

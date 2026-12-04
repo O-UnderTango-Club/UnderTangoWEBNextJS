@@ -53,10 +53,10 @@ export function mirrorPhrase(output: GainNode) {
       if (!pair) return false;
       if (tempo !== beat) { stop(); last = -1; tempo = beat; }
       // Only queue accents whose reversed tail has entered the current four-beat window.
-      const first = Math.max(0, Math.ceil(((now - origin - .025) / beat) / 4) * 4);
+      const first = 3 + Math.max(0, Math.ceil(((now - origin - .025) / beat - 3) / 4)) * 4;
       for (let pulse = first; pulse <= first + 4; pulse += 4) {
         const at = origin + pulse * beat;
-        const take = pulse % 8 === 0 ? pair.strong : pair.soft;
+        const take = pulse % 8 === 3 ? pair.strong : pair.soft;
         const start = Math.max(origin, at - take.peak, at - 4 * beat);
         if (pulse <= last || start > now + .04) continue;
         const when = Math.max(now, start);
@@ -79,7 +79,7 @@ export async function makeStudyLoops(context: BaseAudioContext, bpm: number) {
   return [false, true].map(reverse => {
     const loop = context.createBuffer(2, frames, rate);
     for (const [take, at] of [[pair.strong, 0], [pair.soft, Math.round(frames / 2)]] as const) {
-      const start = at - (reverse ? Math.round(take.peak * rate) : 0);
+      const start = at + (reverse ? Math.round(frames * 3 / 8) - Math.round(take.peak * rate) : 0);
       const source = reverse ? take.buffer : take.forward;
       for (let ch = 0; ch < 2; ch++) {
         const data = source.getChannelData(ch), out = loop.getChannelData(ch);

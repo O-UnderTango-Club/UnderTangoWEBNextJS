@@ -48,7 +48,7 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
         tone.start(onset); tone.stop(onset + .05);
       }
       if (reverseReady) return;
-      const position = pulse % 16 + 1;
+      const position = (pulse + (mirror ? 13 : 0)) % 16 + 1;
       const strong = position === 1 || position === 9;
       if (!strong && position !== 5 && position !== 13) return;
       for (const tail of tails) if (now - tail.time > 1.5) tails.delete(tail);

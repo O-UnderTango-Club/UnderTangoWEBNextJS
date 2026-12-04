@@ -9,6 +9,7 @@ export const RECOVERED_CONTROLS = "860-controles-recuperados";
 export const MASTER_FADER = "-1";
 export const SYNTH_FADER = "synth-volume";
 export const LOOP_VOLUME_FADER = "loop-volume";
+export const KICK_VOLUME_FADER = "kick-volume";
 export const SCENE_TEMPO = "scene-tempo";
 export const LOOP_TEMPO = "loop-tempo";
 export const DJ_TEMPO = "dj-tempo";
@@ -23,6 +24,7 @@ export const VOLUME_FADER_LABELS = {
   [MASTER_FADER]: "Máster",
   [SYNTH_FADER]: "Volumen del sintetizador",
   [LOOP_VOLUME_FADER]: "Volumen de la lupera",
+  [KICK_VOLUME_FADER]: "Volumen del bombo",
 } as const;
 export type VolumeFader = keyof typeof VOLUME_FADER_LABELS;
 export type TempoFader = keyof typeof TEMPO_FADER_LABELS;
@@ -43,6 +45,7 @@ export function isFaderTarget(key: string): key is FaderTarget {
 export const BANK_ACTIONS = { volume: "Volumen", stop: "Stop", play: "Play inmediato", once: "Una vuelta", next: "Play en el 1", toggle: "Play / stop", select: "Elegir destino" } as const;
 export const TRANSPORT_NAMES = {
   play: "Play general", pauseScene: "Pausa general", stopScene: "Stop general", record: "Grabar",
+  toggleKick: "Silenciar o restaurar el bombo",
   playAll: "Reproducir todos los loops", stop: "Detener todos", clear: "Vaciar lupera",
 } as const;
 export type TransportAction = keyof typeof TRANSPORT_NAMES;
@@ -78,6 +81,7 @@ type Settings = {
   generalPlayButton: string;
   generalPauseButton: string;
   generalStopButton: string;
+  kickMuteButton: string;
   mixerRecordButton: string;
   mixerLiveButton: string;
   mixerPlayAllButton: string;
@@ -89,7 +93,7 @@ type Settings = {
   splitNote: number;
 };
 const defaults: Settings = {
-  djMidi: {}, sampleBankMidi: {}, ccMap: {}, generalPlayButton: "", generalPauseButton: "", generalStopButton: "", mixerRecordButton: "", mixerLiveButton: "", mixerPlayAllButton: "", mixerStopButton: "", mixerClearButton: "",
+  djMidi: {}, sampleBankMidi: {}, ccMap: {}, generalPlayButton: "", generalPauseButton: "", generalStopButton: "", kickMuteButton: "", mixerRecordButton: "", mixerLiveButton: "", mixerPlayAllButton: "", mixerStopButton: "", mixerClearButton: "",
   mixerTransportAliases: {}, midiLayouts: {numeric: false, tempered: true}, cubeFirstMidi: 36, splitNote: 60,
 };
 type SettingName = keyof Settings;
@@ -216,7 +220,7 @@ export function describeControls(s: Settings): Rows {
 }
 function transportBindings(s: Settings): Record<TransportAction, string> {
   return { play:s.generalPlayButton, pauseScene:s.generalPauseButton, stopScene:s.generalStopButton, record:s.mixerRecordButton || s.mixerLiveButton,
-    playAll:s.mixerPlayAllButton, stop:s.mixerStopButton, clear:s.mixerClearButton };
+    toggleKick:s.kickMuteButton, playAll:s.mixerPlayAllButton, stop:s.mixerStopButton, clear:s.mixerClearButton };
 }
 export function changes(before: Rows, after: Rows): string[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => before[k] !== after[k])

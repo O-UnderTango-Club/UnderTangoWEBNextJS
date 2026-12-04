@@ -15,7 +15,7 @@ export function usePausedSceneOutput(score: AudioContext | null, volume: number,
   filterValues.current=filters;
   useEffect(() => {
     if (!score) return;
-    const context = new AudioContext();
+    const context = new AudioContext({ latencyHint: "interactive" });
     const gain = context.createGain();
     gain.gain.value = synthLevel.current / 100;
     const master=context.createGain();

@@ -27,6 +27,7 @@ export function monitorMidiInputs(
     const ready = () => {
       if (ports.get(input.id) !== entry) return;
       input.onmidimessage = ({data}) => {
+        handle(input, data);
         const status = data[0], kind = status >> 4;
         if (status !== 0xf8 && status !== 0xfe && performance.now() - entry.lastPaint > 80) {
           const label = kind === 8 || kind === 9 ? "Nota " + data[1] : kind === 11 ? "CC " + data[1] : kind === 14 ? "Pitch Bend" : "MIDI " + status.toString(16).toUpperCase();
@@ -38,7 +39,6 @@ export function monitorMidiInputs(
           }
           entry.lastPaint = performance.now();
         }
-        handle(input, data);
       };
       entry.device.status = "open";
       notify();

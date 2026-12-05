@@ -100,7 +100,7 @@
     "uses": [
       {
         "scene": 43,
-        "loop": false,
+        "loop": true,
         "opacity": 0.8,
         "fit": "contain",
         "reason": "El videoclip amplía el dibujo reactivo de Eco de letras y sigue el reloj de Preludio Futurista en el deck A."

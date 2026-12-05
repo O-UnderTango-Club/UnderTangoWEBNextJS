@@ -164,7 +164,7 @@ export const rhythmLayerVisible=(scene:PercussionScene,layer:number,elapsedBeats
 
 export function useScorePercussion(scene:number|null,cue:{context:AudioContext;beginsAt:number}|null,
     paused:boolean,output:GainNode|null) {
-  const {bpm,clock}=useTempo(scene);
+  const {generalBpm:bpm,generalClock:clock}=useTempo(scene);
   useEffect(()=>{
     if(scene!==34 || !cue || !output || paused || output.context!==cue.context)return;
     const {context,beginsAt}=cue;

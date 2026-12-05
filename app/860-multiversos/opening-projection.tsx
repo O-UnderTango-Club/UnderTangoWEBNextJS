@@ -49,21 +49,23 @@ function strike(ink: CanvasRenderingContext2D, size: number, age: number, streng
   ink.restore();
 }
 
-export function openingFraction(log: StrikeLog["current"], still: boolean) {
-  let arrived = log.energy;
+export function openingFraction(log: StrikeLog["current"], still: boolean, target = 8, settled = false) {
+  const sceneTwoWeight = Math.max(0, fullStrengthStrikes - log.energy) / target;
+  let arrived = log.energy + (log.sceneTwoHits ?? 0) * sceneTwoWeight;
+  if (settled) return clamp(arrived / fullStrengthStrikes + 1e-12);
   for (const hit of log.hits) {
     const age = Math.max(0, hit.clock.currentTime - hit.time);
-    arrived -= hit.revealWeight * (1 - ease(age / (still ? .14 : .95)));
+    arrived -= (hit.sceneTwo ? sceneTwoWeight : hit.revealWeight) * (1 - ease(age / (still ? .14 : .95)));
   }
-  return clamp(arrived / fullStrengthStrikes);
+  return arrived > 0 ? clamp(arrived / fullStrengthStrikes + 1e-12) : 0;
 }
 
-function uncoverUniverse(ink: CanvasRenderingContext2D, w: number, h: number, log: StrikeLog["current"], still: boolean) {
+function uncoverUniverse(ink: CanvasRenderingContext2D, w: number, h: number, log: StrikeLog["current"], still: boolean, target: number) {
   // This canvas is a white curtain. Transparent pixels reveal the scene's playing (or frozen) film.
   ink.fillStyle = "#fff";
   ink.fillRect(-w / 2, -h / 2, w, h);
-  if (!log.energy || !w || !h) return;
-  const arrived = openingFraction(log, still);
+  if ((!log.energy && !log.sceneTwoHits) || !w || !h) return;
+  const arrived = openingFraction(log, still, target);
   const edge = Math.hypot(w, h) / 2;
   const clearEdge = .86;
   const radius = edge * arrived ** .78 / clearEdge;
@@ -155,7 +157,7 @@ export function CollisionReadout({cue, seconds, paused}: { cue: Cue; seconds: nu
   return <p className="opening-rate" ref={ref} aria-live="off">0 golpes por segundo</p>;
 }
 
-export function OpeningProjection({scene, showCollisions, cue, seconds, strikes}: { scene: 1 | 2; showCollisions: boolean; cue: Cue; seconds: number; strikes: StrikeLog }) {
+export function OpeningProjection({scene, showCollisions, cue, seconds, strikes, target}: { scene: 1 | 2; showCollisions: boolean; cue: Cue; seconds: number; strikes: StrikeLog; target: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current, ink = canvas?.getContext("2d");
@@ -170,7 +172,7 @@ export function OpeningProjection({scene, showCollisions, cue, seconds, strikes}
     const draw = () => {
       const elapsed = Math.max(0, cue.context.currentTime - cue.beginsAt), size = Math.min(width, height);
       ink.setTransform(ratio, 0, 0, ratio, 0, 0); ink.clearRect(0, 0, width, height); ink.translate(width / 2, height / 2);
-      uncoverUniverse(ink, width, height, strikes.current, motion.matches);
+      uncoverUniverse(ink, width, height, strikes.current, motion.matches, target);
       if (scene === 1) {
         const age = elapsed - timing.gong;
         if (age >= 0 && age < timing.fade) {
@@ -190,7 +192,7 @@ export function OpeningProjection({scene, showCollisions, cue, seconds, strikes}
     };
     resize(); const observer = new ResizeObserver(resize); observer.observe(canvas); draw();
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [scene, showCollisions, cue, seconds, strikes]);
+  }, [scene, showCollisions, cue, seconds, strikes, target]);
   return <canvas ref={ref} className="opening-field" role="img"
     aria-label={scene === 1 ? "Cada golpe de bombo revela el universo en ondas desde el primer punto" : "Dos puntos y sus impactos hasta alcanzar 111 Hz. El bombo sigue revelando el universo."} />;
 }

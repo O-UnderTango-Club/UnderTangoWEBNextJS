@@ -18,7 +18,7 @@ import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
 import { MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment } from "./midi-reassignment";
 import { LiveSetProjection } from "./live-set-projection";
-import { SCORED_TAKE_BARS, SCORED_TAKE_BEATS, LAYERS, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
+import { LAYERS, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
 import { SCENE_INSTRUMENT_NAMES } from "./scene-instrument";
 import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
@@ -132,12 +132,12 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyDuration, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
   rubikNotes: RubikNotes;
-  studyDuration:number; onStudyComplete:(at:number)=>void;
+  studyDuration:number; takeBeats:number; onStudyComplete:(at:number)=>void;
   studyMetronome: boolean; studyOutput: GainNode | null; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number;
   roomAnalyser: {current:AnalyserNode|null};
@@ -988,8 +988,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
   useEffect(()=>{
     if(!hasScoredTake(takeScene) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
     const slot=takeSlot(takeScene);
-    if(SCORED_TAKE_BEATS*beat>180){
-      setLayerState("Subí el tempo a 43 BPM o más para grabar 32 compases.");
+    if(takeBeats*beat>180){
+      setLayerState("La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.");
       return;
     }
     armed.current=cue;
@@ -1004,7 +1004,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       take.cancel();
       pending.current.delete(mode);
     }
-    const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:SCORED_TAKE_BARS};
+    const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:takeBeats/meter};
     layer.current=plan;chooseDestination(slot);setLayerState("Esperando el 1 de los 16 golpes");
     record({kind:"matrix",slot,batch:{version:selectionVersion.current,lastCompleted:-1},order:0},plan);
   });
@@ -1050,7 +1050,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
     {isVerticalStudy(takeScene) && cue && studyOutput && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
       bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
-    {automatic && SCORED_TAKE_BEATS*beat>180 && <output role="status">Subí el tempo a 43 BPM o más para grabar 32 compases.</output>}
+    {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
@@ -1105,7 +1105,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
         </span>)}
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
-      <details><summary>Grabación {bpm} BPM · {automatic ? SCORED_TAKE_BARS : bars} × {meter}</summary>
+      <details><summary>Grabación {bpm} BPM · {automatic ? `${takeBeats} golpes` : `${bars} × ${meter}`}</summary>
       {sharedPulse ? <TempoControl target={GENERAL_TEMPO} bpm={bpm} onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} midi={tempoMidi} locked={state!=="idle"} /> : <TempoControl target={SCENE_TEMPO} bpm={bpm} onChange={setBpm} midi={tempoMidi} locked={state!=="idle"} />}
       {!sharedPulse && <TempoControl target={LOOP_TEMPO} bpm={loopBpm} onChange={value=>changeTempo(LOOP_TEMPO,value,tempoScene)}
         midi={tempoMidi} pending={playbackBpm===loopBpm ? undefined : playbackBpm} />}

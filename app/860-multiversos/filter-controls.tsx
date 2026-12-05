@@ -6,18 +6,28 @@ export function FilterControls({values,change,bindings,learning,learn}:{
   values:FilterValues;change:(id:MasterFilter | "destination",value:number)=>void;
   bindings:Record<string,CcBinding>;learning:FilterFader|null;learn:(target:FilterFader)=>void;
 }) {
+  const direction = useRef(-1);
+  const destination = values.destination ?? 2;
+  const destinationName = ["Consola DJ", "Lupera", "Todo"][destination];
+  function advanceDestination() {
+    if (destination === 2) direction.current = -1;
+    if (destination === 0) direction.current = 1;
+    change("destination", destination + direction.current);
+  }
   const drag=useRef<{pointer:number;id:MasterFilter;x:number;y:number;value:number}|null>(null);
   return <div className="master-filters" role="group" aria-label="Filtros y destino">
     <strong>Filtros</strong>
     <div className="master-filter-row" style={{gridTemplateColumns:"22px repeat(9,minmax(24px,1fr))"}}>
-      <label title={"Destino de los filtros · "+["Consola DJ","Lupera","Todo"][values.destination ?? 2]} style={{display:"grid",justifyItems:"center",alignContent:"start",gap:2,fontSize:10,lineHeight:1,color:"#cdd7ed"}}>
+      <button type="button" onClick={advanceDestination}
+        aria-label={"Cambiar destino de los filtros. Actual: " + destinationName}
+        title={"Destino de los filtros · " + destinationName}
+        style={{display:"grid",justifyItems:"center",alignContent:"start",gap:2,width:"100%",minWidth:0,padding:0,border:0,background:"transparent",color:"#cdd7ed",fontSize:10,lineHeight:1}}>
         <span>D</span>
-        <input type="range" min={0} max={2} step={1} value={values.destination ?? 2}
-          aria-label="Destino de los filtros" aria-valuetext={["Consola DJ","Lupera","Todo"][values.destination ?? 2]}
-          style={{writingMode:"vertical-lr",direction:"rtl",width:18,height:33,margin:0}}
-          onChange={event=>change("destination",event.currentTarget.valueAsNumber)} />
-        <span>{["DJ","L","T"][values.destination ?? 2]}</span>
-      </label>
+        <span aria-hidden="true" style={{position:"relative",width:4,height:33,borderRadius:3,background:"#647089"}}>
+          <span style={{position:"absolute",left:"50%",transform:"translateX(-50%)",top:(2-destination)*12,width:10,height:10,borderRadius:"50%",background:"#adc4ff"}} />
+        </span>
+        <span>{["DJ","L","T"][destination]}</span>
+      </button>
       {MASTER_FILTERS.map(({id,label,short,description})=>{
         const value=values[id] ?? 0;
         const target=filterFader(id), binding=bindings[target], active=learning===target;

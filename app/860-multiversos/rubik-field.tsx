@@ -1,0 +1,108 @@
+import {useEffect,useRef} from "react";
+import {MATRIX_ORDER,type CubeKey} from "./extended-scenes";
+
+type V = [number,number,number];
+type Tile = {center:V; corners:V[]; normal:V; address:number; color:number};
+const palette=["#f3e8cb","#ef5532","#f2bd32","#218969","#326dba","#bd3746"];
+const faces:V[]=[[0,0,1],[1,0,0],[0,1,0],[0,0,-1],[-1,0,0],[0,-1,0]];
+const moves=[[0,1,1],[1,-1,-1],[2,1,1],[1,1,1]] as const;
+function rotate(v:V,axis:number,angle:number):V {
+  const out:V=[...v], i=(axis+1)%3,j=(axis+2)%3;
+  out[i]=v[i]*Math.cos(angle)-v[j]*Math.sin(angle);
+  out[j]=v[i]*Math.sin(angle)+v[j]*Math.cos(angle);
+  return out;
+}
+function solved():Tile[] {
+  return faces.flatMap((n,face)=>Array.from({length:9},(_,k)=>{
+    const axis=n.findIndex(x=>x!==0), u=(axis+1)%3,v=(axis+2)%3;
+    const point=(dx:number,dy:number):V=>{
+      const p:V=[0,0,0]; p[axis]=1.5*n[axis]; p[u]=k%3-1+dx; p[v]=Math.floor(k/3)-1+dy; return p;
+    };
+    return {center:point(0,0),normal:n,corners:[point(-.5,-.5),point(.5,-.5),point(.5,.5),point(-.5,.5)],
+      address:(face%3)*9+MATRIX_ORDER[k],color:face};
+  }));
+}
+function turn(tiles:Tile[],index:number,amount:number) {
+  const [axis,side,sign]=moves[index];
+  return tiles.map(t=>{
+    if(t.center[axis]*side<.9)return t;
+    const spin=(p:V)=>rotate(p,axis,amount*sign*Math.PI/2);
+    return {...t,center:spin(t.center),normal:spin(t.normal),corners:t.corners.map(spin)};
+  });
+}
+const stages=[solved()];
+for(let i=0;i<moves.length;i++)stages.push(turn(stages[i],i,1));
+const project=(p:V)=>[(p[0]-p[2])*.866,(p[0]+p[2])*.5-p[1]];
+export function RubikField({keys,live,paused,clock}:{keys:CubeKey[][][];live:number[][];paused:boolean;clock:AudioContext}){
+  const ref=useRef<HTMLCanvasElement>(null);
+  const current=useRef({keys,live,paused}); current.current={keys,live,paused};
+  useEffect(()=>{
+    const canvas=ref.current,ctx=canvas?.getContext("2d",{alpha:false});
+    if(!canvas||!ctx)return;
+    const sheets=Array.from({length:3},()=>document.createElement("canvas"));
+    for(const sheet of sheets){sheet.width=192;sheet.height=208;}
+    const pens=sheets.map(s=>s.getContext("2d")!);
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    let dirty=true;
+    const resize=()=>{
+      dirty=true;
+      const box=canvas.getBoundingClientRect();
+      const scale=Math.min(1,1280/Math.max(1,box.width),800/Math.max(1,box.height));
+      canvas.width=Math.max(1,Math.round(box.width*scale)); canvas.height=Math.max(1,Math.round(box.height*scale));
+    };
+    const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
+    let frame=0,last=-100,elapsed=0,previous=clock.currentTime;
+    let lastNotes:typeof live | undefined, lastKeys:typeof keys | undefined;
+    const draw=(stamp:number)=>{
+      frame=requestAnimationFrame(draw);
+      if(document.hidden || stamp-last<1000/26)return;
+      last=stamp;
+      const now=clock.currentTime;
+      if(!current.current.paused)elapsed+=Math.max(0,now-previous);
+      previous=now;
+      if ((current.current.paused || reduced.matches) && !dirty && lastNotes===current.current.live && lastKeys===current.current.keys) return;
+      dirty=false;lastNotes=current.current.live;lastKeys=current.current.keys;
+      const phase=reduced.matches?0:(elapsed%5.4)/5.4;
+      // Start scattered, settle in unison, then unwind into the next cycle.
+      const spread=phase<.48?(1+Math.cos(Math.PI*phase/.48))/2:
+        phase<.66?0:(1-Math.cos(Math.PI*(phase-.66)/.34))/2;
+      const progress=spread*moves.length, stage=Math.min(moves.length-1,Math.floor(progress));
+      const tiles=turn(stages[stage],stage,progress-stage).filter(t=>
+        t.normal[0]+t.normal[1]+t.normal[2]>.001).sort((a,b)=>
+        a.center[0]+a.center[1]+a.center[2]-b.center[0]-b.center[1]-b.center[2]);
+      for(let track=0;track<3;track++){
+        const pen=pens[track], notes=current.current.live[track];
+        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,192,208);
+        pen.setTransform(29,0,0,29,96,104);pen.lineJoin="round";
+        for(const t of tiles){
+          const frequency=current.current.keys[track][Math.floor(t.address/9)][t.address%9].frequency;
+          const active=notes.includes(frequency);
+          pen.beginPath();t.corners.forEach((p,i)=>{const [x,y]=project(p);if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);});pen.closePath();
+          pen.fillStyle=active?"#ffffdb":palette[(t.color+track*2)%6];pen.fill();
+          if(notes.length && !active){pen.fillStyle="rgba(255,237,172,.22)";pen.fill();}
+          pen.strokeStyle=active?"#ffd34d":"#11141a";pen.lineWidth=active?.11:.07;pen.stroke();
+        }
+      }
+      const w=canvas.width,h=canvas.height, unit=Math.max(w/7,h/5);
+      ctx.fillStyle="#14151c";ctx.fillRect(0,0,w,h);
+      for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++){
+        const track=((col+row)%3+3)%3;
+        const x=w/2+(col+(Math.abs(row)%2)*.5)*unit;
+        const y=h/2+row*unit*.86;
+        const seed=col*2.18+row*3.76;
+        ctx.save();ctx.translate(x+Math.sin(seed)*unit*.55*spread,y+Math.cos(seed)*unit*.48*spread);
+        ctx.rotate(Math.sin(seed+track)*.43*spread);
+        const width=unit*1.27;
+        ctx.drawImage(sheets[track],-width/2,-width*104/192,width,width*208/192);
+        // Keep an active cube recognizable even when its assigned sticker faces away.
+        if(current.current.live[track].length){
+          ctx.beginPath();ctx.arc(0,0,unit*.043,0,2*Math.PI);ctx.fillStyle="#fff2a7";ctx.fill();
+        }
+        ctx.restore();
+      }
+    };
+    frame=requestAnimationFrame(draw);
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect();};
+  },[clock]);
+  return <canvas ref={ref} role="img" aria-label="Mosaico de cubos de Rubik que se arman y responden a las notas" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}/>;
+}

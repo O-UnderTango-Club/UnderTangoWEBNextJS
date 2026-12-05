@@ -18,8 +18,10 @@ export function createPerformanceMix(
   const samples = context.createGain();
   const loopLevel = context.createGain();
   loopLevel.gain.value = loopVolume * LOOP_MAX_GAIN / 100;
+  const destination = filters.destination ?? 2;
+  const filteredSamples = context.createGain(), filteredDj = context.createGain();
   input.connect(score);
-  samples.connect(loopLevel);
+  filteredSamples.connect(loopLevel);
 
   const house = context.createGain();
   const live = context.createGain();
@@ -31,7 +33,7 @@ export function createPerformanceMix(
   const djHouse = context.createGain();
   // At the equal-power midpoint, a single deck at full volume plays at unity.
   djHouse.gain.value = Math.SQRT2;
-  dj.connect(djHouse).connect(house);
+  filteredDj.connect(djHouse).connect(house);
   const synth = context.createGain();
   const synthHouse = context.createGain();
   // The original unity path feeds the monitor and isolated recording taps.
@@ -47,26 +49,28 @@ export function createPerformanceMix(
   const record = context.createGain();
   const recordWithDj = context.createGain();
   score.connect(record);
-  samples.connect(record);
+  filteredSamples.connect(record);
   record.connect(recordWithDj);
-  dj.connect(recordWithDj);
+  filteredDj.connect(recordWithDj);
 
   const masters = [house, record, recordWithDj].map(() => {
     const output = context.createGain();
     output.gain.value = masterVolume / 100;
     return output;
   });
-  const houseRack = createMasterFilters(house, masters[0], filters);
-  // Keep the kick dry while it still follows the master volume and peak protection.
+  const houseRack = createMasterFilters(house, masters[0], destination === 2 ? filters : {});
+  // Feed the house filters with the kick without feeding the recording taps.
   const dryKicks = context.createGain();
   pulseKick.connect(dryKicks);
   leadKick.connect(dryKicks);
-  protectPeaks(dryKicks, SPEAKER_CEILING).connect(masters[0]);
+  protectPeaks(dryKicks, SPEAKER_CEILING).connect(house);
   const racks = [
     houseRack,
-    createMasterFilters(record, masters[1], filters, houseRack.reverbImpulse),
-    createMasterFilters(recordWithDj, masters[2], filters, houseRack.reverbImpulse),
+    createMasterFilters(record, masters[1], destination === 2 ? filters : {}, houseRack.reverbImpulse),
+    createMasterFilters(recordWithDj, masters[2], destination === 2 ? filters : {}, houseRack.reverbImpulse),
   ];
+  const sampleRack = createMasterFilters(samples, filteredSamples, destination === 1 ? filters : {}, houseRack.reverbImpulse);
+  const djRack = createMasterFilters(dj, filteredDj, destination === 0 ? filters : {}, houseRack.reverbImpulse);
   const monitor = protectPeaks(masters[0], HOUSE_CEILING);
   const recording = protectPeaks(masters[1], SPEAKER_CEILING);
   const recordingDj = protectPeaks(masters[2], SPEAKER_CEILING);
@@ -85,10 +89,13 @@ export function createPerformanceMix(
       setOutputVolume(leadKick, levels.entrance * 100);
     },
     setFilters(values: FilterValues) {
-      for (const rack of racks) rack.apply(values);
+      const target = values.destination ?? 2;
+      for (const rack of racks) rack.apply(target === 2 ? values : {});
+      sampleRack.apply(target === 1 ? values : {});
+      djRack.apply(target === 0 ? values : {});
     },
     dispose() {
-      for (const rack of racks) rack.dispose();
+      for (const rack of [...racks, sampleRack, djRack]) rack.dispose();
     },
   };
 }

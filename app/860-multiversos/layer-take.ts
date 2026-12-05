@@ -3,6 +3,9 @@ import { TIMBRE_NAMES, type TimbreScene } from "./extended-scenes";
 import {ritualLayer} from "./ritual-patterns";
 import {TEMPERAMENT_SCENE} from "./show-score";
 
+export const SCORED_TAKE_BARS = 32;
+export const SCORED_TAKE_BEATS = SCORED_TAKE_BARS * 4;
+
 export const LAYERS = [
   {name:"Bajo de pulso",gesture:"pulso",color:"#91dbc2",pitch:110,wave:"sine"},
   {name:"Pads abiertos",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},

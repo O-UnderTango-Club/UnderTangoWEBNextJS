@@ -18,7 +18,7 @@ import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
 import { MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment } from "./midi-reassignment";
 import { LiveSetProjection } from "./live-set-projection";
-import { LAYERS, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
+import { SCORED_TAKE_BARS, SCORED_TAKE_BEATS, LAYERS, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
 import { SCENE_INSTRUMENT_NAMES } from "./scene-instrument";
 import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
@@ -530,7 +530,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       setMessage("Esperando el inicio del pulso de la escena. Volvé a pulsar cuando se encienda la guía.");
       return;
     }
-    const captureCycle = autoStart ? beatsRequested * beat : cycle;
+    const captureCycle = plan ? plan.bars*plan.meter*beat : autoStart ? beatsRequested * beat : cycle;
     if(autoStart && captureCycle>180){setMessage(`${beatsRequested} golpes superan los 3 minutos al BPM de grabación elegido.`);return;}
     if(captureCycle>180){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
     reservedSlots.current.add(slot);
@@ -549,7 +549,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
         autoStart === "cycle" ? beatsPerCycle : 1) : plan?.base ?? (origin+startBeat*beat);
       const isolated=!autoStart && manualLayer && !plan && cue!==null;
       const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+captureCycle;
-      const takeBars=autoStart ? beatsRequested/meter : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
+      const takeBars=plan ? plan.bars : autoStart ? beatsRequested/meter : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
       const takeCycle=autoStart ? captureCycle : takeBars*meter*beat;
       if(end<=start){
         reservedSlots.current.delete(slot);
@@ -558,7 +558,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       if(kind==="matrix"){matrixAutoStart.current=autoStart;matrixStart.current=base;setWaiting(base>start);}
       if(plan)countingTake.current=true;
       const length=Math.round(ctx.sampleRate*takeCycle);
-      const offset=autoStart ? 0 : Math.round(phaseInCycle(base-origin,takeCycle)*ctx.sampleRate)%length;
+      const offset=autoStart || plan ? 0 : Math.round(phaseInCycle(base-origin,takeCycle)*ctx.sampleRate)%length;
       const capture=makeCapture(Math.round(base*ctx.sampleRate),length,Math.round(end*ctx.sampleRate),onLoop);
       const node=capture.node;
       const gain=ctx.createGain();gain.gain.value=0.75;
@@ -583,7 +583,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
-      const bridge=plan ? firstRepeat(ctx,protectedTake,master,base,cycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
+      const bridge=plan ? firstRepeat(ctx,protectedTake,master,base,takeCycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
       const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
       let gestureEnd = end;
       const gestures = loopGestures.capture(ctx, base, end, length / ctx.sampleRate, offset / ctx.sampleRate);
@@ -988,8 +988,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
   useEffect(()=>{
     if(!hasScoredTake(takeScene) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
     const slot=takeSlot(takeScene);
-    if(cycle>180){
-      setLayerState("Subí el tempo a 6 BPM o más para grabar cuatro compases.");
+    if(SCORED_TAKE_BEATS*beat>180){
+      setLayerState("Subí el tempo a 43 BPM o más para grabar 32 compases.");
       return;
     }
     armed.current=cue;
@@ -1004,7 +1004,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       take.cancel();
       pending.current.delete(mode);
     }
-    const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars};
+    const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:SCORED_TAKE_BARS};
     layer.current=plan;chooseDestination(slot);setLayerState("Esperando el 1 de los 16 golpes");
     record({kind:"matrix",slot,batch:{version:selectionVersion.current,lastCompleted:-1},order:0},plan);
   });
@@ -1050,7 +1050,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
     {isVerticalStudy(takeScene) && cue && studyOutput && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
       bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
-    {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
+    {automatic && SCORED_TAKE_BEATS*beat>180 && <output role="status">Subí el tempo a 43 BPM o más para grabar 32 compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
@@ -1105,7 +1105,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
         </span>)}
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
-      <details><summary>Grabación {bpm} BPM · {bars} × {meter}</summary>
+      <details><summary>Grabación {bpm} BPM · {automatic ? SCORED_TAKE_BARS : bars} × {meter}</summary>
       {sharedPulse ? <TempoControl target={GENERAL_TEMPO} bpm={bpm} onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} midi={tempoMidi} locked={state!=="idle"} /> : <TempoControl target={SCENE_TEMPO} bpm={bpm} onChange={setBpm} midi={tempoMidi} locked={state!=="idle"} />}
       {!sharedPulse && <TempoControl target={LOOP_TEMPO} bpm={loopBpm} onChange={value=>changeTempo(LOOP_TEMPO,value,tempoScene)}
         midi={tempoMidi} pending={playbackBpm===loopBpm ? undefined : playbackBpm} />}

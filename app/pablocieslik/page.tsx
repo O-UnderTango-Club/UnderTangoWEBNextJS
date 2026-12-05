@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 
 const canonical = "https://www.undertangoclub.com/pablocieslik";
-const title = "Pablo Guillermo Cieslik | Escritura, música y arte digital";
+const title = "Pablo Guillermo Cieslik | Tecnología creativa, escritura y música";
 const description = "Obra seleccionada de Pablo Cieslik: escritura, dirección creativa, música y arte generativo desde Puerto Iguazú.";
 export const metadata: Metadata = {
   title,
@@ -22,16 +22,16 @@ const copies = {
   es: {
     index: "Obra seleccionada", contact: "Contacto", language: "English",
     location: "Puerto Iguazú · Triple Frontera",
-    role: "Escritura, música y arte digital.",
-    intro: "Escribo, compongo y dirijo proyectos en Ø UnderTango Club. Trabajo entre la página, el escenario y el navegador.",
+    role: "Tecnología creativa, escritura y música.",
+    intro: "Fundé Ø UnderTango Club en la Triple Frontera. Diseño herramientas para coordinar producciones entre Argentina, Brasil y Paraguay, escribo ficción y compongo música para la escena. Trabajo en español, inglés y portugués.",
     discover: "Explorar la obra", label: "Estudio de frecuencia · 111 / 222 / 333 Hz",
-    selected: "Obra seleccionada", introWork: "Tres maneras de contar algo: en escena, en pantalla y en palabras.",
-    featured: "01 / Performance audiovisual · 2026",
-    workText: "Piano, electrónica e improvisación. En escena, los músicos modifican la imagen en tiempo real con el mismo teclado que hace sonar la obra.",
+    selected: "Obra seleccionada", introWork: "Producto digital, performance en vivo y ficción desde Puerto Iguazú.",
+    featured: "Performance audiovisual · 2026",
+    workText: "Programo 860 Multiversos con Claude. La obra reúne IA, código, arte generativo y síntesis modular. En Primera voluntad, el mismo teclado con el que improviso al piano transforma la imagen en vivo.",
     demo: "Explorar la obra interactiva", ficha: "Ver la ficha de la obra",
-    web: "02 / Experiencia web", webText: "Una pregunta, doce segundos y un Ø que aparece en tu pantalla. Una invitación a jugar con la cámara, con alternativa sin cámara.",
+    web: "Experiencia web", webText: "Una pregunta, doce segundos y un Ø que aparece en tu pantalla. Una invitación a jugar con la cámara, con alternativa sin cámara.",
     webAction: "Abrir la experiencia sin cámara",
-    book: "03 / Literatura", bookText: "Mi primera novela, publicada por Tinta Libre, vuelve sobre las historias y la memoria cultural de Misiones.",
+    book: "Literatura", bookText: "Mi primera novela, publicada por Tinta Libre, vuelve sobre las historias y la memoria cultural de Misiones.",
     bookAction: "Leer la nota en El Territorio",
     writing: "Escritura y edición", english: "Una entrada al tango para lectores nuevos, en diez preguntas.",
     englishLink: "Leer el artículo en inglés", editorial: "Corrección literaria y publicación de cuentos en el periódico.",
@@ -42,16 +42,16 @@ const copies = {
   en: {
     index: "Selected work", contact: "Contact", language: "Español",
     location: "Puerto Iguazú · Triple Frontier",
-    role: "Writing, music and digital art.",
-    intro: "I write, compose and direct projects at Ø UnderTango Club. My work moves between the page, the stage and the browser.",
+    role: "Creative technology director, writer and musician.",
+    intro: "I founded Ø UnderTango Club on the border of Argentina, Brazil and Paraguay. I build tools to coordinate productions across the three countries, write fiction and compose for the stage. I work in Spanish, English and Portuguese.",
     discover: "Explore the work", label: "Frequency study · 111 / 222 / 333 Hz",
-    selected: "Selected work", introWork: "Three ways to tell a story: on stage, on screen and in words.",
-    featured: "01 / Audiovisual performance · 2026",
-    workText: "Piano, electronics and improvisation. Onstage, musicians shape the image in real time with the same keyboard they use to play the piece.",
+    selected: "Selected work", introWork: "Digital products, live performance and fiction from Puerto Iguazú.",
+    featured: "Audiovisual performance · 2026",
+    workText: "I use Claude to program 860 Multiversos, a live work that brings together AI, code, generative art and modular synthesis. In Primera voluntad, the keyboard I improvise on also shapes the image in real time.",
     demo: "Explore the interactive work", ficha: "See the project page",
-    web: "02 / Web experience", webText: "One question, twelve seconds and a Ø on your screen. Play with your camera or try the camera-free version.",
+    web: "Web experience", webText: "One question, twelve seconds and a Ø on your screen. Play with your camera or try the camera-free version.",
     webAction: "Open the camera-free experience",
-    book: "03 / Fiction", bookText: "My first novel, published by Tinta Libre, draws on the stories and cultural memory of Misiones.",
+    book: "Fiction", bookText: "My first novel, published by Tinta Libre, draws on the stories and cultural memory of Misiones.",
     bookAction: "Read the El Territorio feature",
     writing: "Writing and editing", english: "An introduction to tango for new readers, in ten questions.",
     englishLink: "Read the article in English", editorial: "Literary proofreading and short fiction published in the newspaper.",
@@ -148,7 +148,7 @@ export default function PabloCieslikPortfolio({ searchParams }: { searchParams?:
         <header className="pc2-bar">
           <a className="pc2-brand" href="/">Ø UnderTango Club</a>
           <nav aria-label={en ? "Portfolio" : "Portafolio"}>
-            <a href="#obra">{t.index}</a><a href="#contacto">{t.contact}</a>
+            <a href="#obra">{t.index}</a><a href="#pc2-writing">{t.writing}</a><a href="#contacto">{t.contact}</a>
             <a href={en ? "/pablocieslik" : "/pablocieslik?lang=en"} hrefLang={en ? "es" : "en"} lang={en ? "es" : "en"}>{t.language}</a>
           </nav>
         </header>
@@ -165,6 +165,12 @@ export default function PabloCieslikPortfolio({ searchParams }: { searchParams?:
         <section id="obra" className="pc2-rule" aria-labelledby="pc2-work">
           <h2 id="pc2-work">{t.selected}</h2>
           <p className="pc2-lead">{t.introWork}</p>
+          <article className="pc2-card">
+            <h3>UnderTango Red</h3>
+            <p>{en ? "When artists, rehearsals and shows are spread across three countries, even finding a common date takes work. I developed UnderTango Red to bring those schedules and production tasks into one place. I use Gemini to review the engineering of the platform." : "Cuando los músicos, los ensayos y las funciones están repartidos entre tres países, hasta encontrar una fecha lleva trabajo. Desarrollé UnderTango Red para reunir agendas y tareas de producción. Uso Gemini para revisar la ingeniería de la plataforma."}</p>
+            <p>{en ? "With ChatGPT I built a three-dimensional map of the tools our team uses. I also serve as CTO of KinesioLabs and represented UnderTango in the ÉLITROS entrepreneurship program." : "Con ChatGPT construí un mapa tridimensional de las herramientas que usa nuestro equipo. También soy CTO de KinesioLabs y representé a UnderTango en el programa de emprendimientos ÉLITROS."}</p>
+            <a href="https://red.undertangoclub.com/">{en ? "Visit UnderTango Red" : "Visitar UnderTango Red"} ↗</a>
+          </article>
           <article className="pc2-feature">
             <div className="pc2-feature-copy">
               <p className="pc2-eyebrow">{t.featured}</p>
@@ -190,10 +196,12 @@ export default function PabloCieslikPortfolio({ searchParams }: { searchParams?:
         </section>
         <section className="pc2-rule" aria-labelledby="pc2-writing">
           <h2 id="pc2-writing">{t.writing}</h2>
+          <p className="pc2-lead">{en ? "I have worked as a literary copyeditor and written for newspapers, magazines and radio programs. In Argentine Spanish, the choice between vos and usted can change the relationship between a speaker and a listener. That attention to register also guides how I read AI-generated text." : "Trabajé como corrector literario y escribí para diarios, revistas y programas de radio. En el español argentino, elegir entre vos y usted cambia la relación entre quien habla y quien escucha. Con esa atención al registro también leo textos generados por IA."}</p>
           <article className="pc2-row"><div><h3 lang="en">10 Hot Questions About Tango</h3><p>{t.english}</p></div><a href={links.article}>{t.englishLink} ↗</a></article>
-          <article className="pc2-row"><div><h3>El Nuevo Iguazú</h3><p>{t.editorial}</p></div><a href={links.author}>{t.editorialLink} ↗</a></article>
+          <article className="pc2-row"><div><h3>El Nuevo Iguazú</h3><p>{t.editorial}</p></div></article>
+          <p><a href={links.author}>{t.editorialLink} ↗</a></p>
         </section>
-        <footer className="pc2-footer" id="contacto"><div><p>{t.footer}</p><a href="mailto:undertangoclub@gmail.com">{t.write} ↗</a></div><a href={links.directory}>{t.directory} ↗</a></footer>
+        <footer className="pc2-footer" id="contacto"><div><p>{t.footer}</p><a href="mailto:pablocieslik@gmail.com">{t.write} ↗</a></div><a href={links.directory}>{t.directory} ↗</a></footer>
       </div>
     </main>
   );

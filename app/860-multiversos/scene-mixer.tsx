@@ -53,7 +53,7 @@ function readBankVolumes() {
 
 type RecordingBatch = { version:number; lastCompleted:number };
 type AutoStart = "pulse" | "cycle";
-type AutoTake = {mode:AutoStart; clock:BaseAudioContext; start:number; end:number; processing?:boolean};
+type AutoTake = {mode:AutoStart; clock:BaseAudioContext; start:number; end:number; beats:number; beatSeconds:number; processing?:boolean};
 function AutoCaptureControls({take,disabled,arm,transportMidi}:{
   take:AutoTake|null; disabled:boolean; arm:(mode:AutoStart)=>void; transportMidi:TransportMidi;
 }) {
@@ -65,29 +65,29 @@ function AutoCaptureControls({take,disabled,arm,transportMidi}:{
   },[take]);
   const now=take?.clock.currentTime ?? 0;
   const recording=!!take && !take.processing && now>=take.start && now<take.end;
-  const remaining=take ? Math.max(0,Math.ceil(take.end-now)) : 0;
+  const remaining=take ? Math.max(0,Math.min(take.beats,Math.ceil((take.end-now)/take.beatSeconds-1e-9))) : 0;
   const red=(mode:AutoStart)=>recording && take?.mode===mode
     ? {backgroundColor:"#a61831",color:"#fff",borderColor:"#ff7182",opacity:1} : undefined;
   return <>
        <button type="button" disabled={disabled}
-         title="Grabar 16 compases desde el próximo pulso" aria-label="Grabar 16 compases desde el próximo pulso"
+         title="Grabar los golpes elegidos desde el próximo pulso" aria-label="Grabar los golpes elegidos desde el próximo pulso"
          onClick={()=>arm("pulse")} style={red("pulse")}>P</button>
        <TransportMidiButton compact midi={transportMidi} action="recordNextPulse" />
        <button type="button" disabled={disabled}
-         title="Grabar 16 compases desde el primer pulso de la próxima vuelta" aria-label="Grabar 16 compases desde el primer pulso de la próxima vuelta"
+         title="Grabar los golpes elegidos desde el primer pulso de la próxima vuelta" aria-label="Grabar los golpes elegidos desde el primer pulso de la próxima vuelta"
          onClick={()=>arm("cycle")} style={red("cycle")}>V</button>
        <TransportMidiButton compact midi={transportMidi} action="recordNextCycle" />
     {take && <output style={{fontVariantNumeric:"tabular-nums"}}>{take.mode==="pulse"?"P":"V"} · {recording
-      ? "Grabando "+Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")
+      ? "Grabando · "+remaining+(remaining===1?" golpe":" golpes")
       : now<take.start && !take.processing ? "En espera" : "Procesando…"}</output>}
   </>;
 }
-const AUTO_CAPTURE_BARS = 16;
+type AutoBeats = 16 | 32;
 function nextCaptureTime(now:number, origin:number, pulseSeconds:number, stride:number) {
   const period = pulseSeconds * stride;
   return origin + Math.max(0, Math.floor((now - origin) / period) + 1) * period;
 }
-type Recording = { autoStart?:AutoStart; kind:Mode; slot:number; batch:RecordingBatch; order:number };
+type Recording = { autoStart?:AutoStart; beatsRequested?:AutoBeats; kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
   studySlot?:number; phaseBeat?:number; slot:number; stopped:boolean; once?:boolean; launchBeat?:number; layer?:number; mode:Mode;
   id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; playbackReferenceBpm?:number; wave:Float32Array; gestures:readonly LoopGesture[]; muted:boolean; volume:number;
@@ -229,6 +229,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   const pending=useRef(new Map<Mode,{slot:number;silence:()=>void;cancel:()=>void}>());
   const manualTake=useRef<{cue:typeof cue;finish:()=>void}|null>(null);
   const matrixStart=useRef(0);
+  const [autoBeats,setAutoBeats]=useSavedSetting<AutoBeats>("autoCaptureBeats",16);
   const [autoTake,setAutoTake]=useState<AutoTake|null>(null);
   const matrixAutoStart=useRef<AutoStart | undefined>(undefined);
   const [waiting,setWaiting]=useState(false);
@@ -483,7 +484,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   }
   function armAutoCapture(autoStart:AutoStart) {
     if (paused || requesting || pending.current.size || queued.current.length) return;
-    const take:Recording = {autoStart,kind:"matrix",slot:target.current ?? 0,
+    const take:Recording = {autoStart,beatsRequested:autoBeats===32?32:16,kind:"matrix",slot:target.current ?? 0,
       batch:{version:++selectionVersion.current,lastCompleted:-1},order:0};
     if (!scene || !input || !master) {
       if (ready) { queued.current=[take]; startScene(); }
@@ -491,7 +492,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
     }
     record(take);
   }
-  function record({kind,slot,batch,order,autoStart}:Recording,plan?:LayerPlan) {
+  function record({kind,slot,batch,order,autoStart,beatsRequested=16}:Recording,plan?:LayerPlan) {
     if(!scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
     if(paused || requesting)return;
     const ctx=input.context as AudioContext;
@@ -499,8 +500,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       setMessage("Esperando el inicio del pulso de la escena. Volvé a pulsar cuando se encienda la guía.");
       return;
     }
-    const captureCycle = autoStart ? AUTO_CAPTURE_BARS * meter * beat : cycle;
-    if(autoStart && captureCycle>180){setMessage("16 compases superan los 3 minutos al BPM de grabación elegido.");return;}
+    const captureCycle = autoStart ? beatsRequested * beat : cycle;
+    if(autoStart && captureCycle>180){setMessage(`${beatsRequested} golpes superan los 3 minutos al BPM de grabación elegido.`);return;}
     if(captureCycle>180){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
     reservedSlots.current.add(slot);
     const stopAtStart=stopGeneration.current;
@@ -518,8 +519,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
         autoStart === "cycle" ? beatsPerCycle : 1) : origin+startBeat*beat;
       const isolated=!autoStart && manualLayer && !plan && cue!==null;
       const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+captureCycle;
-      const takeBars=autoStart ? AUTO_CAPTURE_BARS : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
-      const takeCycle=takeBars*meter*beat;
+      const takeBars=autoStart ? beatsRequested/meter : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
+      const takeCycle=autoStart ? captureCycle : takeBars*meter*beat;
       if(end<=start){
         reservedSlots.current.delete(slot);
         return;
@@ -556,7 +557,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
       let gestureEnd = end;
       const gestures = loopGestures.capture(ctx, base, end, length / ctx.sampleRate, offset / ctx.sampleRate);
-      const indicator:AutoTake|null=autoStart ? {mode:autoStart,clock:ctx,start:base,end} : null;
+      const indicator:AutoTake|null=autoStart ? {mode:autoStart,clock:ctx,start:base,end,beats:beatsRequested,beatSeconds:beat} : null;
       if(indicator)setAutoTake(indicator);
       let released=false;
       const dispose=()=>{
@@ -1096,6 +1097,11 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
        <button type="button" aria-label="Grabar consola DJ" aria-pressed={recordDj}
          title="Incluir la consola DJ en las próximas tomas" disabled={state !== "idle"}
          onClick={() => setRecordDj(enabled => !enabled)}>G·DJ</button>
+       <label title="Cantidad de golpes que graban P y V">W <select aria-label="Golpes por toma de P y V"
+         value={autoBeats===32?32:16} disabled={state!=="idle" || queued.current.length>0}
+         onChange={event=>setAutoBeats(event.currentTarget.value==="32"?32:16)}>
+         <option value={16}>16</option><option value={32}>32</option>
+       </select></label>
        <AutoCaptureControls take={autoTake} disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
          arm={armAutoCapture} transportMidi={transportMidi}/>
       </span>

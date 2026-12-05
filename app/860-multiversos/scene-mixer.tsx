@@ -51,7 +51,13 @@ function readBankVolumes() {
 }
 
 type RecordingBatch = { version:number; lastCompleted:number };
-type Recording = { kind:Mode; slot:number; batch:RecordingBatch; order:number };
+type AutoStart = "pulse" | "cycle";
+const AUTO_CAPTURE_BARS = 16;
+function nextCaptureTime(now:number, origin:number, pulseSeconds:number, stride:number) {
+  const period = pulseSeconds * stride;
+  return origin + Math.max(0, Math.floor((now - origin) / period) + 1) * period;
+}
+type Recording = { autoStart?:AutoStart; kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
   studySlot?:number; phaseBeat?:number; slot:number; stopped:boolean; once?:boolean; launchBeat?:number; layer?:number; mode:Mode;
   id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; playbackReferenceBpm?:number; wave:Float32Array; gestures:readonly LoopGesture[]; muted:boolean; volume:number;
@@ -192,6 +198,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   const pending=useRef(new Map<Mode,{slot:number;silence:()=>void;cancel:()=>void}>());
   const manualTake=useRef<{cue:typeof cue;finish:()=>void}|null>(null);
   const matrixStart=useRef(0);
+  const matrixAutoStart=useRef<AutoStart | undefined>(undefined);
   const [waiting,setWaiting]=useState(false);
   const mic = useRef<MediaStream|null>(null);
   const sceneMic = useRef(false);
@@ -436,11 +443,27 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
     }
     for(const take of plan)record(take);
   }
-  function record({kind,slot,batch,order}:Recording,plan?:LayerPlan) {
+  function armAutoCapture(autoStart:AutoStart) {
+    if (paused || requesting || pending.current.size || queued.current.length) return;
+    const take:Recording = {autoStart,kind:"matrix",slot:target.current ?? 0,
+      batch:{version:++selectionVersion.current,lastCompleted:-1},order:0};
+    if (!scene || !input || !master) {
+      if (ready) { queued.current=[take]; startScene(); }
+      return;
+    }
+    record(take);
+  }
+  function record({kind,slot,batch,order,autoStart}:Recording,plan?:LayerPlan) {
     if(!scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
     if(paused || requesting)return;
     const ctx=input.context as AudioContext;
-    if(cycle>180){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
+    if (autoStart && studyGuide && guideEntry === null) {
+      setMessage("Esperando el inicio del pulso de la escena. Volvé a pulsar cuando se encienda la guía.");
+      return;
+    }
+    const captureCycle = autoStart ? AUTO_CAPTURE_BARS * meter * beat : cycle;
+    if(autoStart && captureCycle>180){setMessage("16 compases superan los 3 minutos al BPM de grabación elegido.");return;}
+    if(captureCycle>180){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
     reservedSlots.current.add(slot);
     const stopAtStart=stopGeneration.current;
     const attempt=generation.current;
@@ -451,19 +474,22 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       const start=ctx.currentTime;
       const pressBeat=(start-origin)/beat;
       const startBeat=plan?.startBeat ?? (kind==="matrix" ? Math.ceil(pressBeat/meter)*meter : pressBeat);
-      const base=origin+startBeat*beat;
-      const isolated=manualLayer && !plan && cue!==null;
-      const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+cycle;
-      const takeBars=isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
+      const guideOrigin = autoStart && studyGuide && guideEntry !== null
+        ? loopClock(ctx,playbackBpm) + guideEntry * playbackBeat : origin;
+      const base = autoStart ? nextCaptureTime(start,guideOrigin,studyGuide ? playbackBeat : beat,
+        autoStart === "cycle" ? beatsPerCycle : 1) : origin+startBeat*beat;
+      const isolated=!autoStart && manualLayer && !plan && cue!==null;
+      const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+captureCycle;
+      const takeBars=autoStart ? AUTO_CAPTURE_BARS : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
       const takeCycle=takeBars*meter*beat;
       if(end<=start){
         reservedSlots.current.delete(slot);
         return;
       }
-      if(kind==="matrix"){matrixStart.current=base;setWaiting(base>start);}
+      if(kind==="matrix"){matrixAutoStart.current=autoStart;matrixStart.current=base;setWaiting(base>start);}
       if(plan)countingTake.current=true;
       const length=Math.round(ctx.sampleRate*takeCycle);
-      const offset=Math.round(phaseInCycle(base-origin,takeCycle)*ctx.sampleRate)%length;
+      const offset=autoStart ? 0 : Math.round(phaseInCycle(base-origin,takeCycle)*ctx.sampleRate)%length;
       const capture=makeCapture(Math.round(base*ctx.sampleRate),length,Math.round(end*ctx.sampleRate),onLoop);
       const node=capture.node;
       const gain=ctx.createGain();gain.gain.value=0.75;
@@ -471,7 +497,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       node.connect(gain).connect(ctx.destination);
       const gate=ctx.createGain();
       const sources:AudioNode[]=[];
-      const instrumentTake = Boolean(plan) || isolated;
+      const instrumentTake = Boolean(plan) || isolated || Boolean(autoStart && manualLayer);
       const desktop = !instrumentTake && shared ? external.current : null;
       const surface = desktop?.getVideoTracks()[0]?.getSettings().displaySurface;
       if (!desktop || surface === "browser") {
@@ -550,7 +576,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         setClips(all=>[...all.filter(c=>c.slot!==slot),{
           id,slot,stopped,layer:plan?.scene ?? (isolated ? takeScene : undefined) ?? undefined,mode:kind,scene:label,buffer,meter,bars:takeBars,
           recordedBpm:bpm, playbackReferenceBpm:referenceBpm, phaseBeat, wave:loopWave(buffer), gestures:recordedGestures,
-          launchBeat:kind==="matrix" ? (base+cycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
+          launchBeat:kind==="matrix" ? (base+captureCycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
           volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? volume,muted:old?.muted ?? false,
         }]);
         if(!pending.current.size)setState("idle");
@@ -935,7 +961,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       <button title="Volver a S1" aria-label="Destino automático" onClick={()=>selectSlot(null)}>{selected===null?"Auto":`Destino S${selected+1}`}</button>
       {!manualLayer && <><label title="Grabar los compases configurados desde el próximo tiempo 1"><input type="checkbox" checked={matrix} disabled={state!=="idle"} onChange={e=>setMatrix(e.target.checked)}/> Matriz</label>
       <label title="Grabar desde que apretás hasta que soltás, en su lugar dentro del compás"><input type="checkbox" checked={live} disabled={state!=="idle"} onChange={e=>setLive(e.target.checked)}/> En vivo</label></>}
-      <output>{state==="recording" ? [pending.current.has("live")?"En vivo grabando":"",pending.current.has("matrix")?(waiting?"Matriz espera el 1":"Matriz grabando"):""].filter(Boolean).join(" · ") : shared?"Audio compartido":"Estéreo de 860"}</output>
+      <output>{state==="recording" ? [pending.current.has("live")?"En vivo grabando":"",pending.current.has("matrix")?(waiting?(matrixAutoStart.current==="pulse"?"Espera el próximo pulso":"Espera el 1"):(matrixAutoStart.current?"Grabando 16 compases":"Matriz grabando")):""].filter(Boolean).join(" · ") : shared?"Audio compartido":"Estéreo de 860"}</output>
       <div className="tempo-lights" role="img" aria-label={input && position < 0 ? "Esperando el primer pulso de la escena" : input ? `Compás ${Math.floor(position/meter)+1} de ${bars}, pulso ${position%meter+1} de ${meter}` : `${bars} compases de ${meter} pulsos`}>
         {Array.from({length:bars},(_,bar)=><span className="tempo-bar" key={bar} aria-hidden="true">
           {Array.from({length:meter},(_,pulse)=><i key={pulse} data-current={Boolean(input) && (bar*meter+pulse)===position} />)}
@@ -977,6 +1003,12 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
        <button type="button" aria-label="Grabar consola DJ" aria-pressed={recordDj}
          title="Incluir la consola DJ en las próximas tomas" disabled={state !== "idle"}
          onClick={() => setRecordDj(enabled => !enabled)}>G·DJ</button>
+       <button type="button" disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
+         title="Grabar 16 compases desde el próximo pulso" aria-label="Grabar 16 compases desde el próximo pulso"
+         onClick={()=>armAutoCapture("pulse")}>● Pulso</button>
+       <button type="button" disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
+         title="Grabar 16 compases desde el primer pulso de la próxima vuelta" aria-label="Grabar 16 compases desde el primer pulso de la próxima vuelta"
+         onClick={()=>armAutoCapture("cycle")}>● Vuelta</button>
       </span>
       {message && <small role="status">{message}</small>}
     </div>

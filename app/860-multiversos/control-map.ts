@@ -45,8 +45,8 @@ export function isFaderTarget(key: string): key is FaderTarget {
 export const BANK_ACTIONS = { volume: "Volumen", stop: "Stop", play: "Play inmediato", once: "Una vuelta", next: "Play en el 1", toggle: "Play / stop", select: "Elegir destino" } as const;
 export const TRANSPORT_NAMES = {
   play: "Play general", pauseScene: "Pausa general", stopScene: "Stop general", record: "Grabar",
-  recordNextPulse: "Grabar 16 compases desde el próximo pulso",
-  recordNextCycle: "Grabar 16 compases desde la próxima vuelta",
+  recordNextPulse: "Grabar los golpes elegidos desde el próximo pulso",
+  recordNextCycle: "Grabar los golpes elegidos desde la próxima vuelta",
   filterDestination: "Cambiar destino de filtros",
   toggleKick: "Silenciar o restaurar el bombo",
   playAll: "Reproducir todos los loops", stop: "Detener todos", clear: "Vaciar lupera",

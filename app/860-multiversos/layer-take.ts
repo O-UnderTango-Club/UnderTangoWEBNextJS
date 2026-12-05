@@ -12,8 +12,9 @@ export const LAYERS = [
   {name:"Bajo ácido",gesture:"ácido",color:"#bcdf74",pitch:147,wave:"sawtooth"},
   {name:"Melodía de sierra",gesture:"sierra",color:"#ed91bc",pitch:294,wave:"sawtooth"},
   {name:"Ensamble por registros",gesture:"ensamble",color:"#7adddf",pitch:247,wave:"triangle"},
+  {name:"Aire",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
 ] as const;
-export function isLayer(scene:number|null): scene is number {return scene!==null && scene>=32 && scene<=39;}
+export function isLayer(scene:number|null): scene is number {return scene!==null && scene>=32 && scene<=40;}
 export function isManualLayer(scene:number|null): scene is number {return scene!==null && scene>=18 && scene<=TEMPERAMENT_SCENE;}
 export function hasScoredTake(scene:number|null): scene is number { return isLayer(scene); }
 export function takeSlot(scene:number) { return scene>=32 ? scene-32 : (scene-19+9)%9; }

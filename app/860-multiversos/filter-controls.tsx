@@ -1,23 +1,20 @@
 import {useRef,type CSSProperties} from "react";
+import type {TransportMidi} from "./transport-midi";
 import type {CcBinding} from "./control-map";
 import {MASTER_FILTERS,filterFader,type FilterFader,type FilterValues,type MasterFilter} from "./master-filters";
 
-export function FilterControls({values,change,bindings,learning,learn}:{
+export function FilterControls({values,change,bindings,learning,learn,transportMidi,advanceDestination}:{
+  transportMidi:TransportMidi; advanceDestination:()=>void;
   values:FilterValues;change:(id:MasterFilter | "destination",value:number)=>void;
   bindings:Record<string,CcBinding>;learning:FilterFader|null;learn:(target:FilterFader)=>void;
 }) {
-  const direction = useRef(-1);
   const destination = values.destination ?? 2;
   const destinationName = ["Consola DJ", "Lupera", "Todo"][destination];
-  function advanceDestination() {
-    if (destination === 2) direction.current = -1;
-    if (destination === 0) direction.current = 1;
-    change("destination", destination + direction.current);
-  }
   const drag=useRef<{pointer:number;id:MasterFilter;x:number;y:number;value:number}|null>(null);
   return <div className="master-filters" role="group" aria-label="Filtros y destino">
     <strong>Filtros</strong>
     <div className="master-filter-row" style={{gridTemplateColumns:"22px repeat(9,minmax(24px,1fr))"}}>
+      <div className="master-filter">
       <button type="button" onClick={advanceDestination}
         aria-label={"Cambiar destino de los filtros. Actual: " + destinationName}
         title={"Destino de los filtros · " + destinationName}
@@ -28,6 +25,10 @@ export function FilterControls({values,change,bindings,learning,learn}:{
         </span>
         <span>{["DJ","L","T"][destination]}</span>
       </button>
+      <button type="button" className="master-filter-midi" title="Asignar MIDI al destino de filtros"
+        aria-label="Asignar MIDI al destino de filtros" aria-pressed={transportMidi.learning === "filterDestination"}
+        data-assigned={!!transportMidi.buttons.filterDestination} onClick={()=>transportMidi.toggle("filterDestination")}>MIDI</button>
+      </div>
       {MASTER_FILTERS.map(({id,label,short,description})=>{
         const value=values[id] ?? 0;
         const target=filterFader(id), binding=bindings[target], active=learning===target;

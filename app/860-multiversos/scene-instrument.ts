@@ -281,7 +281,7 @@ export function schedulePercussionHit(output:GainNode,scene:InstrumentScene,voic
 
 type Beat = {bpm:number; origin:number};
 export function createSceneInstrument(scene: InstrumentScene, output: GainNode, tuning:number, beat:()=>Beat,
-  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture, gestures?: LoopGestureSource) {
+  onAttack:(frequency:number,velocity:number)=>void, weave?: WeaveGesture, gestures?: LoopGestureSource, firstMidi=36) {
   const ctx=output.context;
   const bus=ctx.createGain();
   bus.gain.value=.82;
@@ -366,7 +366,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
       release(id);
       if(ctx.state!=="running")return;
       if(scene===89)window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));
-      const {color,rhythm,settlesTo}=orchestration(scene,note);
+      const {color,rhythm,settlesTo}=orchestration(scene,scene===16 ? 36 + note - firstMidi : note);
       const {bpm,origin}=beat(), interval=60/bpm/(rhythm?.divisions ?? 1);
       const now=ctx.currentTime;
       const next=Math.floor((now-origin)/interval)+1;

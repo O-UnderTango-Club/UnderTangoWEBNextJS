@@ -22,7 +22,7 @@ export function usePerformanceInput({ scene, ownsInput, output, routing, splitNo
     const player = scene && output ? createPerformanceNotes(output, notes => {
       if (scene === "fourteen") appendVisualNotes(history.current, notes);
       setSounding(notes);
-    }, onStrike) : null;
+    }, onStrike, 0.55, scene === "twelve" || hasNoteCube(scene)) : null;
     notesRef.current = player;
     const send = (key: string, index: number, velocity: number, splitIndex?: number, face: NoteFace = "front") => {
       if (!scene || !player) return;

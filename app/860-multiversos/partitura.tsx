@@ -1472,6 +1472,8 @@ function ModuleZero({
     const id = window.setTimeout(warm, 100);
     return () => window.clearTimeout(id);
   }, []);
+  const [studyLengths,setStudyLengths]=useSavedSetting<Record<number,number>>("numberStudyBeats",{});
+  const studyLength=(scene:number)=>studyLengths[scene] ?? (scene===31 ? 128 : 64);
   const [studyMetronome, setStudyMetronome] = useSavedSetting("numberStudyMetronome", true);
   const [showSubtitles, setShowSubtitles] = useSavedSetting("showSubtitles", false);
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");
@@ -1688,6 +1690,11 @@ function ModuleZero({
     window.addEventListener(DJ_CONTROL, receive);
     return () => window.removeEventListener(DJ_CONTROL, receive);
   }, []);
+
+  const advanceStudy=useCallback((at:number)=>{
+    if (cue && nextTimedScene && !pausedRef.current && audioRef.current===cue.context)
+      enterNumberedScene(nextTimedScene,cue.context,previewMode!==null,at);
+  },[cue,nextTimedScene,enterNumberedScene,previewMode]);
 
   useEffect(() => {
     if (isNumberStudy(extendedScene)) return;
@@ -2603,7 +2610,7 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.live}} studyMetronome={studyMetronome} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.live}} studyMetronome={studyMetronome} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
@@ -2688,7 +2695,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span>Avance manual · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><label>Golpes <input type="number" min={1} step={1} style={{width:"5em"}} key={studyLength(score.number)} defaultValue={studyLength(score.number)} onBlur={event=>{const value=event.currentTarget.valueAsNumber; if(Number.isSafeInteger(value) && value>0) setStudyLengths(current=>({...current,[score.number]:value})); else event.currentTarget.value=String(studyLength(score.number));}} onKeyDown={event=>{if(event.key==="Enter") event.currentTarget.blur();}} /></label> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {

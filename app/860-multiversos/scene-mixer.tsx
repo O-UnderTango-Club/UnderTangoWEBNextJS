@@ -132,12 +132,13 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyDuration, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
   rubikNotes: RubikNotes;
-  studyMetronome: boolean; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
+  studyDuration:number; onStudyComplete:(at:number)=>void;
+  studyMetronome: boolean; studyOutput: GainNode | null; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number;
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
@@ -150,13 +151,17 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   startScene:()=>void; ready:boolean; scene?: string; input: GainNode | null; master: GainNode | null; paused: boolean;
 }) {
   const [clips, setClips] = useState<Clip[]>([]);
+  const [studyClips,setStudyClips] = useState<Clip[]>([]);
+  const studyBank = useRef<Clip[]>([]);
+  studyBank.current = studyClips;
+  const drumCache = useRef<{context:BaseAudioContext;bpm:number;loops:ReturnType<typeof makeStudyLoops>} | null>(null);
   const {bpm,setBpm,clock,setLocked,loopBpm,loopClock,changeTempo,tempoMode,setTempoMode}=useTempo(tempoScene);
   const [savedMeter,setMeter] = useSavedSetting("mixerMeter",4);
   const [savedBars,setBars] = useSavedSetting("mixerBars",4);
   const automatic = hasScoredTake(takeScene);
   const manualLayer=isManualLayer(takeScene);
   const meter = automatic ? 4 : savedMeter, bars = automatic ? 4 : savedBars;
-  const samplesPlaying=!paused && clips.some(clip=>!clip.stopped);
+  const samplesPlaying=!paused && [...clips,...studyClips].some(clip=>!clip.stopped);
   const playbackBpm=useSampleTempo(loopBpm,master,samplesPlaying,meter,loopClock);
   const playbackBeat=60/playbackBpm;
   const playbackTempo=useRef(playbackBpm);
@@ -246,7 +251,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   const [countIn,setCountIn] = useState<number|null>(null);
   const [threeEntry, setThreeEntry] = useState<{ cue: NonNullable<typeof cue>; beat: number } | null>(null);
   const startThreeMetal = useCallback((beat: number) => {
-    setClips(all => all.map(c => c.studySlot === 2 ? {...c, stopped:false, once:false, launchBeat:beat, phaseBeat:beat} : c));
+    setStudyClips(all => all.map(c => c.studySlot === 2 ? {...c, stopped:false, once:false, launchBeat:beat, phaseBeat:beat} : c));
   }, []);
   useEffect(() => {
     if (!isNumberStudy(takeScene) || !cue || !master) { setThreeEntry(null); return; }
@@ -259,18 +264,15 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
     const slots=order.slice(0,1+Number(takeScene)-NUMBER_STUDY_CUE);
     const names=["Bombo del 1","Güiro del 2","Metal del 3","Hi-hat del 4","Metal del 5","Metal invertido del 6","Madera del 7","Bombo invertido del 8"];
     let active = true;
-    let retry: number | undefined;
-    void makeStudyLoops(context, recordedBpm).then(drums => {
+    if (drumCache.current?.context !== context || drumCache.current.bpm !== recordedBpm)
+      drumCache.current = {context,bpm:recordedBpm,loops:makeStudyLoops(context,recordedBpm)};
+    void drumCache.current.loops.then(drums => {
       const install = () => {
         if (!active) return;
-        if (slots.some(slot => reservedSlots.current.has(slot))) {
-          retry = window.setTimeout(install, 50);
-          return;
-        }
         const tempo = playbackTempo.current;
         const nowBeat = Math.max(0, (context.currentTime-loopClock(context,tempo))*tempo/60);
         const downbeat = Math.ceil((nowBeat-.00001)/8)*8;
-        const oldThree = currentClips.current.find(c => c.studySlot === 2);
+        const oldThree = studyBank.current.find(c => c.studySlot === 2);
         const phase = oldThree?.phaseBeat ?? downbeat;
         const segment=takeScene===FIVE_STUDY_CUE?32:16;
         const period=takeScene===SEVEN_STUDY_CUE?7:takeScene===FOUR_STUDY_CUE?4:takeScene===FIVE_STUDY_CUE?5:0;
@@ -278,7 +280,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
         const patternOrigin=nowBeat>segmentStart+period-1+.00001 ? segmentStart+segment : segmentStart;
         const entry = period ? patternOrigin : descending ? phase + Math.max(0, Math.ceil((nowBeat-phase-.00001)/3))*3 : downbeat;
         const rows = slots.map((slot): Clip => {
-          const old = currentClips.current.find(c => c.slot === slot);
+          const old = studyBank.current.find(c => c.slot === slot && launchContext.current.get(c.buffer) === context);
           const metal = slot===2 || slot===5;
           const guiro = slot===1;
           const stride = slot===6 ? 7 : slot===3 ? 4 : slot===4 ? 5 : 0;
@@ -294,24 +296,25 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
             launchContext.current.set(old.buffer,context);
             return {...old, stopped:false, once:false, launchBeat:stride===period && period ? entry : downbeat, phaseBeat:metal || guiro || stride ? clipPhase : 0};
           }
-          if (old) { halt(old.id); previous.current.set(slot,old); }
           const buffer = stride ? pulseLoop(context,recordedBpm,stride) : guiro ? guiroLoop(context,recordedBpm) : metal ? metalLoop(context,recordedBpm,slot===5) : drums[slot===0 ? 0 : 1];
-          occupied.current.add(slot);
           launchContext.current.set(buffer,context);
           return {slot, studySlot:slot, scene:names[slot], buffer, id:++serial.current, launchBeat:stride || period ? (stride===period ? entry : Math.min(downbeat,entry)) : entry,
             phaseBeat:(metal || guiro || stride) && !staged ? clipPhase : undefined, recordedBpm, mode:"matrix", meter, bars:metal || guiro || stride ? 1 : 2,
-            stopped:staged, muted:false, volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? DEFAULT_SAMPLE_VOLUME,
-            gestures:[], wave:loopWave(buffer)};
+            stopped:staged, muted:false, volume:DEFAULT_SAMPLE_VOLUME,
+            gestures:[], wave:new Float32Array(0)};
         });
-        const later=new Set(currentClips.current.filter(c=>c.studySlot!==undefined && !slots.includes(c.slot) && !c.stopped).map(c=>c.id));
+        const later=new Set(studyBank.current.filter(c=>c.studySlot!==undefined && !slots.includes(c.slot) && !c.stopped).map(c=>c.id));
         later.forEach(halt);
-        setClips(all => [...all.filter(c => !slots.includes(c.slot)).map(c=>later.has(c.id)?{...c,stopped:true}:c), ...rows]);
+        setStudyClips(all => [...all.filter(c => !slots.includes(c.slot)).map(c=>later.has(c.id)?{...c,stopped:true}:c), ...rows]);
         setThreeEntry(vertical || diagonal || closing ? {cue, beat:entry} : null);
       };
       install();
     }).catch(() => { if (active) setMessage("No se pudieron preparar los samples del estudio numerológico."); });
-    return () => { active = false; window.clearTimeout(retry); };
+    return () => { active = false; };
   }, [cue, master, takeScene, loopClock]);
+  useEffect(() => {
+    if (!master || !takeScene || takeScene < NUMBER_STUDY_CUE) setStudyClips(all => all.length ? [] : all);
+  }, [master,takeScene]);
   const armed = useRef<typeof cue>(null);
   const layer = useRef<LayerPlan|null>(null);
   const firstPasses = useRef(new Map<number,ReturnType<typeof firstRepeat>>());
@@ -398,6 +401,27 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   },[]);
   const studyGuide = isVerticalStudy(takeScene) || isDiagonalStudy(takeScene) || isClosingStudy(takeScene);
   const guideEntry = threeEntry && threeEntry.cue === cue ? threeEntry.beat : null;
+  const firstStudyBeat=useRef<{cue:NonNullable<typeof cue>;beat:number}|null>(null);
+  useEffect(() => {
+    if (!cue || paused || !isNumberStudy(takeScene) || (studyGuide && guideEntry===null)) return;
+    const ctx=cue.context;
+    const tempo=studyGuide ? playbackBpm : bpm;
+    const origin=studyGuide ? loopClock(ctx,tempo) : clock(ctx);
+    if (firstStudyBeat.current?.cue!==cue) {
+      const entry=(cue.beginsAt-origin)*tempo/60;
+      const first=studyGuide ? Math.max(guideEntry ?? 0,Math.ceil(entry-.00001))
+        : Math.ceil(entry/beatsPerCycle-.00001)*beatsPerCycle;
+      firstStudyBeat.current={cue,beat:first};
+    }
+    const end=origin+(firstStudyBeat.current.beat+studyDuration)*60/tempo;
+    let timer:number;
+    function advance() {
+      if(ctx.currentTime+.002>=end) onStudyComplete(end);
+      else timer=window.setTimeout(advance,Math.max(4,(end-ctx.currentTime)*1000));
+    }
+    advance();
+    return ()=>window.clearTimeout(timer);
+  },[cue,paused,takeScene,studyGuide,guideEntry,playbackBpm,bpm,clock,loopClock,beatsPerCycle,studyDuration,onStudyComplete]);
   useEffect(() => {
     if (!input) return;
     const context=input.context;
@@ -709,13 +733,17 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       return;
     }
     const ctx = master.context;
-    for (const [id,v] of voices.current) if (!clips.some(c => c.id === id)) {
+    for (const [id,v] of voices.current) if (![...clips,...studyClips].some(c => c.id === id)) {
       v.dispose(); voices.current.delete(id);
     }
     const now=ctx.currentTime;
     const origin=loopClock(ctx,playbackBpm);
-    const mixGain=1/Math.sqrt(Math.max(1,clips.reduce((sum,c)=>sum+(c.stopped||c.muted?0:(c.volume/100)**2),0)));
-    for (const clip of clips) {
+    const normalize=(clips:Clip[])=>1/Math.sqrt(Math.max(1,clips.reduce((sum,c)=>sum+(c.stopped||c.muted?0:(c.volume/100)**2),0)));
+    const userGain=normalize(clips), studyGain=normalize(studyClips);
+    for (const clip of [...clips,...studyClips]) {
+      const destination=clip.studySlot===undefined ? master : studyOutput;
+      if (!destination) continue;
+      const mixGain=clip.studySlot===undefined ? userGain : studyGain;
       if(clip.stopped)continue;
       const inContext=launchContext.current.get(clip.buffer)===ctx;
       if (clip.once && !inContext) { stopClip(clip.id); continue; }
@@ -747,7 +775,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
         gain.gain.value = 0;
         source.buffer = clip.buffer; source.loop = true;
         source.playbackRate.value=rate;
-        source.connect(gain).connect(master);
+        source.connect(gain).connect(destination);
         voice = {bpm:playbackBpm,rate,gain,source,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
           dispose:()=>{source.onended=null;source.stop();source.disconnect();gain.disconnect();}};
         voices.current.set(clip.id,voice);
@@ -761,7 +789,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       const codaLevel = codaScene === null ? 1 : (111 - codaScene) / 22;
       voice.gain.gain.setTargetAtTime(clip.muted ? 0 : codaLevel * mixGain * clip.volume / 100, ctx.currentTime, codaScene === null ? 0.012 : 0.45);
     }
-  }, [master,clips,playbackBpm,playbackBeat,loopClock,codaScene]);
+  }, [master,studyOutput,clips,studyClips,playbackBpm,playbackBeat,loopClock,codaScene]);
 
 
   function halt(id:number){
@@ -851,7 +879,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
     for(const pass of firstPasses.current.values())pass.stop();firstPasses.current.clear();
     stopGeneration.current++;
     queued.current=[];
-    for(const id of voices.current.keys())halt(id);
+    for(const clip of currentClips.current)halt(clip.id);
     setClips(all=>all.map(c=>({...c,stopped:true,launchBeat:undefined})));
   }
   function launch(id:number, mode:"play"|"once"|"next"){
@@ -1000,13 +1028,13 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
         exit={takeScene===NUMBER_STUDY_CUE && rubikExit?.cue===cue ? rubikExit : null}
         onEnd={()=>setRubikEnded(cue)}/>}
     {children}
-    {isClosingStudy(takeScene) && takeScene!==null && cue && input && <ClosingStudy key={takeScene+":"+cue.beginsAt}
-      scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
-    {isDiagonalStudy(takeScene) && cue && input && <DiagonalStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
-      cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
-    {isVerticalStudy(takeScene) && cue && input && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
-      bpm={playbackBpm} clock={loopClock} output={input} audible={studyMetronome} paused={paused}/>}
-    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && input && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {isClosingStudy(takeScene) && takeScene!==null && cue && studyOutput && <ClosingStudy key={takeScene+":"+cue.beginsAt}
+      scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={studyOutput} paused={paused} audible={studyMetronome}/>}
+    {isDiagonalStudy(takeScene) && cue && studyOutput && <DiagonalStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
+      cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={studyOutput} paused={paused} audible={studyMetronome}/>}
+    {isVerticalStudy(takeScene) && cue && studyOutput && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
+      bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
+    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}

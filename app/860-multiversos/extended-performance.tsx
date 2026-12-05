@@ -12,7 +12,7 @@ import { createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
 import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
-import { NUMEROLOGY_PROLOGUE_CUE, TEMPERAMENT_SCENE } from "./show-score";
+import { NUMEROLOGY_PROLOGUE_CUE, TONAL_FIRST_CUE } from "./show-score";
 import { useTempo } from "./tempo";
 import type { LeadInClock } from "./dj-lead-in";
 import type { WeaveGesture } from "./interlude-gesture";
@@ -34,7 +34,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
   const [live, setLive] = useState<TrackNotes>(EMPTY_TRACKS);
   const selectedRef = useRef(selected);
-  const numeric = scene !== null && scene < TEMPERAMENT_SCENE;
+  const numeric = scene !== null && scene < TONAL_FIRST_CUE;
   const instrument = useRef<OutputRef["current"]>(null);
   const rack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const auditionRack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
@@ -57,7 +57,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     if(percussion){
       const drum=createRitualInstrument(scene,bus,firstMidi,(frequency,velocity)=>{
         attack.current={count:attack.current.count+1,frequency,velocity};
-      });
+      }, a4);
       const touch={strike:(_id:string,track:CubeTrack,index:number,v:number)=>drum.strike(firstMidi+track*CUBE_SIZE+index,v),release:()=>{}};
       routing.current=drum.routing;player.current=touch;
       return ()=>{
@@ -164,7 +164,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const players = CUBE_TRACKS.map((track) => createPerformanceNotes(bus, (notes) => {
       appendVisualNotes(histories[track], notes);
       setLive((current) => current.map((existing, index) => index === track ? notes : existing) as TrackNotes);
-    }, undefined, 0.15));
+    }, undefined, 0.15, false, !numeric));
     const held = new Map<string, CubeTrack>();
     const release = (id: string) => {
       const track = held.get(id);
@@ -240,8 +240,58 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
 type Performance = ReturnType<typeof useExtendedPerformance>;
 const hz = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1, useGrouping: false });
 
-export function ExtendedPerformanceProjection({ analyser, performance, clock, paused, scene }: {
-  analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; paused: boolean; scene: ExtendedScene;
+// Four half notes over eight beats leave space for a live melodic line.
+function TonalGuide({output,a4,paused}: {output:GainNode; a4:number; paused:boolean}) {
+  const {bpm,clock} = useTempo(20);
+  const lights = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (paused) return;
+    const ctx = output.context, beat = 60 / bpm, origin = clock(ctx);
+    const notes = [48, 55, 57, 55];
+    const bus = ctx.createGain();
+    bus.gain.value = .055;
+    bus.connect(output);
+    const voices = new Set<OscillatorNode>();
+    let next = Math.ceil((ctx.currentTime - origin) / (2 * beat));
+    let frame = 0;
+    function draw() {
+      const now = ctx.currentTime;
+      if (ctx.state === "running") {
+        next = Math.max(next, Math.ceil((now - origin - .04) / (2 * beat)));
+        while (origin + next * 2 * beat <= now + .09) {
+          const at = Math.max(now, origin + next * 2 * beat);
+          const note = notes[((next % 4) + 4) % 4];
+          const voice = ctx.createOscillator(), env = ctx.createGain();
+          voice.type = "triangle";
+          voice.frequency.value = a4 * 2 ** ((note - 69) / 12);
+          const length = Math.min(.8, beat * 1.5);
+          env.gain.setValueAtTime(0,at);
+          env.gain.linearRampToValueAtTime(1, at + Math.min(.05,length / 4));
+          env.gain.exponentialRampToValueAtTime(.001,at + length);
+          voice.connect(env).connect(bus);
+          voices.add(voice);
+          voice.onended = () => {voices.delete(voice); voice.disconnect(); env.disconnect();};
+          voice.start(at); voice.stop(at + length);
+          next++;
+        }
+        const step = Math.floor((now - origin) / (2 * beat));
+        Array.from(lights.current?.children ?? []).forEach((light,i) => {
+          (light as HTMLElement).style.opacity = i === ((step % 4) + 4) % 4 ? "1" : ".28";
+        });
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => { cancelAnimationFrame(frame); bus.disconnect(); for (const v of voices) v.stop(); };
+  }, [output,a4,bpm,clock,paused]);
+  return <div ref={lights} aria-label="Guía de improvisación: Do, Sol, La, Sol. Dos pulsos por nota."
+    style={{position:"absolute",bottom:"8%",left:"50%",transform:"translateX(-50%)",display:"flex",gap:"1em",pointerEvents:"none",zIndex:2}}>
+    {["Do","Sol","La","Sol"].map((note,i)=><span key={i}>{note}</span>)}
+  </div>;
+}
+
+export function ExtendedPerformanceProjection({ analyser, performance, clock, paused, scene, guideOutput }: {
+  guideOutput: GainNode | null; analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; paused: boolean; scene: ExtendedScene;
 }) {
   const { selected, keys, live, histories, three, select, press, release } = performance;
   const pulseId = useRef(0);
@@ -258,6 +308,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
   const liveNotes = [...new Set(live.flat())].sort((a, b) => a - b);
   const percussion=ritualLayer(scene);
   return <div className="extended-instrument" data-extended-scene={scene}>
+    {scene === 20 && guideOutput && <TonalGuide output={guideOutput} a4={performance.a4} paused={paused} />}
     {scene === NUMEROLOGY_PROLOGUE_CUE && <dl className="number-prologue" aria-label="Mapa numerológico">
       <div><dt>0–9</dt><dd>Recorrimos los conceptos abstractos.</dd></div>
       <div><dt>10–19</dt><dd>Con el primer material sonoro esbozamos nuestra primera creación.</dd></div>
@@ -309,7 +360,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
 
 export function ExtendedPerformanceControls({ performance, paused, scene }: { performance: Performance; paused: boolean; scene: ExtendedScene }) {
   const { a4, setA4, selected, select, three, firstMidi, timbre, strength, setStrength } = performance;
-  const tuning = scene >= TEMPERAMENT_SCENE && scene !== 89 && <>
+  const tuning = scene >= TONAL_FIRST_CUE && scene !== 89 && <>
     <label htmlFor="extended-a4">La4 de referencia <output>{a4} Hz</output></label>
     <input id="extended-a4" type="range" min={400} max={480} step={1} value={a4} onChange={(event) => setA4(Number(event.currentTarget.value))} />
     <div className="zero-loop-presets">{[440, 444].map((value) => <button type="button" key={value} aria-pressed={a4 === value} onClick={() => setA4(value)}>{value} Hz</button>)}</div>

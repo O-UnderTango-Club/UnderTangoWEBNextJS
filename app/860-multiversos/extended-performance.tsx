@@ -40,18 +40,23 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const auditionRack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const attack = useRef({ count: 0, frequency: 0, velocity: 0 });
   const {bpm,clock:beatOrigin,tempoMode}=useTempo(scene);
-  const study = scene !== null && scene >= 18 && scene <= 31;
+  const study = scene !== null && scene >= 16 && scene <= 31;
+  // The performer may hold a chord across these cues. Only new attacks read the new color.
+  const studyColor = useRef(16);
+  studyColor.current = study && scene !== null && scene >= 23 ? scene : 16;
+  const voiceGroup = study ? 16 : scene;
   const percussion=!study && !!ritualLayer(scene);
   const transport=useRef({bpm,beatOrigin});
   transport.current={bpm,beatOrigin};
   const player = useRef<{ strike: (id: string, track: CubeTrack, index: number, velocity: number) => void; release: (id: string) => void } | null>(null);
   const timbre = isTimbreScene(scene) ? scene : null;
-  const loopScene = study ? (scene === 18 ? 18 : 20) : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
+  const loopScene = study ? 20 : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
   const loopCue = useMemo(() => clock && loopScene ? { context: clock, beginsAt: clock.currentTime } : null, [clock, loopScene]);
-  const three = loopScene === 15 || loopScene === 18;
+  const three = loopScene === 15 || scene === 18;
   const keys = useMemo(() => getCubeKeys(!numeric, a4, firstMidi), [a4, numeric, firstMidi]);
   const strength = timbre ? amounts[timbre] ?? 72 : 72;
-  const rackStrength = study ? strength * .10 : strength;
+  const rackStrength = study ? (scene !== null && scene >= 23 ? strength * .10 : 0) : strength;
+  const rackScene = study && scene !== null && scene <= 22 ? 20 : timbre;
 
   useEffect(() => {
     const bus=manualOutput;
@@ -143,8 +148,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   }, [loopCue, loopScene, output]);
 
   useEffect(() => {
-    if (timbre) rack.current?.select(timbre, rackStrength);
-  }, [loopCue, rackStrength, timbre]);
+    if (rackScene) rack.current?.select(rackScene, rackStrength);
+  }, [loopCue, rackStrength, rackScene]);
 
   const auditionOutput = manualOutput && manualOutput.context !== clock ? manualOutput : null;
   useEffect(() => {
@@ -154,10 +159,10 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     return () => { effect.close(); auditionRack.current = null; };
   }, [auditionOutput, loopScene]);
   useEffect(() => {
-    if (timbre) auditionRack.current?.select(timbre, rackStrength);
-  }, [auditionOutput, rackStrength, timbre]);
+    if (rackScene) auditionRack.current?.select(rackScene, rackStrength);
+  }, [auditionOutput, rackStrength, rackScene]);
 
-  const histories = useMemo(() => CUBE_TRACKS.map(() => createVisualHistory()), [scene, clock]);
+  const histories = useMemo(() => CUBE_TRACKS.map(() => createVisualHistory()), [voiceGroup, clock]);
 
   useEffect(() => {
     if (!manualOutput || !loopCue) return;
@@ -167,9 +172,9 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       appendVisualNotes(histories[track], notes);
       setLive((current) => current.map((existing, index) => index === track ? notes : existing) as TrackNotes);
     }, undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
-      study && scene !== null ? (gain,hz,velocity,ended) => {
+      study ? (gain,hz,velocity,ended) => {
         const index = Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;
-        return playStudyFace(gain,hz,velocity,ended,index,scene);
+        return playStudyFace(gain,hz,velocity,ended,index,studyColor.current);
       } : undefined));
     const held = new Map<string, CubeTrack>();
     const release = (id: string) => {
@@ -232,7 +237,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur", releaseAll);
       document.removeEventListener("visibilitychange", hide);
     };
-  }, [scene, study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, three, a4, numeric, firstMidi]);
+  }, [study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, a4, numeric, firstMidi]);
 
   return {
     attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, strength, histories,

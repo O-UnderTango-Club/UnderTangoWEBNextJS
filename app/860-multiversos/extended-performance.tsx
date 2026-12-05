@@ -2,6 +2,7 @@ import type { LoopGestureSource } from "./loop-gestures";
 import { useSavedSetting } from "./saved-setting";
 import { TOP_KEYS } from "./control-map";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RubikField } from "./rubik-field";
 import { SpiralProjection } from "./spiral";
 import { appendVisualNotes, createVisualHistory, LiveChordTimeline } from "./chord-loop-view";
 import { cubeIndexForMidi, CUBE_FIRST_MIDI, CUBE_SIZE, CUBE_TRACK_NAMES, CUBE_TRACKS, DEFAULT_A4, FACE_NAMES, getCubeKeys, isTimbreScene, MATRIX_ORDER, TIMBRE_NAMES,
@@ -263,14 +264,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
   }, [selected]);
   const liveNotes = [...new Set(live.flat())].sort((a, b) => a - b);
   const percussion=scene >= 16 && scene <= 31 ? undefined : ritualLayer(scene);
-  return <div className="extended-instrument" data-extended-scene={scene}>
-    {scene === NUMEROLOGY_PROLOGUE_CUE && <dl className="number-prologue" aria-label="Mapa numerológico">
-      <div><dt>0–9</dt><dd>Recorrimos los conceptos abstractos.</dd></div>
-      <div><dt>10–19</dt><dd>Con el primer material sonoro esbozamos nuestra primera creación.</dd></div>
-      <div><dt>20–29</dt><dd>Vamos a construir un mapa numerológico basado únicamente en la naturaleza propia de los números.</dd></div>
-    </dl>}
-    {(scene === 31 || scene === 45) && <SpiralProjection analyser={analyser} attack={performance.attack} scene={scene} clock={clock} notes={liveNotes} />}
-    <div className="extended-cubes" ref={strip} role="group" aria-label={percussion ? "Tres cubos de percusión" : "Tres cubos de frecuencias"}>
+  const cubes = (<div className="extended-cubes" ref={strip} role="group" aria-label={percussion ? "Tres cubos de percusión" : "Tres cubos de frecuencias"}>
       {CUBE_TRACKS.map((track) => {
 
         const sounding = live[track];
@@ -303,7 +297,22 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
           {scene === 15 && <LiveChordTimeline histories={[histories[track]]} live={live[track]} compact />}
         </div>;
       })}
-    </div>
+    </div>);
+  if(scene === 20) return <>
+    <RubikField keys={keys} live={live} clock={clock} paused={paused}/>
+    <details className="extended-instrument" style={{position:"absolute",bottom:8,left:8,zIndex:2,width:"auto",maxWidth:"94%",padding:4,background:"#11151dea",color:"#fff"}}>
+      <summary style={{cursor:"pointer"}}>Tocar cubos</summary>
+      {cubes}
+    </details>
+  </>;
+  return <div className="extended-instrument" data-extended-scene={scene}>
+    {scene === NUMEROLOGY_PROLOGUE_CUE && <dl className="number-prologue" aria-label="Mapa numerológico">
+      <div><dt>0–9</dt><dd>Recorrimos los conceptos abstractos.</dd></div>
+      <div><dt>10–19</dt><dd>Con el primer material sonoro esbozamos nuestra primera creación.</dd></div>
+      <div><dt>20–29</dt><dd>Vamos a construir un mapa numerológico basado únicamente en la naturaleza propia de los números.</dd></div>
+    </dl>}
+    {(scene === 31 || scene === 45) && <SpiralProjection analyser={analyser} attack={performance.attack} scene={scene} clock={clock} notes={liveNotes} />}
+    {cubes}
     {performance.timbre && scene !== NUMEROLOGY_PROLOGUE_CUE && <>
       <div className="extended-manual-strip">
         {!percussion && <LiveChordTimeline histories={histories} live={liveNotes} compact />}

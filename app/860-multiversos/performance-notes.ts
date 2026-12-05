@@ -50,8 +50,12 @@ export type PerformanceInput = {
 
 export type NoteStrike = (frequency: NoteFrequency, time: number, velocity?: number) => void;
 
-export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55) {
+export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, bassOnFirstNote = false) {
   const context = output.context;
+  // The fundamental stays at the score pitch. Upper partials fade like a plucked string.
+  const bassWave = bassOnFirstNote ? context.createPeriodicWave(
+    new Float32Array(5), Float32Array.of(0, 1, .28, .16, .07)
+  ) : null;
   const held = new Map<string, { frequency: NoteFrequency; velocity: number }>();
   const voices = new Map<NoteFrequency, { oscillator: OscillatorNode; level: GainNode }>();
 
@@ -87,12 +91,22 @@ export function createPerformanceNotes(output: GainNode, onChange: (frequencies:
           continue;
         }
         const oscillator = context.createOscillator(), level = context.createGain();
-        oscillator.type = "sine";
+        const bass = bassWave && frequency === NOTE_FREQUENCIES[0];
+        if (bass) oscillator.setPeriodicWave(bassWave);
+        else oscillator.type = "sine";
         oscillator.frequency.value = frequency;
         level.gain.setValueAtTime(0, now);
         level.gain.linearRampToValueAtTime(headroom * velocity, now + 0.014);
-        oscillator.connect(level).connect(output);
-        oscillator.onended = () => { oscillator.disconnect(); level.disconnect(); };
+        const body = bass ? context.createBiquadFilter() : null;
+        if (body) {
+          body.type = "lowpass";
+          body.Q.value = .65;
+          body.frequency.setValueAtTime(frequency * (4 + 4 * velocity), now);
+          body.frequency.exponentialRampToValueAtTime(frequency * 1.7, now + .32);
+          oscillator.connect(body).connect(level);
+        } else oscillator.connect(level);
+        level.connect(output);
+        oscillator.onended = () => { oscillator.disconnect(); body?.disconnect(); level.disconnect(); };
         oscillator.start(now);
         voices.set(frequency, { oscillator, level });
       }

@@ -738,19 +738,58 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
     voice.stop();
     stopBank();
   }
+  function emptyBank() {
+    cancel();
+    stopBank();
+    previous.current.clear();
+    occupied.current.clear();
+    reservedSlots.current.clear();
+    selectSlot(null);
+    setClips([]);
+  }
+  const clearAtTransition = useRef(emptyBank);
+  useLayoutEffect(() => { clearAtTransition.current = emptyBank; });
+  const fading = useRef<{bus:GainNode; start:number; done:boolean} | null>(null);
+  useLayoutEffect(() => {
+    const start = cue?.beginsAt;
+    let run = fading.current;
+    const finish = (active:NonNullable<typeof run>) => {
+      if (active.done) return;
+      active.done = true;
+      const now = active.bus.context.currentTime;
+      active.bus.gain.cancelScheduledValues(now);
+      active.bus.gain.setValueAtTime(0, now);
+      clearAtTransition.current();
+      // Sources are disconnected before unity is restored; the operator fader is separate.
+      active.bus.gain.setValueAtTime(1, now + .005);
+    };
+    if (run && (takeScene !== 16 || master !== run.bus || start !== run.start)) {
+      finish(run);
+      fading.current = null;
+      run = null;
+    }
+    if (takeScene !== 16 || !master || start === undefined) return;
+    const active = run ?? {bus:master,start,done:false};
+    fading.current = active;
+    if (active.done) return;
+    const ctx = master.context, now = ctx.currentTime;
+    const duration = Math.max(.01, seconds), end = start + duration;
+    if (now >= end) { finish(active); return; }
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.min(1,(end-now)/duration),now);
+    master.gain.linearRampToValueAtTime(0,end);
+    const timer = window.setInterval(() => {
+      if (ctx.currentTime >= end) { window.clearInterval(timer); finish(active); }
+    },25);
+    return () => window.clearInterval(timer);
+  },[takeScene,master,cue?.beginsAt,seconds]);
   function clearBank(button:string) {
     const previousPress=clearPress.current;
     disarmClear();
     if (!occupied.current.size && !pending.current.size && !queued.current.length) return;
     const now=performance.now();
     if (previousPress?.button===button && now<=previousPress.until) {
-      stopBank();
-      cancel();
-      previous.current.clear();
-      occupied.current.clear();
-      reservedSlots.current.clear();
-      selectSlot(null);
-      setClips([]);
+      emptyBank();
       setMessage("Lupera vacía · S1 a S9 libres");
       return;
     }

@@ -14,11 +14,12 @@ type Props = {
   film: SceneFilm;
   cue: { context: AudioContext; beginsAt: number };
   paused: boolean;
+  continueAfterClock?: boolean;
   output: GainNode;
   controls: HTMLDivElement | null;
 };
 
-export function SceneVideo({ film, cue, paused, output, controls }: Props) {
+export function SceneVideo({ film, cue, paused, output, controls, continueAfterClock = false }: Props) {
   const { clip, use } = film;
   const media = useRef<HTMLVideoElement>(null);
   const graph = useRef<{ source: MediaElementAudioSourceNode; gain: GainNode } | null>(null);
@@ -56,12 +57,13 @@ export function SceneVideo({ film, cue, paused, output, controls }: Props) {
         ? Array.from(document.querySelectorAll<HTMLAudioElement>(".dj-deck[data-side=A] audio[data-dj-track]")).find(el => el.dataset.djTrack === clip.syncDeckTrack)
         : undefined;
       if (clip.syncDeckTrack && !deck) { if (!video.paused) video.pause(); return; }
-      const time = deck ? deck.currentTime : context.currentTime - beginsAt - hold.current.skipped;
+      const detached = continueAfterClock && context.state === "closed";
+      const time = detached ? video.currentTime : deck ? deck.currentTime : context.currentTime - beginsAt - hold.current.skipped;
       const elapsed = Math.max(0, time);
       const position = use.loop ? elapsed % video.duration : Math.min(elapsed, video.duration);
       if (deck) setCompleted(elapsed >= video.duration);
       if (Math.abs(video.currentTime - position) > (deck ? .10 : .18) && !video.seeking) video.currentTime = position;
-      if (paused || deck?.paused || time < 0 || context.state !== "running" || (!use.loop && elapsed >= video.duration)) {
+      if (paused || deck?.paused || time < 0 || (!detached && context.state !== "running") || (!use.loop && elapsed >= video.duration)) {
         if (!video.paused) video.pause();
       } else if (video.paused && !starting && !blocked) {
         starting = true;
@@ -84,7 +86,7 @@ export function SceneVideo({ film, cue, paused, output, controls }: Props) {
       video.removeEventListener("loadedmetadata", sync);
       video.removeEventListener("canplay", sync);
     };
-  }, [cue, paused, frozen, blocked, unavailable, use.loop, clip.syncDeckTrack]);
+  }, [cue, paused, frozen, blocked, unavailable, use.loop, clip.syncDeckTrack, continueAfterClock]);
 
   function toggleFreeze() {
     const now = cue.context.currentTime;

@@ -1502,7 +1502,7 @@ function ModuleZero({
   useEffect(() => { if (!weaveActive) setWeaveTone(false); }, [weaveActive]);
   const [openingHitTarget, setOpeningHitTarget] = useSavedSetting("openingVideoHitTarget", 8);
   const [filmControls, setFilmControls] = useState<HTMLDivElement | null>(null);
-  const strikes = useRef<StrikeLog["current"]>({hits: [], energy: 0});
+  const strikes = useRef<StrikeLog["current"]>({hits: [], count: 0});
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
 
   const [savedSeconds, setSavedSeconds] = useSavedSetting<number[]>("sceneSecondsBlackout", () => {
@@ -1615,13 +1615,11 @@ function ModuleZero({
   useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
-  const openingSceneRef = useRef(sceneNumber);
-  useLayoutEffect(() => { openingSceneRef.current = sceneNumber; }, [sceneNumber]);
   const hitPoint = useCallback((hit: PointStrike) => {
-    strikes.current = recordOpeningStrike(strikes.current, hit, openingSceneRef.current);
+    strikes.current = recordOpeningStrike(strikes.current, hit);
     liveAttack.current = {count: liveAttack.current.count + 1, frequency: hit.frequency, velocity: hit.velocity};
   }, [liveAttack]);
-  useLayoutEffect(() => { if (openingActive) strikes.current = {hits: [], energy: 0}; }, [scoreClock, openingActive]);
+  useLayoutEffect(() => { if (openingActive) strikes.current = {hits: [], count: 0}; }, [scoreClock, openingActive]);
   // The two scenes share the same playable drum and its sounding tails.
   useEarlyInstrument(earlyScene, manualOutput, openingActive ? 0 : cue?.beginsAt ?? 0,
     openingActive ? 0 : activeDurationMs / 1000, playingNoisePair, scoreClock, pianoRouting, hitPoint);
@@ -2704,7 +2702,7 @@ function ModuleZero({
               <p className="scene-film-caption">Fondo · {sceneFilm.clip.title}</p>
               {isActive && <div ref={setFilmControls} />}
             </>}
-            {score.number === 2 && <label>Golpes para abrir el video <input type="number" min={1} max={64} step={1}
+            {score.number === 1 && <label>Golpes para abrir el video <input type="number" min={1} max={64} step={1}
               key={openingHitTarget} defaultValue={openingHitTarget} style={{width:"4em"}}
               onBlur={event => {
                 const field = event.currentTarget;

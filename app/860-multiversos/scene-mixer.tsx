@@ -3,6 +3,7 @@ import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
 import { metalLoop, ThreeStudy } from "./three-study";
+import { RubikField, type RubikNotes, type RubikExit } from "./rubik-field";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
 import { loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
@@ -102,10 +103,11 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, studyKick, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
+  rubikNotes: RubikNotes;
   studyMetronome: boolean; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number;
   roomAnalyser: {current:AnalyserNode|null};
@@ -357,6 +359,11 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   useEffect(() => () => { cancel(); stopTone(); }, [input,cancel,stopTone]);
   useEffect(() => () => stopTone(), [scene,stopTone]);
 
+  const [rubikExit,setRubikExit]=useState<RubikExit|null>(null);
+  const [rubikEnded,setRubikEnded]=useState<typeof cue>(null);
+  const onStudyDownbeat=useCallback((entry:NonNullable<typeof cue>,at:number,duration:number)=>{
+    setRubikExit({cue:entry,at,duration});
+  },[]);
   const studyGuide = isVerticalStudy(takeScene) || isDiagonalStudy(takeScene) || isClosingStudy(takeScene);
   const guideEntry = threeEntry && threeEntry.cue === cue ? threeEntry.beat : null;
   useEffect(() => {
@@ -946,6 +953,10 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   return <>
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
+    {cue && takeScene !== null && takeScene >= 18 && takeScene <= NUMBER_STUDY_CUE && rubikEnded !== cue &&
+      <RubikField {...rubikNotes} clock={cue.context} paused={paused} exiting={takeScene===NUMBER_STUDY_CUE}
+        exit={takeScene===NUMBER_STUDY_CUE && rubikExit?.cue===cue ? rubikExit : null}
+        onEnd={()=>setRubikEnded(cue)}/>}
     {children}
     {isClosingStudy(takeScene) && takeScene!==null && cue && input && <ClosingStudy key={takeScene+":"+cue.beginsAt}
       scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
@@ -953,7 +964,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={input} paused={paused} audible={studyMetronome}/>}
     {isVerticalStudy(takeScene) && cue && input && <ThreeStudy key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
       bpm={playbackBpm} clock={loopClock} output={input} audible={studyMetronome} paused={paused}/>}
-    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && input && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && input && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={input} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && cycle>180 && <output role="status">Subí el tempo a 6 BPM o más para grabar cuatro compases.</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}

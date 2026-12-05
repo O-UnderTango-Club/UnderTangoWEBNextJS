@@ -1439,6 +1439,16 @@ function ModuleZero({
   const [recoveryScene, setRecoveryScene] = useState(readLastPlayedScene);
   const [scanState, setScanState] = useState<"idle" | "busy" | "done">("idle");
   const transportMidi = useTransportMidi(connectMidi);
+  const destinationDirection = useRef(-1);
+  const destinationPosition = useRef(filters.destination ?? 2);
+  useLayoutEffect(() => { destinationPosition.current = filters.destination ?? 2; }, [filters.destination]);
+  function advanceDestination() {
+    const current = destinationPosition.current;
+    if (current === 2) destinationDirection.current = -1;
+    if (current === 0) destinationDirection.current = 1;
+    destinationPosition.current = current + destinationDirection.current;
+    setFilter("destination", destinationPosition.current);
+  }
   const activeScene = sceneModeForStage(stage);
   const noteScene = typeof activeScene === "string" && isNoteScene(activeScene) ? activeScene : null;
   const extendedScene = typeof stage === "number" ? stage : null;
@@ -2596,7 +2606,7 @@ function ModuleZero({
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
       <SceneMixer studyMetronome={studyMetronome} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
-        toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
+        advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
@@ -2948,7 +2958,8 @@ function ModuleZero({
           scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} holdFocusPads={holdFocusPads} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock} transportRun={transportRun.current}
           paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
-        <FilterControls values={filters} change={setFilter} bindings={faderBindings}
+        {transportMidi.learning === "filterDestination" && <small role="status">{transportMidi.hint}</small>}
+        <FilterControls transportMidi={transportMidi} advanceDestination={advanceDestination} values={filters} change={setFilter} bindings={faderBindings}
           learning={learningFader && !isVolumeFader(learningFader) && !isTempoFader(learningFader) ? learningFader : null} learn={learnFader}/>
         {finished && <span className="zero-playback-status" role="status">Partitura terminada · Sintetizador de cierre listo. Stop apaga el audio.</span>}
         {(preparing || paused) && <span className="zero-playback-status" role="status">{waitingForAudio ? "Tocá ▶ para habilitar el audio." : preparing ? "Preparando audio…" : stopArmed.current ? "En pausa · Stop vuelve al inicio" : "En pausa"}</span>}

@@ -96,7 +96,7 @@ function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,me
   return bpm;
 }
 
-export function SceneMixer({children, studyKick, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, studyKick, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
@@ -106,7 +106,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   codaScene: number | null;
   tempoScene:number|null; tempoMidi:TempoMidi; percussionCapture:PercussionCapture;
   hand:boolean; paper:boolean; flower:boolean; tunnel:boolean; folds:boolean; starPair:boolean; fourPoles:boolean; liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
-  canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void; toggleKick: () => void;
+  canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void; toggleKick: () => void; advanceDestination: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
   analyser?:{current:AnalyserNode|null}; monitor:AudioNode|null;
   recordingDj: AudioNode | null; score: AudioNode | null; recordingMonitor: AudioNode | null; djOutput: AudioNode | null;
@@ -604,6 +604,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       if (action === "play") playGeneral();
       else if (action === "pauseScene") pauseScene();
       else if (action === "stopScene" && !ready) stopScene();
+      else if (action === "filterDestination") advanceDestination();
       else if (action === "toggleKick") toggleKick();
       else if (action === "record") pressRecord();
       else if (action === "playAll") playAll();
@@ -924,7 +925,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         onKeyDown={e=>{if(e.repeat && (e.key==="Enter" || e.key===" "))e.preventDefault();}}>Vaciar</button>
       <TransportMidiButton midi={transportMidi} action="clear" />
       {clearArmed && <small id="confirmar-vaciado-a9" role="status">Pulsá el mismo botón otra vez para vaciar S1 a S9.</small>}
-      {transportMidi.learning && !["play","pauseScene","stopScene","toggleKick"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
+      {transportMidi.learning && !["play","pauseScene","stopScene","toggleKick","filterDestination"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
       <button title="Volver a S1" aria-label="Destino automático" onClick={()=>selectSlot(null)}>{selected===null?"Auto":`Destino S${selected+1}`}</button>
       {!manualLayer && <><label title="Grabar los compases configurados desde el próximo tiempo 1"><input type="checkbox" checked={matrix} disabled={state!=="idle"} onChange={e=>setMatrix(e.target.checked)}/> Matriz</label>
       <label title="Grabar desde que apretás hasta que soltás, en su lugar dentro del compás"><input type="checkbox" checked={live} disabled={state!=="idle"} onChange={e=>setLive(e.target.checked)}/> En vivo</label></>}

@@ -53,6 +53,35 @@ function readBankVolumes() {
 
 type RecordingBatch = { version:number; lastCompleted:number };
 type AutoStart = "pulse" | "cycle";
+type AutoTake = {mode:AutoStart; clock:BaseAudioContext; start:number; end:number; processing?:boolean};
+function AutoCaptureControls({take,disabled,arm,transportMidi}:{
+  take:AutoTake|null; disabled:boolean; arm:(mode:AutoStart)=>void; transportMidi:TransportMidi;
+}) {
+  const [,refresh]=useState(0);
+  useEffect(()=>{
+    if(!take || take.processing)return;
+    const timer=window.setInterval(()=>refresh(n=>n+1),80);
+    return ()=>window.clearInterval(timer);
+  },[take]);
+  const now=take?.clock.currentTime ?? 0;
+  const recording=!!take && !take.processing && now>=take.start && now<take.end;
+  const remaining=take ? Math.max(0,Math.ceil(take.end-now)) : 0;
+  const red=(mode:AutoStart)=>recording && take?.mode===mode
+    ? {backgroundColor:"#a61831",color:"#fff",borderColor:"#ff7182",opacity:1} : undefined;
+  return <>
+       <button type="button" disabled={disabled}
+         title="Grabar 16 compases desde el próximo pulso" aria-label="Grabar 16 compases desde el próximo pulso"
+         onClick={()=>arm("pulse")} style={red("pulse")}>P</button>
+       <TransportMidiButton compact midi={transportMidi} action="recordNextPulse" />
+       <button type="button" disabled={disabled}
+         title="Grabar 16 compases desde el primer pulso de la próxima vuelta" aria-label="Grabar 16 compases desde el primer pulso de la próxima vuelta"
+         onClick={()=>arm("cycle")} style={red("cycle")}>V</button>
+       <TransportMidiButton compact midi={transportMidi} action="recordNextCycle" />
+    {take && <output style={{fontVariantNumeric:"tabular-nums"}}>{take.mode==="pulse"?"P":"V"} · {recording
+      ? "Grabando "+Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")
+      : now<take.start && !take.processing ? "En espera" : "Procesando…"}</output>}
+  </>;
+}
 const AUTO_CAPTURE_BARS = 16;
 function nextCaptureTime(now:number, origin:number, pulseSeconds:number, stride:number) {
   const period = pulseSeconds * stride;
@@ -200,6 +229,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   const pending=useRef(new Map<Mode,{slot:number;silence:()=>void;cancel:()=>void}>());
   const manualTake=useRef<{cue:typeof cue;finish:()=>void}|null>(null);
   const matrixStart=useRef(0);
+  const [autoTake,setAutoTake]=useState<AutoTake|null>(null);
   const matrixAutoStart=useRef<AutoStart | undefined>(undefined);
   const [waiting,setWaiting]=useState(false);
   const mic = useRef<MediaStream|null>(null);
@@ -349,6 +379,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
   const beatsPerCycle = meter * bars;
   const cycle = beat * beatsPerCycle;
   const cancel = useCallback(() => {
+    setAutoTake(null);
     countingTake.current=false;setCountIn(null);
     generation.current++;
     for(const take of pending.current.values())take.cancel();
@@ -525,10 +556,13 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
       let gestureEnd = end;
       const gestures = loopGestures.capture(ctx, base, end, length / ctx.sampleRate, offset / ctx.sampleRate);
+      const indicator:AutoTake|null=autoStart ? {mode:autoStart,clock:ctx,start:base,end} : null;
+      if(indicator)setAutoTake(indicator);
       let released=false;
       const dispose=()=>{
         if(released)return;
         released=true;
+        if(indicator)setAutoTake(null);
         gestures.cancel();
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
@@ -545,6 +579,13 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       if(captureWindow)percussionCapture.current=captureWindow;
       const label=scene;
       function onLoop(channels:Float32Array[]){
+        if(released || attempt!==generation.current)return;
+        if(indicator){
+          setAutoTake({...indicator,processing:true});
+          window.setTimeout(()=>storeLoop(channels),0);
+        } else storeLoop(channels);
+      }
+      function storeLoop(channels:Float32Array[]){
         if(released || attempt!==generation.current)return;
         if(plan){countingTake.current=false;setCountIn(null);if(cue)onTakeComplete(cue);}
         const recordedGestures = gestures.finish(gestureEnd);
@@ -1013,7 +1054,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
       <button title="Volver a S1" aria-label="Destino automático" onClick={()=>selectSlot(null)}>{selected===null?"Auto":`Destino S${selected+1}`}</button>
       {!manualLayer && <><label title="Grabar los compases configurados desde el próximo tiempo 1"><input type="checkbox" checked={matrix} disabled={state!=="idle"} onChange={e=>setMatrix(e.target.checked)}/> Matriz</label>
       <label title="Grabar desde que apretás hasta que soltás, en su lugar dentro del compás"><input type="checkbox" checked={live} disabled={state!=="idle"} onChange={e=>setLive(e.target.checked)}/> En vivo</label></>}
-      <output>{state==="recording" ? [pending.current.has("live")?"En vivo grabando":"",pending.current.has("matrix")?(waiting?(matrixAutoStart.current==="pulse"?"Espera el próximo pulso":"Espera el 1"):(matrixAutoStart.current?"Grabando 16 compases":"Matriz grabando")):""].filter(Boolean).join(" · ") : shared?"Audio compartido":"Estéreo de 860"}</output>
+      <output>{state==="recording" ? [pending.current.has("live")?"En vivo grabando":"",pending.current.has("matrix") && !matrixAutoStart.current?(waiting?"Espera el 1":"Matriz grabando"):""].filter(Boolean).join(" · ") : shared?"Audio compartido":"Estéreo de 860"}</output>
       <div className="tempo-lights" role="img" aria-label={input && position < 0 ? "Esperando el primer pulso de la escena" : input ? `Compás ${Math.floor(position/meter)+1} de ${bars}, pulso ${position%meter+1} de ${meter}` : `${bars} compases de ${meter} pulsos`}>
         {Array.from({length:bars},(_,bar)=><span className="tempo-bar" key={bar} aria-hidden="true">
           {Array.from({length:meter},(_,pulse)=><i key={pulse} data-current={Boolean(input) && (bar*meter+pulse)===position} />)}
@@ -1055,14 +1096,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyMetronome, han
        <button type="button" aria-label="Grabar consola DJ" aria-pressed={recordDj}
          title="Incluir la consola DJ en las próximas tomas" disabled={state !== "idle"}
          onClick={() => setRecordDj(enabled => !enabled)}>G·DJ</button>
-       <button type="button" disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
-         title="Grabar 16 compases desde el próximo pulso" aria-label="Grabar 16 compases desde el próximo pulso"
-         onClick={()=>armAutoCapture("pulse")}>● Pulso</button>
-       <TransportMidiButton compact midi={transportMidi} action="recordNextPulse" />
-       <button type="button" disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
-         title="Grabar 16 compases desde el primer pulso de la próxima vuelta" aria-label="Grabar 16 compases desde el primer pulso de la próxima vuelta"
-         onClick={()=>armAutoCapture("cycle")}>● Vuelta</button>
-       <TransportMidiButton compact midi={transportMidi} action="recordNextCycle" />
+       <AutoCaptureControls take={autoTake} disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
+         arm={armAutoCapture} transportMidi={transportMidi}/>
       </span>
       {message && <small role="status">{message}</small>}
     </div>

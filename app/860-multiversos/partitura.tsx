@@ -46,7 +46,7 @@ import { createLoopGestureSource } from "./loop-gestures";
 import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import { DEFAULT_KICK_VOLUME } from "./electronic-kick";
 import {ritualLayer} from "./ritual-patterns";
-import { hasScoredTake, isManualLayer } from "./layer-take";
+import { SCORED_TAKE_BARS, SCORED_TAKE_BEATS, hasScoredTake, isManualLayer } from "./layer-take";
 import { midiBpm, useTempo, TempoProvider } from "./tempo";
 import { TempoControl, type TempoMidi } from "./tempo-control";
 import { prepareMirrorMembranes } from "./mirror-membrane";
@@ -1525,7 +1525,7 @@ function ModuleZero({
     return resolveShowDurations(previousSceneDurations());
   });
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
-    hasScoredTake(scene) ? Math.round(2*16*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings]);
+    hasScoredTake(scene) ? Math.round((16+SCORED_TAKE_BEATS)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings]);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
   const [previousTimes] = useState(previousSceneDurations);
@@ -2689,13 +2689,13 @@ function ModuleZero({
           const number=displaySceneNumber(score.number), percussion=score.number >= 16 && score.number <= 31 ? undefined : ritualLayer(score.number);
           const sceneFilm = weaveEnabled && isWeaveCue(score.number) && score.number!==FUTURIST_PRELUDE_CUE ? undefined : sceneFilms.get(score.number);
           const {min,max} = limits[score.number];
-          const takeSeconds=16*60/tempoSettings.general;
+          const takeSeconds=SCORED_TAKE_BEATS*60/tempoSettings.general;
           const layerType=isManualLayer(score.number) && score.number<TEMPERAMENT_SCENE ? (percussion ? "Percusión" : "Sonido") : null;
           return <div key={mode} className="zero-scene" role="region" data-scene={number} data-cue-id={score.number} aria-labelledby={`${id}-title`}
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><label>Golpes <input type="number" min={1} step={1} style={{width:"5em"}} key={studyLength(score.number)} defaultValue={studyLength(score.number)} onBlur={event=>{const value=event.currentTarget.valueAsNumber; if(Number.isSafeInteger(value) && value>0) setStudyLengths(current=>({...current,[score.number]:value})); else event.currentTarget.value=String(studyLength(score.number));}} onKeyDown={event=>{if(event.key==="Enter") event.currentTarget.blur();}} /></label> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><label>Golpes <input type="number" min={1} step={1} style={{width:"5em"}} key={studyLength(score.number)} defaultValue={studyLength(score.number)} onBlur={event=>{const value=event.currentTarget.valueAsNumber; if(Number.isSafeInteger(value) && value>0) setStudyLengths(current=>({...current,[score.number]:value})); else event.currentTarget.value=String(studyLength(score.number));}} onKeyDown={event=>{if(event.key==="Enter") event.currentTarget.blur();}} /></label> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}{SCORED_TAKE_BARS} compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {

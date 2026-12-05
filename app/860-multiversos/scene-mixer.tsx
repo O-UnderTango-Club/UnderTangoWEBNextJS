@@ -907,23 +907,23 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
           : <button type="button" disabled={paused} onClick={voice.retake}>Nueva toma</button>}
       </>}
     </div>}
-    <div className="scene-mixer-tools">
+    <div className="scene-mixer-tools" style={{columnGap:4}}>
       <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} title={manualLayer ? "Iniciar o terminar la grabación de esta capa" : "Grabar con los modos seleccionados"} disabled={paused||requesting||(!manualLayer && !matrix && !live)}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);pressRecord();}}
         onPointerUp={releaseLive} onPointerCancel={releaseLive} onLostPointerCapture={releaseLive}
         onKeyDown={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)pressRecord();}}}
         onKeyUp={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();releaseLive();}}}>{manualLayer ? (state==="recording" ? "■ Terminar capa" : "● Grabar capa") : "●"}</button>
-      <TransportMidiButton midi={transportMidi} action="record" />
+      <TransportMidiButton compact midi={transportMidi} action="record" />
       <button type="button" aria-label="Reproducir todos los loops" disabled={!master || paused || (!clips.length && !voice.hasTake)} onClick={playAll}>▶ Todos</button>
-      <TransportMidiButton midi={transportMidi} action="playAll" />
+      <TransportMidiButton compact midi={transportMidi} action="playAll" />
       <button aria-label="Detener todos los clips" title="Detener todos los clips" onClick={stopAll}>■</button>
-      <TransportMidiButton midi={transportMidi} action="stop" />
+      <TransportMidiButton compact midi={transportMidi} action="stop" />
       <button type="button" aria-label="Vaciar lupera" aria-describedby={clearArmed ? "confirmar-vaciado-a9" : undefined}
         title="Dos pulsaciones para vaciar S1 a S9"
         disabled={!clips.length && state==="idle" && !queued.current.length}
         onClick={()=>clearBank("pantalla")}
         onKeyDown={e=>{if(e.repeat && (e.key==="Enter" || e.key===" "))e.preventDefault();}}>Vaciar</button>
-      <TransportMidiButton midi={transportMidi} action="clear" />
+      <TransportMidiButton compact midi={transportMidi} action="clear" />
       {clearArmed && <small id="confirmar-vaciado-a9" role="status">Pulsá el mismo botón otra vez para vaciar S1 a S9.</small>}
       {transportMidi.learning && !["play","pauseScene","stopScene","toggleKick","filterDestination"].includes(transportMidi.learning) && <small role="status">{transportMidi.hint}</small>}
       <button title="Volver a S1" aria-label="Destino automático" onClick={()=>selectSlot(null)}>{selected===null?"Auto":`Destino S${selected+1}`}</button>
@@ -946,6 +946,9 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         <option value="tempo">Secuencia al BPM de escena</option>
         <option value="manual">Un golpe por tecla</option>
       </select></label>}
+      <button disabled={!canPlayNote} title="Mantené P o este botón para escuchar una nota del instrumento de la escena. Soltá para cortarla." aria-label="Probar el instrumento de la escena con P" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
+        onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
+        onKeyUp={stopTone}>Probar nota · P</button>
       <label>Pulsos <select aria-label="Pulsos" disabled={automatic || state!=="idle"} value={meter} onChange={e=>setMeter(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
       <label>Compases <select aria-label="Compases" disabled={automatic || state!=="idle"} value={bars} onChange={e=>setBars(Number(e.target.value))}>{[1,2,3,4,5,6,7,8,12,16].map(n=><option key={n}>{n}</option>)}</select></label>
       <label><input type="checkbox" checked={shared} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("computer",e.target.checked)}/> Compartir audio de la computadora</label>
@@ -964,9 +967,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         })}
       </details>
       <span className="scene-play-tools">
-      <button disabled={!canPlayNote} aria-label="Tocar sonido de escena" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
-        onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
-        onKeyUp={stopTone}>Tocar · P</button>
+
        <button type="button" aria-label="Grabar consola DJ" aria-pressed={recordDj}
          title="Incluir la consola DJ en las próximas tomas" disabled={state !== "idle"}
          onClick={() => setRecordDj(enabled => !enabled)}>G·DJ</button>

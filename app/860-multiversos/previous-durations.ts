@@ -16,7 +16,7 @@ export function previousSceneDurations(): number[] | null {
   }
   const previous = read("sceneSeconds111");
   if (Array.isArray(previous) && previous.length === 111) return resolveShowDurations(previous);
-  const seconds = SHOW_SCORE.slice(1).map(cue => cue.seconds);
+  const seconds = SHOW_SCORE.slice(1,-1).map(cue => cue.seconds);
   const positive = (raw:unknown, fallback:number) =>
     typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fallback;
   seconds[0] = positive(read("durationSeconds"),SHOW_OPENING.opening)

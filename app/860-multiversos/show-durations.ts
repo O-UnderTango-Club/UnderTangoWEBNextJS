@@ -1,4 +1,4 @@
-import { RETIRED_SCENE, SHOW_SCORE } from "./show-score";
+import { BLACKOUT_CUE, RETIRED_SCENE, SHOW_SCORE } from "./show-score";
 
 const shortestShow = 20 * 60;
 const longestShow = 40 * 60;
@@ -22,7 +22,7 @@ export function resolveShowDurations(saved: unknown): number[] {
   if (!Array.isArray(saved)) return [...defaults];
   // The old 111 rows began at 1. Keep the downbeat of scene 3 and all subsequent cues.
   let values = saved;
-  if (saved.length === defaults.length - 1) {
+  if (saved.length === 111) {
     const oldTime = (i: number, fallback: number) => Number.isFinite(saved[i]) && saved[i] > 0 ? saved[i] : fallback;
     const total = Math.max(13, Math.round(oldTime(0, 36) + oldTime(1, 14)));
     const extra = total - 13;
@@ -30,7 +30,7 @@ export function resolveShowDurations(saved: unknown): number[] {
     values = [zero, one, total - zero - one, ...saved.slice(2)];
   }
   const durations = defaults.map((fallback, index) => {
-    if(index===RETIRED_SCENE)return 0;
+    if(index===RETIRED_SCENE || index===BLACKOUT_CUE)return 0;
     const value: unknown = values[index];
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return fallback;
     return Math.max(minimums[index], Math.min(longestShow, Math.round(value)));
@@ -60,7 +60,7 @@ function boundsForIndex(index: number, durations: number[]) {
 }
 
 function sceneIndex(scene: number) {
-  return Number.isInteger(scene) && scene >= 0 && scene < defaults.length && scene!==RETIRED_SCENE ? scene : -1;
+  return Number.isInteger(scene) && scene >= 0 && scene < defaults.length && scene!==RETIRED_SCENE && scene!==BLACKOUT_CUE ? scene : -1;
 }
 
 export function durationBounds(scene: number, durations: number[]): { min: number; max: number } {

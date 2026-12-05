@@ -14,7 +14,7 @@ import { FOCUS_CUE, leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-
 import { useKickTrack } from "./electronic-kick";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
-type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number; nativeSpeed?:boolean };
+type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number; skipLeadIn?:boolean };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number };
@@ -52,7 +52,7 @@ const quero: Track = {
 };
 const futuristPrelude: Track = {
   id: "860-preludio-futurista", name: "Preludio Futurista",
-  url: "/multiversos/preludio-futurista.m4a", nativeSpeed: true,
+  url: "/multiversos/preludio-futurista.m4a", bpm: 100, skipLeadIn: true,
 };
 const defaultTracks: Track[] = [
   unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude,
@@ -333,7 +333,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const automatic = DJ_PADS.flatMap(pad => {
     const preset = presets[pad], at = padScene(pad, preset);
     const track = library.find(item => item.id === preset.trackId);
-    return at && track && !track.nativeSpeed && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
+    return at && track && !track.skipLeadIn && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;

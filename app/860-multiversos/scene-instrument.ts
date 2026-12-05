@@ -119,7 +119,7 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   const bass=color==="bass" || color==="doubleBass";
   const drums=["kick","snare","clap","hat","metal","tom"].includes(color);
   const struck=drums || ["pluck","stab","doubleBass"].includes(color);
-  const attack=pad?(scene===76?.22:.11):drums?.003:color==="reed" || color==="drag"?.034:.012;
+  const attack=scene===16?.004:pad?(scene===76?.22:.11):drums?.003:color==="reed" || color==="drag"?.034:.012;
   const releaseTime=pad?.42:piano?.15:color==="reed"?.16:.09;
   const peak=(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
   const amp=envelope.gain;

@@ -33,9 +33,12 @@ function turn(tiles:Tile[],index:number,amount:number) {
 const stages=[solved()];
 for(let i=0;i<moves.length;i++)stages.push(turn(stages[i],i,1));
 const project=(p:V)=>[(p[0]-p[2])*.866,(p[0]+p[2])*.5-p[1]];
-export function RubikField({keys,live,paused,clock}:{keys:CubeKey[][][];live:number[][];paused:boolean;clock:AudioContext}){
+export type RubikNotes = {keys:CubeKey[][][]; live:number[][]};
+export type RubikExit = {cue:{context:AudioContext;beginsAt:number}; at:number; duration:number};
+export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNotes & {paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; onEnd:()=>void}){
   const ref=useRef<HTMLCanvasElement>(null);
-  const current=useRef({keys,live,paused}); current.current={keys,live,paused};
+  const elapsedTime=useRef(0);
+  const current=useRef({keys,live,paused,exit,onEnd}); current.current={keys,live,paused,exit,onEnd};
   useEffect(()=>{
     const canvas=ref.current,ctx=canvas?.getContext("2d",{alpha:false});
     if(!canvas||!ctx)return;
@@ -51,18 +54,22 @@ export function RubikField({keys,live,paused,clock}:{keys:CubeKey[][][];live:num
       canvas.width=Math.max(1,Math.round(box.width*scale)); canvas.height=Math.max(1,Math.round(box.height*scale));
     };
     const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
-    let frame=0,last=-100,elapsed=0,previous=clock.currentTime;
+    let frame=0,last=-100,previous=clock.currentTime;
     let lastNotes:typeof live | undefined, lastKeys:typeof keys | undefined;
     const draw=(stamp:number)=>{
       frame=requestAnimationFrame(draw);
       if(document.hidden || stamp-last<1000/26)return;
       last=stamp;
       const now=clock.currentTime;
-      if(!current.current.paused)elapsed+=Math.max(0,now-previous);
+      const fade=current.current.exit;
+      const opacity=fade ? Math.max(0,Math.min(1,1-(now-fade.at)/fade.duration)) : 1;
+      canvas.style.opacity=String(opacity);
+      if(opacity===0){cancelAnimationFrame(frame);current.current.onEnd();return;}
+      if(!current.current.paused)elapsedTime.current+=Math.max(0,now-previous);
       previous=now;
       if ((current.current.paused || reduced.matches) && !dirty && lastNotes===current.current.live && lastKeys===current.current.keys) return;
       dirty=false;lastNotes=current.current.live;lastKeys=current.current.keys;
-      const phase=reduced.matches?0:(elapsed%5.4)/5.4;
+      const phase=reduced.matches?0:(elapsedTime.current%5.4)/5.4;
       // Start scattered, settle in unison, then unwind into the next cycle.
       const spread=phase<.48?(1+Math.cos(Math.PI*phase/.48))/2:
         phase<.66?0:(1-Math.cos(Math.PI*(phase-.66)/.34))/2;
@@ -104,5 +111,5 @@ export function RubikField({keys,live,paused,clock}:{keys:CubeKey[][][];live:num
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();};
   },[clock]);
-  return <canvas ref={ref} role="img" aria-label="Mosaico de cubos de Rubik que se arman y responden a las notas" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}/>;
+  return <canvas ref={ref} role="img" aria-label="Mosaico de cubos de Rubik que se arman y responden a las notas" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:exiting?4:0}}/>;
 }

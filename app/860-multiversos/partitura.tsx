@@ -2065,7 +2065,7 @@ function ModuleZero({
       setOpeningRun({cue, output: outputRef.current});
     }
   }, [openingActive, cue]);
-  const film = sceneNumber === null || weaveActive ? undefined : sceneFilms.get(sceneNumber);
+  const film = sceneNumber === null || (weaveActive && sceneNumber!==FUTURIST_PRELUDE_CUE) ? undefined : sceneFilms.get(sceneNumber);
   const filmLayer = sceneNumber !== 1 && film && cue && outputRef.current
     ? <SceneVideo key={sceneNumber} film={film} cue={cue} paused={paused} output={outputRef.current} controls={filmControls} />
     : null;
@@ -2687,7 +2687,7 @@ function ModuleZero({
           const score = ACTIVE_SCORE[index], seconds = durations[score.number];
           const recovered = score.number === recoveryCue?.number;
           const number=displaySceneNumber(score.number), percussion=score.number >= 16 && score.number <= 31 ? undefined : ritualLayer(score.number);
-          const sceneFilm = weaveEnabled && isWeaveCue(score.number) ? undefined : sceneFilms.get(score.number);
+          const sceneFilm = weaveEnabled && isWeaveCue(score.number) && score.number!==FUTURIST_PRELUDE_CUE ? undefined : sceneFilms.get(score.number);
           const {min,max} = limits[score.number];
           const takeSeconds=16*60/tempoSettings.general;
           const layerType=isManualLayer(score.number) && score.number<TEMPERAMENT_SCENE ? (percussion ? "Percusión" : "Sonido") : null;

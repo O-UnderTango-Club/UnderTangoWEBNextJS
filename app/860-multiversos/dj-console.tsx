@@ -312,7 +312,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   durations:number[]; scoreOutput:AudioBus; holdFocusPads:boolean; leadInClock:{ current: LeadInClock | null };
   paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;tempoMidi:TempoMidi;
 }) {
-  const {generalBpm,djBpm,changeTempo}=useTempo();
+  const {generalBpm,generalClock,djBpm,changeTempo}=useTempo();
   const [trackBpms,setTrackBpms]=useSavedSetting<Record<string,number>>("djTrackBpms",{});
   const [library,setLibrary]=useState<Track[]>(defaultTracks);
   const [cross,setCross]=useState(50);
@@ -346,7 +346,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const phase = bar ? ((firstBeat % bar) + bar) % bar : 0;
   const guide = leadInPlan(scene, cue, automatic && !alreadyPlaying
     ? { scene: automatic.at, bpm: effective, phase, root: automatic.track.leadInRoot } : null, durations);
-  useKickTrack(pulseKick, cue, generalBpm, guide?.endsAt, transportRun, paused);
+  useKickTrack(pulseKick, cue, generalBpm, guide?.endsAt, transportRun, paused,generalClock);
   useDjLeadIn(guide, leadKick, scoreOutput, cue?.context ?? null, leadInClock);
 
   const [launches,setLaunches]=useState<Partial<Record<DeckSide,Launch>>>({});

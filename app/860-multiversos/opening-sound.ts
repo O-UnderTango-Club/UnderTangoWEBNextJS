@@ -11,12 +11,11 @@ const KEY_COLORS = [0, 0, 1, 1, 2, 3, 3, 0, 1, 2, 2, 3] as const;
 export const noiseKey = (note: number) => NOISE_KEYS[KEY_COLORS[note % 12]];
 
 export type PointStrike = { clock: BaseAudioContext; time: number; note: number; frequency: number; velocity: number };
-export type StrikeLog = { current: { hits: (PointStrike & { revealWeight: number; sceneTwo: boolean })[]; energy: number; sceneTwoHits?: number } };
+export type StrikeLog = { current: { hits: PointStrike[]; count: number } };
 export const WAVE_SECONDS = 1.8;
-export function recordOpeningStrike(log: StrikeLog["current"], hit: PointStrike, scene: number | null): StrikeLog["current"] {
-  const revealWeight = .45 + .55 * hit.velocity;
+export function recordOpeningStrike(log: StrikeLog["current"], hit: PointStrike): StrikeLog["current"] {
   const recent = log.hits.filter(previous => previous.clock.currentTime - previous.time < WAVE_SECONDS);
-  return { hits: [...recent.slice(-31), { ...hit, revealWeight, sceneTwo: scene === 2 }], energy: log.energy + (scene === 2 ? 0 : revealWeight), sceneTwoHits: (log.sceneTwoHits ?? 0) + Number(scene === 2) };
+  return { hits: [...recent.slice(-63), hit], count: log.count + 1 };
 }
 const FIRST_COLLISION_HZ = 2;
 export const FINAL_COLLISION_HZ = 111;

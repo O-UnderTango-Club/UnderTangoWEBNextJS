@@ -45,6 +45,7 @@ export function isFaderTarget(key: string): key is FaderTarget {
 export const BANK_ACTIONS = { volume: "Volumen", stop: "Stop", play: "Play inmediato", once: "Una vuelta", next: "Play en el 1", toggle: "Play / stop", select: "Elegir destino" } as const;
 export const TRANSPORT_NAMES = {
   play: "Play general", pauseScene: "Pausa general", stopScene: "Stop general", record: "Grabar",
+  filterDestination: "Cambiar destino de filtros",
   toggleKick: "Silenciar o restaurar el bombo",
   playAll: "Reproducir todos los loops", stop: "Detener todos", clear: "Vaciar lupera",
 } as const;
@@ -81,6 +82,7 @@ type Settings = {
   generalPlayButton: string;
   generalPauseButton: string;
   generalStopButton: string;
+  filterDestinationButton: string;
   kickMuteButton: string;
   mixerRecordButton: string;
   mixerLiveButton: string;
@@ -93,7 +95,7 @@ type Settings = {
   splitNote: number;
 };
 const defaults: Settings = {
-  djMidi: {}, sampleBankMidi: {}, ccMap: {}, generalPlayButton: "", generalPauseButton: "", generalStopButton: "", kickMuteButton: "", mixerRecordButton: "", mixerLiveButton: "", mixerPlayAllButton: "", mixerStopButton: "", mixerClearButton: "",
+  djMidi: {}, sampleBankMidi: {}, ccMap: {}, generalPlayButton: "", generalPauseButton: "", generalStopButton: "", kickMuteButton: "", filterDestinationButton: "", mixerRecordButton: "", mixerLiveButton: "", mixerPlayAllButton: "", mixerStopButton: "", mixerClearButton: "",
   mixerTransportAliases: {}, midiLayouts: {numeric: false, tempered: true}, cubeFirstMidi: 36, splitNote: 60,
 };
 type SettingName = keyof Settings;
@@ -220,7 +222,7 @@ export function describeControls(s: Settings): Rows {
 }
 function transportBindings(s: Settings): Record<TransportAction, string> {
   return { play:s.generalPlayButton, pauseScene:s.generalPauseButton, stopScene:s.generalStopButton, record:s.mixerRecordButton || s.mixerLiveButton,
-    toggleKick:s.kickMuteButton, playAll:s.mixerPlayAllButton, stop:s.mixerStopButton, clear:s.mixerClearButton };
+    filterDestination:s.filterDestinationButton, toggleKick:s.kickMuteButton, playAll:s.mixerPlayAllButton, stop:s.mixerStopButton, clear:s.mixerClearButton };
 }
 export function changes(before: Rows, after: Rows): string[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => before[k] !== after[k])

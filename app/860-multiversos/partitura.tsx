@@ -1419,7 +1419,7 @@ function ModuleZero({
   midiConnection: MidiConnection;
   midiInputs: MidiDevice[];
   filters: FilterValues;
-  setFilter: (id: MasterFilter, value: number) => void;
+  setFilter: (id: MasterFilter | "destination", value: number) => void;
   tempoSceneRef:{current:number|null};
   pianoNotes: PianoNotation;
 }) {
@@ -2970,7 +2970,7 @@ function Partitura860() {
   const [faderSignal, setFaderSignal] = useState("");
   const [ccMap, setCcMap] = useSavedSetting<Record<string, CcBinding>>("ccMap", {});
   const [filters, setFilters] = useSavedSetting<FilterValues>("masterFilters", {});
-  const setFilter = (id:MasterFilter,value:number) => setFilters(current=>({...current,[id]:value}));
+  const setFilter = (id:MasterFilter | "destination",value:number) => setFilters(current=>({...current,[id]:value}));
   const midiAccessRef = useRef<MidiAccessLike | null>(null);
   const midiRequestRef = useRef<Promise<void> | null>(null);
   const midiMountedRef = useRef(false);

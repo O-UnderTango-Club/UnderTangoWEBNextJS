@@ -20,7 +20,8 @@ export function recordOpeningStrike(log: StrikeLog["current"], hit: PointStrike,
 }
 const FIRST_COLLISION_HZ = 2;
 export const FINAL_COLLISION_HZ = 111;
-const logRateRatio = Math.log(FINAL_COLLISION_HZ / FIRST_COLLISION_HZ);
+// Fraction of the rise duration and corresponding strikes per second.
+const collisionCurve = [[0, FIRST_COLLISION_HZ], [.10, 3], [.29, 58], [.56, 97], [.80, 108], [1, FINAL_COLLISION_HZ]] as const;
 
 export function pointTiming(seconds: number) {
   const gong = Math.min(5.0, seconds * .62);
@@ -34,14 +35,19 @@ export function collisionTiming(seconds: number) {
   return { lead, ramp, harmonics };
 }
 
-// Instantaneous rate and cumulative phase of the exponential ramp used by Web Audio.
+// Integrate the same linear segments that drive the audio read head.
 export function collisionPulse(elapsed: number, ramp: number) {
   if (elapsed < 0) return { rate: 0, beats: 0 };
-  const rise = Math.expm1(logRateRatio * Math.min(1, elapsed / ramp));
-  return {
-    rate: elapsed >= ramp ? FINAL_COLLISION_HZ : FIRST_COLLISION_HZ * (1 + rise),
-    beats: FIRST_COLLISION_HZ * ramp * rise / logRateRatio + FINAL_COLLISION_HZ * Math.max(0, elapsed - ramp),
-  };
+  let beats = 0;
+  for (let i = 1; i < collisionCurve.length; i++) {
+    const [from, low] = collisionCurve[i - 1], [to, high] = collisionCurve[i];
+    const duration = (to - from) * ramp;
+    const dt = Math.min(duration, Math.max(0, elapsed - from * ramp));
+    const rate = low + (high - low) * dt / duration;
+    beats += dt * (low + rate) / 2;
+    if (elapsed <= to * ramp) return { rate, beats };
+  }
+  return { rate: FINAL_COLLISION_HZ, beats: beats + (elapsed - ramp) * FINAL_COLLISION_HZ };
 }
 
 let questionBytes: Promise<ArrayBuffer> | undefined;
@@ -197,15 +203,18 @@ export function collideIntoPitch(output: GainNode, start: number, seconds: numbe
   train.buffer = cycle; train.loop = true;
   const frequency = train.playbackRate;
   frequency.setValueAtTime(FIRST_COLLISION_HZ, first);
-  frequency.exponentialRampToValueAtTime(FINAL_COLLISION_HZ, arrival);
+  for (const [position, hz] of collisionCurve.slice(1)) frequency.linearRampToValueAtTime(hz, first + position * ramp);
   bassCut.type = "highpass"; bassCut.frequency.value = 28; bassCut.Q.value = .707;
   topCut.type = "lowpass"; topCut.frequency.value = 1600; topCut.Q.value = .707;
   level.gain.setValueAtTime(.78, first);
-  level.gain.setValueAtTime(.78, arrival + settle * .25);
+  level.gain.setValueAtTime(.78, first + ramp * .10);
+  level.gain.linearRampToValueAtTime(.16, first + ramp * .29);
+  level.gain.linearRampToValueAtTime(.025, first + ramp * .56);
   level.gain.linearRampToValueAtTime(0, arrival + settle);
   tone.gain.setValueAtTime(0, first);
-  tone.gain.setValueAtTime(0, first + ramp * .80);
-  tone.gain.linearRampToValueAtTime(.055, arrival);
+  tone.gain.setValueAtTime(0, first + ramp * .10);
+  tone.gain.linearRampToValueAtTime(.09, first + ramp * .29);
+  tone.gain.linearRampToValueAtTime(.115, arrival);
   tone.gain.linearRampToValueAtTime(.12, arrival + settle);
   train.connect(layers);
   layers.connect(bassCut, 0);

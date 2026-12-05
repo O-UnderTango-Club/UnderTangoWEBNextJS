@@ -54,7 +54,7 @@ type RecordingBatch = { version:number; lastCompleted:number };
 type Recording = { kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
   studySlot?:number; phaseBeat?:number; slot:number; stopped:boolean; once?:boolean; launchBeat?:number; layer?:number; mode:Mode;
-  id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; wave:Float32Array; gestures:readonly LoopGesture[]; muted:boolean; volume:number;
+  id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; playbackReferenceBpm?:number; wave:Float32Array; gestures:readonly LoopGesture[]; muted:boolean; volume:number;
 };
 type Voice = {
   bpm:number; rate:number; gain:GainNode; source:AudioBufferSourceNode; dispose:()=>void;
@@ -525,6 +525,10 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
           channel.set(samples.subarray(0,firstPart),offset);
           if(offset)channel.set(samples.subarray(firstPart));
         });
+        const referenceBpm = playbackTempo.current;
+        const playbackOrigin = loopClock(ctx, referenceBpm);
+        // The ring buffer begins offset frames before the first captured sample.
+        const phaseBeat = (base - offset / ctx.sampleRate - playbackOrigin) * referenceBpm / 60;
         const id=++serial.current;
         launchContext.current.set(buffer,ctx);
         const stopped=stopAtStart!==stopGeneration.current;
@@ -539,7 +543,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
         }
         setClips(all=>[...all.filter(c=>c.slot!==slot),{
           id,slot,stopped,layer:plan?.scene ?? (isolated ? takeScene : undefined) ?? undefined,mode:kind,scene:label,buffer,meter,bars:takeBars,
-          recordedBpm:bpm, wave:loopWave(buffer), gestures:recordedGestures,
+          recordedBpm:bpm, playbackReferenceBpm:referenceBpm, phaseBeat, wave:loopWave(buffer), gestures:recordedGestures,
           launchBeat:kind==="matrix" ? (base+cycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
           volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? volume,muted:old?.muted ?? false,
         }]);
@@ -634,8 +638,10 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       const launchBeat=inContext ? clip.launchBeat ?? 0 : 0;
       const clipBeats=clip.meter*clip.bars;
       const when=Math.max(now,origin+launchBeat*playbackBeat);
-      const cycleSeconds=clipBeats*playbackBeat;
-      const end=clip.once ? origin+(launchBeat+clipBeats)*playbackBeat : undefined;
+      const cycleSeconds = clip.playbackReferenceBpm === undefined
+        ? clipBeats * playbackBeat
+        : clip.buffer.duration * (clip.playbackReferenceBpm / playbackBpm);
+      const end=clip.once ? origin+launchBeat*playbackBeat+cycleSeconds : undefined;
       if (end!==undefined && end<=when) { stopClip(clip.id); continue; }
       const rate=clip.buffer.duration/cycleSeconds;
       let voice = voices.current.get(clip.id);

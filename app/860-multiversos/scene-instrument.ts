@@ -106,7 +106,7 @@ function noiseBuffer(ctx: BaseAudioContext) {
 }
 
 type Sound = {release:(time:number)=>void; mute:()=>void};
-function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: number, velocity: number, time: number, done: (s:Sound)=>void, meter?: AnalyserNode): Sound {
+function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: number, velocity: number, time: number, done: (s:Sound)=>void, meter?: AnalyserNode, colorShift = 0, presence = 1): Sound {
   const ctx=bus.context;
   const envelope=ctx.createGain();
   const filter=ctx.createBiquadFilter();
@@ -125,7 +125,7 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   const struck=color==="pluckedBass" || drums || ["pluck","stab","doubleBass"].includes(color);
   const attack=scene===16?.004:pad?(scene===76?.22:.11):drums?.003:color==="reed" || color==="drag"?.034:.012;
   const releaseTime=pad?.42:piano?.15:color==="reed"?.16:.09;
-  const peak=(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
+  const peak=presence*(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
   const amp=envelope.gain;
   amp.setValueAtTime(.00001,time);
   if (pad || color === "reed" || color === "drag") {
@@ -158,8 +158,8 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     nodes.push(band,level);sources.push(src);
   }
   function sweep(from:number,to:number,decay:number,q=.8) {
-    filter.frequency.setValueAtTime(Math.min(limit,from),time);
-    filter.frequency.exponentialRampToValueAtTime(Math.min(limit,to),time+decay);
+    filter.frequency.setValueAtTime(Math.min(limit,from*(1+colorShift)),time);
+    filter.frequency.exponentialRampToValueAtTime(Math.min(limit,to*(1+colorShift)),time+decay);
     filter.Q.value=q;
   }
   if(color==="pluckedBass"){
@@ -257,6 +257,14 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     if(struck || piano)src.stop(time+(natural || 9)+.015);
   });
   return sound;
+}
+
+// Small brightness changes follow the ascending and reflected number studies.
+const studyColors = [0, .02, .035, .045, .06, .085, .05, .08, .055, .075, .045, .07, .085, .065, .05];
+export function playStudyFace(output:GainNode,frequency:number,velocity:number,ended:()=>void,index:number,scene:number) {
+  const step = scene === 16 ? 0 : scene - 17;
+  const presence = scene === 24 || scene === 26 ? 1.24 : 1.12;
+  return makeSound(output,16,faceColor(index),frequency,velocity,output.context.currentTime,ended,undefined,studyColors[step] ?? 0,presence);
 }
 
 export function playCubeFace(output:GainNode, frequency:number, velocity:number, ended:()=>void) {

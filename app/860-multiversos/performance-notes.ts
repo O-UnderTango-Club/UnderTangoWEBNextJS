@@ -51,7 +51,7 @@ export type PerformanceInput = {
 
 export type NoteStrike = (frequency: NoteFrequency, time: number, velocity?: number) => void;
 
-function createCubeFaceNotes(output:GainNode,onChange:(notes:number[])=>void,onStrike:NoteStrike|undefined,totalLevel:number) {
+function createCubeFaceNotes(output:GainNode,onChange:(notes:number[])=>void,onStrike:NoteStrike|undefined,totalLevel:number, playVoice:typeof playCubeFace) {
   const held=new Map<string,{frequency:number; sound:ReturnType<typeof playCubeFace>; gain:GainNode}>();
   function update() {
     const balance=Math.min(1,totalLevel/.22/Math.sqrt(Math.max(1,held.size)));
@@ -72,7 +72,7 @@ function createCubeFaceNotes(output:GainNode,onChange:(notes:number[])=>void,onS
       const gain=output.context.createGain();
       gain.gain.value=Math.min(1,totalLevel/.22/Math.sqrt(held.size+1));
       gain.connect(output);
-      const sound=playCubeFace(gain,frequency,velocity,()=>gain.disconnect());
+      const sound=playVoice(gain,frequency,velocity,()=>gain.disconnect());
       held.set(id,{frequency,sound,gain});
       update();
       onStrike?.(frequency,output.context.currentTime,velocity);
@@ -84,9 +84,9 @@ function createCubeFaceNotes(output:GainNode,onChange:(notes:number[])=>void,onS
   };
 }
 
-export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useFaceTimbres = false, tonalRegisters = false) {
+export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useFaceTimbres = false, tonalRegisters = false, playVoice = playCubeFace) {
   const context = output.context;
-  if (useFaceTimbres) return createCubeFaceNotes(output,onChange,onStrike,totalLevel);
+  if (useFaceTimbres) return createCubeFaceNotes(output,onChange,onStrike,totalLevel,playVoice);
   const registerWaves = tonalRegisters ? [
     [0, 1, .35, .17, .07], [0, 1, .13, .25, .09, .045], [0, 1, .12, .035],
   ].map(partials => context.createPeriodicWave(new Float32Array(partials.length), Float32Array.from(partials))) : null;

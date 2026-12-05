@@ -350,6 +350,8 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
   useEffect(() => () => { cancel(); stopTone(); }, [input,cancel,stopTone]);
   useEffect(() => () => stopTone(), [scene,stopTone]);
 
+  const studyGuide = isVerticalStudy(takeScene) || isDiagonalStudy(takeScene) || isClosingStudy(takeScene);
+  const guideEntry = threeEntry && threeEntry.cue === cue ? threeEntry.beat : null;
   useEffect(() => {
     if (!input) return;
     const context=input.context;
@@ -377,12 +379,16 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       const left = Math.ceil((matrixStart.current-now)/beat);
       setCountIn(countingTake.current && left>=1 && left<=meter ? meter+1-left : null);
       setWaiting(pending.current.has("matrix") && now<matrixStart.current);
-      setPosition(Math.floor(phaseInCycle(Math.max(0,(now-origin)/beat),beatsPerCycle)));
+      // These animations count from the installed study entry on the loop transport.
+      const elapsed = studyGuide
+        ? guideEntry === null ? -1 : (now - loopClock(context, playbackBpm)) / playbackBeat - guideEntry
+        : Math.max(0, (now - origin) / beat);
+      setPosition(elapsed < 0 ? -1 : Math.floor(elapsed) % beatsPerCycle);
 
       frame=requestAnimationFrame(draw);
     };
     draw();return ()=>cancelAnimationFrame(frame);
-  },[clock,input,paused,beat,meter,beatsPerCycle]);
+  },[clock,input,paused,beat,meter,beatsPerCycle,studyGuide,guideEntry,loopClock,playbackBpm,playbackBeat]);
 
   const play = useCallback(() => {
     if (!canPlayNote || tone.current) return;
@@ -930,7 +936,7 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       {!manualLayer && <><label title="Grabar los compases configurados desde el próximo tiempo 1"><input type="checkbox" checked={matrix} disabled={state!=="idle"} onChange={e=>setMatrix(e.target.checked)}/> Matriz</label>
       <label title="Grabar desde que apretás hasta que soltás, en su lugar dentro del compás"><input type="checkbox" checked={live} disabled={state!=="idle"} onChange={e=>setLive(e.target.checked)}/> En vivo</label></>}
       <output>{state==="recording" ? [pending.current.has("live")?"En vivo grabando":"",pending.current.has("matrix")?(waiting?"Matriz espera el 1":"Matriz grabando"):""].filter(Boolean).join(" · ") : shared?"Audio compartido":"Estéreo de 860"}</output>
-      <div className="tempo-lights" role="img" aria-label={input ? `Compás ${Math.floor(position/meter)+1} de ${bars}, pulso ${position%meter+1} de ${meter}` : `${bars} compases de ${meter} pulsos`}>
+      <div className="tempo-lights" role="img" aria-label={input && position < 0 ? "Esperando el primer pulso de la escena" : input ? `Compás ${Math.floor(position/meter)+1} de ${bars}, pulso ${position%meter+1} de ${meter}` : `${bars} compases de ${meter} pulsos`}>
         {Array.from({length:bars},(_,bar)=><span className="tempo-bar" key={bar} aria-hidden="true">
           {Array.from({length:meter},(_,pulse)=><i key={pulse} data-current={Boolean(input) && (bar*meter+pulse)===position} />)}
         </span>)}

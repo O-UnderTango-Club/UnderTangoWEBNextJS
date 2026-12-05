@@ -146,7 +146,7 @@ export function ExtendedArt({ scene, clock, beginsAt, seconds, paused, a4 }: {
     <canvas ref={canvas} role="img" aria-label="Cubos fractales que se alejan y se reúnen en la proyección de una esfera de seis dimensiones" />
     <div className="extended-condition">
       <p>Vibración</p>
-      <h2>Condición inicial</h2>
+      <h2>Pasemos a la tonalidad ahora.</h2>
       <span>La sexta dimensión es las condiciones necesarias para que todas las dimensiones de abajo sucedan.</span>
     </div>
   </div>;

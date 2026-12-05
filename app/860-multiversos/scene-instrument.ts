@@ -3,7 +3,7 @@ import type { LoopGestureSource } from "./loop-gestures";
 import type { WeaveGesture } from "./interlude-gesture";
 import { cubeIndexForMidi } from "./extended-scenes";
 import { harmonicFrequencyAt } from "./frequency-tuning";
-import { SHOW_INTERLUDES, TEMPERAMENT_SCENE } from "./show-score";
+import { SHOW_INTERLUDES, TONAL_FIRST_CUE } from "./show-score";
 export const SCENE_INSTRUMENT_NAMES = {
   ...SHOW_INTERLUDES,
   16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
@@ -163,7 +163,7 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   } else if(piano || color==="pluck"){
     // Piano strings lose their upper partials faster than their fundamental.
     osc(piano?"triangle":"sawtooth",1,.73);
-    const pure=scene < TEMPERAMENT_SCENE;
+    const pure=scene < TONAL_FIRST_CUE;
     osc("sine",pure?2:2.002,.28*velocity,0,.65);
     osc("sine",pure?3:3.006,.2*velocity**2,0,.28);
     osc("sine",pure?5:5.014,.12*velocity**2,0,.08);
@@ -260,7 +260,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   const keys=new Map<string,Held>();
   let timer:number|undefined;
   function frequency(note:number,color:Color) {
-    if (scene < TEMPERAMENT_SCENE) return harmonicFrequencyAt(cubeIndexForMidi(note));
+    if (scene < TONAL_FIRST_CUE) return harmonicFrequencyAt(cubeIndexForMidi(note));
     let midi=note;
     if(color==="bass" || color==="doubleBass" || color==="kick" || (color==="acid" && scene!==74 && scene!==79)) {
       while(midi>51)midi-=12;

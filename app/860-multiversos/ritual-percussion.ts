@@ -14,7 +14,7 @@ function excitation(context:BaseAudioContext) {
 }
 
 export function createRitualInstrument(scene:number, output:GainNode, firstMidi:number,
-    onHit:(pitch:number,velocity:number)=>void) {
+    onHit:(pitch:number,velocity:number)=>void, a4=440) {
   const patch=ritualLayer(scene)!;
   const context=output.context;
   const buffer=excitation(context);
@@ -26,7 +26,8 @@ export function createRitualInstrument(scene:number, output:GainNode, firstMidi:
     if (tails.size>=16) tails.values().next().value?.();
     // Two keys per semitone. Each scene keeps its own synthesis patch.
     const offset=Math.max(-24,Math.min(48,note-firstMidi));
-    const pitch=patch.pitch*2**(offset/24);
+    const baseSemitone = Math.round(12 * Math.log2(patch.pitch / 440));
+    const pitch = a4 * 2 ** ((baseSemitone + offset) / 12);
     const now=context.currentTime, end=now+patch.decay;
     const carrier=context.createOscillator(), mod=context.createOscillator();
     const depth=context.createGain(), body=context.createGain(), lowpass=context.createBiquadFilter();

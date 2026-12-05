@@ -50,12 +50,15 @@ export type PerformanceInput = {
 
 export type NoteStrike = (frequency: NoteFrequency, time: number, velocity?: number) => void;
 
-export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useGridBass = false) {
+export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useGridBass = false, tonalRegisters = false) {
   const context = output.context;
   // The fundamental stays at the score pitch. Upper partials fade like a plucked string.
   const bassWave = useGridBass ? context.createPeriodicWave(
     new Float32Array(5), Float32Array.of(0, 1, .28, .16, .07)
   ) : null;
+  const registerWaves = tonalRegisters ? [
+    [0, 1, .35, .17, .07], [0, 1, .13, .25, .09, .045], [0, 1, .12, .035],
+  ].map(partials => context.createPeriodicWave(new Float32Array(partials.length), Float32Array.from(partials))) : null;
   const held = new Map<string, { frequency: NoteFrequency; velocity: number }>();
   const voices = new Map<NoteFrequency, { oscillator: OscillatorNode; level: GainNode }>();
 
@@ -93,16 +96,17 @@ export function createPerformanceNotes(output: GainNode, onChange: (frequencies:
         const oscillator = context.createOscillator(), level = context.createGain();
         const bass = bassWave && NOTE_FREQUENCIES.includes(frequency);
         if (bass) oscillator.setPeriodicWave(bassWave);
+        else if (registerWaves) oscillator.setPeriodicWave(registerWaves[frequency < 250 ? 0 : frequency < 880 ? 1 : 2]);
         else oscillator.type = "sine";
         oscillator.frequency.value = frequency;
         level.gain.setValueAtTime(0, now);
         level.gain.linearRampToValueAtTime(headroom * velocity, now + 0.014);
-        const body = bass ? context.createBiquadFilter() : null;
+        const body = bass || registerWaves ? context.createBiquadFilter() : null;
         if (body) {
           body.type = "lowpass";
           body.Q.value = .65;
-          body.frequency.setValueAtTime(frequency * (4 + 4 * velocity), now);
-          body.frequency.exponentialRampToValueAtTime(frequency * 1.7, now + .32);
+          body.frequency.setValueAtTime(Math.min(context.sampleRate * .45, frequency * (4 + 4 * velocity)), now);
+          body.frequency.exponentialRampToValueAtTime(Math.min(context.sampleRate * .45, frequency * 1.7), now + .32);
           oscillator.connect(body).connect(level);
         } else oscillator.connect(level);
         level.connect(output);

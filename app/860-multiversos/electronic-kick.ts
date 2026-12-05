@@ -32,8 +32,7 @@ export function kickTake(context: BaseAudioContext) {
 }
 
 type Cue = { context: AudioContext; beginsAt: number };
-type Phase = { context: BaseAudioContext; run: number; origin: number; seconds: number;
-  time: number; releasedAt: number; paused: boolean };
+type Phase = { context: BaseAudioContext; origin: number; seconds: number };
 type Track = { gate: GainNode; phase: Phase };
 
 function pulseBuffer(context: BaseAudioContext, seconds: number) {
@@ -51,10 +50,9 @@ function nextBeat(origin: number, seconds: number, after: number) {
 }
 
 export function useKickTrack(output: GainNode | null, cue: Cue | null, bpm: number, guideEnd: number | undefined,
-    run: number, paused: boolean) {
+    run: number, paused: boolean, sharedClock:(ctx:BaseAudioContext)=>number) {
   const latest = useRef({ cue, guideEnd, paused });
   latest.current = { cue, guideEnd, paused };
-  const clock = useRef<Phase | null>(null);
   const track = useRef<Track | null>(null);
   const guide = useRef<{ context: BaseAudioContext; end: number } | null>(null);
 
@@ -72,26 +70,13 @@ export function useKickTrack(output: GainNode | null, cue: Cue | null, bpm: numb
 
     const now = context.currentTime;
     const ready = Math.max(current.beginsAt, now + .012);
-    const previous = clock.current;
-    let origin = ready;
-    if (previous?.run === run) {
-      const elapsed = previous.context === context ? now : previous.time +
-        (previous.paused ? 0 : (performance.now() - previous.releasedAt) / 1000);
-      const beat = (elapsed - previous.origin) / previous.seconds;
-      origin = now - beat * seconds;
-    }
-
-    const phase: Phase = { context, run, origin, seconds, time: now, releasedAt: 0, paused: false };
-    clock.current = phase;
+    const phase: Phase = { context, origin: sharedClock(context), seconds };
     track.current = { gate, phase };
     // Keep the quarters on the audio thread when scenes render or media loads.
-    source.start(nextBeat(origin, seconds, ready));
+    source.start(nextBeat(phase.origin, seconds, ready));
 
     return () => {
       track.current = null;
-      phase.time = context.currentTime;
-      phase.releasedAt = performance.now();
-      phase.paused = context.state === "suspended" || latest.current.paused;
       const disconnect = () => { source.disconnect(); gate.disconnect(); release.disconnect(); };
       if (context.state === "running") {
         const currentTime = context.currentTime, end = currentTime + .012;
@@ -104,7 +89,7 @@ export function useKickTrack(output: GainNode | null, cue: Cue | null, bpm: numb
         disconnect();
       }
     };
-  }, [bpm, output, run]);
+  }, [bpm, output, run,sharedClock]);
 
   useLayoutEffect(() => {
     const active = track.current;

@@ -25,6 +25,8 @@ export function createPerformanceMix(
 
   const house = context.createGain();
   const live = context.createGain();
+  const study=context.createGain();
+  study.connect(live);
   score.connect(live);
   const pulseKick = context.createGain(), leadKick = context.createGain();
   const levels = kickLevels(kickVolume);
@@ -76,7 +78,7 @@ export function createPerformanceMix(
   const recordingDj = protectPeaks(masters[2], SPEAKER_CEILING);
   monitor.connect(context.destination);
   return {
-    input, score, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj, pulseKick, leadKick,
+    input, score, study, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj, pulseKick, leadKick,
     setMasterVolume(volume: number) {
       for (const output of masters) setOutputVolume(output, volume);
     },

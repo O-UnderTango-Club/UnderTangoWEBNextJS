@@ -82,7 +82,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         const guide = leadInClock.current;
         return guide?.context === bus.context ? guide
           : { bpm: transport.current.bpm, origin: transport.current.beatOrigin(bus.context) };
-      },onAttack,weaveGesture,loopGestures);
+      },onAttack,weaveGesture,loopGestures,firstMidi);
     const prefix=(device:string)=>`midi:${JSON.stringify(device)}:`;
     const pedals=new Set<string>(), sustained=new Set<string>();
     const play=(key:string,note:number,velocity:number)=>{
@@ -337,7 +337,7 @@ export function ExtendedPerformanceControls({ performance, paused, scene }: { pe
     if(scene===89)return null;
     return <div className="extended-settings">
       {tuning}
-      <p>{scene===16 ? "El teclado retoma la serie de los tres cubos. Cada tecla consecutiva sube 111 Hz." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>
+      <p>{scene===16 ? "El teclado entra en afinación temperada mientras se apaga la lupera. Cada nueve teclas cambia el timbre." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>
       {scene===88 && <p>CC64 · Pedal de resonancia del piano.</p>}
       {scene===79 && <p>Graves hasta Fa2 para el bombo, de Fa♯2 a Si3 para el bajo y desde Do4 para el arpegio.</p>}
     </div>;

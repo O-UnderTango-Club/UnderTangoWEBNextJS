@@ -53,15 +53,15 @@ export function SceneVideo({ film, cue, paused, output, controls, continueAfterC
         if (!video.paused) video.pause();
         return;
       }
-      const deck = clip.syncDeckTrack
-        ? Array.from(document.querySelectorAll<HTMLAudioElement>(".dj-deck[data-side=A] audio[data-dj-track]")).find(el => el.dataset.djTrack === clip.syncDeckTrack)
+      const matchingDeck = clip.syncDeckTrack
+        ? Array.from(document.querySelectorAll<HTMLAudioElement>(".dj-deck audio[data-dj-track]")).find(el => el.dataset.djTrack === clip.syncDeckTrack && !el.paused && !el.ended)
         : undefined;
-      if (clip.syncDeckTrack && !deck) { if (!video.paused) video.pause(); return; }
+      const deck = matchingDeck;
       const detached = continueAfterClock && context.state === "closed";
       const time = detached ? video.currentTime : deck ? deck.currentTime : context.currentTime - beginsAt - hold.current.skipped;
       const elapsed = Math.max(0, time);
       const position = use.loop ? elapsed % video.duration : Math.min(elapsed, video.duration);
-      if (deck) setCompleted(elapsed >= video.duration);
+      if (clip.syncDeckTrack) setCompleted(!use.loop && elapsed >= video.duration);
       if (Math.abs(video.currentTime - position) > (deck ? .10 : .18) && !video.seeking) video.currentTime = position;
       if (paused || deck?.paused || time < 0 || (!detached && context.state !== "running") || (!use.loop && elapsed >= video.duration)) {
         if (!video.paused) video.pause();

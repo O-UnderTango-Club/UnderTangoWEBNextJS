@@ -164,7 +164,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const players = CUBE_TRACKS.map((track) => createPerformanceNotes(bus, (notes) => {
       appendVisualNotes(histories[track], notes);
       setLive((current) => current.map((existing, index) => index === track ? notes : existing) as TrackNotes);
-    }, undefined, 0.15, false, !numeric));
+    }, undefined, 0.15, loopScene === 15, !numeric));
     const held = new Map<string, CubeTrack>();
     const release = (id: string) => {
       const track = held.get(id);

@@ -47,7 +47,7 @@ import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import { DEFAULT_KICK_VOLUME } from "./electronic-kick";
 import {ritualLayer} from "./ritual-patterns";
 import { hasScoredTake, isManualLayer } from "./layer-take";
-import { midiBpm, sceneTempo, useTempo, TempoProvider } from "./tempo";
+import { midiBpm, useTempo, TempoProvider } from "./tempo";
 import { TempoControl, type TempoMidi } from "./tempo-control";
 import { prepareMirrorMembranes } from "./mirror-membrane";
 import { SceneMixer } from "./scene-mixer";
@@ -1525,7 +1525,7 @@ function ModuleZero({
     return resolveShowDurations(previousSceneDurations());
   });
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
-    hasScoredTake(scene) ? Math.round(2*16*60/sceneTempo(tempoSettings,scene)) : seconds), [savedSeconds,tempoSettings]);
+    hasScoredTake(scene) ? Math.round(2*16*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings]);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
   const [previousTimes] = useState(previousSceneDurations);
@@ -2689,7 +2689,7 @@ function ModuleZero({
           const number=displaySceneNumber(score.number), percussion=score.number >= 16 && score.number <= 31 ? undefined : ritualLayer(score.number);
           const sceneFilm = weaveEnabled && isWeaveCue(score.number) ? undefined : sceneFilms.get(score.number);
           const {min,max} = limits[score.number];
-          const takeSeconds=16*60/sceneTempo(tempoSettings,score.number);
+          const takeSeconds=16*60/tempoSettings.general;
           const layerType=isManualLayer(score.number) && score.number<TEMPERAMENT_SCENE ? (percussion ? "Percusión" : "Sonido") : null;
           return <div key={mode} className="zero-scene" role="region" data-scene={number} data-cue-id={score.number} aria-labelledby={`${id}-title`}
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>

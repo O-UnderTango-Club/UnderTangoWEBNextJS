@@ -21,7 +21,11 @@ export function usesSceneKeyboard(scene: number | null): scene is InstrumentScen
   return scene !== null && Object.prototype.hasOwnProperty.call(SCENE_INSTRUMENT_NAMES, scene);
 }
 
-type Color = "bass" | "pad" | "stab" | "acid" | "lead" | "hollow" | "piano" | "pluck" |
+const faceColors = ["pluckedBass","bowedStrings","airFlute"] as const;
+function faceColor(index: number) {
+  return faceColors[Math.floor(Math.max(0,index) / 9) % 3];
+}
+type Color = typeof faceColors[number] | "bass" | "pad" | "stab" | "acid" | "lead" | "hollow" | "piano" | "pluck" |
   "reed" | "strings" | "doubleBass" | "drag" | "kick" | "snare" | "clap" | "hat" | "metal" | "tom";
 type Patch = { color: Color; rhythm?: Rhythm; settlesTo?: Color };
 type Rhythm = { divisions: number; steps: readonly (number | null)[]; gate: number };
@@ -58,7 +62,7 @@ function orchestration(scene: InstrumentScene, note: number): Patch {
     case 57: return {color:"bass",rhythm:roll};
     case 58: return {color:"pluck",rhythm:arpeggio};
     case 59: return note<52 ? {color:"bass",rhythm:offbeat} : {color:"lead",rhythm:arpeggio};
-    case 16: return {color:"hollow"};
+    case 16: return {color:faceColor(cubeIndexForMidi(note))};
     case 19: case 77: case 89: return {color:"hollow"};
     case 32: return {color:"bass"};
     case 33: case 76: return {color:"pad"};
@@ -118,7 +122,7 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
   const piano=color==="piano", pad=color==="pad" || color==="strings";
   const bass=color==="bass" || color==="doubleBass";
   const drums=["kick","snare","clap","hat","metal","tom"].includes(color);
-  const struck=drums || ["pluck","stab","doubleBass"].includes(color);
+  const struck=color==="pluckedBass" || drums || ["pluck","stab","doubleBass"].includes(color);
   const attack=scene===16?.004:pad?(scene===76?.22:.11):drums?.003:color==="reed" || color==="drag"?.034:.012;
   const releaseTime=pad?.42:piano?.15:color==="reed"?.16:.09;
   const peak=(drums?.26:pad?.15:.19)*(.14+.86*velocity**1.35);
@@ -129,7 +133,7 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     amp.linearRampToValueAtTime(peak * .36, time + .005);
   }
   amp.exponentialRampToValueAtTime(peak,time+attack);
-  const natural=color==="kick"?.36:color==="tom"?.26:(color==="snare" || color==="clap")?.2:color==="hat"?.075:color==="metal"?.3:
+  const natural=color==="pluckedBass"?1.55:color==="kick"?.36:color==="tom"?.26:(color==="snare" || color==="clap")?.2:color==="hat"?.075:color==="metal"?.3:
     color==="doubleBass"?.9:color==="pluck"?1.1:color==="stab"?.28:0;
   if(natural) amp.exponentialRampToValueAtTime(.00001,time+natural);
   else if(piano) amp.setTargetAtTime(.00001,time+attack,1.1);
@@ -145,10 +149,12 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     oscillator.connect(level).connect(filter);nodes.push(level);sources.push(oscillator);
     return oscillator;
   }
-  function noise(type:BiquadFilterType,cut:number,gain:number) {
+  function noise(type:BiquadFilterType,cut:number,gain:number,decay=0) {
     const src=ctx.createBufferSource(), band=ctx.createBiquadFilter(), level=ctx.createGain();
     src.buffer=noiseBuffer(ctx);src.loop=true;band.type=type;band.frequency.value=Math.min(limit,cut);
-    level.gain.value=gain;src.connect(band).connect(level).connect(filter);
+    level.gain.value=gain;
+    if(decay)level.gain.setTargetAtTime(.00001,time+.002,decay);
+    src.connect(band).connect(level).connect(filter);
     nodes.push(band,level);sources.push(src);
   }
   function sweep(from:number,to:number,decay:number,q=.8) {
@@ -156,7 +162,26 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     filter.frequency.exponentialRampToValueAtTime(Math.min(limit,to),time+decay);
     filter.Q.value=q;
   }
-  if(bass || color==="acid"){
+  if(color==="pluckedBass"){
+    // A short finger attack and fast upper-partial decay leave the vibrating string.
+    osc("triangle",1,.70); osc("sine",2,.40,0,.34);
+    osc("sine",3,.23,2,.16); osc("sine",5,.11,-2,.075);
+    noise("bandpass",1150,.19*velocity,.014);
+    sweep(hz*(6+velocity*4),hz*2.3,.19);
+  } else if(color==="bowedStrings"){
+    const bow=osc("sawtooth",1,.44,-4);
+    osc("sawtooth",1,.34,4); osc("triangle",2,.14);
+    const vibrato=ctx.createOscillator(), depth=ctx.createGain();
+    vibrato.frequency.value=5.1; depth.gain.setValueAtTime(0,time);
+    depth.gain.setTargetAtTime(8,time+.065,.09);
+    vibrato.connect(depth).connect(bow.detune); nodes.push(depth); sources.push(vibrato);
+    noise("bandpass",2350,.045,.055);
+    sweep(hz*2.4,hz*(3.7+velocity),.12);
+  } else if(color==="airFlute"){
+    osc("triangle",1,.72); osc("sine",2,.20); osc("sine",3,.12,1);
+    noise("bandpass",Math.min(5200,hz*1.7),.14);
+    sweep(hz*4.5,hz*2.8,.14);
+  } else if(bass || color==="acid"){
     osc(color==="doubleBass"?"triangle":"sawtooth",1,.45);osc("sine",1,.62);
     if(color==="doubleBass")osc("sawtooth",2,.22,0,.075);
     sweep(Math.min(4300,hz*(color==="acid"?12:7)*(1+velocity)),hz*(color==="acid"?2.5:1.7),color==="acid"?.24:.15,color==="acid"?2.45:1.05);
@@ -232,6 +257,11 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     if(struck || piano)src.stop(time+(natural || 9)+.015);
   });
   return sound;
+}
+
+export function playCubeFace(output:GainNode, frequency:number, velocity:number, ended:()=>void) {
+  const index=Math.round(frequency/111)-1;
+  return makeSound(output,16,faceColor(index),frequency,velocity,output.context.currentTime,ended);
 }
 
 export type PercussionVoice = "kick" | "snare" | "clap" | "hat" | "tom" | "metal";

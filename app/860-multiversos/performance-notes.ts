@@ -1,3 +1,4 @@
+import { playCubeFace } from "./scene-instrument";
 import { harmonicFrequencyAt } from "./frequency-tuning";
 
 const faceFrequencies = (face: number) =>
@@ -50,12 +51,42 @@ export type PerformanceInput = {
 
 export type NoteStrike = (frequency: NoteFrequency, time: number, velocity?: number) => void;
 
-export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useGridBass = false, tonalRegisters = false) {
+function createCubeFaceNotes(output:GainNode,onChange:(notes:number[])=>void,onStrike:NoteStrike|undefined,totalLevel:number) {
+  const held=new Map<string,{frequency:number; sound:ReturnType<typeof playCubeFace>; gain:GainNode}>();
+  function update() {
+    const balance=Math.min(1,totalLevel/.22/Math.sqrt(Math.max(1,held.size)));
+    for(const voice of held.values()) voice.gain.gain.setTargetAtTime(balance,output.context.currentTime,.008);
+    onChange([...new Set([...held.values()].map(voice=>voice.frequency))].sort((a,b)=>a-b));
+  }
+  function release(id:string) {
+    const voice=held.get(id);
+    if(!voice)return;
+    held.delete(id);
+    voice.sound.release(output.context.currentTime);
+    update();
+  }
+  return {
+    press(id:string,frequency:number,velocity:number) {
+      if(output.context.state!=="running")return;
+      release(id);
+      const gain=output.context.createGain();
+      gain.gain.value=Math.min(1,totalLevel/.22/Math.sqrt(held.size+1));
+      gain.connect(output);
+      const sound=playCubeFace(gain,frequency,velocity,()=>gain.disconnect());
+      held.set(id,{frequency,sound,gain});
+      update();
+      onStrike?.(frequency,output.context.currentTime,velocity);
+    },
+    release,
+    releaseFrom(prefix:string) {
+      for(const id of held.keys())if(id.startsWith(prefix))release(id);
+    },
+  };
+}
+
+export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useFaceTimbres = false, tonalRegisters = false) {
   const context = output.context;
-  // The fundamental stays at the score pitch. Upper partials fade like a plucked string.
-  const bassWave = useGridBass ? context.createPeriodicWave(
-    new Float32Array(5), Float32Array.of(0, 1, .28, .16, .07)
-  ) : null;
+  if (useFaceTimbres) return createCubeFaceNotes(output,onChange,onStrike,totalLevel);
   const registerWaves = tonalRegisters ? [
     [0, 1, .35, .17, .07], [0, 1, .13, .25, .09, .045], [0, 1, .12, .035],
   ].map(partials => context.createPeriodicWave(new Float32Array(partials.length), Float32Array.from(partials))) : null;
@@ -94,14 +125,12 @@ export function createPerformanceNotes(output: GainNode, onChange: (frequencies:
           continue;
         }
         const oscillator = context.createOscillator(), level = context.createGain();
-        const bass = bassWave && NOTE_FREQUENCIES.includes(frequency);
-        if (bass) oscillator.setPeriodicWave(bassWave);
-        else if (registerWaves) oscillator.setPeriodicWave(registerWaves[frequency < 250 ? 0 : frequency < 880 ? 1 : 2]);
+        if (registerWaves) oscillator.setPeriodicWave(registerWaves[frequency < 250 ? 0 : frequency < 880 ? 1 : 2]);
         else oscillator.type = "sine";
         oscillator.frequency.value = frequency;
         level.gain.setValueAtTime(0, now);
         level.gain.linearRampToValueAtTime(headroom * velocity, now + (tonalRegisters ? .004 : .014));
-        const body = bass || registerWaves ? context.createBiquadFilter() : null;
+        const body = registerWaves ? context.createBiquadFilter() : null;
         if (body) {
           body.type = "lowpass";
           body.Q.value = .65;

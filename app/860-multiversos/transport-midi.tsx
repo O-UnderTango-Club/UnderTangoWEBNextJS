@@ -77,10 +77,11 @@ export function useTransportMidi(connectMidi: (rescan?: boolean) => Promise<void
 
 export type TransportMidi = ReturnType<typeof useTransportMidi>;
 
-export function TransportMidiButton({ action, midi }: { action: TransportAction; midi: TransportMidi }) {
+export function TransportMidiButton({ action, midi, compact = false }: { action: TransportAction; midi: TransportMidi; compact?: boolean }) {
   const label = `Asignar MIDI a ${names[action]}`;
   return <button type="button" className="transport-midi-button" aria-label={label} title={label}
+    style={compact ? {minWidth:0,width:"auto",paddingInline:4,whiteSpace:"nowrap"} : undefined}
     aria-pressed={midi.learning === action} onClick={() => midi.toggle(action)}>
-    MIDI{midi.buttons[action] ? " ✓" : ""}
+    {compact ? "M" : "MIDI"}{midi.buttons[action] ? (compact ? "✓" : " ✓") : ""}
   </button>;
 }

@@ -5,7 +5,7 @@ type Cue = { context: AudioContext; beginsAt: number };
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (n: number) => { const x = clamp(n); return x * x * (3 - 2 * x); };
 const tau = 2 * Math.PI;
-const fullStrengthStrikes = 32;
+export const fullStrengthStrikes = 26;
 const rateFormat = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 
 function dot(ink: CanvasRenderingContext2D, x: number, y: number, radius: number) {

@@ -10,7 +10,7 @@ import styles from "./page.module.css";
 import { frequencyPoint, OCTAVE_NOTES, ORIGINAL_NOTES, tuningAt, type FrequencyVector } from "./frequency-tuning";
 import { sceneNoiseBuffers, scheduleContinuationAudio } from "./scene-audio";
 import { collideIntoPitch, collisionTiming, loadQuestion, NOISE_KEYS, OPENING_QUESTION, pointTiming, speakQuestion, recordOpeningStrike, whiteOverture, type PointStrike, type StrikeLog } from "./opening-sound";
-import { openingFraction, CollisionReadout, OpeningProjection } from "./opening-projection";
+import { fullStrengthStrikes, openingFraction, CollisionReadout, OpeningProjection } from "./opening-projection";
 import { CONTINUATION_SCENES, DEFAULT_PAIR, NOISE_COLORS, NOISE_IDS, type ContinuationScene, type NoiseColor, type NoisePair } from "./scene-cues";
 import { ContinuationProjection } from "./scene-visuals";
 import { FIRST_MIDI_NOTE, NOTE_SCENES, NOTE_SCENE_IDS, isNoteScene, type NoteScene, type PerformanceInput } from "./performance-notes";
@@ -1304,22 +1304,29 @@ function NoteComet({attack}: {attack: {current: {count:number; frequency:number;
   return <canvas ref={canvas} aria-hidden="true" style={{position:"absolute",bottom:"8%",left:0,width:"100%",height:"25%",pointerEvents:"none",zIndex:4}} />;
 }
 
-function OpeningFilm({cue, output, controls, strikes, paused, finish}: {
+function OpeningFilm({cue, output, controls, strikes, openingActive, paused, finish}: {
   cue: SceneZeroCue; output: GainNode; controls: HTMLDivElement | null; strikes: StrikeLog;
-  paused: boolean; finish: () => void;
+  openingActive: boolean; paused: boolean; finish: () => void;
 }) {
   const layer = useRef<HTMLDivElement>(null);
+  const closingElapsed = useRef<number | null>(null);
   useLayoutEffect(() => {
     const node = layer.current;
     if (!node) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let closingAt: number | undefined;
+    let lastFrame = performance.now();
     let frame = 0;
     const draw = () => {
-      const now = cue.context.currentTime;
-      if (closingAt === undefined && openingFraction(strikes.current, still) >= 1) closingAt = now;
-      if (closingAt !== undefined) {
-        const t = Math.min(1, (now - closingAt) / 4);
+      const now = performance.now();
+      if (closingElapsed.current === null) {
+        if (openingFraction(strikes.current, still) >= 1 || (!openingActive && strikes.current.energy >= fullStrengthStrikes)) {
+          closingElapsed.current = 0;
+          node.style.zIndex = "2";
+        } else if (!openingActive) { finish(); return; }
+      } else if (!paused) closingElapsed.current += now - lastFrame;
+      lastFrame = now;
+      if (closingElapsed.current !== null) {
+        const t = Math.min(1, closingElapsed.current / 4000);
         if (t === 1) { finish(); return; }
         node.style.transform = "scale(" + (1 - t * t) + ")";
         node.style.opacity = String(1 - t ** 4);
@@ -1328,9 +1335,9 @@ function OpeningFilm({cue, output, controls, strikes, paused, finish}: {
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [cue, strikes, finish]);
+  }, [openingActive, paused, strikes, finish]);
   return <div ref={layer} style={{position:"absolute", inset:0, zIndex:-1, pointerEvents:"none"}}>
-    <SceneVideo film={sceneFilms.get(1)!} cue={cue} output={output} controls={controls} paused={paused} />
+    <SceneVideo film={sceneFilms.get(1)!} cue={cue} output={output} controls={controls} paused={paused} continueAfterClock />
   </div>;
 }
 
@@ -1603,7 +1610,7 @@ function ModuleZero({
     strikes.current = recordOpeningStrike(strikes.current, hit, openingSceneRef.current);
     liveAttack.current = {count: liveAttack.current.count + 1, frequency: hit.frequency, velocity: hit.velocity};
   }, [liveAttack]);
-  useLayoutEffect(() => { strikes.current = {hits: [], energy: 0}; }, [scoreClock, openingActive]);
+  useLayoutEffect(() => { if (openingActive) strikes.current = {hits: [], energy: 0}; }, [scoreClock, openingActive]);
   // The two scenes share the same playable drum and its sounding tails.
   useEarlyInstrument(earlyScene, manualOutput, openingActive ? 0 : cue?.beginsAt ?? 0,
     openingActive ? 0 : activeDurationMs / 1000, playingNoisePair, scoreClock, pianoRouting, hitPoint);
@@ -2037,7 +2044,6 @@ function ModuleZero({
   useLayoutEffect(() => {
     if (!openingActive || !cue || !outputRef.current) {
       openingOrigin.current = null;
-      setOpeningRun(null);
     } else if (openingOrigin.current !== cue.context) {
       openingOrigin.current = cue.context;
       setOpeningRun({cue, output: outputRef.current});
@@ -2598,9 +2604,9 @@ function ModuleZero({
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}
         ready={ready} startScene={()=>void start()} scene={finished ? "Sintetizador de cierre" : activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={audioMix.current?.samples ?? null} paused={paused || finished}>
-      {!blackout && <>{openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
-        controls={filmControls} strikes={strikes} paused={paused} finish={finishOpeningFilm} />}
-      {!liveSet && !coda && filmLayer}
+      {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
+        controls={filmControls} strikes={strikes} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
+      {!blackout && <>{!liveSet && !coda && filmLayer}
       {!liveSet && !coda && cue && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}

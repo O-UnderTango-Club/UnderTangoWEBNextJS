@@ -19,7 +19,8 @@ function woodenTick(ctx: AudioContext, reverse: boolean) {
 
 type Cue = { context: AudioContext; beginsAt: number };
 
-export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clock, cycle, paused}: {
+export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clock, cycle, paused, onFirstBeat}: {
+  onFirstBeat?:(cue:Cue,at:number,duration:number)=>void;
   mirror: boolean; cue: Cue; output: GainNode; clickOutput: GainNode; audible: boolean; bpm: number; clock: (ctx: BaseAudioContext) => number; cycle: number; paused: boolean;
 }) {
   const [hit, setHit] = useState(0);
@@ -43,6 +44,7 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
         const length = entryCycle.current;
         first = Math.max(0, Math.ceil(((cue.beginsAt - origin) / beat - .00001) / length)) * length;
       }
+      if(!mirror && scheduled < 0 && now >= origin + first * beat - .04) onFirstBeat?.(cue,origin+first*beat,beat);
       const elapsed = (now - origin) / beat - first;
       setHit(elapsed < 0 ? 0 : 1 + Math.floor(elapsed));
       const reverseReady = reversed?.schedule(now, origin + first * beat, beat);
@@ -73,7 +75,7 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
     tick();
     const timer = window.setInterval(tick, 15);
     return () => { window.clearInterval(timer); clickBus.disconnect(); reversed?.stop(); for (const tail of tails) tail.close(); };
-  }, [cue, output, clickOutput, mirror]);
+  }, [cue, output, clickOutput, mirror, onFirstBeat]);
 
   const count = hit ? (hit - 1) % 8 + 1 : 0;
   return <div className="number-study" data-mirror={mirror} data-count={count} data-pulse={hit} aria-label="Ensayo numerológico de Cieslik">

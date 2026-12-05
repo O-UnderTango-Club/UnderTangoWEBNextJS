@@ -322,7 +322,9 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
 }) {
   const surface=useRef<HTMLCanvasElement>(null);
   const signals=useProjectionSignals();
-  const {bpm,clock:beatOrigin}=useTempo(scene);
+  const tempo=useTempo(scene);
+  const bpm=scene===34 ? tempo.generalBpm : tempo.bpm;
+  const beatOrigin=scene===34 ? tempo.generalClock : tempo.clock;
   const color=choice?.color ?? "#78c4ef", direction=choice?.direction;
   useEffect(()=>{
     const canvas=surface.current;

@@ -3,13 +3,21 @@ import type {CcBinding} from "./control-map";
 import {MASTER_FILTERS,filterFader,type FilterFader,type FilterValues,type MasterFilter} from "./master-filters";
 
 export function FilterControls({values,change,bindings,learning,learn}:{
-  values:FilterValues;change:(id:MasterFilter,value:number)=>void;
+  values:FilterValues;change:(id:MasterFilter | "destination",value:number)=>void;
   bindings:Record<string,CcBinding>;learning:FilterFader|null;learn:(target:FilterFader)=>void;
 }) {
   const drag=useRef<{pointer:number;id:MasterFilter;x:number;y:number;value:number}|null>(null);
-  return <div className="master-filters" role="group" aria-label="Filtros del máster">
+  return <div className="master-filters" role="group" aria-label="Filtros y destino">
     <strong>Filtros</strong>
     <div className="master-filter-row">
+      <label style={{display:"grid",justifyItems:"center",gap:2}}>
+        <span>Destino</span>
+        <input type="range" min={0} max={2} step={1} value={values.destination ?? 2}
+          aria-label="Destino de los filtros" aria-valuetext={["Consola DJ","Lupera","Todo"][values.destination ?? 2]}
+          style={{writingMode:"vertical-lr",direction:"rtl",height:48}}
+          onChange={event=>change("destination",event.currentTarget.valueAsNumber)} />
+        <span>{["Consola DJ","Lupera","Todo"][values.destination ?? 2]}</span>
+      </label>
       {MASTER_FILTERS.map(({id,label,short,description})=>{
         const value=values[id] ?? 0;
         const target=filterFader(id), binding=bindings[target], active=learning===target;

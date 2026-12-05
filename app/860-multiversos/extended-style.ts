@@ -152,7 +152,9 @@ export const EXTENDED_STYLE = `
     display: grid; gap: .15rem; padding: .46rem .65rem; border: 1px solid #9574bc; border-radius: 4px;
     color: #f5e4ff; font: 500 clamp(.68rem, 1.42vw, .99rem)/1.1 system-ui, sans-serif;
   }
-  .extended-timbre-cue p { margin: 0; padding-inline: 8%; text-align: center; font: 400 clamp(1.65rem, 4.7vw, 4.3rem)/1.12 Georgia, serif; color: #282131; }
+  .rubik-caption,.extended-timbre-cue { position:absolute; inset:0; z-index:1; display:grid; place-items:center; background:rgba(12,14,22,.67); pointer-events:none; }
+  .rubik-caption .number-prologue {width:min(88%,88ch);}
+  .extended-timbre-cue p { margin: 0; padding-inline: 8%; text-align: center; font: 400 clamp(1.65rem, 4.7vw, 4.3rem)/1.12 Georgia, serif; color: #fff5df; }
   @media (max-width: 760px) {
     .extended-cubes { grid-template-columns: none; grid-auto-columns: min(79%, 350px); grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x mandatory; }
     .extended-track { scroll-snap-align: center; }

@@ -89,8 +89,8 @@ export function createPerformanceNotes(output: GainNode, onChange: (frequencies:
         const existing = voices.get(frequency);
         if (existing) {
           keepLevel(existing.level.gain, now);
-          if (frequency === retrigger) existing.level.gain.linearRampToValueAtTime(0, now + 0.006);
-          existing.level.gain.linearRampToValueAtTime(headroom * velocity, now + 0.022);
+          if (frequency === retrigger) existing.level.gain.linearRampToValueAtTime(0, now + (tonalRegisters ? .0015 : .006));
+          existing.level.gain.linearRampToValueAtTime(headroom * velocity, now + (tonalRegisters ? .006 : .022));
           continue;
         }
         const oscillator = context.createOscillator(), level = context.createGain();
@@ -100,7 +100,7 @@ export function createPerformanceNotes(output: GainNode, onChange: (frequencies:
         else oscillator.type = "sine";
         oscillator.frequency.value = frequency;
         level.gain.setValueAtTime(0, now);
-        level.gain.linearRampToValueAtTime(headroom * velocity, now + 0.014);
+        level.gain.linearRampToValueAtTime(headroom * velocity, now + (tonalRegisters ? .004 : .014));
         const body = bass || registerWaves ? context.createBiquadFilter() : null;
         if (body) {
           body.type = "lowpass";

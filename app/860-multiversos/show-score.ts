@@ -34,6 +34,7 @@ export const SHOW_INTERLUDES = {
   55: "Campo", 56: "Latido", 57: "Oleaje", 58: "Foco", 59: "Ascenso",
 } as const;
 
+export const BLACKOUT_CUE = 112;
 export const CODA_SCENES = [
   90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101,
   102, 103, 104, 105, 106, 107, 108, 109, 110, 111,
@@ -92,7 +93,7 @@ const cues = [
   [99, "Remanso", 9], [100, "Última votación", 28], [101, "Último eco", 12],
   [102, "Distancia", 8], [103, "Decantación", 8], [104, "Memoria", 8],
   [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "La Cabaña de los Muñecos", 11],
-  [108, "Al público", 10], [109, "Última luz", 8], [110, "Reposo", 8], [111, "Fin", 7],
+  [108, "Al público", 10], [109, "Última luz", 8], [110, "Reposo", 8], [111, "Fin", 7], [BLACKOUT_CUE, "Pantalla negra", 0],
 ] as const;
 
 export type ShowScene = typeof cues[number][0];

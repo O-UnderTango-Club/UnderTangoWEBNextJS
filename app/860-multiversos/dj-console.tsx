@@ -14,7 +14,7 @@ import { FOCUS_CUE, leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-
 import { useKickTrack } from "./electronic-kick";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 
-type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number; nativeSpeed?:boolean };
+type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number; skipLeadIn?:boolean };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number };
@@ -52,7 +52,7 @@ const quero: Track = {
 };
 const futuristPrelude: Track = {
   id: "860-preludio-futurista", name: "Preludio Futurista",
-  url: "/multiversos/preludio-futurista.m4a", nativeSpeed: true,
+  url: "/multiversos/preludio-futurista.m4a", bpm: 100, skipLeadIn: true,
 };
 const defaultTracks: Track[] = [
   unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude,
@@ -145,7 +145,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   const consumedLaunch = useRef<Launch | undefined>(undefined);
   const [position,setPosition] = useState(0), [duration,setDuration] = useState(0);
   const [playing,setPlaying] = useState(false), [error,setError] = useState("");
-  const speed=track?.nativeSpeed ? 1 : deckPlaybackRate(targetBpm,originalBpm);
+  const speed=deckPlaybackRate(targetBpm,originalBpm);
   useLayoutEffect(()=>{
     const player=audio.current;
     if(!player)return;
@@ -270,10 +270,10 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   return <div className="dj-deck" role="region" aria-label={"Deck "+side} data-side={side} data-playing={playing}>
     <div className="dj-deck-head"><strong>Deck {side}</strong><small>{DJ_MIDI_NAMES[pad]}</small></div>
     <p className="dj-track">{track?.name ?? "Sin tema cargado"}</p>
-    {track && !track.nativeSpeed && <div className="dj-track-tempo">
+    {track && <div className="dj-track-tempo">
       <label title="BPM de referencia de la pista. Podés corregirlo si varía el pulso.">BPM original
         <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""}
-          placeholder="BPM" min={MIN_BPM} max={MAX_BPM} step={1}
+          placeholder="Sin confirmar" min={MIN_BPM} max={MAX_BPM} step={1}
           onBlur={event=>{
             const number=event.currentTarget.valueAsNumber;
             const value=Number.isFinite(number) ? fitBpm(number) : 0;
@@ -283,8 +283,8 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
           onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}}/>
       </label>
       {originalBpm>0 ? <output aria-label={"BPM efectivo del deck "+side}>
-        {Number((originalBpm*speed).toFixed(1))} BPM
-      </output> : targetBpm>0 && <small>Ingresá el BPM original.</small>}
+        {Number((originalBpm*speed).toFixed(1))} BPM · {speed===1 ? "Velocidad original" : Number(speed.toFixed(3))+"×"}
+      </output> : <small>Velocidad original · 1×</small>}
     </div>}
     <audio key={route.version} ref={audio} preload="auto" src={track?.url} data-dj-track={track?.id}
       onLoadedMetadata={e=>{const n=e.currentTarget.duration;setDuration(Number.isFinite(n)?n:0);
@@ -333,7 +333,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const automatic = DJ_PADS.flatMap(pad => {
     const preset = presets[pad], at = padScene(pad, preset);
     const track = library.find(item => item.id === preset.trackId);
-    return at && track && !track.nativeSpeed && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
+    return at && track && !track.skipLeadIn && !(holdFocusPads && at === FOCUS_CUE) ? [{ pad, at, track, preset }] : [];
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;
@@ -636,6 +636,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
                 <button type="button" className="dj-pad" aria-label={DJ_MIDI_NAMES[pad]+" · "+(track?.name??"Sin tema")+" · Deck "+side}
                   title={track?.name} aria-pressed={active} onClick={()=>triggerPad(pad)}>
                   <strong>{DJ_MIDI_NAMES[pad]}</strong><span>{track?.name ?? (preset.trackId ? "Archivo pendiente" : "Sin tema")}</span>
+                  {track && <small>{originalBpm(track) ? originalBpm(track)+" BPM originales" : "BPM original sin confirmar"}</small>}
                 </button>
                 <div className="dj-pad-actions">
                   {midiButton(pad)}
@@ -691,6 +692,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
       {learning && <small role="status">{isDjPad(learning)?"Pulsá el pad físico":"Mové el fader físico"} para asignar {DJ_MIDI_NAMES[learning]}.</small>}
       <TempoControl target={DJ_TEMPO} bpm={djBpm} midi={tempoMidi} original
         onChange={value=>changeTempo(DJ_TEMPO,value,null)} />
+      {djBpm>0 && <button type="button" onClick={()=>changeTempo(DJ_TEMPO,0,null)}>Volver a velocidad original</button>}
       <div className="dj-mix-row"><label>Crossfader
         <input type="range" min={0} max={100} value={cross} aria-label="Crossfader A/B"
           aria-valuetext={cross===50 ? "Centro" : cross<50 ? (100-2*cross)+" % hacia A" : (2*cross-100)+" % hacia B"}

@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1435,6 +1435,7 @@ function ModuleZero({
   const activeScene = sceneModeForStage(stage);
   const noteScene = typeof activeScene === "string" && isNoteScene(activeScene) ? activeScene : null;
   const extendedScene = typeof stage === "number" ? stage : null;
+  const blackout = extendedScene === BLACKOUT_CUE;
   const numberedMode = numberedSceneMode(activeScene);
   const sceneIndex = NUMBERED_CONTROLS.findIndex(control => control.mode === numberedMode);
   const sceneNumber = sceneIndex >= 0 ? ACTIVE_SCORE[sceneIndex].number : null;
@@ -1486,17 +1487,19 @@ function ModuleZero({
   const strikes = useRef<StrikeLog["current"]>({hits: [], energy: 0});
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
 
-  const [savedSeconds, setSavedSeconds] = useSavedSetting<number[]>("sceneSecondsPrelude", () => {
+  const [savedSeconds, setSavedSeconds] = useSavedSetting<number[]>("sceneSecondsBlackout", () => {
     try {
+      const published=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"sceneSecondsPrelude") ?? "null");
+      if(Array.isArray(published) && published.length===BLACKOUT_CUE)return resolveShowDurations(published);
       const current=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"sceneSecondsManualLayers") ?? "null");
-      if(Array.isArray(current) && current.length===SHOW_SCORE.length) {
-        return current.map((seconds,id)=>id===FUTURIST_PRELUDE_CUE && seconds===7 ? SHOW_SCORE[id].seconds : seconds);
+      if(Array.isArray(current) && current.length===BLACKOUT_CUE) {
+        return resolveShowDurations(current.map((seconds,id)=>id===FUTURIST_PRELUDE_CUE && seconds===7 ? SHOW_SCORE[id].seconds : seconds));
       }
       const previous=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"sceneSeconds112") ?? "null");
-      if(Array.isArray(previous) && previous.length===SHOW_SCORE.length){
+      if(Array.isArray(previous) && previous.length===BLACKOUT_CUE){
         const formerDefaults=[20,6,8,8,8,8,8,8,8,8,8,8,12];
-        return previous.map((seconds,id)=>(id>=18 && id<=30 && seconds===formerDefaults[id-18]) || (id===FUTURIST_PRELUDE_CUE && seconds===7)
-          ? SHOW_SCORE[id].seconds : seconds);
+        return resolveShowDurations(previous.map((seconds,id)=>(id>=18 && id<=30 && seconds===formerDefaults[id-18]) || (id===FUTURIST_PRELUDE_CUE && seconds===7)
+          ? SHOW_SCORE[id].seconds : seconds));
       }
     } catch { /* Use the score when storage is unavailable. */ }
     return resolveShowDurations(previousSceneDurations());
@@ -1577,7 +1580,7 @@ function ModuleZero({
   const scoreClock = cue?.context ?? null;
   const audition = usePausedSceneOutput(paused ? scoreClock : null, masterVolume, synthVolume, filters);
   const manualOutput = (activeScene || finished) && cue ? (paused ? audition : synthOutputRef.current) : null;
-  const closingSynth = finished || extendedScene === 111;
+  const closingSynth = finished || blackout || extendedScene === 111;
   const keyboardScene = closingSynth ? 33 : extendedScene;
   const leadInClock = useRef<LeadInClock | null>(null);
   const percussionCue = isPlayedPercussionScene(extendedScene) ? cue : null;
@@ -1589,7 +1592,7 @@ function ModuleZero({
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
   },[liveAttack]);
-  const directionSeconds = extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0;
+  const directionSeconds = blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0;
   useExtendedArtAudio(isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
   useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
@@ -1670,18 +1673,9 @@ function ModuleZero({
     return () => window.removeEventListener(DJ_CONTROL, receive);
   }, []);
 
-  const finish = useCallback(() => {
-    setCameraStatus("off");
-    setPreviewMode(null);
-    setRecoveryScene(null);
-    lastPlayed.current = null;
-    clearLastPlayedScene();
-    enterStage("finished");
-  }, [enterStage]);
-
   useEffect(() => {
     if (isNumberStudy(extendedScene)) return;
-    if ((!nextTimedScene && extendedScene !== 111) || nextAfterSeconds === 0 || !cue || paused) return;
+    if (!nextTimedScene || nextAfterSeconds === 0 || !cue || paused) return;
     if (hasScoredTake(extendedScene)) {
       if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null);
       return;
@@ -1695,12 +1689,11 @@ function ModuleZero({
       if (pausedRef.current || audioRef.current !== cue.context) return;
       const remaining = deadline - cue.context.currentTime;
       if (remaining > 0.005) timer = window.setTimeout(advance, Math.max(8, remaining * 1000));
-      else if (nextTimedScene) enterNumberedScene(nextTimedScene, cue.context, previewMode !== null, nextBeginsAt);
-      else finish();
+      else enterNumberedScene(nextTimedScene, cue.context, previewMode !== null, nextBeginsAt);
     };
     advance();
     return () => window.clearTimeout(timer);
-  }, [cue, finishedTake, enterNumberedScene, extendedScene, nextAfterSeconds, nextTimedScene, paused, previewMode, finish]);
+  }, [cue, finishedTake, enterNumberedScene, extendedScene, nextAfterSeconds, nextTimedScene, paused, previewMode]);
 
   useEffect(() => () => stop(), [stop]);
   useEffect(() => { audioMix.current?.setFilters(filters); }, [filters]);
@@ -1956,11 +1949,12 @@ function ModuleZero({
   const restLabel = `${restSeconds} s`;
   const audienceScene = sceneNumber !== null && displaySceneNumber(sceneNumber) === CAMERA_FIRST_SCENE;
   useEffect(() => {
+    if (blackout) { setCameraStatus("off"); return; }
     if (!cue || paused || autoCameraStarted.current || sceneNumber === null ||
         displaySceneNumber(sceneNumber) < CAMERA_FIRST_SCENE) return;
     autoCameraStarted.current = true;
     setCameraStatus(current => current === "live" ? current : "opening");
-  }, [cue, paused, sceneNumber]);
+  }, [cue, paused, sceneNumber, blackout]);
   const cameraSignal = cameraStatus === "opening" ? "waiting" : cameraStatus === "live" ? "live" : "off";
   const recoveryIndex = ready && recoveryScene !== null
     ? ACTIVE_SCORE.findIndex(({number}) => number === recoveryScene) : -1;
@@ -2060,7 +2054,7 @@ function ModuleZero({
     studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
-  const coda = finished ? 111 : extendedScene !== null && extendedScene >= 90 ? extendedScene as CodaScene : null;
+  const coda = finished ? 111 : extendedScene !== null && extendedScene >= 90 && !blackout ? extendedScene as CodaScene : null;
   const ballot=useHostedBallot({scene:coda??0,clock:cue?.context??null,beginsAt:cue?.beginsAt??0,duration:coda ? extendedSeconds[coda] : 0});
   const extendedDark = coda !== null || extendedScene === 16 || isTimbreScene(extendedScene) || liveSet !== null;
   const totalSeconds = durations.reduce((sum, seconds) => sum + seconds, 0);
@@ -2090,7 +2084,7 @@ function ModuleZero({
   });
   const harmonicPhase = stage === "harmonics" ? collisionTiming(activeDurationMs / 1000).harmonics : 0;
   const diagramCue = useMemo(() => cue && harmonicPhase ? {...cue, beginsAt: cue.beginsAt + harmonicPhase} : cue, [cue, harmonicPhase]);
-  return <div role="region" aria-label="Módulo cero" className="zero-layout">
+  return <div role="region" aria-label="Módulo cero" className="zero-layout" data-blackout={blackout || undefined}>
     <style>{`
       @keyframes zeroSpaceFade { from { opacity: 0; } to { opacity: 1; } }
       .zero-layout {
@@ -2589,12 +2583,14 @@ function ModuleZero({
         }
         .zero-scene { padding-top: 1rem; }
       }
+      .zero-layout[data-blackout] .zero-stage { background: #000 !important; }
+      .zero-layout[data-blackout] .zero-stage > * { display: none !important; }
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
       <SceneMixer studyMetronome={studyMetronome} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
-        toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={coda} liveSet={liveSet}
+        toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
         tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
@@ -2602,7 +2598,7 @@ function ModuleZero({
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}
         ready={ready} startScene={()=>void start()} scene={finished ? "Sintetizador de cierre" : activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={audioMix.current?.samples ?? null} paused={paused || finished}>
-      {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
+      {!blackout && <>{openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} paused={paused} finish={finishOpeningFilm} />}
       {!liveSet && !coda && filmLayer}
       {!liveSet && !coda && cue && hasReferenceVisual(sceneNumber) &&
@@ -2649,6 +2645,7 @@ function ModuleZero({
           beginsAt={cue?.beginsAt ?? 0} offset={sceneNumber===null ? 0 : cueStarts[sceneNumber]} total={totalSeconds} paused={paused} />}
       </div>}
       {sceneNumber !== null && sceneNumber < 10 && <div className="zero-subtitle" role="status">{showSubtitles && sceneTitle && <span>{sceneTitle}</span>}</div>}
+      </>}
       </SceneMixer>
     </div></ProjectionSignalContext.Provider>
     <aside className="zero-controls" aria-label="Controles de las escenas">
@@ -2676,7 +2673,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {isNumberStudy(score.number) ? <span>Avance manual · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span>Avance manual · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}4 compases · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {
@@ -2698,7 +2695,7 @@ function ModuleZero({
             {(mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}
               onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
-            {!isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
+            {score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
               aria-label={`Ajustar duración de la escena ${number}`} aria-valuetext={`${seconds} segundos`}
               onChange={event => editSeconds(score.number,event.currentTarget.valueAsNumber)} />}
             {mode === "opening" && <>
@@ -2940,7 +2937,7 @@ function ModuleZero({
           </div>
         </details>
         <DjConsole output={cue && !finished ? audioMix.current?.dj ?? null : null}
-          pulseKick={cue && !finished && !isNumberStudy(sceneNumber) ? audioMix.current?.pulseKick ?? null : null}
+          pulseKick={cue && !finished && !blackout && !isNumberStudy(sceneNumber) ? audioMix.current?.pulseKick ?? null : null}
           leadKick={cue && !finished ? audioMix.current?.leadKick ?? null : null}
           scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} holdFocusPads={holdFocusPads} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock} transportRun={transportRun.current}

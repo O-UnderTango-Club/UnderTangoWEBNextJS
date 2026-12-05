@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSavedSetting } from "./saved-setting";
-import { DJ_TEMPO, GENERAL_TEMPO, LOOP_TEMPO, SCENE_TEMPO, type TempoFader } from "./control-map";
+import { DJ_TEMPO, GENERAL_TEMPO, LOOP_TEMPO, SCENE_TEMPO, type TempoFader, SETTINGS_PREFIX } from "./control-map";
 
 export const MIN_BPM = 1;
 export const MAX_BPM = 240;
@@ -35,9 +35,9 @@ export function applyTempo(settings:Settings,target:TempoFader,value:number,scen
       return settings.dj===dj ? settings : {...settings,dj};
     }
     case GENERAL_TEMPO: {
-      if(settings.general===bpm && settings.defaultScene===bpm && settings.loops===bpm && settings.dj===bpm && sceneTempo(settings,scene)===bpm) return settings;
+      if(settings.general===bpm && settings.defaultScene===bpm && sceneTempo(settings,scene)===bpm) return settings;
       const scenes=scene===null || sceneTempo(settings,scene)===bpm ? settings.scenes : {...settings.scenes,[scene]:bpm};
-      return {general:bpm,defaultScene:bpm,loops:bpm,dj:bpm,scenes};
+      return {...settings,general:bpm,defaultScene:bpm,scenes};
     }
   }
 }
@@ -60,9 +60,17 @@ export function createTempoClock() {
 
 function useTransport() {
   const [legacy]=useSavedSetting("mixerBpm",DEFAULT_BPM);
-  const [settings,setSettings]=useSavedSetting<Settings>("tempos",()=>{
+  const [settings,setSettings]=useSavedSetting<Settings>("temposIndependientes",()=>{
     const bpm=fitBpm(legacy);
-    return {general:bpm,defaultScene:bpm,loops:bpm,dj:0,scenes:{}};
+    const defaults={general:bpm,defaultScene:bpm,loops:bpm,dj:0,scenes:{}};
+    try {
+      const old=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"tempos") ?? "null");
+      if(old && typeof old==="object"){
+        // The old general control wrote its value into both decks without a DJ gesture.
+        return {...defaults,...old,dj:old.dj>0 && old.dj!==old.general ? fitBpm(old.dj) : 0};
+      }
+    } catch { /* Fresh settings when the previous transport cannot be read. */ }
+    return defaults;
   });
   const [tempoMode,setTempoMode]=useSavedSetting("percussionTempoMode",true);
   const [locked,setLockedState]=useState(false);

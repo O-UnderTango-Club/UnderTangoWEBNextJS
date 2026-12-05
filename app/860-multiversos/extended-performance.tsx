@@ -8,7 +8,7 @@ import { cubeIndexForMidi, CUBE_FIRST_MIDI, CUBE_SIZE, CUBE_TRACK_NAMES, CUBE_TR
   type CubeTrack, type ExtendedScene, type TimbreScene } from "./extended-scenes";
 import { createPerformanceNotes, type NoteFrequency, type PerformanceInput } from "./performance-notes";
 import { createTimbreRack } from "./timbre-rack";
-import { createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
+import { playStudyFace, createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
 import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
@@ -40,20 +40,22 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const auditionRack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const attack = useRef({ count: 0, frequency: 0, velocity: 0 });
   const {bpm,clock:beatOrigin,tempoMode}=useTempo(scene);
-  const percussion=!!ritualLayer(scene);
+  const study = scene !== null && scene >= 18 && scene <= 31;
+  const percussion=!study && !!ritualLayer(scene);
   const transport=useRef({bpm,beatOrigin});
   transport.current={bpm,beatOrigin};
   const player = useRef<{ strike: (id: string, track: CubeTrack, index: number, velocity: number) => void; release: (id: string) => void } | null>(null);
   const timbre = isTimbreScene(scene) ? scene : null;
-  const loopScene = percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
+  const loopScene = study ? (scene === 18 ? 18 : 20) : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
   const loopCue = useMemo(() => clock && loopScene ? { context: clock, beginsAt: clock.currentTime } : null, [clock, loopScene]);
   const three = loopScene === 15 || loopScene === 18;
   const keys = useMemo(() => getCubeKeys(!numeric, a4, firstMidi), [a4, numeric, firstMidi]);
   const strength = timbre ? amounts[timbre] ?? 72 : 72;
+  const rackStrength = study ? strength * .10 : strength;
 
   useEffect(() => {
     const bus=manualOutput;
-    if(!bus || scene===null)return;
+    if(!bus || scene===null || study)return;
     if(percussion){
       const drum=createRitualInstrument(scene,bus,firstMidi,(frequency,velocity)=>{
         attack.current={count:attack.current.count+1,frequency,velocity};
@@ -124,7 +126,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur",releaseAll);document.removeEventListener("visibilitychange",hidden);
       synth.close();
     };
-  },[scene,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures,leadInClock]);
+  },[scene,study,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures,leadInClock]);
 
 
   useEffect(() => {
@@ -141,8 +143,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   }, [loopCue, loopScene, output]);
 
   useEffect(() => {
-    if (timbre) rack.current?.select(timbre, strength);
-  }, [loopCue, strength, timbre]);
+    if (timbre) rack.current?.select(timbre, rackStrength);
+  }, [loopCue, rackStrength, timbre]);
 
   const auditionOutput = manualOutput && manualOutput.context !== clock ? manualOutput : null;
   useEffect(() => {
@@ -152,8 +154,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     return () => { effect.close(); auditionRack.current = null; };
   }, [auditionOutput, loopScene]);
   useEffect(() => {
-    if (timbre) auditionRack.current?.select(timbre, strength);
-  }, [auditionOutput, strength, timbre]);
+    if (timbre) auditionRack.current?.select(timbre, rackStrength);
+  }, [auditionOutput, rackStrength, timbre]);
 
   const histories = useMemo(() => CUBE_TRACKS.map(() => createVisualHistory()), [scene, clock]);
 
@@ -164,7 +166,11 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const players = CUBE_TRACKS.map((track) => createPerformanceNotes(bus, (notes) => {
       appendVisualNotes(histories[track], notes);
       setLive((current) => current.map((existing, index) => index === track ? notes : existing) as TrackNotes);
-    }, undefined, 0.15, loopScene === 15, !numeric));
+    }, undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
+      study && scene !== null ? (gain,hz,velocity,ended) => {
+        const index = Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;
+        return playStudyFace(gain,hz,velocity,ended,index,scene);
+      } : undefined));
     const held = new Map<string, CubeTrack>();
     const release = (id: string) => {
       const track = held.get(id);
@@ -226,7 +232,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur", releaseAll);
       document.removeEventListener("visibilitychange", hide);
     };
-  }, [histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, three, a4, numeric, firstMidi]);
+  }, [scene, study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, three, a4, numeric, firstMidi]);
 
   return {
     attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, strength, histories,
@@ -239,71 +245,6 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
 
 type Performance = ReturnType<typeof useExtendedPerformance>;
 const hz = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1, useGrouping: false });
-
-// Four half notes over eight beats leave space for a live melodic line.
-export function TonalGuide({output,a4,paused,scene,bpm,origin}: {
-  output:GainNode; a4:number; paused:boolean; scene:number; bpm:number; origin:number;
-}) {
-  const sceneRef = useRef(scene);
-  sceneRef.current = scene;
-  const lights = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (paused) return;
-    const ctx = output.context, beat = 60 / bpm;
-    const notes = [48, 55, 57, 55];
-    const bus = ctx.createGain();
-    bus.gain.value = .055;
-    bus.connect(output);
-    const voices = new Set<OscillatorNode>();
-    let next = Math.ceil((ctx.currentTime - origin) / (2 * beat));
-    let frame = 0;
-    function schedule() {
-      const now = ctx.currentTime;
-      if (ctx.state === "running") {
-        next = Math.max(next, Math.ceil((now - origin - .04) / (2 * beat)));
-        while (origin + next * 2 * beat <= now + .09) {
-          const at = Math.max(now, origin + next * 2 * beat);
-          const note = notes[((next % 4) + 4) % 4];
-          const voice = ctx.createOscillator(), env = ctx.createGain();
-          voice.type = "triangle";
-          const color = (sceneRef.current - 16) / 15;
-          voice.frequency.value = sceneRef.current === 16 ? 111 * (note === 48 ? 1 : 2) : a4 * 2 ** ((note - 69) / 12);
-          const body = ctx.createBiquadFilter();
-          body.type = "lowpass";
-          body.Q.value = .65;
-          body.frequency.value = voice.frequency.value * (3.8 + .7 * color);
-          const length = Math.min(.8, beat * (1.44 + .12 * color));
-          env.gain.setValueAtTime(0,at);
-          env.gain.linearRampToValueAtTime(1, at + Math.min(.005,length / 4));
-          env.gain.exponentialRampToValueAtTime(.001,at + length);
-          voice.connect(body).connect(env).connect(bus);
-          voices.add(voice);
-          voice.onended = () => {voices.delete(voice); voice.disconnect(); body.disconnect(); env.disconnect();};
-          voice.start(at); voice.stop(at + length);
-          next++;
-        }
-      }
-    }
-    function draw() {
-      if (ctx.state === "running") {
-        const step = Math.floor((ctx.currentTime - origin) / (2 * beat));
-        Array.from(lights.current?.children ?? []).forEach((light,i) => {
-          (light as HTMLElement).style.opacity = i === ((step % 4) + 4) % 4 ? "1" : ".28";
-        });
-      }
-      frame = requestAnimationFrame(draw);
-    }
-    schedule();
-    const timer = window.setInterval(schedule, 20);
-    draw();
-    return () => { window.clearInterval(timer); cancelAnimationFrame(frame); bus.disconnect(); for (const v of voices) v.stop(); };
-  }, [output,a4,bpm,origin,paused]);
-  if (scene !== 20) return null;
-  return <div ref={lights} aria-label="Guía de improvisación: Do, Sol, La, Sol. Dos pulsos por nota."
-    style={{position:"absolute",bottom:"8%",left:"50%",transform:"translateX(-50%)",display:"flex",gap:"1em",pointerEvents:"none",zIndex:2}}>
-    {["Do","Sol","La","Sol"].map((note,i)=><span key={i}>{note}</span>)}
-  </div>;
-}
 
 export function ExtendedPerformanceProjection({ analyser, performance, clock, paused, scene }: {
   analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; paused: boolean; scene: ExtendedScene;
@@ -321,7 +262,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
     }
   }, [selected]);
   const liveNotes = [...new Set(live.flat())].sort((a, b) => a - b);
-  const percussion=ritualLayer(scene);
+  const percussion=scene >= 16 && scene <= 31 ? undefined : ritualLayer(scene);
   return <div className="extended-instrument" data-extended-scene={scene}>
     {scene === NUMEROLOGY_PROLOGUE_CUE && <dl className="number-prologue" aria-label="Mapa numerológico">
       <div><dt>0–9</dt><dd>Recorrimos los conceptos abstractos.</dd></div>
@@ -367,7 +308,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
       <div className="extended-manual-strip">
         {!percussion && <LiveChordTimeline histories={histories} live={liveNotes} compact />}
       </div>
-      <p className="extended-effect-caption">{ritualLayer(scene)?.name ?? TIMBRE_NAMES[performance.timbre]}</p>
+      <p className="extended-effect-caption">{percussion?.name ?? TIMBRE_NAMES[performance.timbre]}</p>
     </>}
   </div>;
 }
@@ -379,7 +320,7 @@ export function ExtendedPerformanceControls({ performance, paused, scene }: { pe
     <input id="extended-a4" type="range" min={400} max={480} step={1} value={a4} onChange={(event) => setA4(Number(event.currentTarget.value))} />
     <div className="zero-loop-presets">{[440, 444].map((value) => <button type="button" key={value} aria-pressed={a4 === value} onClick={() => setA4(value)}>{value} Hz</button>)}</div>
   </>;
-  const percussion=ritualLayer(scene);
+  const percussion=scene >= 16 && scene <= 31 ? undefined : ritualLayer(scene);
   if(percussion)return <div className="extended-settings">
     <p>{percussion.name} · Tocá el teclado para variar la altura del mismo golpe y usá Grabar capa para capturarlo.</p>
   </div>;

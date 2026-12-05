@@ -3,6 +3,20 @@ import { strikeMembrane } from "./opening-sound";
 
 import { mirrorPhrase } from "./mirror-membrane";
 
+// Render the original 1400 Hz wooden tick once, with its original attack and decay.
+function woodenTick(ctx: AudioContext, reverse: boolean) {
+  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * .05), ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / ctx.sampleRate;
+    const gain = t < .002 ? .0001 * 1400 ** (t / .002)
+      : .14 * (1 / 1400) ** Math.min(1, (t - .002) / .043);
+    samples[i] = Math.sin(2 * Math.PI * 1400 * t) * gain;
+  }
+  if (reverse) samples.reverse();
+  return buffer;
+}
+
 type Cue = { context: AudioContext; beginsAt: number };
 
 export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clock, cycle, paused}: {
@@ -16,6 +30,7 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
     const ctx = cue.context;
     const clickBus = ctx.createGain();
     clickBus.connect(clickOutput);
+    const wood = woodenTick(ctx, mirror);
     let first: number | undefined;
     let scheduled = -1;
     const reversed = mirror ? mirrorPhrase(output) : null;
@@ -31,21 +46,22 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
       const elapsed = (now - origin) / beat - first;
       setHit(elapsed < 0 ? 0 : 1 + Math.floor(elapsed));
       const reverseReady = reversed?.schedule(now, origin + first * beat, beat);
-      const pulse = Math.floor(elapsed + .04 / beat);
+      const pulse = Math.floor(elapsed + (mirror ? wood.duration + .025 : .04) / beat);
       if (pulse < 0 || pulse <= scheduled) return;
       scheduled = pulse;
       const at = origin + (first + pulse) * beat;
       if (now - at > .12) return;
       const onset = Math.max(now, at);
       if (audible) {
-        const tone = ctx.createOscillator(), envelope = ctx.createGain();
-        tone.frequency.value = 1400;
-        envelope.gain.setValueAtTime(.0001, onset);
-        envelope.gain.exponentialRampToValueAtTime(.14, onset + .002);
-        envelope.gain.exponentialRampToValueAtTime(.0001, onset + .045);
-        tone.connect(envelope).connect(clickBus);
-        tone.onended = () => { tone.disconnect(); envelope.disconnect(); };
-        tone.start(onset); tone.stop(onset + .05);
+        const tone = ctx.createBufferSource();
+        tone.buffer = wood;
+        tone.connect(clickBus);
+        tone.onended = () => tone.disconnect();
+        // Place the reversed attack on the number change, including late entry.
+        const start = mirror ? at - wood.duration + .002 : onset;
+        const offset = Math.max(0, now - start);
+        if (offset < wood.duration) tone.start(Math.max(start, now), offset);
+        else tone.disconnect();
       }
       if (reverseReady) return;
       const position = (pulse + (mirror ? 13 : 0)) % 16 + 1;

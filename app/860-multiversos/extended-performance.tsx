@@ -241,12 +241,15 @@ type Performance = ReturnType<typeof useExtendedPerformance>;
 const hz = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1, useGrouping: false });
 
 // Four half notes over eight beats leave space for a live melodic line.
-function TonalGuide({output,a4,paused}: {output:GainNode; a4:number; paused:boolean}) {
-  const {bpm,clock} = useTempo(20);
+export function TonalGuide({output,a4,paused,scene,bpm,origin}: {
+  output:GainNode; a4:number; paused:boolean; scene:number; bpm:number; origin:number;
+}) {
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
   const lights = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (paused) return;
-    const ctx = output.context, beat = 60 / bpm, origin = clock(ctx);
+    const ctx = output.context, beat = 60 / bpm;
     const notes = [48, 55, 57, 55];
     const bus = ctx.createGain();
     bus.gain.value = .055;
@@ -263,14 +266,19 @@ function TonalGuide({output,a4,paused}: {output:GainNode; a4:number; paused:bool
           const note = notes[((next % 4) + 4) % 4];
           const voice = ctx.createOscillator(), env = ctx.createGain();
           voice.type = "triangle";
-          voice.frequency.value = a4 * 2 ** ((note - 69) / 12);
-          const length = Math.min(.8, beat * 1.5);
+          const color = (sceneRef.current - 16) / 15;
+          voice.frequency.value = sceneRef.current === 16 ? 111 * (note === 48 ? 1 : 2) : a4 * 2 ** ((note - 69) / 12);
+          const body = ctx.createBiquadFilter();
+          body.type = "lowpass";
+          body.Q.value = .65;
+          body.frequency.value = voice.frequency.value * (3.8 + .7 * color);
+          const length = Math.min(.8, beat * (1.44 + .12 * color));
           env.gain.setValueAtTime(0,at);
           env.gain.linearRampToValueAtTime(1, at + Math.min(.05,length / 4));
           env.gain.exponentialRampToValueAtTime(.001,at + length);
-          voice.connect(env).connect(bus);
+          voice.connect(body).connect(env).connect(bus);
           voices.add(voice);
-          voice.onended = () => {voices.delete(voice); voice.disconnect(); env.disconnect();};
+          voice.onended = () => {voices.delete(voice); voice.disconnect(); body.disconnect(); env.disconnect();};
           voice.start(at); voice.stop(at + length);
           next++;
         }
@@ -283,15 +291,16 @@ function TonalGuide({output,a4,paused}: {output:GainNode; a4:number; paused:bool
     }
     draw();
     return () => { cancelAnimationFrame(frame); bus.disconnect(); for (const v of voices) v.stop(); };
-  }, [output,a4,bpm,clock,paused]);
+  }, [output,a4,bpm,origin,paused]);
+  if (scene !== 20) return null;
   return <div ref={lights} aria-label="Guía de improvisación: Do, Sol, La, Sol. Dos pulsos por nota."
     style={{position:"absolute",bottom:"8%",left:"50%",transform:"translateX(-50%)",display:"flex",gap:"1em",pointerEvents:"none",zIndex:2}}>
     {["Do","Sol","La","Sol"].map((note,i)=><span key={i}>{note}</span>)}
   </div>;
 }
 
-export function ExtendedPerformanceProjection({ analyser, performance, clock, paused, scene, guideOutput }: {
-  guideOutput: GainNode | null; analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; paused: boolean; scene: ExtendedScene;
+export function ExtendedPerformanceProjection({ analyser, performance, clock, paused, scene }: {
+  analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; paused: boolean; scene: ExtendedScene;
 }) {
   const { selected, keys, live, histories, three, select, press, release } = performance;
   const pulseId = useRef(0);
@@ -308,7 +317,6 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
   const liveNotes = [...new Set(live.flat())].sort((a, b) => a - b);
   const percussion=ritualLayer(scene);
   return <div className="extended-instrument" data-extended-scene={scene}>
-    {scene === 20 && guideOutput && <TonalGuide output={guideOutput} a4={performance.a4} paused={paused} />}
     {scene === NUMEROLOGY_PROLOGUE_CUE && <dl className="number-prologue" aria-label="Mapa numerológico">
       <div><dt>0–9</dt><dd>Recorrimos los conceptos abstractos.</dd></div>
       <div><dt>10–19</dt><dd>Con el primer material sonoro esbozamos nuestra primera creación.</dd></div>

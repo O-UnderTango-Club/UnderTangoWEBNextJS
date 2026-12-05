@@ -14,7 +14,7 @@ export function fitBpm(value:number|undefined, fallback=DEFAULT_BPM) {
 export const midiBpm = (value:number) => Math.round(60 + Math.max(0,Math.min(1,value))*120);
 
 type Settings = {general:number; defaultScene:number; scenes:Record<number,number>; loops:number; dj:number};
-type Grid = "scene" | "loops";
+type Grid = "scene" | "loops" | "general";
 type Phase = {origin:number; bpm:number};
 
 export function sceneTempo(settings:Settings,scene:number|null) {
@@ -85,9 +85,11 @@ function useTransport() {
     return true;
   },[setSettings]);
   const [grid]=useState(createTempoClock);
+  const generalBpm=fitBpm(settings.general);
+  const generalClock=useCallback((ctx:BaseAudioContext)=>grid(ctx,"general",generalBpm),[grid,generalBpm]);
   const loopClock=useCallback((ctx:BaseAudioContext,bpm:number)=>grid(ctx,"loops",bpm),[grid]);
-  return useMemo(()=>({settings,grid,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode}),
-    [settings,grid,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode]);
+  return useMemo(()=>({settings,grid,generalClock,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode}),
+    [settings,grid,generalClock,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode]);
 }
 const Tempo=createContext<ReturnType<typeof useTransport>|null>(null);
 export function TempoProvider({children}:{children:ReactNode}){

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { protectPeaks, RECORDING_CEILING } from "./peak-protection";
 import { captureFactory } from "./measure-recorder";
 import { useSavedSetting } from "./saved-setting";
-import { BANK_ACTIONS, LOOP_TEMPO, SCENE_TEMPO, SETTINGS_PREFIX, type BankAssignment as Assignment } from "./control-map";
+import { BANK_ACTIONS, GENERAL_TEMPO, LOOP_TEMPO, SCENE_TEMPO, SETTINGS_PREFIX, type BankAssignment as Assignment } from "./control-map";
 
 import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
@@ -155,14 +155,20 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
   const studyBank = useRef<Clip[]>([]);
   studyBank.current = studyClips;
   const drumCache = useRef<{context:BaseAudioContext;bpm:number;loops:ReturnType<typeof makeStudyLoops>} | null>(null);
-  const {bpm,setBpm,clock,setLocked,loopBpm,loopClock,changeTempo,tempoMode,setTempoMode}=useTempo(tempoScene);
+  const transport=useTempo(tempoScene);
+  const {setBpm,setLocked,loopBpm,changeTempo,tempoMode,setTempoMode}=transport;
+  const sharedPulse=isNumberStudy(takeScene) || hasScoredTake(takeScene);
+  const bpm=sharedPulse ? transport.generalBpm : transport.bpm;
+  const clock=sharedPulse ? transport.generalClock : transport.clock;
+  const loopClock=sharedPulse ? transport.generalClock : transport.loopClock;
   const [savedMeter,setMeter] = useSavedSetting("mixerMeter",4);
   const [savedBars,setBars] = useSavedSetting("mixerBars",4);
   const automatic = hasScoredTake(takeScene);
   const manualLayer=isManualLayer(takeScene);
   const meter = automatic ? 4 : savedMeter, bars = automatic ? 4 : savedBars;
   const samplesPlaying=!paused && [...clips,...studyClips].some(clip=>!clip.stopped);
-  const playbackBpm=useSampleTempo(loopBpm,master,samplesPlaying,meter,loopClock);
+  const independentBpm=useSampleTempo(loopBpm,sharedPulse ? null : master,samplesPlaying,meter,transport.loopClock);
+  const playbackBpm=sharedPulse ? bpm : independentBpm;
   const playbackBeat=60/playbackBpm;
   const playbackTempo=useRef(playbackBpm);
   playbackTempo.current=playbackBpm;
@@ -540,7 +546,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       const guideOrigin = autoStart && studyGuide && guideEntry !== null
         ? loopClock(ctx,playbackBpm) + guideEntry * playbackBeat : origin;
       const base = autoStart ? nextCaptureTime(start,guideOrigin,studyGuide ? playbackBeat : beat,
-        autoStart === "cycle" ? beatsPerCycle : 1) : origin+startBeat*beat;
+        autoStart === "cycle" ? beatsPerCycle : 1) : plan?.base ?? (origin+startBeat*beat);
       const isolated=!autoStart && manualLayer && !plan && cue!==null;
       const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+captureCycle;
       const takeBars=autoStart ? beatsRequested/meter : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
@@ -990,7 +996,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       pending.current.delete(mode);
     }
     const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars};
-    layer.current=plan;chooseDestination(slot);setLayerState("Próximo compás");
+    layer.current=plan;chooseDestination(slot);setLayerState("Esperando el 1 de los 16 golpes");
     record({kind:"matrix",slot,batch:{version:selectionVersion.current,lastCompleted:-1},order:0},plan);
   });
   useEffect(() => {
@@ -1013,7 +1019,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
   const activeCount=currentTake && countingTake.current ? countIn : null;
   const recordedLayer=currentTake && clips.find(c=>c.slot===currentTake.slot && c.layer===takeScene);
   let takeStatus=armed.current===cue ? layerState : "";
-  if(currentTake && countingTake.current)takeStatus=activeCount!==null ? "Cuenta de entrada" : waiting ? "Próximo compás" : "Grabando";
+  if(currentTake && countingTake.current)takeStatus=activeCount!==null ? "Cuenta de entrada" : waiting ? "Esperando el 1 de los 16 golpes" : "Grabando";
   else if(takeStatus==="En loop" && !recordedLayer)takeStatus="Sin sample";
   else if(takeStatus==="En loop" && recordedLayer){
     if(recordedLayer.stopped)takeStatus="Detenido";
@@ -1091,9 +1097,9 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
       <details><summary>Grabación {bpm} BPM · {bars} × {meter}</summary>
-      <TempoControl target={SCENE_TEMPO} bpm={bpm} onChange={setBpm} midi={tempoMidi} locked={state!=="idle"} />
-      <TempoControl target={LOOP_TEMPO} bpm={loopBpm} onChange={value=>changeTempo(LOOP_TEMPO,value,tempoScene)}
-        midi={tempoMidi} pending={playbackBpm===loopBpm ? undefined : playbackBpm} />
+      {sharedPulse ? <TempoControl target={GENERAL_TEMPO} bpm={bpm} onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} midi={tempoMidi} locked={state!=="idle"} /> : <TempoControl target={SCENE_TEMPO} bpm={bpm} onChange={setBpm} midi={tempoMidi} locked={state!=="idle"} />}
+      {!sharedPulse && <TempoControl target={LOOP_TEMPO} bpm={loopBpm} onChange={value=>changeTempo(LOOP_TEMPO,value,tempoScene)}
+        midi={tempoMidi} pending={playbackBpm===loopBpm ? undefined : playbackBpm} />}
       {isPlayedPercussionScene(takeScene) && <label>Modo de percusión <select aria-label="Modo de percusión"
         disabled={state!=="idle"} value={tempoMode ? "tempo" : "manual"}
         onChange={event=>setTempoMode(event.target.value==="tempo")}>

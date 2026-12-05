@@ -257,7 +257,7 @@ export function TonalGuide({output,a4,paused,scene,bpm,origin}: {
     const voices = new Set<OscillatorNode>();
     let next = Math.ceil((ctx.currentTime - origin) / (2 * beat));
     let frame = 0;
-    function draw() {
+    function schedule() {
       const now = ctx.currentTime;
       if (ctx.state === "running") {
         next = Math.max(next, Math.ceil((now - origin - .04) / (2 * beat)));
@@ -274,7 +274,7 @@ export function TonalGuide({output,a4,paused,scene,bpm,origin}: {
           body.frequency.value = voice.frequency.value * (3.8 + .7 * color);
           const length = Math.min(.8, beat * (1.44 + .12 * color));
           env.gain.setValueAtTime(0,at);
-          env.gain.linearRampToValueAtTime(1, at + Math.min(.05,length / 4));
+          env.gain.linearRampToValueAtTime(1, at + Math.min(.005,length / 4));
           env.gain.exponentialRampToValueAtTime(.001,at + length);
           voice.connect(body).connect(env).connect(bus);
           voices.add(voice);
@@ -282,15 +282,21 @@ export function TonalGuide({output,a4,paused,scene,bpm,origin}: {
           voice.start(at); voice.stop(at + length);
           next++;
         }
-        const step = Math.floor((now - origin) / (2 * beat));
+      }
+    }
+    function draw() {
+      if (ctx.state === "running") {
+        const step = Math.floor((ctx.currentTime - origin) / (2 * beat));
         Array.from(lights.current?.children ?? []).forEach((light,i) => {
           (light as HTMLElement).style.opacity = i === ((step % 4) + 4) % 4 ? "1" : ".28";
         });
       }
       frame = requestAnimationFrame(draw);
     }
+    schedule();
+    const timer = window.setInterval(schedule, 20);
     draw();
-    return () => { cancelAnimationFrame(frame); bus.disconnect(); for (const v of voices) v.stop(); };
+    return () => { window.clearInterval(timer); cancelAnimationFrame(frame); bus.disconnect(); for (const v of voices) v.stop(); };
   }, [output,a4,bpm,origin,paused]);
   if (scene !== 20) return null;
   return <div ref={lights} aria-label="Guía de improvisación: Do, Sol, La, Sol. Dos pulsos por nota."

@@ -50,10 +50,10 @@ export type PerformanceInput = {
 
 export type NoteStrike = (frequency: NoteFrequency, time: number, velocity?: number) => void;
 
-export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, bassOnFirstNote = false) {
+export function createPerformanceNotes(output: GainNode, onChange: (frequencies: NoteFrequency[]) => void, onStrike?: NoteStrike, totalLevel = 0.55, useGridBass = false) {
   const context = output.context;
   // The fundamental stays at the score pitch. Upper partials fade like a plucked string.
-  const bassWave = bassOnFirstNote ? context.createPeriodicWave(
+  const bassWave = useGridBass ? context.createPeriodicWave(
     new Float32Array(5), Float32Array.of(0, 1, .28, .16, .07)
   ) : null;
   const held = new Map<string, { frequency: NoteFrequency; velocity: number }>();
@@ -91,7 +91,7 @@ export function createPerformanceNotes(output: GainNode, onChange: (frequencies:
           continue;
         }
         const oscillator = context.createOscillator(), level = context.createGain();
-        const bass = bassWave && frequency === NOTE_FREQUENCIES[0];
+        const bass = bassWave && NOTE_FREQUENCIES.includes(frequency);
         if (bass) oscillator.setPeriodicWave(bassWave);
         else oscillator.type = "sine";
         oscillator.frequency.value = frequency;

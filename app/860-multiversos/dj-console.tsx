@@ -271,8 +271,8 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
     <div className="dj-deck-head"><strong>Deck {side}</strong><small>{DJ_MIDI_NAMES[pad]}</small></div>
     <p className="dj-track">{track?.name ?? "Sin tema cargado"}</p>
     {track && <div className="dj-track-tempo">
-      <label title="BPM de referencia de la pista. Podés corregirlo si varía el pulso.">BPM original
-        <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""}
+      <label title={targetBpm>0 ? "Volvé a velocidad original para editar la referencia." : "BPM de referencia de la pista."}>BPM original
+        <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""} readOnly={targetBpm>0}
           placeholder="Sin confirmar" min={MIN_BPM} max={MAX_BPM} step={1}
           onBlur={event=>{
             const number=event.currentTarget.valueAsNumber;

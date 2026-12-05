@@ -10,7 +10,7 @@ import styles from "./page.module.css";
 import { frequencyPoint, OCTAVE_NOTES, ORIGINAL_NOTES, tuningAt, type FrequencyVector } from "./frequency-tuning";
 import { sceneNoiseBuffers, scheduleContinuationAudio } from "./scene-audio";
 import { collideIntoPitch, collisionTiming, loadQuestion, NOISE_KEYS, OPENING_QUESTION, pointTiming, speakQuestion, recordOpeningStrike, whiteOverture, type PointStrike, type StrikeLog } from "./opening-sound";
-import { fullStrengthStrikes, openingFraction, CollisionReadout, OpeningProjection } from "./opening-projection";
+import { openingFraction, CollisionReadout, OpeningProjection } from "./opening-projection";
 import { CONTINUATION_SCENES, DEFAULT_PAIR, NOISE_COLORS, NOISE_IDS, type ContinuationScene, type NoiseColor, type NoisePair } from "./scene-cues";
 import { ContinuationProjection } from "./scene-visuals";
 import { FIRST_MIDI_NOTE, NOTE_SCENES, NOTE_SCENE_IDS, isNoteScene, type NoteScene, type PerformanceInput } from "./performance-notes";
@@ -1304,9 +1304,9 @@ function NoteComet({attack}: {attack: {current: {count:number; frequency:number;
   return <canvas ref={canvas} aria-hidden="true" style={{position:"absolute",bottom:"8%",left:0,width:"100%",height:"25%",pointerEvents:"none",zIndex:4}} />;
 }
 
-function OpeningFilm({cue, output, controls, strikes, openingActive, paused, finish}: {
+function OpeningFilm({cue, output, controls, strikes, target, openingActive, paused, finish}: {
   cue: SceneZeroCue; output: GainNode; controls: HTMLDivElement | null; strikes: StrikeLog;
-  openingActive: boolean; paused: boolean; finish: () => void;
+  target: number; openingActive: boolean; paused: boolean; finish: () => void;
 }) {
   const layer = useRef<HTMLDivElement>(null);
   const closingElapsed = useRef<number | null>(null);
@@ -1319,7 +1319,7 @@ function OpeningFilm({cue, output, controls, strikes, openingActive, paused, fin
     const draw = () => {
       const now = performance.now();
       if (closingElapsed.current === null) {
-        if (openingFraction(strikes.current, still) >= 1 || (!openingActive && strikes.current.energy >= fullStrengthStrikes)) {
+        if (openingFraction(strikes.current, still, target, !openingActive) >= 1) {
           closingElapsed.current = 0;
           node.style.zIndex = "2";
         } else if (!openingActive) { finish(); return; }
@@ -1335,7 +1335,7 @@ function OpeningFilm({cue, output, controls, strikes, openingActive, paused, fin
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [openingActive, paused, strikes, finish]);
+  }, [openingActive, paused, strikes, target, finish]);
   return <div ref={layer} style={{position:"absolute", inset:0, zIndex:-1, pointerEvents:"none"}}>
     <SceneVideo film={sceneFilms.get(1)!} cue={cue} output={output} controls={controls} paused={paused} continueAfterClock />
   </div>;
@@ -1500,6 +1500,7 @@ function ModuleZero({
   const weaveActive = weaveEnabled && isWeaveCue(sceneNumber);
   const [weaveTone, setWeaveTone] = useState(false);
   useEffect(() => { if (!weaveActive) setWeaveTone(false); }, [weaveActive]);
+  const [openingHitTarget, setOpeningHitTarget] = useSavedSetting("openingVideoHitTarget", 8);
   const [filmControls, setFilmControls] = useState<HTMLDivElement | null>(null);
   const strikes = useRef<StrikeLog["current"]>({hits: [], energy: 0});
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
@@ -2615,7 +2616,7 @@ function ModuleZero({
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}
         ready={ready} startScene={()=>void start()} scene={finished ? "Sintetizador de cierre" : activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={audioMix.current?.samples ?? null} paused={paused || finished}>
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
-        controls={filmControls} strikes={strikes} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
+        controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
       {!liveSet && !coda && cue && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
@@ -2623,7 +2624,7 @@ function ModuleZero({
          aria-label={recoveryLabel ?? "Iniciar la secuencia desde el módulo cero"} />}
       {showObject && cue && <EmptySetScene durationMs={activeDurationMs} cue={cue} paused={paused} />}
       {openingActive && cue && <OpeningProjection scene={sceneNumber === 1 ? 1 : 2} showCollisions={stage === "two"}
-        cue={cue} seconds={activeDurationMs / 1000} strikes={strikes} />}
+        cue={cue} seconds={activeDurationMs / 1000} strikes={strikes} target={openingHitTarget} />}
       {sceneNumber === 2 && cue && <CollisionReadout cue={cue} seconds={activeDurationMs / 1000} paused={paused} />}
       {question && <p className="zero-question" style={{ animationPlayState: paused ? "paused" : "running" }}>{OPENING_QUESTION}</p>}
       {expression && <HarmonicDiagram stage={stage as HarmonicStage} cue={diagramCue} durationMs={activeDurationMs - harmonicPhase * 1000}
@@ -2703,6 +2704,14 @@ function ModuleZero({
               <p className="scene-film-caption">Fondo · {sceneFilm.clip.title}</p>
               {isActive && <div ref={setFilmControls} />}
             </>}
+            {score.number === 2 && <label>Golpes para abrir el video <input type="number" min={1} max={64} step={1}
+              key={openingHitTarget} defaultValue={openingHitTarget} style={{width:"4em"}}
+              onBlur={event => {
+                const field = event.currentTarget;
+                const value = Number.isFinite(field.valueAsNumber) ? Math.min(64, Math.max(1, Math.round(field.valueAsNumber))) : openingHitTarget;
+                field.value = String(value);
+                setOpeningHitTarget(value);
+              }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>}
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
             {isPlayedPercussionScene(score.number) && <p>{tempoMode
               ? "Mantené una tecla apretada para repetir la secuencia al BPM de la escena."

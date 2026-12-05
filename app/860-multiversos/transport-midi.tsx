@@ -8,6 +8,8 @@ export function useTransportMidi(connectMidi: (rescan?: boolean) => Promise<void
   const [play, setPlay] = useSavedSetting("generalPlayButton", "");
   const [pauseScene, setPauseScene] = useSavedSetting("generalPauseButton", "");
   const [stopScene, setStopScene] = useSavedSetting("generalStopButton", "");
+  const [recordNextPulse,setRecordNextPulse] = useSavedSetting("recordNextPulseButton", "");
+  const [recordNextCycle,setRecordNextCycle] = useSavedSetting("recordNextCycleButton", "");
   const [filterDestination,setFilterDestination] = useSavedSetting("filterDestinationButton", "");
   const [toggleKick, setToggleKick] = useSavedSetting("kickMuteButton", "");
   const [record, setRecord] = useSavedSetting("mixerRecordButton", "");
@@ -17,8 +19,8 @@ export function useTransportMidi(connectMidi: (rescan?: boolean) => Promise<void
   const [clear, setClear] = useSavedSetting("mixerClearButton", "");
   const [aliases, setAliases] = useSavedSetting<Partial<Record<TransportAction, string>>>("mixerTransportAliases", {});
   const [learning, setLearning] = useState<TransportAction | null>(null);
-  const buttons = { filterDestination, play, pauseScene, stopScene, toggleKick, record: record || legacyRecord, playAll, stop, clear };
-  const setters = {filterDestination:setFilterDestination, play:setPlay, pauseScene:setPauseScene, stopScene:setStopScene, toggleKick:setToggleKick, record:setRecord,
+  const buttons = { recordNextPulse, recordNextCycle, filterDestination, play, pauseScene, stopScene, toggleKick, record: record || legacyRecord, playAll, stop, clear };
+  const setters = {recordNextPulse:setRecordNextPulse, recordNextCycle:setRecordNextCycle, filterDestination:setFilterDestination, play:setPlay, pauseScene:setPauseScene, stopScene:setStopScene, toggleKick:setToggleKick, record:setRecord,
     playAll:setPlayAll, stop:setStop, clear:setClear};
 
   useEffect(() => {

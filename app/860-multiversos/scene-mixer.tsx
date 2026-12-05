@@ -636,6 +636,8 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
       if (action === "play") playGeneral();
       else if (action === "pauseScene") pauseScene();
       else if (action === "stopScene" && !ready) stopScene();
+      else if (action === "recordNextPulse") armAutoCapture("pulse");
+      else if (action === "recordNextCycle") armAutoCapture("cycle");
       else if (action === "filterDestination") advanceDestination();
       else if (action === "toggleKick") toggleKick();
       else if (action === "record") pressRecord();
@@ -1006,9 +1008,11 @@ export function SceneMixer({children, studyKick, studyMetronome, hand, paper, fl
        <button type="button" disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
          title="Grabar 16 compases desde el próximo pulso" aria-label="Grabar 16 compases desde el próximo pulso"
          onClick={()=>armAutoCapture("pulse")}>● Pulso</button>
+       <TransportMidiButton compact midi={transportMidi} action="recordNextPulse" />
        <button type="button" disabled={paused || requesting || state!=="idle" || (!scene && !ready)}
          title="Grabar 16 compases desde el primer pulso de la próxima vuelta" aria-label="Grabar 16 compases desde el primer pulso de la próxima vuelta"
          onClick={()=>armAutoCapture("cycle")}>● Vuelta</button>
+       <TransportMidiButton compact midi={transportMidi} action="recordNextCycle" />
       </span>
       {message && <small role="status">{message}</small>}
     </div>

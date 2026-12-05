@@ -5,7 +5,6 @@ type Cue = { context: AudioContext; beginsAt: number };
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (n: number) => { const x = clamp(n); return x * x * (3 - 2 * x); };
 const tau = 2 * Math.PI;
-export const fullStrengthStrikes = 26;
 const rateFormat = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 
 function dot(ink: CanvasRenderingContext2D, x: number, y: number, radius: number) {
@@ -50,21 +49,20 @@ function strike(ink: CanvasRenderingContext2D, size: number, age: number, streng
 }
 
 export function openingFraction(log: StrikeLog["current"], still: boolean, target = 8, settled = false) {
-  const sceneTwoWeight = Math.max(0, fullStrengthStrikes - log.energy) / target;
-  let arrived = log.energy + (log.sceneTwoHits ?? 0) * sceneTwoWeight;
-  if (settled) return clamp(arrived / fullStrengthStrikes + 1e-12);
+  let arrived = log.count;
+  if (settled) return clamp(arrived / target + 1e-12);
   for (const hit of log.hits) {
     const age = Math.max(0, hit.clock.currentTime - hit.time);
-    arrived -= (hit.sceneTwo ? sceneTwoWeight : hit.revealWeight) * (1 - ease(age / (still ? .14 : .95)));
+    arrived -= 1 - ease(age / (still ? .14 : .95));
   }
-  return arrived > 0 ? clamp(arrived / fullStrengthStrikes + 1e-12) : 0;
+  return arrived > 0 ? clamp(arrived / target + 1e-12) : 0;
 }
 
 function uncoverUniverse(ink: CanvasRenderingContext2D, w: number, h: number, log: StrikeLog["current"], still: boolean, target: number) {
   // This canvas is a white curtain. Transparent pixels reveal the scene's playing (or frozen) film.
   ink.fillStyle = "#fff";
   ink.fillRect(-w / 2, -h / 2, w, h);
-  if ((!log.energy && !log.sceneTwoHits) || !w || !h) return;
+  if (!log.count || !w || !h) return;
   const arrived = openingFraction(log, still, target);
   const edge = Math.hypot(w, h) / 2;
   const clearEdge = .86;

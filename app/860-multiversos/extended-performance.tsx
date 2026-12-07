@@ -8,7 +8,7 @@ import { cubeIndexForMidi, CUBE_FIRST_MIDI, CUBE_SIZE, CUBE_TRACK_NAMES, CUBE_TR
   type CubeTrack, type ExtendedScene, type TimbreScene } from "./extended-scenes";
 import { createPerformanceNotes, type NoteFrequency, type PerformanceInput } from "./performance-notes";
 import { createTimbreRack } from "./timbre-rack";
-import { playStudyFace, createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
+import { playMelodicStudy, playStudyFace, createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
 import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
@@ -49,6 +49,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const {bpm,clock:beatOrigin}=useTempo(scene);
   const study = scene !== null && scene >= 16 && scene <= 31;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
+  const melodicScene = useRef(0);
+  melodicScene.current = scene !== null && scene >= 22 && scene <= 30 ? scene-1 : 0;
   const studyColor = useRef(16);
   studyColor.current = study && scene !== null && scene >= 23 ? scene : 16;
   const voiceGroup = study ? 16 : scene;
@@ -172,7 +174,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     if (!manualOutput || !loopCue) return;
     const bus = auditionOutput ? auditionRack.current?.input ?? auditionOutput : instrument.current;
     if (!bus) return;
-    const players = CUBE_TRACKS.map((track) => createPerformanceNotes(bus, (notes) => {
+    const publishNotes = (track: CubeTrack, notes: NoteFrequency[]) => {
       const latest: TrackNotes = [...heldVisualNotes.current];
       latest[track] = notes;
       heldVisualNotes.current = latest;
@@ -180,33 +182,57 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       if (!keyVisualsEnabled.current) return;
       appendVisualNotes(histories[track], notes);
       startTransition(() => setLive(latest));
-    }, undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
+    };
+    const players = CUBE_TRACKS.map(track => createPerformanceNotes(bus, notes => publishNotes(track,notes), undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
       study ? (gain,hz,velocity,ended) => {
         const index = Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;
         return playStudyFace(gain,hz,velocity,ended,index,studyColor.current);
       } : undefined));
-    const held = new Map<string, CubeTrack>();
+    const melodic = study ? createPerformanceNotes(bus, notes => {
+      if (!keyVisualsEnabled.current) return;
+      for (const track of CUBE_TRACKS) {
+        publishNotes(track,notes.filter(hz=>{
+          const key=Math.round(69+12*Math.log2(hz/a4))-firstMidi;
+          return key>=track*CUBE_SIZE && key<(track+1)*CUBE_SIZE;
+        }));
+      }
+    }, undefined, .22, true, true, (gain,hz,velocity,ended)=>
+      playMelodicStudy(gain,hz,velocity,ended,melodicScene.current)) : null;
+    const held = new Map<string, CubeTrack | 'melodic'>();
     const release = (id: string) => {
       const track = held.get(id);
       if (track === undefined) return;
       held.delete(id);
-      players[track].release(id);
+      if (track==='melodic') melodic?.release(id);
+      else players[track].release(id);
     };
     const releaseAll = () => { for (const id of held.keys()) release(id); };
     const strike = (id: string, track: CubeTrack, index: number, velocity: number) => {
       if (velocity <= 0) { release(id); return; }
       if (bus.context.state !== "running" || index < 0 || index >= CUBE_SIZE) return;
+      if (melodicScene.current && melodic) {
+        playMelody(id,keys[track][Math.floor(index/9)][index%9].frequency,velocity);
+        return;
+      }
       if (held.has(id) && held.get(id) !== track) release(id);
       held.set(id, track);
       const frequency = keys[track][Math.floor(index / 9)][index % 9].frequency;
       attack.current = {count: attack.current.count + 1, frequency, velocity};
       players[track].press(id, frequency, velocity);
     };
+    function playMelody(id:string,hz:number,velocity:number) {
+      if (!melodic || bus?.context.state!=="running") return;
+      if (held.has(id) && held.get(id)!=="melodic") release(id);
+      held.set(id,"melodic");
+      attack.current={count:attack.current.count+1,frequency:hz,velocity};
+      melodic.press(id,hz,velocity);
+    }
     const midiPrefix = (id: string) => `midi:${JSON.stringify(id)}:`;
     const destination: PerformanceInput = {
       midiNote: (id, channel, note, velocity) => {
         const identity = `${midiPrefix(id)}${channel}:${note}`;
         if (velocity <= 0) { release(identity); return; }
+        if (melodicScene.current && melodic) { playMelody(identity,a4*2**((note-69)/12),velocity); return; }
         const index = cubeIndexForMidi(note, firstMidi);
         if (index < 0 || index >= CUBE_TRACKS.length * CUBE_SIZE) return;
         const track = CUBE_TRACKS[Math.floor(index / CUBE_SIZE)];

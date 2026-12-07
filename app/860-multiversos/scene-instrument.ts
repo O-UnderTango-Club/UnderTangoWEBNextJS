@@ -258,6 +258,42 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
 
 // Small brightness changes follow the ascending and reflected number studies.
 const studyColors = [0, .02, .035, .045, .06, .085, .05, .08, .055, .075, .045, .07, .085, .065, .05];
+// One harmonic spectrum per scene, shared by all notes and octaves.
+const melodicWaves=new WeakMap<BaseAudioContext,Map<number,PeriodicWave>>();
+export function playMelodicStudy(output:GainNode,hz:number,velocity:number,ended:()=>void,scene:number):Sound {
+  const ctx=output.context, now=ctx.currentTime;
+  const brightness=Math.min(1,Math.max(0,(scene-21)/8));
+  let waves=melodicWaves.get(ctx);
+  if(!waves){ waves=new Map(); melodicWaves.set(ctx,waves); }
+  let wave=waves.get(scene);
+  if(!wave){
+    const harmonics=new Float32Array(17);
+    for(let h=1;h<harmonics.length;h++) harmonics[h]=1/h**(2.25-1.35*brightness);
+    wave=ctx.createPeriodicWave(new Float32Array(harmonics.length),harmonics);
+    waves.set(scene,wave);
+  }
+  const oscillator=ctx.createOscillator(), envelope=ctx.createGain();
+  oscillator.setPeriodicWave(wave);
+  oscillator.frequency.value=hz;
+  const peak=.21*(.18+.82*velocity);
+  envelope.gain.setValueAtTime(.00001,now);
+  envelope.gain.linearRampToValueAtTime(peak,now+.004);
+  envelope.gain.setTargetAtTime(peak*(.08+.57*brightness),now+.005,.095+.16*brightness);
+  oscillator.connect(envelope).connect(output);
+  oscillator.onended=()=>{oscillator.disconnect();envelope.disconnect();ended();};
+  oscillator.start(now);
+  let released=false;
+  function release(at:number){
+    if(released)return;
+    released=true;
+    if(typeof envelope.gain.cancelAndHoldAtTime==='function') envelope.gain.cancelAndHoldAtTime(at);
+    else {const level=envelope.gain.value;envelope.gain.cancelScheduledValues(at);envelope.gain.setValueAtTime(level,at);}
+    envelope.gain.setTargetAtTime(.00001,at,.023);
+    oscillator.stop(at+.15);
+  }
+  return {release,mute:()=>release(ctx.currentTime)};
+}
+
 export function playStudyFace(output:GainNode,frequency:number,velocity:number,ended:()=>void,index:number,scene:number) {
   const step = scene === 16 ? 0 : scene - 17;
   const presence = scene === 24 || scene === 26 ? 1.24 : 1.12;

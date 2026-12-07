@@ -1,7 +1,7 @@
 import type { LoopGestureSource } from "./loop-gestures";
 import { useSavedSetting } from "./saved-setting";
 import { TOP_KEYS } from "./control-map";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { SpiralProjection } from "./spiral";
 import { appendVisualNotes, createVisualHistory, LiveChordTimeline } from "./chord-loop-view";
 import { cubeIndexForMidi, CUBE_FIRST_MIDI, CUBE_SIZE, CUBE_TRACK_NAMES, CUBE_TRACKS, DEFAULT_A4, FACE_NAMES, getCubeKeys, isTimbreScene, MATRIX_ORDER, TIMBRE_NAMES,
@@ -33,6 +33,13 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const [a4, setA4] = useSavedSetting("a4", DEFAULT_A4);
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
   const [live, setLive] = useState<TrackNotes>(EMPTY_TRACKS);
+  const heldVisualNotes = useRef<TrackNotes>(EMPTY_TRACKS);
+  const showKeyVisuals = scene === null || scene < 23 || scene > 30;
+  const keyVisualsEnabled = useRef(showKeyVisuals);
+  keyVisualsEnabled.current = showKeyVisuals;
+  useEffect(() => {
+    if (showKeyVisuals) setLive(heldVisualNotes.current);
+  }, [showKeyVisuals]);
   const selectedRef = useRef(selected);
   const numeric = scene !== null && scene < TONAL_FIRST_CUE;
   const instrument = useRef<OutputRef["current"]>(null);
@@ -169,8 +176,13 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const bus = auditionOutput ? auditionRack.current?.input ?? auditionOutput : instrument.current;
     if (!bus) return;
     const players = CUBE_TRACKS.map((track) => createPerformanceNotes(bus, (notes) => {
+      const latest: TrackNotes = [...heldVisualNotes.current];
+      latest[track] = notes;
+      heldVisualNotes.current = latest;
+      // Visible scenes 22–29 draw the meter independently of the keys.
+      if (!keyVisualsEnabled.current) return;
       appendVisualNotes(histories[track], notes);
-      setLive((current) => current.map((existing, index) => index === track ? notes : existing) as TrackNotes);
+      startTransition(() => setLive(latest));
     }, undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
       study ? (gain,hz,velocity,ended) => {
         const index = Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;

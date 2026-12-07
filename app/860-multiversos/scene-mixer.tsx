@@ -160,7 +160,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   studyBank.current = studyClips;
   const drumCache = useRef<{context:BaseAudioContext;bpm:number;loops:ReturnType<typeof makeStudyLoops>} | null>(null);
   const transport=useTempo(tempoScene);
-  const {setLocked,tempoMode,setTempoMode}=transport;
+  const {setLocked}=transport;
   const sharedPulse=isNumberStudy(takeScene) || hasScoredTake(takeScene);
   const bpm=transport.generalBpm;
   const clock=transport.generalClock;
@@ -1102,12 +1102,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
       <details><summary>Grabación {bpm} BPM · {automatic ? `${takeBeats} golpes` : `${bars} × ${meter}`}</summary>
-      {isPlayedPercussionScene(takeScene) && <label>Modo de percusión <select aria-label="Modo de percusión"
-        disabled={state!=="idle"} value={tempoMode ? "tempo" : "manual"}
-        onChange={event=>setTempoMode(event.target.value==="tempo")}>
-        <option value="tempo">Secuencia al BPM general</option>
-        <option value="manual">Un golpe por tecla</option>
-      </select></label>}
+      {isPlayedPercussionScene(takeScene) && <span>Un golpe por pulsación</span>}
       <button disabled={!canPlayNote} title="Mantené P o este botón para escuchar una nota del instrumento de la escena. Soltá para cortarla." aria-label="Probar el instrumento de la escena con P" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
         onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
         onKeyUp={stopTone}>Probar nota · P</button>

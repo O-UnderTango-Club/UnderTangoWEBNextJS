@@ -7,10 +7,10 @@ import { SHOW_INTERLUDES, TONAL_FIRST_CUE } from "./show-score";
 export const SCENE_INSTRUMENT_NAMES = {
   ...SHOW_INTERLUDES,
   16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
-  32: "Bajo de pulso", 33: "Pads abiertos", 34: "Batería electrónica", 35: "Arpegio",
+  32: "Bajo de pulso", 33: "Pads abiertos", 34: "Batería electrónica", 35: "Cuerda pulsada",
   36: "Acordes cortos", 37: "Bajo ácido", 38: "Melodía de sierra", 39: "Ensamble por registros",
   63: "Dub", 64: "House", 65: "Garage", 66: "Breakbeat", 67: "Electro", 68: "Techno", 69: "Trance",
-  70: "Bombo psy", 71: "Bajo rodante", 72: "Contratiempo", 73: "Ácido", 74: "Arpegio Goa",
+  70: "Bombo psy", 71: "Bajo rodante", 72: "Contratiempo", 73: "Ácido", 74: "Solista Goa",
   75: "Percusión metálica", 76: "Atmósfera", 77: "Resonancia", 78: "Lead en octavas", 79: "Ensamble psy",
   80: "Contrabajo", 81: "Bandoneón", 82: "Marcato", 83: "Cuerdas", 84: "Milonga",
   85: "Arrastre", 86: "Bordoneo", 87: "Ensamble de tango", 88: "Piano solo", 89: "Sintetizador de sala",
@@ -27,67 +27,57 @@ function faceColor(index: number) {
 }
 type Color = typeof faceColors[number] | "bass" | "pad" | "stab" | "acid" | "lead" | "hollow" | "piano" | "pluck" |
   "reed" | "strings" | "doubleBass" | "drag" | "kick" | "snare" | "clap" | "hat" | "metal" | "tom";
-type Patch = { color: Color; rhythm?: Rhythm; settlesTo?: Color };
-type Rhythm = { divisions: number; steps: readonly (number | null)[]; gate: number };
-// Steps are semitone offsets. Resting the first sixteenth leaves room for the kick.
-const roll: Rhythm = { divisions: 4, steps: [null, 0, 0, 0], gate: .73 };
-const offbeat: Rhythm = { divisions: 2, steps: [null, 0], gate: .8 };
-const arpeggio: Rhythm = { divisions: 2, steps: [0, 7, 12, 7], gate: .8 };
-const goa: Rhythm = { divisions: 4, steps: [0, 1, 7, 12, 0, 10, 7, 1], gate: .76 };
-const garage: Rhythm = { divisions: 4, steps: [0, null, null, 7, null, null, 0, null], gate: 1.15 };
-const breakHat: Rhythm = { divisions: 4, steps: [0,null,0,0,0,null,0,null], gate: .57 };
-const milonga: Rhythm = { divisions: 2, steps: [0, null, null, 7, null, null, 0, null], gate: 1.35 };
-const downbeats: Rhythm = { divisions: 1, steps: [0], gate: .66 };
+type Patch = { color: Color };
 
 function kit(note: number): Color {
   return (["kick", "hat", "snare", "metal", "snare", "tom", "hat", "tom", "metal", "tom", "hat", "hat"] as const)[note % 12];
 }
 function orchestration(scene: InstrumentScene, note: number): Patch {
   switch (scene) {
-    case 40: return {color:"pluck",rhythm:offbeat};
+    case 40: return {color:"pluck"};
     case 41: return {color:"pad"};
-    case 43: return {color:"hollow",rhythm:arpeggio};
-    case 44: return {color:"pluck",rhythm:goa};
+    case 43: return {color:"hollow"};
+    case 44: return {color:"pluck"};
     case 46: return {color:"strings"};
-    case 47: return {color:"stab",rhythm:garage};
-    case 48: return {color:"hollow",rhythm:offbeat};
+    case 47: return {color:"stab"};
+    case 48: return {color:"hollow"};
     case 49: return {color:note<54?"bass":"strings"};
     case 50: return {color:"doubleBass"};
-    case 51: return note<60 ? {color:"metal",rhythm:breakHat,settlesTo:"hollow"} : {color:"hollow"};
-    case 52: return note<60 ? {color:kit(note),rhythm:downbeats,settlesTo:"pluck"} : {color:"pluck"};
-    case 53: return {color:"pad",rhythm:arpeggio};
-    case 54: return {color:"acid",rhythm:garage};
-    case 55: return {color:"strings",rhythm:offbeat};
-    case 56: return note<56 ? {color:"kick",rhythm:downbeats,settlesTo:"bass"} : {color:"pad"};
-    case 57: return {color:"bass",rhythm:roll};
-    case 58: return {color:"pluck",rhythm:arpeggio};
-    case 59: return note<52 ? {color:"bass",rhythm:offbeat} : {color:"lead",rhythm:arpeggio};
+    case 51: return note<60 ? {color:"metal"} : {color:"hollow"};
+    case 52: return note<60 ? {color:kit(note)} : {color:"pluck"};
+    case 53: return {color:"pad"};
+    case 54: return {color:"acid"};
+    case 55: return {color:"strings"};
+    case 56: return note<56 ? {color:"kick"} : {color:"pad"};
+    case 57: return {color:"bass"};
+    case 58: return {color:"pluck"};
+    case 59: return note<52 ? {color:"bass"} : {color:"lead"};
     case 16: return {color:faceColor(cubeIndexForMidi(note))};
     case 19: case 77: case 89: return {color:"hollow"};
     case 32: return {color:"bass"};
     case 33: case 76: return {color:"pad"};
     case 34: return {color:kit(note)};
-    case 35: return {color:"pluck",rhythm:arpeggio};
+    case 35: return {color:"pluck"};
     case 36: return {color:"stab"};
     case 37: case 73: return {color:"acid"};
     case 38: case 78: return {color:"lead"};
     case 39: return {color:note<48?"bass":note<68?"stab":"lead"};
     case 63: return {color:"pluck"};
-    case 65: return {color:"bass",rhythm:garage};
-    case 68: return {color:note<52?"kick":"acid",rhythm:note<52?downbeats:roll};
-    case 69: return {color:"lead",rhythm:arpeggio};
-    case 70: return note<60 ? {color:"kick",rhythm:downbeats,settlesTo:"bass"} : {color:"pad"};
-    case 71: return {color:"bass",rhythm:roll};
-    case 74: return {color:"acid",rhythm:goa};
+    case 65: return {color:"bass"};
+    case 68: return {color:note<52?"kick":"acid"};
+    case 69: return {color:"lead"};
+    case 70: return note<60 ? {color:"kick"} : {color:"pad"};
+    case 71: return {color:"bass"};
+    case 74: return {color:"acid"};
     case 75: return {color:note>=60?"hollow":note%2?"hat":"metal"};
-    case 79: return note<42?{color:"kick",rhythm:downbeats}:note<60?{color:"bass",rhythm:roll}:{color:"acid",rhythm:goa};
+    case 79: return note<42?{color:"kick"}:note<60?{color:"bass"}:{color:"acid"};
     case 80: return {color:"doubleBass"};
     case 81: return {color:"reed"};
-    case 82: return {color:note<53?"doubleBass":"reed",rhythm:downbeats};
+    case 82: return {color:note<53?"doubleBass":"reed"};
     case 83: return {color:"strings"};
-    case 84: return {color:"doubleBass",rhythm:milonga};
+    case 84: return {color:"doubleBass"};
     case 85: return {color:"drag"};
-    case 86: return {color:"pluck",rhythm:milonga};
+    case 86: return {color:"pluck"};
     case 87: return {color:note<48?"doubleBass":note<71?"reed":"strings"};
     default: return {color:"piano"};
   }
@@ -168,6 +158,7 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     osc("sine",3,.23,2,.16); osc("sine",5,.11,-2,.075);
     noise("bandpass",1150,.19*velocity,.014);
     sweep(hz*(6+velocity*4),hz*2.3,.19);
+    osc("triangle",.999,.15,0,.42);
   } else if(color==="bowedStrings"){
     const bow=osc("sawtooth",1,.44,-4);
     osc("sawtooth",1,.34,4); osc("triangle",2,.14);
@@ -175,11 +166,17 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     vibrato.frequency.value=5.1; depth.gain.setValueAtTime(0,time);
     depth.gain.setTargetAtTime(8,time+.065,.09);
     vibrato.connect(depth).connect(bow.detune); nodes.push(depth); sources.push(vibrato);
-    noise("bandpass",2350,.045,.055);
+    noise("bandpass",1900,.075,.09);
+    noise("bandpass",1450,.018);
     sweep(hz*2.4,hz*(3.7+velocity),.12);
   } else if(color==="airFlute"){
-    osc("triangle",1,.72); osc("sine",2,.20); osc("sine",3,.12,1);
-    noise("bandpass",Math.min(5200,hz*1.7),.14);
+    const flute=osc("triangle",1,.72); osc("triangle",2,.12); osc("sine",3,.065,1);
+    const breath=ctx.createOscillator(), depth=ctx.createGain();
+    breath.frequency.value=4.7; depth.gain.setValueAtTime(0,time);
+    depth.gain.setTargetAtTime(5,time+.09,.09);
+    breath.connect(depth).connect(flute.detune); nodes.push(depth); sources.push(breath);
+    noise("bandpass",Math.min(4300,hz*1.35),.075);
+    noise("bandpass",2200,.08,.045);
     sweep(hz*4.5,hz*2.8,.14);
   } else if(bass || color==="acid"){
     osc(color==="doubleBass"?"triangle":"sawtooth",1,.45);osc("sine",1,.62);
@@ -267,6 +264,10 @@ export function playStudyFace(output:GainNode,frequency:number,velocity:number,e
   return makeSound(output,16,faceColor(index),frequency,velocity,output.context.currentTime,ended,undefined,studyColors[step] ?? 0,presence);
 }
 
+export function playBassFace(output:GainNode, frequency:number, velocity:number, ended:()=>void) {
+  return makeSound(output,16,"pluckedBass",frequency,velocity,output.context.currentTime,ended);
+}
+
 export function playCubeFace(output:GainNode, frequency:number, velocity:number, ended:()=>void) {
   const index=Math.round(frequency/111)-1;
   return makeSound(output,16,faceColor(index),frequency,velocity,output.context.currentTime,ended);
@@ -286,17 +287,15 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   const bus=ctx.createGain();
   bus.gain.value=.82;
   bus.connect(output);
-  const echo=[35,38,63,65,69,74,76,77,78].includes(scene);
+  const echo=[38,63,65,69,74,76,77,78].includes(scene);
   const delay=echo?ctx.createDelay(2):null, feedback=echo?ctx.createGain():null;
   if(delay && feedback){
     delay.delayTime.value=Math.min(1.9,45/beat().bpm);feedback.gain.value=scene===63?.44:.24;
     bus.connect(delay).connect(feedback);feedback.connect(delay);feedback.connect(output);
   }
   const voices=new Set<Sound>();
-  type Held = { note: number; velocity: number; color: Color; rhythm?: Rhythm; next: number;
-    origin: number; interval: number; settles?: { color: Color; at: number }; notes: Set<Sound>; meter?: AnalyserNode };
+  type Held = { sound: Sound; meter?: AnalyserNode };
   const keys=new Map<string,Held>();
-  let timer:number|undefined;
   function frequency(note:number,color:Color) {
     if (scene < TONAL_FIRST_CUE) return harmonicFrequencyAt(cubeIndexForMidi(note));
     // Bajo de pulso (visible scene 31) follows the full MIDI keyboard.
@@ -311,81 +310,33 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
     }
     return Math.max(18, Math.min(ctx.sampleRate*.21,tuning*2**((midi-69)/12)));
   }
-  function hit(key:Held, at:number, step:number, duration?:number) {
-    const hz=frequency(key.note+step,key.color);
-    if(voices.size>=48)voices.values().next().value?.mute();
-    const sound=makeSound(bus,scene,key.color,hz,key.velocity,at,s=>{voices.delete(s);key.notes.delete(s);},key.meter);
-    voices.add(sound);key.notes.add(sound);
-    if(duration!==undefined)sound.release(at+duration);
-  }
-  function schedule() {
-    if(ctx.state!=="running")return;
-    const now=ctx.currentTime, {bpm,origin}=beat();
-    if(delay)delay.delayTime.setTargetAtTime(Math.min(1.9,45/bpm),now,.025);
-    for(const key of keys.values()){
-      const pattern=key.rhythm;if(!pattern)continue;
-      const interval=60/bpm/pattern.divisions;
-      const earliest=Math.ceil((now-origin-.012)/interval);
-      if (key.origin !== origin || key.interval !== interval) {
-        key.origin = origin;
-        key.interval = interval;
-        key.next = earliest;
-      }
-      key.next=Math.max(key.next,earliest);
-      while(origin+key.next*interval<now+.075){
-        const at=Math.max(now,origin+key.next*interval);
-        if (key.settles && at >= key.settles.at) {
-          key.color = key.settles.color;
-          delete key.rhythm;
-          delete key.settles;
-          onAttack(frequency(key.note,key.color),key.velocity);
-          hit(key,at,0);
-          break;
-        }
-        const offset=pattern.steps[((key.next%pattern.steps.length)+pattern.steps.length)%pattern.steps.length];
-        if(offset!==null)hit(key,at,offset,interval*pattern.gate);
-        key.next++;
-      }
-    }
-    stopIdleTimer();
-  }
-  function stopIdleTimer() {
-    if(timer!==undefined && !Array.from(keys.values()).some(k=>k.rhythm)){
-      window.clearInterval(timer);timer=undefined;
-    }
-  }
   function release(id:string) {
     const key=keys.get(id);if(!key)return;
     keys.delete(id);
     gestures?.release(ctx, id);
     if (key.meter) weave?.release(id);
-    // Remove scheduled attacks on the next subdivision as soon as the hand lifts.
-    key.notes.forEach(s=>s.release(ctx.currentTime));
-    stopIdleTimer();
+    key.sound.release(ctx.currentTime);
   }
   return {
     press(id:string,note:number,velocity:number,pad?:number){
       release(id);
       if(ctx.state!=="running")return;
       if(scene===89)window.dispatchEvent(new CustomEvent("860-room-accent",{detail:{velocity}}));
-      const {color,rhythm,settlesTo}=orchestration(scene,scene===16 ? 36 + note - firstMidi : note);
-      const {bpm,origin}=beat(), interval=60/bpm/(rhythm?.divisions ?? 1);
+      const {color}=orchestration(scene,scene===16 ? 36 + note - firstMidi : note);
       const now=ctx.currentTime;
-      const next=Math.floor((now-origin)/interval)+1;
       const hz=frequency(note,color);
       const meter=weave?.press(id,note,hz,velocity,pad);
-      const settles = settlesTo ? { color: settlesTo, at: now + 240 / bpm } : undefined;
-      const key:Held={color,rhythm,note,velocity,next,origin,interval,settles,notes:new Set(),meter};keys.set(id,key);
+      if(voices.size>=48)voices.values().next().value?.mute();
+      const sound=makeSound(bus,scene,color,hz,velocity,now,s=>voices.delete(s),meter);
+      voices.add(sound);
+      keys.set(id,{sound,meter});
       gestures?.press(ctx, id, note, hz, velocity);
       onAttack(hz,velocity);
-      hit(key,now,0,rhythm?Math.min(interval*rhythm.gate,Math.max(.022,origin+next*interval-now)):undefined);
-      if(rhythm && timer===undefined){schedule();timer=window.setInterval(schedule,25);}
     },
     release,
     releaseFrom(prefix:string){for(const id of keys.keys())if(id.startsWith(prefix))release(id);},
     releaseAll(){for(const id of keys.keys())release(id);},
     close(){
-      window.clearInterval(timer);
       for (const [id,key] of keys) {
         gestures?.release(ctx, id);
         if (key.meter) weave?.release(id);

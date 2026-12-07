@@ -1468,7 +1468,7 @@ function ModuleZero({
   const sceneIndex = NUMBERED_CONTROLS.findIndex(control => control.mode === numberedMode);
   const sceneNumber = sceneIndex >= 0 ? ACTIVE_SCORE[sceneIndex].number : null;
   const tempoScene = sceneNumber ?? (stage==="ready" ? recoveryScene : null);
-  const {settings:tempoSettings,generalBpm,changeTempo,locked:tempoLocked,tempoMode}=useTempo(tempoScene);
+  const {settings:tempoSettings,generalBpm,changeTempo,locked:tempoLocked}=useTempo(tempoScene);
   const tempoMidi:TempoMidi={bindings:faderBindings,learning:learningFader,learn:learnFader};
   useLayoutEffect(()=>{tempoSceneRef.current=tempoScene;},[tempoScene,tempoSceneRef]);
   const extendedPlaying = isPlayableExtendedScene(extendedScene);
@@ -2743,9 +2743,7 @@ function ModuleZero({
                 setOpeningHitTarget(value);
               }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>}
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
-            {isPlayedPercussionScene(score.number) && <p>{tempoMode
-              ? "Mantené una tecla apretada para repetir la secuencia al BPM de la escena."
-              : "Cada tecla toca el siguiente golpe del ciclo."}</p>}
+            {isPlayedPercussionScene(score.number) && <p>Cada pulsación toca el siguiente golpe del ciclo.</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
             {(mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}

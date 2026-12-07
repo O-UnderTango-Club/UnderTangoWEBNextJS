@@ -46,7 +46,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const rack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const auditionRack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const attack = useRef({ count: 0, frequency: 0, velocity: 0 });
-  const {bpm,clock:beatOrigin,tempoMode}=useTempo(scene);
+  const {bpm,clock:beatOrigin}=useTempo(scene);
   const study = scene !== null && scene >= 16 && scene <= 31;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
   const studyColor = useRef(16);
@@ -85,10 +85,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       attack.current={count:attack.current.count+1,frequency,velocity};
     };
     const synth=percussionCursor && isPlayedPercussionScene(scene)
-      ? createPlayedPercussion(scene,bus,percussionCursor,onAttack,tempoMode ? ()=>{
-        const capture=percussionCapture.current;
-        return {bpm:transport.current.bpm,capture:capture?.context===bus.context ? capture : undefined};
-      } : undefined)
+      ? createPlayedPercussion(scene,bus,percussionCursor,onAttack)
       : createSceneInstrument(scene,bus,a4,()=>{
         const guide = leadInClock.current;
         return guide?.context === bus.context ? guide
@@ -138,7 +135,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur",releaseAll);document.removeEventListener("visibilitychange",hidden);
       synth.close();
     };
-  },[scene,study,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,percussionCapture,tempoMode,weaveGesture,loopGestures,leadInClock]);
+  },[scene,study,manualOutput,routing,a4,firstMidi,numeric,percussion,percussionCursor,weaveGesture,loopGestures,leadInClock]);
 
 
   useEffect(() => {
@@ -354,7 +351,7 @@ export function ExtendedPerformanceControls({ performance, paused, scene }: { pe
       {tuning}
       <p>{scene===16 ? "El teclado entra en afinación temperada mientras se apaga la lupera. Cada nueve teclas cambia el timbre." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>
       {scene===88 && <p>CC64 · Pedal de resonancia del piano.</p>}
-      {scene===79 && <p>Graves hasta Fa2 para el bombo, de Fa♯2 a Si3 para el bajo y desde Do4 para el arpegio.</p>}
+      {scene===79 && <p>Graves hasta Fa2 para el bombo, de Fa♯2 a Si3 para el bajo y desde Do4 para la melodía.</p>}
     </div>;
   }
   return <div className="extended-settings">

@@ -65,14 +65,12 @@ function createPercussionOutput(output:GainNode) {
 }
 
 export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:GainNode,cursor:PercussionCursor,
-    onAttack:(frequency:number,velocity:number)=>void,
-    tempo?:()=>{bpm:number; capture?:NonNullable<PercussionCapture["current"]>}) {
+    onAttack:(frequency:number,velocity:number)=>void) {
   const context=output.context;
   const drums=createPercussionOutput(output);
   const layers:ReadonlyArray<{voice:PercussionVoice;steps:readonly number[]}>=PERCUSSION_PATTERNS[scene];
   const points=[...new Set(layers.flatMap(layer=>layer.steps))].sort((a,b)=>a-b);
   const held=new Set<string>();
-  let repeatTimer:number|undefined;
 
   function playPoint(step:number,time:number,velocity:number) {
     for(const {voice,steps} of layers) {
@@ -80,80 +78,27 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
     }
   }
 
-  function stopSequence() {
-    window.clearInterval(repeatTimer);
-    repeatTimer=undefined;
-    cursor.step=percussionStep(cursor);
-    delete cursor.sequence;
-  }
-
-  function stopReleasedSequence() {
-    // Matriz records a complete take on its own clock.
-    if(held.size || cursor.sequence?.end!==Infinity)return;
-    stopSequence();
-    drums.cancelFutureHits();
-  }
-
-  function startSequence(velocity:number,now:number) {
-    const previous=cursor.sequence;
-    if(previous && now<previous.end)return false;
-    const {bpm,capture}=tempo!();
-    const stepSeconds=60/bpm/4, bar=16*stepSeconds;
-    const ready=now+.008;
-    // Matriz and the instrument use the same downbeat and recording subdivisions.
-    const start=capture && ready<capture.end ?
-      capture.start+Math.max(0,Math.ceil((ready-capture.start)/stepSeconds))*stepSeconds : ready;
-    const end=capture && start<capture.end ? capture.end : Infinity;
-    cursor.step=percussionStep(cursor);
-    cursor.sequence={context,start,end,stepSeconds,points};
-    function queueBar(at:number) {
-      for(const step of points) {
-        const time=at+step*stepSeconds;
-        if(time<end && time>=context.currentTime)playPoint(step,time,velocity);
-      }
-    }
-    queueBar(start);
-    window.clearInterval(repeatTimer);
-    let next=start+bar;
-    if(next<end) repeatTimer=window.setInterval(()=>{
-      if(context.state!=="running")return;
-      const now=context.currentTime;
-      const currentBar=Math.floor(Math.max(0,now-start)/bar);
-      next=Math.max(next,start+currentBar*bar);
-      while(next<end && next<now+.28){queueBar(next);next+=bar;}
-      if(next>=end)window.clearInterval(repeatTimer);
-    },24);
-    return true;
-  }
-
   return {
     press(id:string,note:number,velocity:number) {
       if (velocity<=0 || context.state!=="running" || held.has(id)) return;
       held.add(id);
       const now=context.currentTime;
-      if(tempo){
-        if(!startSequence(velocity,now))return;
-      } else {
-        const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
-        cursor.step=points[index];
-        playPoint(cursor.step,now,velocity);
-      }
+      const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
+      cursor.step=points[index];
+      playPoint(cursor.step,now,velocity);
       onAttack(440*2**((note-69)/12),velocity);
     },
     release(id:string) {
       held.delete(id);
-      stopReleasedSequence();
     },
     releaseFrom(prefix:string) {
       for(const id of held) if(id.startsWith(prefix)) held.delete(id);
-      stopReleasedSequence();
     },
     releaseAll() {
       held.clear();
-      stopReleasedSequence();
     },
     close() {
-      stopSequence();
+      held.clear();
       drums.close();
     },
   };

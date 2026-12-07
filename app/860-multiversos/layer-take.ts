@@ -10,7 +10,7 @@ export const LAYERS = [
   {name:"Bajo de pulso",gesture:"pulso",color:"#91dbc2",pitch:110,wave:"sine"},
   {name:"Pads abiertos",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
   {name:"Batería electrónica",gesture:"golpe",color:"#ffb679",pitch:160,wave:"triangle"},
-  {name:"Arpegio",gesture:"escalera",color:"#a2d7ff",pitch:330,wave:"triangle"},
+  {name:"Cuerda pulsada",gesture:"escalera",color:"#a2d7ff",pitch:330,wave:"triangle"},
   {name:"Acordes cortos",gesture:"acorde",color:"#f4c978",pitch:196,wave:"triangle"},
   {name:"Bajo ácido",gesture:"ácido",color:"#bcdf74",pitch:147,wave:"sawtooth"},
   {name:"Melodía de sierra",gesture:"sierra",color:"#ed91bc",pitch:294,wave:"sawtooth"},

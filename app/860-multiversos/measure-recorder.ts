@@ -11,22 +11,34 @@ class MeasureRecorder extends AudioWorkletProcessor {
     };
     this.start = start;
     this.length = length;
-    this.channels = [new Float32Array(length), new Float32Array(length)];
+    this.blockSize = 8192;
+    this.blockStart = -1;
+    this.channels = null;
+  }
+  flush() {
+    if (!this.channels) return;
+    this.port.postMessage({offset:this.blockStart, channels:this.channels}, this.channels.map(ch=>ch.buffer));
+    this.channels = null;
   }
   process(inputs, outputs) {
     if (this.stopped) return false;
     const input = inputs[0], frames = outputs[0][0].length;
     for (let i = 0; i < frames; i++) {
       const frame = currentFrame + i, offset = frame - this.start;
-      if (offset >= 0 && frame < this.end)
-        for (let ch = 0; ch < 2; ch++) this.channels[ch][offset] = (input[ch] || input[0])?.[i] || 0;
+      if (offset < 0 || offset >= this.length || frame >= this.end) continue;
+      if (!this.channels || offset >= this.blockStart + this.blockSize) {
+        this.flush();
+        this.blockStart = offset;
+        const size = Math.min(this.blockSize, this.length - offset);
+        this.channels = [new Float32Array(size), new Float32Array(size)];
+      }
+      for (let ch = 0; ch < 2; ch++) this.channels[ch][offset-this.blockStart] = (input[ch] || input[0])?.[i] || 0;
     }
     if (currentFrame + frames >= this.end) {
       // A connected input can wake the processor again after process returns false.
       this.stopped = true;
-      const channels = this.channels;
-      this.channels = null;
-      this.port.postMessage(channels, channels.map(ch=>ch.buffer));
+      this.flush();
+      this.port.postMessage(null);
       return false;
     }
     return true;
@@ -61,10 +73,17 @@ export function warmRecorder(ctx: AudioContext) {
 export function captureFactory(ctx: AudioContext) {
   if (readyContexts.has(ctx)) {
     return (start: number,length: number,end:number,onLoop:(data:Float32Array[])=>void) => {
+      // Keep full-take allocations off the real-time audio rendering thread.
+      const channels = [new Float32Array(length), new Float32Array(length)];
       const node = new AudioWorkletNode(ctx,"measure-recorder",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{start,length,end}});
       node.port.onmessage=e=>{
+        if (e.data) {
+          const block = e.data as {offset:number; channels:Float32Array[]};
+          block.channels.forEach((samples,ch)=>channels[ch].set(samples,block.offset));
+          return;
+        }
         node.port.onmessage=null;
-        onLoop(e.data);
+        onLoop(channels);
       };
       return {node,finish:(frame:number)=>node.port.postMessage(frame),stop:()=>{node.port.onmessage=null;node.port.postMessage("stop");node.port.close();node.disconnect();}};
     };

@@ -553,7 +553,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       const offset=autoStart || plan ? 0 : Math.round(phaseInCycle(base-origin,takeCycle)*ctx.sampleRate)%length;
       const capture=makeCapture(Math.round(base*ctx.sampleRate),length,Math.round(end*ctx.sampleRate),onLoop);
       const node=capture.node;
-      const gain=ctx.createGain();gain.gain.value=0.75;
+      const gain=ctx.createGain();gain.gain.value=0;
       // The processor outputs silence. Keep it outside the recorded master graph.
       node.connect(gain).connect(ctx.destination);
       const gate=ctx.createGain();

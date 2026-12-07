@@ -299,6 +299,8 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   let timer:number|undefined;
   function frequency(note:number,color:Color) {
     if (scene < TONAL_FIRST_CUE) return harmonicFrequencyAt(cubeIndexForMidi(note));
+    // Bajo de pulso (visible scene 31) follows the full MIDI keyboard.
+    if (scene === 32) return Math.min(ctx.sampleRate * .46, tuning * 2 ** ((note - 69) / 12));
     let midi=note;
     if(color==="bass" || color==="doubleBass" || color==="kick" || (color==="acid" && scene!==74 && scene!==79)) {
       while(midi>51)midi-=12;

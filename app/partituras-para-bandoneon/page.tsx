@@ -74,7 +74,9 @@ const contents = [
 ];
 
 export default function PartiturasBandoneonPage() {
-  const checkoutUrl = mercadoPagoCheckout(process.env.BANDONEON_MERCADO_PAGO_URL);
+  const checkoutUrl = mercadoPagoCheckout(
+    process.env.BANDONEON_MERCADO_PAGO_URL ?? "https://mpago.la/2BZFegV",
+  );
   const offer = checkoutUrl
     ? {
         "@context": "https://schema.org",

@@ -2978,7 +2978,7 @@ function ModuleZero({
           </div>
         </details>
         <DjConsole output={cue && !finished ? audioMix.current?.dj ?? null : null}
-          pulseKick={cue && !finished && !blackout && !isNumberStudy(sceneNumber) ? audioMix.current?.pulseKick ?? null : null}
+          pulseKick={cue && !finished && !blackout ? audioMix.current?.pulseKick ?? null : null}
           leadKick={cue && !finished ? audioMix.current?.leadKick ?? null : null}
           scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} holdFocusPads={holdFocusPads} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock} transportRun={transportRun.current}

@@ -165,7 +165,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
   const [savedBars,setBars] = useSavedSetting("mixerBars",4);
   const automatic = hasScoredTake(takeScene);
   const manualLayer=isManualLayer(takeScene);
-  const meter = automatic ? 4 : savedMeter, bars = automatic ? 4 : savedBars;
+  const meter = sharedPulse ? 4 : savedMeter, bars = sharedPulse ? 4 : savedBars;
   const samplesPlaying=!paused && [...clips,...studyClips].some(clip=>!clip.stopped);
   const independentBpm=useSampleTempo(loopBpm,sharedPulse ? null : master,samplesPlaying,meter,transport.loopClock);
   const playbackBpm=sharedPulse ? bpm : independentBpm;
@@ -276,7 +276,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       const install = () => {
         if (!active) return;
         const tempo = playbackTempo.current;
-        const nowBeat = Math.max(0, (context.currentTime-loopClock(context,tempo))*tempo/60);
+        // Buffer preparation may finish just after beat one. Anchor the pattern to the scheduled cue.
+        const nowBeat = Math.max(0, (cue.beginsAt-loopClock(context,tempo))*tempo/60);
         const downbeat = Math.ceil((nowBeat-.00001)/8)*8;
         const oldThree = studyBank.current.find(c => c.studySlot === 2);
         const phase = oldThree?.phaseBeat ?? downbeat;
@@ -419,7 +420,8 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
         : Math.ceil(entry/beatsPerCycle-.00001)*beatsPerCycle;
       firstStudyBeat.current={cue,beat:first};
     }
-    const end=origin+(firstStudyBeat.current.beat+studyDuration)*60/tempo;
+    const nextDownbeat=16*Math.ceil((firstStudyBeat.current.beat+studyDuration-.00001)/16);
+    const end=origin+nextDownbeat*60/tempo;
     let timer:number;
     function advance() {
       if(ctx.currentTime+.002>=end) onStudyComplete(end);
@@ -455,16 +457,12 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       const left = Math.ceil((matrixStart.current-now)/beat);
       setCountIn(countingTake.current && left>=1 && left<=meter ? meter+1-left : null);
       setWaiting(pending.current.has("matrix") && now<matrixStart.current);
-      // These animations count from the installed study entry on the loop transport.
-      const elapsed = studyGuide
-        ? guideEntry === null ? -1 : (now - loopClock(context, playbackBpm)) / playbackBeat - guideEntry
-        : Math.max(0, (now - origin) / beat);
-      setPosition(elapsed < 0 ? -1 : Math.floor(elapsed) % beatsPerCycle);
-
+      const elapsed=Math.max(0,(now-origin)/beat);
+      setPosition(Math.floor(elapsed)%beatsPerCycle);
       frame=requestAnimationFrame(draw);
     };
     draw();return ()=>cancelAnimationFrame(frame);
-  },[clock,input,paused,beat,meter,beatsPerCycle,studyGuide,guideEntry,loopClock,playbackBpm,playbackBeat]);
+  },[clock,input,paused,beat,meter,beatsPerCycle]);
 
   const play = useCallback(() => {
     if (!canPlayNote || tone.current) return;
@@ -526,10 +524,6 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
     if(!scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
     if(paused || requesting)return;
     const ctx=input.context as AudioContext;
-    if (autoStart && studyGuide && guideEntry === null) {
-      setMessage("Esperando el inicio del pulso de la escena. Volvé a pulsar cuando se encienda la guía.");
-      return;
-    }
     const captureCycle = plan ? plan.bars*plan.meter*beat : autoStart ? beatsRequested * beat : cycle;
     if(autoStart && captureCycle>180){setMessage(`${beatsRequested} golpes superan los 3 minutos al BPM de grabación elegido.`);return;}
     if(captureCycle>180){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
@@ -543,9 +537,7 @@ export function SceneMixer({children, rubikNotes, studyKick, studyOutput, studyD
       const start=ctx.currentTime;
       const pressBeat=(start-origin)/beat;
       const startBeat=plan?.startBeat ?? (kind==="matrix" ? Math.ceil(pressBeat/meter)*meter : pressBeat);
-      const guideOrigin = autoStart && studyGuide && guideEntry !== null
-        ? loopClock(ctx,playbackBpm) + guideEntry * playbackBeat : origin;
-      const base = autoStart ? nextCaptureTime(start,guideOrigin,studyGuide ? playbackBeat : beat,
+      const base = autoStart ? nextCaptureTime(start,origin,beat,
         autoStart === "cycle" ? beatsPerCycle : 1) : plan?.base ?? (origin+startBeat*beat);
       const isolated=!autoStart && manualLayer && !plan && cue!==null;
       const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+captureCycle;

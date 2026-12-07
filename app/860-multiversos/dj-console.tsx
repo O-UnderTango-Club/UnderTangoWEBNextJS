@@ -54,8 +54,9 @@ const futuristPrelude: Track = {
   id: "860-preludio-futurista", name: "Preludio Futurista",
   url: "/multiversos/preludio-futurista.m4a", bpm: 100, skipLeadIn: true,
 };
+const afroHouse: Track = {id:"860-afro-house", name:"Afro House", url:"/multiversos/afro-house.ogg", skipLeadIn:true};
 const defaultTracks: Track[] = [
-  unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude,
+  unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude, afroHouse,
   {id:"860-59", name:"een vriend van Hakken uit Nederland · fragmento", url:"/multiversos/repertorio-hakken.mp3", bpm:188},
   {id:"860-67", name:"Un Cuerpo Musical Electrónico · fragmento", url:"/multiversos/repertorio-cuerpo.mp3", bpm:137},
   {id:"860-79", name:"trance psicomusical · fragmento", url:"/multiversos/repertorio-trance.mp3", bpm:145},
@@ -64,7 +65,7 @@ const defaultTracks: Track[] = [
 const AUTO_SCENES = ACTIVE_SCORE.filter(({number}) => number !== 0);
 const djLibrary = "860-multiversos-dj";
 const DECKS = ["A","B"] as const;
-const DECK_PADS: Record<DeckSide, readonly DjPad[]> = {A:["pad1","pad2"], B:["pad3","pad4","padA3"]};
+const DECK_PADS: Record<DeckSide, readonly DjPad[]> = {A:["pad1","pad2","padFinal"], B:["pad3","pad4","padA3"]};
 const padDeck = (pad: DjPad): DeckSide => DECK_PADS.A.includes(pad) ? "A" : "B";
 
 function padScene(pad: DjPad, preset: PadPreset): ShowScene {
@@ -78,12 +79,15 @@ const defaultPads: Record<DjPad, PadPreset> = {
   pad2: {trackId: trancePsicomusical.id},
   pad3: {trackId: unCuerpo.id},
   pad4: {trackId: quero.id},
+  padFinal: {trackId: afroHouse.id},
   padA3: {trackId: futuristPrelude.id},
 };
 
 function initialPads(): Record<DjPad, PadPreset> {
   const presets = { ...defaultPads };
   try {
+    const previous = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "djPadPresetsV3") ?? "null");
+    if (previous) return {...presets, ...previous};
     const v2 = localStorage.getItem(SETTINGS_PREFIX + "djPadPresetsV2");
     const saved: Partial<Record<DjPad, PadPreset>> | null = JSON.parse(v2 ?? localStorage.getItem(SETTINGS_PREFIX + "djPadPresets") ?? "null");
     if (v2 !== null && typeof saved?.pad1?.trackId === "string") {
@@ -318,7 +322,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const [cross,setCross]=useState(50);
   const [volumeA,setVolumeA]=useSavedSetting("djDeckVolumeA",100);
   const [volumeB,setVolumeB]=useSavedSetting("djDeckVolumeB",100);
-  const [presets,setPresets]=useSavedSetting("djPadPresetsV3",initialPads);
+  const [presets,setPresets]=useSavedSetting("djPadPresetsV4",initialPads);
   const [deckPads,setDeckPads]=useSavedSetting("djDeckPadsV2",()=>initialDeckPads(presets));
   const [midiMap,setMidiMap]=useSavedSetting<DjMidiMap>("djMidi",{});
   const mapRef=useRef(midiMap);

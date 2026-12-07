@@ -114,7 +114,14 @@ export default function PartiturasBandoneonPage() {
               <p className={styles.productLabel}>Partitura completa + 2 pistas de audio</p>
               <p className={styles.price}>$ 18.000 <span>ARS</span></p>
               {checkoutUrl ? (
-                <a className={styles.primary} href={checkoutUrl}>Comprar con Mercado Pago <span aria-hidden="true">↗</span></a>
+                <>
+                  <a className={styles.primary} href={checkoutUrl}>Comprar con Mercado Pago <span aria-hidden="true">↗</span></a>
+                  <p className={styles.checkoutStatus}>
+                    Después de pagar, mandanos el número de operación y el correo donde querés recibir el pack a{" "}
+                    <a className={styles.textLink} href="mailto:undertangoclub@gmail.com?subject=Entrega%20del%20pack%20de%20bandone%C3%B3n">undertangoclub@gmail.com</a>.
+                    Te enviamos el ZIP por correo una vez confirmado el pago. La descarga no es automática.
+                  </p>
+                </>
               ) : (
                 <p className={styles.checkoutStatus}>La compra todavía no está habilitada.</p>
               )}

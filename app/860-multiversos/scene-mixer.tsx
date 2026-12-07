@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { protectPeaks, RECORDING_CEILING } from "./peak-protection";
 import { captureFactory } from "./measure-recorder";
 import { useSavedSetting } from "./saved-setting";
-import { BANK_ACTIONS, GENERAL_TEMPO, LOOP_TEMPO, SCENE_TEMPO, SETTINGS_PREFIX, type BankAssignment as Assignment } from "./control-map";
+import { BANK_ACTIONS, SETTINGS_PREFIX, type BankAssignment as Assignment } from "./control-map";
 
 import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
@@ -25,7 +25,6 @@ import type { PerformanceInput } from "./performance-notes";
 import { useRoomInstrument } from "./room-instrument";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
-import { TempoControl, type TempoMidi } from "./tempo-control";
 import { isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
 
 type BankAction = keyof typeof BANK_ACTIONS;
@@ -136,36 +135,7 @@ function phaseInCycle(time:number, cycle:number) {
   return phase<1e-9 || cycle-phase<1e-9 ? 0 : phase;
 }
 
-function useSampleTempo(requested:number,output:GainNode|null,playing:boolean,meter:number,
-    clock:(ctx:BaseAudioContext,bpm:number)=>number) {
-  const [bpm,setBpm]=useState(requested);
-  const pending=useRef<{context:BaseAudioContext;at:number}|null>(null);
-  useEffect(()=>{
-    if(requested===bpm){pending.current=null;return;}
-    const ctx=output?.context;
-    if(!ctx || !playing || ctx.state!=="running"){
-      pending.current=null;
-      setBpm(requested);
-      return;
-    }
-    const bar=60/bpm*meter, origin=clock(ctx,bpm);
-    const at=pending.current?.context===ctx ? pending.current.at :
-      origin+(Math.floor((ctx.currentTime-origin)/bar)+1)*bar;
-    pending.current={context:ctx,at};
-    let timer:number;
-    function apply() {
-      const remaining=at-ctx!.currentTime;
-      if(remaining>.001){timer=window.setTimeout(apply,Math.max(4,remaining*1000));return;}
-      pending.current=null;
-      setBpm(requested);
-    }
-    apply();
-    return ()=>window.clearTimeout(timer);
-  },[requested,output,playing,meter,clock,bpm]);
-  return bpm;
-}
-
-export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, tempoMidi, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
+export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
   filmLayer: ReactNode;
@@ -176,7 +146,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number;
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
-  tempoScene:number|null; tempoMidi:TempoMidi; percussionCapture:PercussionCapture;
+  tempoScene:number|null; percussionCapture:PercussionCapture;
   hand:boolean; paper:boolean; flower:boolean; tunnel:boolean; folds:boolean; starPair:boolean; fourPoles:boolean; liveSet: LiveSetScene | null; countingTake: {current:boolean}; routing:{current:PerformanceInput|null};
   canPlayNote: boolean; transportMidi: TransportMidi; playGeneral: () => void; pauseScene: () => void; stopScene: () => void; toggleKick: () => void; advanceDestination: () => void;
   connectMidi:(rescan?:boolean)=>Promise<void>;
@@ -190,19 +160,17 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   studyBank.current = studyClips;
   const drumCache = useRef<{context:BaseAudioContext;bpm:number;loops:ReturnType<typeof makeStudyLoops>} | null>(null);
   const transport=useTempo(tempoScene);
-  const {setBpm,setLocked,loopBpm,changeTempo,tempoMode,setTempoMode}=transport;
+  const {setLocked,tempoMode,setTempoMode}=transport;
   const sharedPulse=isNumberStudy(takeScene) || hasScoredTake(takeScene);
-  const bpm=sharedPulse ? transport.generalBpm : transport.bpm;
-  const clock=sharedPulse ? transport.generalClock : transport.clock;
-  const loopClock=sharedPulse ? transport.generalClock : transport.loopClock;
+  const bpm=transport.generalBpm;
+  const clock=transport.generalClock;
+  const loopClock=transport.loopClock;
   const [savedMeter,setMeter] = useSavedSetting("mixerMeter",4);
   const [savedBars,setBars] = useSavedSetting("mixerBars",4);
   const automatic = hasScoredTake(takeScene);
   const manualLayer=isManualLayer(takeScene);
   const meter = sharedPulse ? 4 : savedMeter, bars = sharedPulse ? 4 : savedBars;
-  const samplesPlaying=!paused && [...clips,...studyClips].some(clip=>!clip.stopped);
-  const independentBpm=useSampleTempo(loopBpm,sharedPulse ? null : master,samplesPlaying,meter,transport.loopClock);
-  const playbackBpm=sharedPulse ? bpm : independentBpm;
+  const playbackBpm=bpm;
   const playbackBeat=60/playbackBpm;
   const playbackTempo=useRef(playbackBpm);
   playbackTempo.current=playbackBpm;
@@ -1134,13 +1102,10 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
       <details><summary>Grabación {bpm} BPM · {automatic ? `${takeBeats} golpes` : `${bars} × ${meter}`}</summary>
-      {sharedPulse ? <TempoControl target={GENERAL_TEMPO} bpm={bpm} onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} midi={tempoMidi} locked={state!=="idle"} /> : <TempoControl target={SCENE_TEMPO} bpm={bpm} onChange={setBpm} midi={tempoMidi} locked={state!=="idle"} />}
-      {!sharedPulse && <TempoControl target={LOOP_TEMPO} bpm={loopBpm} onChange={value=>changeTempo(LOOP_TEMPO,value,tempoScene)}
-        midi={tempoMidi} pending={playbackBpm===loopBpm ? undefined : playbackBpm} />}
       {isPlayedPercussionScene(takeScene) && <label>Modo de percusión <select aria-label="Modo de percusión"
         disabled={state!=="idle"} value={tempoMode ? "tempo" : "manual"}
         onChange={event=>setTempoMode(event.target.value==="tempo")}>
-        <option value="tempo">Secuencia al BPM de escena</option>
+        <option value="tempo">Secuencia al BPM general</option>
         <option value="manual">Un golpe por tecla</option>
       </select></label>}
       <button disabled={!canPlayNote} title="Mantené P o este botón para escuchar una nota del instrumento de la escena. Soltá para cortarla." aria-label="Probar el instrumento de la escena con P" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}

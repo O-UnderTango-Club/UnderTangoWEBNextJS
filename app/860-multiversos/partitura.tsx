@@ -2639,7 +2639,7 @@ function ModuleZero({
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
-        tempoScene={tempoScene} tempoMidi={tempoMidi} percussionCapture={percussionCapture}
+        tempoScene={tempoScene} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
         loopGestures={loopGestures} loopOrbits={loopOrbits} loopVolume={loopVolume}
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
@@ -2998,7 +2998,7 @@ function ModuleZero({
           leadKick={cue && !finished ? audioMix.current?.leadKick ?? null : null}
           scoreOutput={cue && !finished ? audioMix.current?.score ?? null : null} holdFocusPads={holdFocusPads} inputs={midiInputs}
           scene={sceneNumber} cue={cue} durations={durations} leadInClock={leadInClock} transportRun={transportRun.current}
-          paused={paused} connectMidi={connectMidi} tempoMidi={tempoMidi}/>
+          paused={paused} connectMidi={connectMidi}/>
         {transportMidi.learning === "filterDestination" && <small role="status">{transportMidi.hint}</small>}
         <FilterControls transportMidi={transportMidi} advanceDestination={advanceDestination} values={filters} change={setFilter} bindings={faderBindings}
           learning={learningFader && !isVolumeFader(learningFader) && !isTempoFader(learningFader) ? learningFader : null} learn={learnFader}/>
@@ -3173,7 +3173,7 @@ function Partitura860() {
           if(isTempoFader(target)){
             const bpm=midiBpm(value);
             const changed=changeTempo(target,bpm,tempoSceneRef.current);
-            setFaderSignal(changed ? TEMPO_FADER_LABELS[target]+" · "+bpm+" BPM" : "El BPM de grabación está fijo durante la toma.");
+            setFaderSignal(changed ? "BPM general"+" · "+bpm+" BPM" : "El BPM de grabación está fijo durante la toma.");
             return;
           }
           const percent=Math.round(value*100);

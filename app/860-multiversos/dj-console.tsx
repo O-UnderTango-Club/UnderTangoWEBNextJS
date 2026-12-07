@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { DJ_TEMPO, SETTINGS_PREFIX } from "./control-map";
+import { SETTINGS_PREFIX } from "./control-map";
 import {DJ_CONTROL, DJ_MIDI, DJ_MIDI_NAMES, DJ_PADS, isDjPad, isInpulse200,
   type DeckSide, type DjCommand, type DjMidiMap, type DjMidiMessage, type DjMidiTarget, type DjPad} from "./dj-midi";
 import {MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment} from "./midi-reassignment";
@@ -9,7 +9,6 @@ import { ACTIVE_SCORE, displaySceneNumber, FUTURIST_PRELUDE_CUE, type ShowScene 
 import { useSavedSetting } from "./saved-setting";
 import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
-import { TempoControl, type TempoMidi } from "./tempo-control";
 import { FOCUS_CUE, leadInPlan, useDjLeadIn, type LeadInClock } from "./dj-lead-in";
 import { useKickTrack } from "./electronic-kick";
 import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
@@ -54,7 +53,7 @@ const futuristPrelude: Track = {
   id: "860-preludio-futurista", name: "Preludio Futurista",
   url: "/multiversos/preludio-futurista.m4a", bpm: 100, skipLeadIn: true,
 };
-const afroHouse: Track = {id:"860-afro-house", name:"Afro House", url:"/multiversos/afro-house.ogg", skipLeadIn:true};
+const afroHouse: Track = {id:"860-afro-house", name:"Afro House", url:"/multiversos/afro-house.ogg", bpm:118, skipLeadIn:true};
 const defaultTracks: Track[] = [
   unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude, afroHouse,
   {id:"860-59", name:"een vriend van Hakken uit Nederland · fragmento", url:"/multiversos/repertorio-hakken.mp3", bpm:188},
@@ -275,8 +274,8 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
     <div className="dj-deck-head"><strong>Deck {side}</strong><small>{DJ_MIDI_NAMES[pad]}</small></div>
     <p className="dj-track">{track?.name ?? "Sin tema cargado"}</p>
     {track && <div className="dj-track-tempo">
-      <label title={targetBpm>0 ? "Volvé a velocidad original para editar la referencia." : "BPM de referencia de la pista."}>BPM original
-        <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""} readOnly={targetBpm>0}
+      <label title="Tempo de origen usado para sincronizar esta pista al BPM general.">BPM original
+        <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""}
           placeholder="Sin confirmar" min={MIN_BPM} max={MAX_BPM} step={1}
           onBlur={event=>{
             const number=event.currentTarget.valueAsNumber;
@@ -311,12 +310,12 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   </div>;
 }
 
-export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,inputs,scene,cue,durations,leadInClock,transportRun,paused,connectMidi,tempoMidi}: {
+export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,inputs,scene,cue,durations,leadInClock,transportRun,paused,connectMidi}: {
   output:AudioBus; pulseKick:AudioBus; leadKick:AudioBus; transportRun:number; inputs:MidiDevice[]; scene:ShowScene|null; cue:ScoreCue|null;
   durations:number[]; scoreOutput:AudioBus; holdFocusPads:boolean; leadInClock:{ current: LeadInClock | null };
-  paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;tempoMidi:TempoMidi;
+  paused:boolean;connectMidi:(retry?:boolean)=>Promise<void>;
 }) {
-  const {generalBpm,generalClock,djBpm,changeTempo}=useTempo();
+  const {generalBpm,generalClock}=useTempo();
   const [trackBpms,setTrackBpms]=useSavedSetting<Record<string,number>>("djTrackBpms",{});
   const [library,setLibrary]=useState<Track[]>(defaultTracks);
   const [cross,setCross]=useState(50);
@@ -341,7 +340,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;
-  const rate = deckPlaybackRate(djBpm, original);
+  const rate = deckPlaybackRate(generalBpm, original);
   const effective = original * rate;
   const side = automatic ? padDeck(automatic.pad) : "A";
   const alreadyPlaying = automatic && deckPads[side] === automatic.pad && playing[side];
@@ -694,9 +693,6 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
         {notice && <small role="status">{notice}</small>}
       </details>
       {learning && <small role="status">{isDjPad(learning)?"Pulsá el pad físico":"Mové el fader físico"} para asignar {DJ_MIDI_NAMES[learning]}.</small>}
-      <TempoControl target={DJ_TEMPO} bpm={djBpm} midi={tempoMidi} original
-        onChange={value=>changeTempo(DJ_TEMPO,value,null)} />
-      {djBpm>0 && <button type="button" onClick={()=>changeTempo(DJ_TEMPO,0,null)}>Volver a velocidad original</button>}
       <div className="dj-mix-row"><label>Crossfader
         <input type="range" min={0} max={100} value={cross} aria-label="Crossfader A/B"
           aria-valuetext={cross===50 ? "Centro" : cross<50 ? (100-2*cross)+" % hacia A" : (2*cross-100)+" % hacia B"}
@@ -711,7 +707,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
           output={output} crossGain={crossGain} launch={output ? launches[side] : undefined}
           defaultStart={padStart(presets[pad])} onBusy={onBusy} onLaunch={onLaunch}
           onPlayback={onPlayback} volume={side==="A"?volumeA:volumeB} setVolume={side==="A"?setVolumeA:setVolumeB}
-          starters={starters} targetBpm={djBpm} originalBpm={track ? originalBpm(track) : 0}
+          starters={starters} targetBpm={generalBpm} originalBpm={track ? originalBpm(track) : 0}
           setOriginalBpm={value=>{if(track)setTrackBpms(current=>({...current,[track.id]:value}));}}
           midi={midiButton(side==="A"?"volumeA":"volumeB")}/>;
       })}

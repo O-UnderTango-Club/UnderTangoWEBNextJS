@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSavedSetting } from "./saved-setting";
-import { DJ_TEMPO, GENERAL_TEMPO, LOOP_TEMPO, SCENE_TEMPO, type TempoFader, SETTINGS_PREFIX } from "./control-map";
+import { GENERAL_TEMPO, type TempoFader, SETTINGS_PREFIX } from "./control-map";
 
 export const MIN_BPM = 1;
 export const MAX_BPM = 240;
@@ -17,38 +17,21 @@ type Settings = {general:number; defaultScene:number; scenes:Record<number,numbe
 type Grid = "scene" | "loops" | "general";
 type Phase = {origin:number; bpm:number};
 
-export function sceneTempo(settings:Settings,scene:number|null) {
-  const fallback=fitBpm(settings.defaultScene);
-  return scene===null ? fallback : fitBpm(settings.scenes?.[scene],fallback);
+export function sceneTempo(settings:Settings,_scene:number|null) {
+  return fitBpm(settings.general);
 }
 
-export function applyTempo(settings:Settings,target:TempoFader,value:number,scene:number|null):Settings {
-  const bpm=fitBpm(value);
-  switch(target) {
-    case SCENE_TEMPO:
-      if((scene===null ? settings.defaultScene : settings.scenes?.[scene])===bpm)return settings;
-      return scene===null ? {...settings,defaultScene:bpm} : {...settings,scenes:{...settings.scenes,[scene]:bpm}};
-    case LOOP_TEMPO:
-      return settings.loops===bpm ? settings : {...settings,loops:bpm};
-    case DJ_TEMPO: {
-      const dj=value===0 ? 0 : bpm;
-      return settings.dj===dj ? settings : {...settings,dj};
-    }
-    case GENERAL_TEMPO: {
-      if(settings.general===bpm && settings.defaultScene===bpm && sceneTempo(settings,scene)===bpm) return settings;
-      const scenes=scene===null || sceneTempo(settings,scene)===bpm ? settings.scenes : {...settings.scenes,[scene]:bpm};
-      return {...settings,general:bpm,defaultScene:bpm,scenes};
-    }
-  }
+export function applyTempo(settings:Settings,_target:TempoFader,value:number,_scene:number|null):Settings {
+  const bpm=fitBpm(value,settings.general);
+  return {general:bpm,defaultScene:bpm,loops:bpm,dj:bpm,scenes:{}};
 }
 
 export function createTempoClock() {
-  const contexts=new WeakMap<BaseAudioContext,{origin:number; phases:Partial<Record<Grid,Phase>>}>();
-  return (ctx:BaseAudioContext,grid:Grid,bpm:number) => {
+  const contexts=new WeakMap<BaseAudioContext,Phase>();
+  return (ctx:BaseAudioContext,_grid:Grid,bpm:number) => {
     const now=ctx.currentTime;
-    let timing=contexts.get(ctx);
-    if(!timing){timing={origin:now,phases:{}};contexts.set(ctx,timing);}
-    const phase=timing.phases[grid] ?? (timing.phases[grid]={origin:timing.origin,bpm});
+    let phase=contexts.get(ctx);
+    if(!phase){phase={origin:now,bpm};contexts.set(ctx,phase);}
     if(phase.bpm!==bpm){
       const beats=(now-phase.origin)*phase.bpm/60;
       phase.origin=now-beats*60/bpm;
@@ -59,19 +42,18 @@ export function createTempoClock() {
 }
 
 function useTransport() {
-  const [legacy]=useSavedSetting("mixerBpm",DEFAULT_BPM);
-  const [settings,setSettings]=useSavedSetting<Settings>("temposIndependientes",()=>{
-    const bpm=fitBpm(legacy);
-    const defaults={general:bpm,defaultScene:bpm,loops:bpm,dj:0,scenes:{}};
+  const [master,setMaster]=useSavedSetting("masterBpm",()=>{
     try {
-      const old=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+"tempos") ?? "null");
-      if(old && typeof old==="object"){
-        // The old general control wrote its value into both decks without a DJ gesture.
-        return {...defaults,...old,dj:old.dj>0 && old.dj!==old.general ? fitBpm(old.dj) : 0};
+      for(const key of ["temposIndependientes","tempos","mixerBpm"]){
+        const old=JSON.parse(localStorage.getItem(SETTINGS_PREFIX+key) ?? "null");
+        const value=typeof old==="number" ? old : old?.general;
+        if(typeof value==="number" && Number.isFinite(value)) return fitBpm(value);
       }
-    } catch { /* Fresh settings when the previous transport cannot be read. */ }
-    return defaults;
+    } catch { /* Start at the score tempo if storage is unavailable. */ }
+    return DEFAULT_BPM;
   });
+  const generalBpm=fitBpm(master);
+  const settings=useMemo<Settings>(()=>({general:generalBpm,defaultScene:generalBpm,loops:generalBpm,dj:generalBpm,scenes:{}}),[generalBpm]);
   const [tempoMode,setTempoMode]=useSavedSetting("percussionTempoMode",true);
   const [locked,setLockedState]=useState(false);
   const lock=useRef(false);
@@ -79,15 +61,16 @@ function useTransport() {
     lock.current=value;
     setLockedState(value);
   },[]);
-  const changeTempo=useCallback((target:TempoFader,value:number,scene:number|null)=>{
-    if(lock.current && (target===SCENE_TEMPO || target===GENERAL_TEMPO)) return false;
-    setSettings(current=>applyTempo(current,target,value,scene));
+  const changeTempo=useCallback((_target:TempoFader,value:number,_scene:number|null)=>{
+    if(lock.current || !Number.isFinite(value) || value<=0) return false;
+    setMaster(fitBpm(value));
     return true;
-  },[setSettings]);
+  },[setMaster]);
   const [grid]=useState(createTempoClock);
-  const generalBpm=fitBpm(settings.general);
   const generalClock=useCallback((ctx:BaseAudioContext)=>grid(ctx,"general",generalBpm),[grid,generalBpm]);
-  const loopClock=useCallback((ctx:BaseAudioContext,bpm:number)=>grid(ctx,"loops",bpm),[grid]);
+  const currentBpm=useRef(generalBpm);
+  currentBpm.current=generalBpm;
+  const loopClock=useCallback((ctx:BaseAudioContext,_bpm:number)=>grid(ctx,"general",currentBpm.current),[grid]);
   return useMemo(()=>({settings,grid,generalClock,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode}),
     [settings,grid,generalClock,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode]);
 }
@@ -102,10 +85,8 @@ function useTransportContext(){
 }
 export function useTempo(scene:number|null=null){
   const transport=useTransportContext();
-  const {settings,grid,changeTempo}=transport;
-  const bpm=sceneTempo(settings,scene);
-  const clock=useCallback((ctx:BaseAudioContext)=>grid(ctx,"scene",bpm),[grid,bpm]);
-  const setBpm=useCallback((value:number)=>changeTempo(SCENE_TEMPO,value,scene),[changeTempo,scene]);
-  return {...transport,bpm,clock,setBpm,loopBpm:fitBpm(settings.loops),
-    generalBpm:fitBpm(settings.general),djBpm:settings.dj>0 ? fitBpm(settings.dj) : 0};
+  const {settings,generalClock,changeTempo}=transport;
+  const bpm=settings.general;
+  const setBpm=useCallback((value:number)=>changeTempo(GENERAL_TEMPO,value,scene),[changeTempo,scene]);
+  return {...transport,bpm,clock:generalClock,setBpm,loopBpm:bpm,generalBpm:bpm,djBpm:bpm};
 }

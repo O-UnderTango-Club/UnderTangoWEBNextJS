@@ -97,6 +97,39 @@ type Voice = {
   phaseTime:number; phaseOffset:number; duration:number;
 };
 
+// Estimate one common displacement. Keep expressive timing within the take intact.
+function studyTakeLag(channels:Float32Array[], rate:number, beat:number, startPhase:number) {
+  const hop=Math.max(1,Math.round(rate*.004));
+  const window=Math.min(.075,beat*.14);
+  const attacks:number[]=[];
+  let previous=0, last=-Infinity, pending=-1, strength=0;
+  for(let frame=0;frame<channels[0].length;frame+=hop){
+    let level=0;
+    const end=Math.min(frame+hop,channels[0].length);
+    for(let i=frame;i<end;i+=8){
+      for(const channel of channels) level=Math.max(level,Math.abs(channel[i]));
+    }
+    const rise=level-previous;
+    previous=level;
+    const time=frame/rate;
+    if(rise>.004 && rise>level*.18 && time-last>.055){
+      if(pending<0) pending=time;
+      strength=Math.max(strength,rise);
+    } else if(pending>=0){
+      if(strength>.008) { attacks.push(pending); last=pending; }
+      pending=-1; strength=0;
+    }
+  }
+  const offsets=attacks.map(t=>{
+    const phase=t+startPhase;
+    return phase-Math.round(phase/beat)*beat;
+  }).filter(t=>Math.abs(t)<=window).sort((a,b)=>a-b);
+  if(offsets.length<3 || offsets.length<attacks.length*.55) return 0;
+  const median=offsets[Math.floor(offsets.length/2)];
+  const agreement=offsets.filter(t=>Math.abs(t-median)<=.014).length;
+  return agreement>=Math.ceil(offsets.length*.75) && Math.abs(median)>.007 ? median : 0;
+}
+
 function phaseInCycle(time:number, cycle:number) {
   const wrap=time%cycle;
   const phase=wrap<0 ? wrap+cycle : wrap;
@@ -632,7 +665,9 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         const referenceBpm = playbackTempo.current;
         const playbackOrigin = loopClock(ctx, referenceBpm);
         // The ring buffer begins offset frames before the first captured sample.
-        const phaseBeat = (base - offset / ctx.sampleRate - playbackOrigin) * referenceBpm / 60;
+        const alignStudy = takeScene !== null && takeScene >= NUMBER_STUDY_CUE && takeScene < NUMBER_STUDY_CUE + 9;
+        const lag = alignStudy ? studyTakeLag(channels,ctx.sampleRate,beat,base-origin) : 0;
+        const phaseBeat = (base - lag - offset / ctx.sampleRate - playbackOrigin) * referenceBpm / 60;
         const id=++serial.current;
         launchContext.current.set(buffer,ctx);
         const stopped=stopAtStart!==stopGeneration.current;

@@ -133,6 +133,13 @@ export default function BandPage({ language }: { language: SiteLanguage }) {
               </div>
               <BookingLink href={bookingUrl} label={copy.bookingLabel} />
             </section>
+            {language === "es" && (
+              <p>
+                <Link className={styles.resourcesLink} href="/partituras-para-bandoneon">
+                  Partituras y pistas para practicar bandoneón
+                </Link>
+              </p>
+            )}
           </div>
         </main>
         <Footer />

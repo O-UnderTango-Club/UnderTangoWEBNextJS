@@ -1,0 +1,175 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import Header from "../components/header";
+import Footer from "../components/footer";
+import styles from "./partituras.module.css";
+
+const brand = "Ø UnderTango Club";
+const path = "/partituras-para-bandoneon";
+const canonical = "https://www.undertangoclub.com" + path;
+const title = "Partituras para bandoneón y backing tracks | Ø UnderTango Club";
+const description =
+  "Practicá Tango Chill con crescendo con partitura para bandoneón y pista de acompañamiento sin bandoneón. Escuchá 25 segundos y mirá la primera página.";
+const product = "Tango Chill con crescendo";
+const assetRoot = "/musica/bandoneon/tango-chill-con-crescendo";
+const scorePreview = assetRoot + "/primera-pagina.webp";
+const scorePdf = assetRoot + "/primera-pagina.pdf";
+const audioPreview = assetRoot + "/muestra-sin-bandoneon.mp3";
+const price = 18_000;
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: path },
+  openGraph: {
+    type: "website",
+    locale: "es_AR",
+    siteName: brand,
+    title,
+    description,
+    url: path,
+    images: [
+      {
+        url: "/marca/esmeralda-social.jpg",
+        width: 600,
+        height: 600,
+        alt: "Emblema esmeralda de Ø UnderTango Club",
+      },
+    ],
+  },
+};
+
+function mercadoPagoCheckout(raw: string | undefined) {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const shortLink = url.hostname === "mpago.la" && /^\/[a-z0-9]+\/?$/i.test(url.pathname);
+    const fullLink =
+      ["www.mercadopago.com.ar", "mercadopago.com.ar"].includes(url.hostname) &&
+      url.pathname.startsWith("/checkout/");
+    return shortLink || fullLink ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const contents = [
+  {
+    label: "PDF · 3 páginas",
+    name: "Partitura para bandoneón",
+    detail: "La parte completa de bandoneón, lista para leer en pantalla o imprimir.",
+  },
+  {
+    label: "MP3 · tema completo",
+    name: "Grabación de referencia",
+    detail: "Escuchá el arreglo con bandoneón antes de tocar tu parte.",
+  },
+  {
+    label: "MP3 · tema completo",
+    name: "Backing track sin bandoneón",
+    detail: "Tocá vos la parte del bandoneón sobre el acompañamiento.",
+  },
+];
+
+export default function PartiturasBandoneonPage() {
+  const checkoutUrl = mercadoPagoCheckout(process.env.BANDONEON_MERCADO_PAGO_URL);
+  const offer = checkoutUrl
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product + " — pack de práctica para bandoneón",
+        description,
+        image: "https://www.undertangoclub.com" + scorePreview,
+        brand: { "@type": "Brand", name: brand },
+        offers: {
+          "@type": "Offer",
+          url: canonical,
+          price,
+          priceCurrency: "ARS",
+          availability: "https://schema.org/InStock",
+        },
+      }
+    : null;
+
+  return (
+    <>
+      <Header />
+      <main className={styles.page} lang="es-AR">
+        {offer && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(offer) }} />}
+        <div className={styles.shell}>
+          <header className={styles.hero}>
+            <div>
+              <p className={styles.eyebrow}>Ø UnderTango Club · Material de práctica</p>
+              <h1>Partituras para bandoneón</h1>
+              <p className={styles.lead}>
+                Leé la parte, escuchá el arreglo y después tocá sobre la pista sin bandoneón.
+              </p>
+              <a className={styles.primary} href="#muestras">Escuchar y ver la muestra <span aria-hidden="true">↓</span></a>
+            </div>
+            <aside className={styles.productCard} aria-labelledby="nombre-de-la-obra">
+              <p className={styles.eyebrow}>Tanguedia Nº 2 · Pablo Cieslik</p>
+              <h2 id="nombre-de-la-obra">{product}</h2>
+              <p className={styles.productLabel}>Partitura completa + 2 pistas de audio</p>
+              <p className={styles.price}>$ 18.000 <span>ARS</span></p>
+              {checkoutUrl ? (
+                <a className={styles.primary} href={checkoutUrl}>Comprar con Mercado Pago <span aria-hidden="true">↗</span></a>
+              ) : (
+                <p className={styles.checkoutStatus}>La compra todavía no está habilitada.</p>
+              )}
+            </aside>
+          </header>
+
+          <div className={styles.previews} id="muestras" role="region" aria-labelledby="muestra-title">
+            <div className={styles.previewCopy}>
+              <p className={styles.eyebrow}>Muestra gratis</p>
+              <h2 id="muestra-title">Backing tracks para practicar bandoneón</h2>
+              <p>Escuchá 25 segundos de la pista sin bandoneón. El acompañamiento sigue sonando y deja libre tu parte para que la toques vos.</p>
+              <figure className={styles.player}>
+                <figcaption id="audio-label">{product} · Pista sin bandoneón</figcaption>
+                <audio controls preload="none" aria-labelledby="audio-label">
+                  <source src={audioPreview} type="audio/mpeg" />
+                  Tu navegador no puede reproducir este audio. <a href={audioPreview}>Abrir la muestra MP3</a>.
+                </audio>
+              </figure>
+              <p>La primera página te permite leer cómo empieza la obra antes de decidir si querés practicarla completa.</p>
+              <a className={styles.textLink} href={scorePdf} target="_blank" rel="noopener noreferrer">
+                Abrir primera página en PDF <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <figure className={styles.score}>
+              <Image src={scorePreview} alt="Primera página de la parte de bandoneón de Tango Chill con crescendo, de Pablo Cieslik" width={992} height={1404} sizes="(max-width: 780px) 86vw, 420px" />
+              <figcaption>Muestra de la partitura · Página 1 de 3</figcaption>
+            </figure>
+          </div>
+
+          <div className={styles.details} role="region" aria-labelledby="pack-title">
+            <p className={styles.eyebrow}>El pack digital</p>
+            <h2 id="pack-title">Qué incluye</h2>
+            <ul className={styles.contents}>
+              {contents.map((item) => (
+                <li key={item.name}>
+                  <p className={styles.eyebrow}>{item.label}</p>
+                  <h3>{item.name}</h3>
+                  <p>{item.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className={styles.practice} role="region" aria-labelledby="practica-title">
+            <h2 id="practica-title">Cómo practicar con el pack</h2>
+            <ol>
+              <li>Escuchá la grabación de referencia con la partitura a mano. Marcá dónde entra y dónde descansa el bandoneón.</li>
+              <li>Estudiá esas frases por separado y probá sostener el pulso antes de sumar la pista.</li>
+              <li>Tocá con el backing track. Grabate en el crescendo y escuchá cómo crece la intensidad sin apurar el pulso.</li>
+            </ol>
+            <Link className={styles.textLink} href="/867-producciones-musicales">Conocé la música de Ø UnderTango Club <span aria-hidden="true">↗</span></Link>
+          </div>
+        </div>
+      </main>
+      <Footer />
+    </>
+  );
+}

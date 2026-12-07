@@ -3,7 +3,7 @@ import { TIMBRE_NAMES, type TimbreScene } from "./extended-scenes";
 import {ritualLayer} from "./ritual-patterns";
 import {TEMPERAMENT_SCENE} from "./show-score";
 
-export const SCORED_TAKE_BARS = 32;
+export const SCORED_TAKE_BARS = 16;
 export const SCORED_TAKE_BEATS = SCORED_TAKE_BARS * 4;
 
 export const LAYERS = [

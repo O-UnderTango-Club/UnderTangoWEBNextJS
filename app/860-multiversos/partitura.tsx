@@ -1484,7 +1484,13 @@ function ModuleZero({
   const [studyLengths,setStudyLengths]=useSavedSetting<Record<number,number>>("numberStudyBeats",{});
   const firstStudySetting=Object.entries(studyLengths).find(([id])=>Number(id)>=22 && Number(id)<=30)?.[1];
   const studyLength=(scene:number)=>scene===31 ? studyLengths[31] ?? 64 : studyLengths[22] ?? firstStudySetting ?? 64;
-  const [takeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeats",SCORED_TAKE_BEATS);
+  const [takeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeatsV2", () => {
+    try {
+      const previous = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "scoredTakeBeats") ?? "null");
+      if (Number.isSafeInteger(previous) && previous > 0 && previous !== 128) return Number(previous);
+    } catch { /* Use the current score when local storage is unavailable. */ }
+    return SCORED_TAKE_BEATS;
+  });
   const [studyMetronome, setStudyMetronome] = useSavedSetting("numberStudyMetronome", true);
   const [showSubtitles, setShowSubtitles] = useSavedSetting("showSubtitles", false);
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");

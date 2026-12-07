@@ -123,17 +123,13 @@ function padStart(preset?: PadPreset) {
   return typeof at === "number" && Number.isFinite(at) && at >= 0 ? at : 0;
 }
 
-export function deckPlaybackRate(target:number,original:number) {
-  return target>0 && original>0 ? Math.min(4,Math.max(.25,target/original)) : 1;
-}
-
 function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaunch,onPlayback,volume,setVolume,midi,
-  targetBpm,originalBpm,setOriginalBpm,starters}: {
+  originalBpm,setOriginalBpm,starters}: {
   side:DeckSide;pad:DjPad;track?:Track;output:AudioBus;
   crossGain:number;launch?:Launch;defaultStart:number;onBusy:(side:DeckSide,busy:boolean)=>void;
   onLaunch:(side:DeckSide)=>void;onPlayback:(side:DeckSide,playing:boolean)=>void;
   volume:number;setVolume:(value:number)=>void;midi:ReactNode;
-  targetBpm:number; originalBpm:number; setOriginalBpm:(bpm:number)=>void; starters:DeckStarters;
+  originalBpm:number; setOriginalBpm:(bpm:number)=>void; starters:DeckStarters;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const node = useRef<MediaElementAudioSourceNode|null>(null);
@@ -148,14 +144,13 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   const consumedLaunch = useRef<Launch | undefined>(undefined);
   const [position,setPosition] = useState(0), [duration,setDuration] = useState(0);
   const [playing,setPlaying] = useState(false), [error,setError] = useState("");
-  const speed=deckPlaybackRate(targetBpm,originalBpm);
   useLayoutEffect(()=>{
     const player=audio.current;
     if(!player)return;
     player.preservesPitch=true;
-    player.defaultPlaybackRate=speed;
-    player.playbackRate=speed;
-  },[speed,route.version]);
+    player.defaultPlaybackRate=1;
+    player.playbackRate=1;
+  },[route.version]);
   const level = crossGain * volume / 100;
   useEffect(() => {
     const control = gain.current;
@@ -274,7 +269,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
     <div className="dj-deck-head"><strong>Deck {side}</strong><small>{DJ_MIDI_NAMES[pad]}</small></div>
     <p className="dj-track">{track?.name ?? "Sin tema cargado"}</p>
     {track && <div className="dj-track-tempo">
-      <label title="Tempo de origen usado para sincronizar esta pista al BPM general.">BPM original
+      <label title="Tempo original de la pista, usado para preparar su entrada.">BPM original
         <input aria-label={"BPM original del deck "+side} type="number" key={originalBpm} defaultValue={originalBpm || ""}
           placeholder="Sin confirmar" min={MIN_BPM} max={MAX_BPM} step={1}
           onBlur={event=>{
@@ -286,7 +281,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
           onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}}/>
       </label>
       {originalBpm>0 ? <output aria-label={"BPM efectivo del deck "+side}>
-        {Number((originalBpm*speed).toFixed(1))} BPM · {speed===1 ? "Velocidad original" : Number(speed.toFixed(3))+"×"}
+        {originalBpm} BPM · Velocidad original · 1×
       </output> : <small>Velocidad original · 1×</small>}
     </div>}
     <audio key={route.version} ref={audio} preload="auto" src={track?.url} data-dj-track={track?.id}
@@ -340,15 +335,13 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   }).sort((a,b) => a.at - b.at)[0];
   const originalBpm = (track: Track) => trackBpms[track.id] || track.bpm || 0;
   const original = automatic ? originalBpm(automatic.track) : 0;
-  const rate = deckPlaybackRate(generalBpm, original);
-  const effective = original * rate;
   const side = automatic ? padDeck(automatic.pad) : "A";
   const alreadyPlaying = automatic && deckPads[side] === automatic.pad && playing[side];
-  const bar = effective > 0 ? 240 / effective : 0;
-  const firstBeat = automatic && bar ? ((automatic.track.downbeat ?? 0) - padStart(automatic.preset)) / rate : 0;
+  const bar = original > 0 ? 240 / original : 0;
+  const firstBeat = automatic && bar ? (automatic.track.downbeat ?? 0) - padStart(automatic.preset) : 0;
   const phase = bar ? ((firstBeat % bar) + bar) % bar : 0;
   const guide = leadInPlan(scene, cue, automatic && !alreadyPlaying
-    ? { scene: automatic.at, bpm: effective, phase, root: automatic.track.leadInRoot } : null, durations);
+    ? { scene: automatic.at, bpm: original, phase, root: automatic.track.leadInRoot } : null, durations);
   useKickTrack(pulseKick, cue, generalBpm, guide?.endsAt, transportRun, paused,generalClock);
   useDjLeadIn(guide, leadKick, scoreOutput, cue?.context ?? null, leadInClock);
 
@@ -622,8 +615,8 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
       <small role="status">{port?.status==="open"?"Inpulse 200 MK3 conectada":port?.status==="failed"?"Puerto Hercules ocupado · revisá DJUCED":"Consola A/B · control en pantalla"}</small>
       {!output && <small>Podés cargar pistas ahora. Para escucharlas, elegí una escena.</small>}
       {cueNotice && <small role="status">{cueNotice}</small>}
-      {automatic && <small data-dj-entry={guide ? Number(effective.toFixed(1)) : undefined}>
-        {effective > 0 ? "Entrada de " + automatic.track.name + " · " + Number(effective.toFixed(1)) + " BPM"
+      {automatic && <small data-dj-entry={guide ? Number(original.toFixed(1)) : undefined}>
+        {original > 0 ? "Entrada de " + automatic.track.name + " · " + Number(original.toFixed(1)) + " BPM"
           : "Indicá el BPM original de " + automatic.track.name + " para preparar su entrada."}
       </small>}
       <small>Esc. programa el arranque del pad. Con 0, el pad queda manual.</small>
@@ -707,7 +700,7 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
           output={output} crossGain={crossGain} launch={output ? launches[side] : undefined}
           defaultStart={padStart(presets[pad])} onBusy={onBusy} onLaunch={onLaunch}
           onPlayback={onPlayback} volume={side==="A"?volumeA:volumeB} setVolume={side==="A"?setVolumeA:setVolumeB}
-          starters={starters} targetBpm={generalBpm} originalBpm={track ? originalBpm(track) : 0}
+          starters={starters} originalBpm={track ? originalBpm(track) : 0}
           setOriginalBpm={value=>{if(track)setTrackBpms(current=>({...current,[track.id]:value}));}}
           midi={midiButton(side==="A"?"volumeA":"volumeB")}/>;
       })}

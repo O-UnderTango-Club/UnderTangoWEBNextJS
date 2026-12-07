@@ -195,6 +195,15 @@
 .videoCard p { font-size: .85rem; }
 .contact .bookingLink { justify-self: end; margin: 0; }
 
+.resourcesLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--band-gold);
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+
 @media (max-width: 760px) {
   .page { padding: 100px 16px 54px; }
   .languageSwitch { justify-content: flex-start; margin-bottom: 20px; }

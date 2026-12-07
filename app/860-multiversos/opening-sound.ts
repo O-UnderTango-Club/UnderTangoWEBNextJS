@@ -63,7 +63,7 @@ export function speakQuestion(output: GainNode, buffer: AudioBuffer, start: numb
   const voice = ctx.createBufferSource(), level = ctx.createGain();
   voice.buffer = buffer;
   voice.playbackRate.value = Math.max(1, buffer.duration / (timing.gong - timing.voice - .30));
-  level.gain.value = .66;
+  level.gain.value = .33;
   voice.connect(level).connect(output);
   voice.onended = () => { voice.disconnect(); level.disconnect(); };
   voice.start(start + timing.voice);

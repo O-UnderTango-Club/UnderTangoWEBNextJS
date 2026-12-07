@@ -122,9 +122,9 @@ function drawGrid(canvas:HTMLCanvasElement, elapsed:number, inverse:boolean, ste
 }
 
 type Props={cue:{context:AudioContext;beginsAt:number};startBeat:number|null;inverse:boolean;bpm:number;
-  clock:(ctx:BaseAudioContext,bpm:number)=>number;output:GainNode;paused:boolean;audible:boolean};
+  clock:(ctx:BaseAudioContext,bpm:number)=>number;output:GainNode; narrationOutput:GainNode;paused:boolean;audible:boolean};
 
-export function DiagonalStudy({cue,startBeat,inverse,bpm,clock,output,paused,audible}: Props) {
+export function DiagonalStudy({narrationOutput, cue,startBeat,inverse,bpm,clock,output,paused,audible}: Props) {
   const canvas=useRef<HTMLCanvasElement>(null), live=useRef({bpm,paused,audible});
   live.current={bpm,paused,audible};
   const activeSpeech=useRef<SpeechSynthesisUtterance|null>(null);
@@ -147,15 +147,16 @@ export function DiagonalStudy({cue,startBeat,inverse,bpm,clock,output,paused,aud
     }).then(bytes=>ctx.decodeAudioData(bytes)).then(v=>{voice=v;}).catch(()=>{failed=true;});
     const fallback=()=>{
       if(disposed || source || !voice)return;
-      source=ctx.createBufferSource();source.buffer=voice;source.connect(bus);
+      source=ctx.createBufferSource();source.buffer=voice;source.connect(narrationOutput);
       source.start();endTime=ctx.currentTime+voice.duration;source.onended=()=>{done=true;};
     };
     function speak() {
       began=true;setCaption(true);
+      if (voice) { fallback(); return; }
       const spanish=synth?.getVoices().filter(v=>v.localService && /^es\b/i.test(v.lang));
       const chosen=spanish?.find(v=>/natural|premium|sabina|helena|paulina|mónica|monica/i.test(v.name)) ?? spanish?.[0];
       if(!chosen){fallback();if(failed)endTime=ctx.currentTime+3.5;return;}
-      utterance=new SpeechSynthesisUtterance(words);utterance.voice=chosen;utterance.lang=chosen.lang;utterance.rate=.94;
+      utterance=new SpeechSynthesisUtterance(words);utterance.voice=chosen;utterance.lang=chosen.lang;utterance.rate=.94;utterance.volume=Math.min(1,narrationOutput.gain.value);
       utterance.onstart=()=>{window.clearTimeout(timer);};
       activeSpeech.current=utterance;
       utterance.onend=()=>{done=true;activeSpeech.current=null;};
@@ -195,7 +196,7 @@ export function DiagonalStudy({cue,startBeat,inverse,bpm,clock,output,paused,aud
     return ()=>{disposed=true;controller.abort();cancelAnimationFrame(frame);window.clearTimeout(timer);
       if(utterance && activeSpeech.current===utterance){utterance.onend=null;utterance.onerror=null;synth.cancel();activeSpeech.current=null;}
       if(source){source.onended=null;source.stop();source.disconnect();}bus.disconnect();};
-  },[cue,startBeat,inverse,output,clock,words]);
+  },[cue,startBeat,narrationOutput,inverse,output,clock,words]);
   useEffect(()=>{const synth=window.speechSynthesis;if(activeSpeech.current && synth?.speaking){if(paused)synth.pause();else if(synth.paused)synth.resume();}},[paused]);
   return <div className="diagonal-study" data-inverse={inverse} role="group" aria-label={inverse?"Diagonal del 7":"Diagonal del 2"}>
     <style>{`

@@ -2,7 +2,7 @@
 
 import { useSavedSetting } from "./saved-setting";
 import {
-  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, KICK_VOLUME_FADER, LOOP_VOLUME_FADER, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
+  GENERAL_TEMPO, isFaderTarget, isTempoFader, isVolumeFader, KICK_VOLUME_FADER, LOOP_VOLUME_FADER, VIDEO_VOLUME_FADER, MASTER_FADER, PIANO_KEYS as computerPianoKeys, SETTINGS_PREFIX,
   SYNTH_FADER, TEMPO_FADER_LABELS, VOLUME_FADER_LABELS, type CcBinding, type FaderTarget, type VolumeFader,
 } from "./control-map";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -1411,7 +1411,7 @@ const CAMERA_MESSAGES: Record<CameraStatus,string> = {
 };
 
 function ModuleZero({
-  firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume, loopVolume, setLoopVolume, kickVolume, setKickVolume,
+  firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume, loopVolume, setLoopVolume, videoVolume, setVideoVolume, kickVolume, setKickVolume,
   learnFader, learningFader, faderBindings, faderSignal, pianoRouting, connectMidi, midiConnection, midiInputs,
   filters, setFilter, tempoSceneRef, pianoNotes,
 }: {
@@ -1422,6 +1422,8 @@ function ModuleZero({
   setMasterVolume: (value: number) => void;
   synthVolume: number;
   setSynthVolume: (value: number) => void;
+  videoVolume: number;
+  setVideoVolume: (value: number) => void;
   loopVolume: number;
   setLoopVolume: (value: number) => void;
   kickVolume: number;
@@ -1580,6 +1582,11 @@ function ModuleZero({
   const roomAnalyser=useRef<AnalyserNode|null>(null);
   const countingTake = useRef(false);
   const audioMix = useRef<ReturnType<typeof createPerformanceMix> | null>(null);
+  const videoVolumeRef = useRef(videoVolume);
+  useEffect(() => {
+    videoVolumeRef.current = videoVolume;
+    audioMix.current?.setVideoVolume(videoVolume);
+  }, [videoVolume]);
   const loopVolumeRef = useRef(loopVolume);
   const kickVolumeRef = useRef(kickVolume);
   const transportRun = useRef(0);
@@ -1813,7 +1820,8 @@ function ModuleZero({
       mix.setLoopVolume(loopVolumeRef.current);
       mix.setKickVolume(kickVolumeRef.current);
       audioMix.current = mix;
-      const masterOutput = mix.input;
+      mix.setVideoVolume(videoVolumeRef.current);
+      const masterOutput = mix.video;
       outputRef.current = masterOutput;
       const synthOutput = context.createGain();
       synthOutput.gain.value = synthVolumeRef.current / 100;
@@ -2627,7 +2635,7 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.live}} studyMetronome={studyMetronome} takeBeats={takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.live}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
@@ -2636,7 +2644,7 @@ function ModuleZero({
         loopGestures={loopGestures} loopOrbits={loopOrbits} loopVolume={loopVolume}
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}
-        ready={ready} startScene={()=>void start()} scene={finished ? "Sintetizador de cierre" : activeScene ? sceneTitle : undefined} routing={pianoRouting} input={outputRef.current} master={audioMix.current?.samples ?? null} paused={paused || finished}>
+        ready={ready} startScene={()=>void start()} scene={finished ? "Sintetizador de cierre" : activeScene ? sceneTitle : undefined} routing={pianoRouting} input={audioMix.current?.input ?? null} master={audioMix.current?.samples ?? null} paused={paused || finished}>
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
@@ -2898,6 +2906,8 @@ function ModuleZero({
               target={SYNTH_FADER} binding={faderBindings[SYNTH_FADER]} learning={learningFader === SYNTH_FADER} learn={learnFader} />
             <VolumeControl id="zero-loop-volume" label="Volumen de la lupera" sound="lupera" volume={loopVolume} onChange={setLoopVolume}
               target={LOOP_VOLUME_FADER} binding={faderBindings[LOOP_VOLUME_FADER]} learning={learningFader === LOOP_VOLUME_FADER} learn={learnFader} />
+            <VolumeControl id="zero-video-volume" label="Volumen del video" sound="video y narración" volume={videoVolume} onChange={setVideoVolume}
+              target={VIDEO_VOLUME_FADER} binding={faderBindings[VIDEO_VOLUME_FADER]} learning={learningFader === VIDEO_VOLUME_FADER} learn={learnFader} />
             <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
               onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
             {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}
@@ -3014,6 +3024,7 @@ function Partitura860() {
   const [masterVolume, setMasterVolume] = useSavedSetting("masterVolume", 100);
   const [synthVolume, setSynthVolume] = useSavedSetting("liveInstrumentVolume", 100);
   const [kickVolume, setKickVolume] = useSavedSetting("electronicKickVolume", DEFAULT_KICK_VOLUME);
+  const [videoVolume, setVideoVolume] = useSavedSetting("videoVolume", 65);
   const [loopVolume, setLoopVolume] = useSavedSetting("loopVolume", DEFAULT_LOOP_VOLUME);
   const [faderSignal, setFaderSignal] = useState("");
   const [ccMap, setCcMap] = useSavedSetting<Record<string, CcBinding>>("ccMap", {});
@@ -3169,6 +3180,7 @@ function Partitura860() {
           const effect=filterForFader(target);
           if (target === SYNTH_FADER) setSynthVolume(percent);
           else if (target === MASTER_FADER) setMasterVolume(percent);
+          else if (target === VIDEO_VOLUME_FADER) setVideoVolume(percent);
           else if (target === LOOP_VOLUME_FADER) setLoopVolume(percent);
           else if (target === KICK_VOLUME_FADER) setKickVolume(percent);
           else if (effect) setFilter(effect.id,percent);
@@ -3284,7 +3296,7 @@ function Partitura860() {
       <h1 className={styles.scoreTitle}>860 Multiversos</h1>
       <ModuleZero firstMidi={firstMidi} calibration={calibration} toggleCalibration={() => setCalibration(value => !value)}
         masterVolume={masterVolume} setMasterVolume={setMasterVolume} synthVolume={synthVolume} setSynthVolume={setSynthVolume}
-        loopVolume={loopVolume} setLoopVolume={setLoopVolume} kickVolume={kickVolume} setKickVolume={setKickVolume}
+        videoVolume={videoVolume} setVideoVolume={setVideoVolume} loopVolume={loopVolume} setLoopVolume={setLoopVolume} kickVolume={kickVolume} setKickVolume={setKickVolume}
         faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
         filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} connectMidi={connectMidi}
         midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />

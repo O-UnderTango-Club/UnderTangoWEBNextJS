@@ -48,9 +48,9 @@ export function metalLoop(ctx: AudioContext, bpm: number, reverse: boolean) {
 }
 
 type Props = { cue:{context:AudioContext;beginsAt:number}; startBeat:number|null; bpm:number; inverse:boolean; startMetal:(beat:number)=>void;
-  clock:(ctx:BaseAudioContext,bpm:number)=>number; output:GainNode; audible:boolean; paused:boolean };
+  clock:(ctx:BaseAudioContext,bpm:number)=>number; output:GainNode; narrationOutput:GainNode; audible:boolean; paused:boolean };
 
-export function ThreeStudy({cue, startBeat, bpm, clock, output, audible, paused, inverse, startMetal}: Props) {
+export function ThreeStudy({narrationOutput, cue, startBeat, bpm, clock, output, audible, paused, inverse, startMetal}: Props) {
   const values = inverse ? [6,3,9] : [3,6,9];
   const equations = inverse ? ["6 + 6 = 12 → 3", "3 + 6 = 9", "9 + 6 = 15 → 6"] : ["3 + 3 = 6", "6 + 3 = 9", "9 + 3 = 12 → 3"];
   const [pulse, setPulse] = useState(-1);
@@ -66,7 +66,7 @@ export function ThreeStudy({cue, startBeat, bpm, clock, output, audible, paused,
     const playing = new Set<AudioBufferSourceNode>();
     function play(buffer: AudioBuffer, at: number) {
       const source = ctx.createBufferSource();
-      source.buffer = buffer; source.connect(bus); playing.add(source);
+      source.buffer = buffer; source.connect(narrationOutput); playing.add(source);
       source.onended = () => { playing.delete(source); source.disconnect(); };
       source.start(at);
     }
@@ -106,7 +106,7 @@ export function ThreeStudy({cue, startBeat, bpm, clock, output, audible, paused,
     tick(); const timer = window.setInterval(tick,15);
     return () => { active=false; window.clearInterval(timer); bus.disconnect();
       for (const source of playing) { source.stop(); source.disconnect(); } };
-  }, [cue,startBeat,output,clock,inverse,startMetal]);
+  }, [cue,startBeat,narrationOutput,output,clock,inverse,startMetal]);
   const step = Math.floor(pulse/3), firstVisible = Math.max(0,step-3);
   const gold="#efba76", blue="#87d7ea", ink="#fff0d9";
   return <div role="group" className="three-study" data-inverse={inverse} aria-label={inverse ? "Ensayo numerológico de Cieslik · El seis" : "Ensayo numerológico de Cieslik · El tres"} data-step={step}>

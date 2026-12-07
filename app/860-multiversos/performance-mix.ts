@@ -20,12 +20,16 @@ export function createPerformanceMix(
   loopLevel.gain.value = loopVolume * LOOP_MAX_GAIN / 100;
   const destination = filters.destination ?? 2;
   const filteredSamples = context.createGain(), filteredDj = context.createGain();
+  const video = context.createGain();
+  video.connect(input);
+  const narration = context.createGain();
   input.connect(score);
   filteredSamples.connect(loopLevel);
 
   const house = context.createGain();
   const live = context.createGain();
   const study=context.createGain();
+  narration.connect(study);
   study.connect(live);
   score.connect(live);
   const pulseKick = context.createGain(), leadKick = context.createGain();
@@ -78,9 +82,13 @@ export function createPerformanceMix(
   const recordingDj = protectPeaks(masters[2], SPEAKER_CEILING);
   monitor.connect(context.destination);
   return {
-    input, score, study, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj, pulseKick, leadKick,
+    input, video, narration, score, study, synth, dj, samples, sampleMonitor, monitor, recording, recordingDj, pulseKick, leadKick,
     setMasterVolume(volume: number) {
       for (const output of masters) setOutputVolume(output, volume);
+    },
+    setVideoVolume(volume: number) {
+      setOutputVolume(video, volume);
+      setOutputVolume(narration, volume * .5);
     },
     setLoopVolume(volume: number) {
       setOutputVolume(loopLevel, volume * LOOP_MAX_GAIN);

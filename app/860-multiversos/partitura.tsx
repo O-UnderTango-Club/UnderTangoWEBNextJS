@@ -52,7 +52,7 @@ import { TempoControl, type TempoMidi } from "./tempo-control";
 import { prepareMirrorMembranes } from "./mirror-membrane";
 import { SceneMixer } from "./scene-mixer";
 import { SceneVideo, sceneFilms } from "./scene-video";
-import { usesSceneKeyboard } from "./scene-instrument";
+import { schedulePercussionHit, usesSceneKeyboard } from "./scene-instrument";
 import { DjConsole } from "./dj-console";
 import { FOCUS_CUE, type LeadInClock } from "./dj-lead-in";
 import { DJ_CONTROL, DJ_MIDI, herculesCommand, isInpulse200, type DjCommand, type DjMidiMessage } from "./dj-midi";
@@ -1546,6 +1546,7 @@ function ModuleZero({
   });
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
     isEntryTake(scene) ? sharedTakeBeats*60/tempoSettings.general : hasScoredTake(scene) ? Math.round((16+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats,sharedTakeBeats]);
+  const houseDownbeat=useRef<{cue:SceneZeroCue;at:number}|null>(null);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
   const [previousTimes] = useState(previousSceneDurations);
@@ -1746,7 +1747,7 @@ function ModuleZero({
     if (extendedScene===89 || (isNumberStudy(extendedScene) && !isEntryTake(extendedScene))) return;
     if (!nextTimedScene || nextAfterSeconds === 0 || !cue || paused) return;
     if (isEntryTake(extendedScene) || hasScoredTake(extendedScene)) {
-      if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null);
+      if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null,houseDownbeat.current?.cue===cue ? houseDownbeat.current.at : undefined);
       return;
     }
     const deadline = cue.beginsAt + nextAfterSeconds;
@@ -1766,6 +1767,29 @@ function ModuleZero({
 
   useEffect(() => () => stop(), [stop]);
   useEffect(() => { audioMix.current?.setFilters(filters); }, [filters]);
+  useEffect(()=>{
+    if(extendedScene!==18 || !cue || paused)return;
+    const mix=audioMix.current;
+    if(!mix)return;
+    const ctx=cue.context, initial=kickVolumeRef.current;
+    const beat=60/generalBpm, end=cue.beginsAt+nextAfterSeconds;
+    let next=Math.max(0,Math.ceil((ctx.currentTime-cue.beginsAt-.025)/beat)), last=-1;
+    const voices=new Set<ReturnType<typeof schedulePercussionHit>>();
+    function tick(){
+      const now=ctx.currentTime;
+      const progress=Math.max(0,Math.min(1,(now-cue!.beginsAt)/Math.max(.01,nextAfterSeconds)));
+      const volume=Math.round(initial+(70-initial)*progress);
+      if(volume!==last){last=volume;setKickVolume(volume);}
+      while(cue!.beginsAt+next*beat<Math.min(end,now+.08)){
+        const at=cue!.beginsAt+next++*beat;
+        if(at>=now-.025)voices.add(schedulePercussionHit(mix!.leadKick,15,"kick",Math.max(now,at)));
+      }
+    }
+    tick();
+    const timer=window.setInterval(tick,25);
+    return ()=>{window.clearInterval(timer);for(const voice of voices)voice.mute();if(ctx.currentTime>=end-.05)setKickVolume(70);};
+  },[extendedScene,cue,paused,generalBpm,nextAfterSeconds]);
+
   useEffect(() => {
     masterVolumeRef.current = masterVolume;
     audioMix.current?.setMasterVolume(masterVolume);
@@ -2667,7 +2691,7 @@ function ModuleZero({
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={null} cue={finished ? null : cue} seconds={directionSeconds}
         tempoScene={tempoScene} percussionCapture={percussionCapture}
-        takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
+        takeScene={extendedScene} onTakeComplete={(done,at)=>{houseDownbeat.current=at===undefined ? null : {cue:done,at};setFinishedTake(done);}} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
         loopGestures={loopGestures} loopOrbits={loopOrbits} loopVolume={loopVolume}
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}

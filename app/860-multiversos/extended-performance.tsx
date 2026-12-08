@@ -49,6 +49,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const {bpm,clock:beatOrigin}=useTempo(scene);
   const study = scene !== null && scene >= 16 && scene <= 31;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
+  const tonalFace = useRef<number | null>(null);
+  tonalFace.current = scene === TONAL_FIRST_CUE ? 0 : scene === TONAL_FIRST_CUE + 1 ? 18 : null;
   const melodicScene = useRef(0);
   melodicScene.current = scene !== null && scene >= 22 && scene <= 30 ? scene-1 : 0;
   const studyColor = useRef(16);
@@ -197,7 +199,9 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         }));
       }
     }, undefined, .22, true, true, (gain,hz,velocity,ended)=>
-      playMelodicStudy(gain,hz,velocity,ended,melodicScene.current)) : null;
+      tonalFace.current === null
+        ? playMelodicStudy(gain,hz,velocity,ended,melodicScene.current)
+        : playStudyFace(gain,hz,velocity,ended,tonalFace.current,studyColor.current)) : null;
     const held = new Map<string, CubeTrack | 'melodic'>();
     const release = (id: string) => {
       const track = held.get(id);
@@ -210,7 +214,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const strike = (id: string, track: CubeTrack, index: number, velocity: number) => {
       if (velocity <= 0) { release(id); return; }
       if (bus.context.state !== "running" || index < 0 || index >= CUBE_SIZE) return;
-      if (melodicScene.current && melodic) {
+      if ((tonalFace.current !== null || melodicScene.current) && melodic) {
         playMelody(id,keys[track][Math.floor(index/9)][index%9].frequency,velocity);
         return;
       }
@@ -232,7 +236,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       midiNote: (id, channel, note, velocity) => {
         const identity = `${midiPrefix(id)}${channel}:${note}`;
         if (velocity <= 0) { release(identity); return; }
-        if (melodicScene.current && melodic) { playMelody(identity,a4*2**((note-69)/12),velocity); return; }
+        if ((tonalFace.current !== null || melodicScene.current) && melodic) { playMelody(identity,a4*2**((note-69)/12),velocity); return; }
         const index = cubeIndexForMidi(note, firstMidi);
         if (index < 0 || index >= CUBE_TRACKS.length * CUBE_SIZE) return;
         const track = CUBE_TRACKS[Math.floor(index / CUBE_SIZE)];

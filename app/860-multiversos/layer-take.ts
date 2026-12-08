@@ -17,8 +17,8 @@ export const LAYERS = [
   {name:"Ensamble por registros",gesture:"ensamble",color:"#7adddf",pitch:247,wave:"triangle"},
   {name:"Aire",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
 ] as const;
-// Stable IDs for visible scenes 16 through 20.
-export function isEntryTake(scene:number|null) {return scene===15 || (scene!==null && scene>=18 && scene<=21);}
+// Stable IDs for visible scenes 16 through 29.
+export function isEntryTake(scene:number|null) {return scene===15 || (scene!==null && scene>=18 && scene<=30);}
 export function isLayer(scene:number|null): scene is number {return scene!==null && scene>=32 && scene<=40;}
 export function isManualLayer(scene:number|null): scene is number {return scene!==null && scene>=18 && scene<=TEMPERAMENT_SCENE;}
 export function hasScoredTake(scene:number|null): scene is number { return isLayer(scene); }

@@ -125,15 +125,21 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
 }
 
 
-export function playHouseTake(output:GainNode,base:number,beat:number) {
+export function playHouseTake(output:GainNode,base:number,beat:number,beats:number) {
   const drums=createPercussionOutput(output);
-  for(let bar=0;bar<4;bar++){
-    for(let step=0;step<16;step++){
+  let next=0;
+  function queue(){
+    const now=output.context.currentTime;
+    while(next<beats*4 && base+next*beat/4<=now+.12){
+      const at=base+next*beat/4;
       for(const layer of house){
-        if((layer.steps as readonly number[]).includes(step))
-          drums.hit(15,layer.voice,base+(bar*4+step/4)*beat);
+        if(at>=now-.012 && (layer.steps as readonly number[]).includes(next%16))
+          drums.hit(15,layer.voice,Math.max(at,now));
       }
+      next++;
     }
   }
-  return ()=>drums.close();
+  queue();
+  const timer=window.setInterval(queue,20);
+  return ()=>{window.clearInterval(timer);drums.close();};
 }

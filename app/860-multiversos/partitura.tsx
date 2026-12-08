@@ -1484,8 +1484,8 @@ function ModuleZero({
     return () => window.clearTimeout(id);
   }, []);
   const [studyLengths,setStudyLengths]=useSavedSetting<Record<number,number>>("numberStudyBeats",{});
-  const firstStudySetting=Object.entries(studyLengths).find(([id])=>Number(id)>=22 && Number(id)<=30)?.[1];
-  const studyLength=(scene:number)=>scene===31 ? studyLengths[31] ?? 64 : studyLengths[22] ?? firstStudySetting ?? 64;
+  const [sharedTakeBeats,setSharedTakeBeats]=useSavedSetting("sharedTakeBeats16to29",32);
+  const studyLength=(scene:number)=>scene===31 ? studyLengths[31] ?? 64 : sharedTakeBeats;
   const [rainNotes,setRainNotes]=useSavedSetting("rainNotes",32);
   const [takeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeatsV2", () => {
     try {
@@ -1545,7 +1545,7 @@ function ModuleZero({
     return resolveShowDurations(previousSceneDurations());
   });
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
-    scene===15 ? 16*60/tempoSettings.general : isEntryTake(scene) ? Math.min(180,seconds) : hasScoredTake(scene) ? Math.round((16+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats]);
+    isEntryTake(scene) ? sharedTakeBeats*60/tempoSettings.general : hasScoredTake(scene) ? Math.round((16+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats,sharedTakeBeats]);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
   const [previousTimes] = useState(previousSceneDurations);
@@ -1724,7 +1724,7 @@ function ModuleZero({
   },[cue,nextTimedScene,enterNumberedScene,previewMode]);
 
   useEffect(() => {
-    if (extendedScene===89 || isNumberStudy(extendedScene)) return;
+    if (extendedScene===89 || (isNumberStudy(extendedScene) && !isEntryTake(extendedScene))) return;
     if (!nextTimedScene || nextAfterSeconds === 0 || !cue || paused) return;
     if (isEntryTake(extendedScene) || hasScoredTake(extendedScene)) {
       if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null);
@@ -2731,7 +2731,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {score.number===15 ? <span>16 golpes · grabación automática</span> : score.number===89 ? <span>Avance por notas</span> : score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><BeatCount value={studyLength(score.number)} label={number===30 ? "Duración de la escena 30 en golpes" : "Duración compartida de las escenas 21 a 29 en golpes"} onChange={beats=>setStudyLengths(current=>({...current,[number===30 ? 31 : 22]:beats}))}/> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}<BeatCount value={takeBeats} label="Golpes por toma para las escenas 31 a 39" onChange={setTakeBeats}/> · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {isEntryTake(score.number) ? <span><BeatCount value={sharedTakeBeats} label="Golpes por toma · escenas 16 a 29" onChange={setSharedTakeBeats}/> · desde el tiempo 1</span> : score.number===89 ? <span>Avance por notas</span> : score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><BeatCount value={studyLength(score.number)} label={number===30 ? "Duración de la escena 30 en golpes" : "Duración compartida de las escenas 21 a 29 en golpes"} onChange={beats=>setStudyLengths(current=>({...current,[number===30 ? 31 : 22]:beats}))}/> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}<BeatCount value={takeBeats} label="Golpes por toma para las escenas 31 a 39" onChange={setTakeBeats}/> · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {
@@ -2759,7 +2759,7 @@ function ModuleZero({
             {(mode===88 || mode===89) && <label>Notas hasta romper el vidrio <input type="number" aria-label="Notas hasta romper el vidrio" min={1} max={512} key={rainNotes} defaultValue={rainNotes} onBlur={event=>{const n=event.currentTarget.valueAsNumber;if(Number.isFinite(n))setRainNotes(Math.max(1,Math.min(512,Math.round(n))));else event.currentTarget.value=String(rainNotes);}} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}} /></label>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}
               onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
-            {score.number!==15 && score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
+            {!isEntryTake(score.number) && score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
               aria-label={`Ajustar duración de la escena ${number}`} aria-valuetext={`${seconds} segundos`}
               onChange={event => editSeconds(score.number,event.currentTarget.valueAsNumber)} />}
             {mode === "opening" && <>

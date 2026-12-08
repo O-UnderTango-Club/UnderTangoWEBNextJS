@@ -160,7 +160,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   const drumCache = useRef<{context:BaseAudioContext;bpm:number;loops:ReturnType<typeof makeStudyLoops>} | null>(null);
   const transport=useTempo(tempoScene);
   const {setLocked}=transport;
-  const sharedPulse=isNumberStudy(takeScene) || hasScoredTake(takeScene);
+  const sharedPulse=isEntryTake(takeScene) || isNumberStudy(takeScene) || hasScoredTake(takeScene);
   const bpm=transport.generalBpm;
   const clock=transport.generalClock;
   const loopClock=transport.loopClock;
@@ -406,7 +406,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   const guideEntry = threeEntry && threeEntry.cue === cue ? threeEntry.beat : null;
   const firstStudyBeat=useRef<{cue:NonNullable<typeof cue>;beat:number}|null>(null);
   useEffect(() => {
-    if (!cue || paused || !isNumberStudy(takeScene) || (studyGuide && guideEntry===null)) return;
+    if (!cue || paused || isEntryTake(takeScene) || !isNumberStudy(takeScene) || (studyGuide && guideEntry===null)) return;
     const ctx=cue.context;
     const tempo=studyGuide ? playbackBpm : bpm;
     const origin=studyGuide ? loopClock(ctx,tempo) : clock(ctx);
@@ -571,7 +571,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         (sources[0] === recordingMonitor || sources[0] === recordingDj);
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
+      const beatsInHouse=plan ? Math.round(plan.bars*plan.meter) : 0;
+      const click=plan?.scene===15 ? playHouseTake(input,base,beat,beatsInHouse) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -999,8 +1000,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   useEffect(()=>{
     if(takeScene===null || (!isEntryTake(takeScene) && !hasScoredTake(takeScene)) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
     const entry=isEntryTake(takeScene);
-    const slot=entry ? (takeScene===15 ? 0 : takeScene-17) : takeSlot(takeScene);
-    const duration=entry ? (takeScene===15 ? 16*beat : seconds) : takeBeats*beat;
+    const slot=entry ? (takeScene===15 ? 0 : (takeScene-17)%BANK_SIZE) : takeSlot(takeScene);
+    const duration=entry ? studyDuration*beat : takeBeats*beat;
     if(duration>180){
       setLayerState("La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.");
       return;
@@ -1010,7 +1011,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const now=Math.max(cue.beginsAt,cue.context.currentTime);
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
-    const base=entry ? now+.025 : origin+nextTakeBeat(elapsedBeats)*beat;
+    const base=origin+(entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(elapsedBeats))*beat;
     const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
     for (const [mode,take] of pending.current) {
@@ -1019,7 +1020,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       pending.current.delete(mode);
     }
     const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:duration/(meter*beat)};
-    layer.current=plan;chooseDestination(slot);setLayerState(entry ? "Grabando" : "Esperando el 1 de los 16 golpes");
+    layer.current=plan;chooseDestination(slot);setLayerState(entry ? "Esperando el tiempo 1" : "Esperando el 1 de los 16 golpes");
     record({kind:"matrix",slot,batch:{version:selectionVersion.current,lastCompleted:-1},order:0},plan);
   });
   useEffect(() => {

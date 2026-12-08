@@ -232,6 +232,17 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     return disarmClear;
   },[cue,transportMidi.learning,disarmClear]);
   const voices = useRef(new Map<number, Voice>());
+  // Both playback paths for a bank slot share this gate. The live input stays upstream.
+  const slotOutputs=useRef(new Map<number,{target:GainNode;node:GainNode}>());
+  function slotOutput(slot:number,target:GainNode){
+    const existing=slotOutputs.current.get(slot);
+    if(existing?.target===target)return existing.node;
+    existing?.node.disconnect();
+    const node=target.context.createGain();
+    node.connect(target);
+    slotOutputs.current.set(slot,{target,node});
+    return node;
+  }
   const waveCursors = useRef(new Map<number, HTMLSpanElement>());
   const launchContext=useRef(new WeakMap<AudioBuffer,BaseAudioContext>());
   const serial = useRef(0);
@@ -576,7 +587,20 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
-      const bridge=plan ? firstRepeat(ctx,protectedTake,master,base,takeCycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
+      const bridge=plan ? firstRepeat(ctx,protectedTake,slotOutput(slot,master),base,takeCycle,(replaced?.muted ? 0 : volume/100)/Math.sqrt(Math.max(1,weight))) : null;
+      const replacementGate=plan && hasScoredTake(plan.scene) && replaced ? slotOutput(slot,master).gain : null;
+      if(replacementGate){
+        const now=ctx.currentTime;
+        replacementGate.cancelAndHoldAtTime(now);
+        replacementGate.setValueAtTime(1,Math.max(now,base-.004));
+        replacementGate.linearRampToValueAtTime(0,base);
+      }
+      const releaseSlot=()=>{
+        if(!replacementGate)return;
+        const now=ctx.currentTime;
+        replacementGate.cancelAndHoldAtTime(now);
+        replacementGate.linearRampToValueAtTime(1,now+.004);
+      };
       const captureWindow=kind==="matrix" ? {context:ctx,start:base,end} : null;
       let gestureEnd = end;
       const gestures = loopGestures.capture(ctx, base, end, length / ctx.sampleRate, offset / ctx.sampleRate);
@@ -589,6 +613,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         if(indicator)setAutoTake(null);
         gestures.cancel();
         click?.();
+        releaseSlot();
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
         for(const source of sources)source.disconnect(gate);
@@ -740,7 +765,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   useEffect(() => {
     const active = voices.current;
     const bridges=firstPasses.current;
-    return () => { for (const v of active.values()) { v.dispose(); } active.clear();for(const v of bridges.values())v.stop();bridges.clear(); };
+    const outputs=slotOutputs.current;
+    return () => { for (const v of active.values()) { v.dispose(); } active.clear();for(const v of bridges.values())v.stop();bridges.clear();for(const {node} of outputs.values())node.disconnect();outputs.clear(); };
   }, [master]);
   useEffect(() => {
     if (!master) {
@@ -791,7 +817,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         gain.gain.value = 0;
         source.buffer = clip.buffer; source.loop = true;
         source.playbackRate.value=rate;
-        source.connect(gain).connect(destination);
+        source.connect(gain).connect(clip.studySlot===undefined ? slotOutput(clip.slot,master) : destination);
         voice = {bpm:playbackBpm,rate,gain,source,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
           dispose:()=>{source.onended=null;source.stop();source.disconnect();gain.disconnect();}};
         voices.current.set(clip.id,voice);

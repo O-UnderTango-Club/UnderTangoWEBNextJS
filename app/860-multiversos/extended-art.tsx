@@ -145,8 +145,6 @@ export function ExtendedArt({ scene, clock, beginsAt, seconds, paused, a4 }: {
   if (scene === 16) return <div className="extended-fractal" data-extended-scene={scene} ref={art}>
     <canvas ref={canvas} role="img" aria-label="Cubos fractales que se alejan y se reúnen en la proyección de una esfera de seis dimensiones" />
     <div className="extended-condition">
-      <p>Vibración</p>
-      <h2>Pasemos a la tonalidad ahora.</h2>
       <span>La sexta dimensión es las condiciones necesarias para que todas las dimensiones de abajo sucedan.</span>
     </div>
   </div>;

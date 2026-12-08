@@ -33,7 +33,7 @@ import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableE
 import { TypeProjection } from "./type-projection";
 import { AudienceProjection, type CameraStatus, type CameraTreatment } from "./audience-projection";
 import { AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
-import { createPianoNotation, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
+import { createPianoNotation, KeyLights, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
 import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
 import { isPlayedPercussionScene, useScorePercussion, type PercussionCapture, type PercussionCursor } from "./score-percussion";
@@ -2684,6 +2684,7 @@ function ModuleZero({
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
       {cue && sceneNumber===89 && <GlassRain key={cue.beginsAt} target={rainNotes} paused={paused} onComplete={()=>advanceStudy(cue.context.currentTime)} />}
       {cue && sceneNumber===88 && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} target={rainNotes} paused={paused} />}
+      {cue && sceneNumber===54 && <KeyLights source={pianoNotes} />}
       {cue && showSlots && <PianoVoiceSlots source={pianoNotes} />}
       {cue && showNotes && <PianoNotes source={pianoNotes} />}
       {sceneNumber !== null && sceneNumber > 0 && (!liveSet && !coda || sceneNumber===68) && <StimulusBar scene={sceneNumber} paused={paused}

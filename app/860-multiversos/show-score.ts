@@ -15,7 +15,7 @@ export const isDiagonalStudy = (cue: number | null) => cue === TWO_STUDY_CUE || 
 export const isVerticalStudy = (cue: number | null) => cue === THREE_STUDY_CUE || cue === SIX_STUDY_CUE;
 export const isNumberStudy = (cue: number | null) => cue === NUMBER_STUDY_CUE || cue === MIRROR_STUDY_CUE || isVerticalStudy(cue) || isDiagonalStudy(cue) || isClosingStudy(cue);
 export const NUMEROLOGY_PROLOGUE_CUE = 21;
-export const TONAL_FIRST_CUE = 16; // The fractal introduces the tempered live keyboard.
+export const TONAL_FIRST_CUE = 21; // Visible scene 20 begins equal temperament.
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
 export const FUTURIST_PRELUDE_CUE = 43; // Eco de letras · escena 42 visible.

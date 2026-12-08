@@ -77,6 +77,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
       const tiles=turn(stages[stage],stage,progress-stage).filter(t=>
         t.normal[0]+t.normal[1]+t.normal[2]>.001).sort((a,b)=>
         a.center[0]+a.center[1]+a.center[2]-b.center[0]-b.center[1]-b.center[2]);
+      const lit: {hz:number;x:number;y:number}[][]=[[],[],[]];
       for(let track=0;track<3;track++){
         const pen=pens[track], notes=current.current.live[track];
         pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,192,208);
@@ -85,6 +86,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
           const frequency=current.current.keys[track][Math.floor(t.address/9)][t.address%9].frequency;
           const active=notes.includes(frequency);
           pen.beginPath();t.corners.forEach((p,i)=>{const [x,y]=project(p);if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);});pen.closePath();
+          if(active){const [x,y]=project(t.center);lit[track].push({hz:frequency,x,y});}
           pen.fillStyle=active?"#ffffdb":palette[(t.color+track*2)%6];pen.fill();
           if(notes.length && !active){pen.fillStyle="rgba(255,237,172,.22)";pen.fill();}
           pen.strokeStyle=active?"#ffd34d":"#11141a";pen.lineWidth=active?.11:.07;pen.stroke();
@@ -92,6 +94,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
       }
       const w=canvas.width,h=canvas.height, unit=Math.max(w/7,h/5);
       ctx.fillStyle="#14151c";ctx.fillRect(0,0,w,h);
+      const anchors=new Map<number,{x:number;y:number;distance:number}>();
       for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++){
         const track=((col+row)%3+3)%3;
         const x=w/2+(col+(Math.abs(row)%2)*.5)*unit;
@@ -101,12 +104,26 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
         ctx.rotate(Math.sin(seed+track)*.43*spread);
         const width=unit*1.27;
         ctx.drawImage(sheets[track],-width/2,-width*104/192,width,width*208/192);
-        // Keep an active cube recognizable even when its assigned sticker faces away.
-        if(current.current.live[track].length){
-          ctx.beginPath();ctx.arc(0,0,unit*.043,0,2*Math.PI);ctx.fillStyle="#fff2a7";ctx.fill();
+        if(lit[track].length){
+          const matrix=ctx.getTransform();
+          for(const tile of lit[track]){
+            const px=tile.x*29*width/192, py=tile.y*29*width/192;
+            const sx=matrix.a*px+matrix.c*py+matrix.e, sy=matrix.b*px+matrix.d*py+matrix.f;
+            if(sx<0 || sy<0 || sx>w || sy>h)continue;
+            const distance=(sx-w/2)**2+(sy-h/2)**2;
+            if(distance<(anchors.get(tile.hz)?.distance??Infinity))anchors.set(tile.hz,{x:sx,y:sy,distance});
+          }
         }
         ctx.restore();
       }
+      const chord=[...anchors].sort(([a],[b])=>a-b);
+      ctx.save();ctx.strokeStyle="rgba(255,231,153,.92)";ctx.shadowColor="#ffc04a";ctx.shadowBlur=6;ctx.lineWidth=2;
+      for(let i=1;i<chord.length;i++){
+        const a=chord[i-1][1],b=chord[i][1],dx=b.x-a.x,dy=b.y-a.y;
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+dx*.39-dy*.055,a.y+dy*.39+dx*.055);
+        ctx.lineTo(a.x+dx*.62+dy*.045,a.y+dy*.62-dx*.045);ctx.lineTo(b.x,b.y);ctx.stroke();
+      }
+      ctx.restore();
     };
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();};

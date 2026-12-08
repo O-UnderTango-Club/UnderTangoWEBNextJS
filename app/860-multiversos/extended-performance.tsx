@@ -185,7 +185,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     };
     const players = CUBE_TRACKS.map(track => createPerformanceNotes(bus, notes => publishNotes(track,notes), undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
       study ? (gain,hz,velocity,ended) => {
-        const index = Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;
+        const index = numeric ? Math.round(hz/111)-1 : Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;
         return playStudyFace(gain,hz,velocity,ended,index,studyColor.current);
       } : undefined));
     const melodic = study ? createPerformanceNotes(bus, notes => {
@@ -374,7 +374,7 @@ export function ExtendedPerformanceControls({ performance, paused, scene }: { pe
   if (!three && !timbre) {
     return <div className="extended-settings">
       {tuning}
-      <p>{scene===16 ? "El teclado entra en afinación temperada mientras se apaga la lupera. Cada nueve teclas cambia el timbre." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>
+      <p>{scene===16 ? "El teclado recorre los armónicos de 111 Hz mientras se apaga la lupera. Cada nueve teclas cambia el timbre." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>
       {(scene===88 || scene===89) && <p>CC64 · Pedal de resonancia del piano.</p>}
       {scene===79 && <p>Graves hasta Fa2 para el bombo, de Fa♯2 a Si3 para el bajo y desde Do4 para la melodía.</p>}
     </div>;

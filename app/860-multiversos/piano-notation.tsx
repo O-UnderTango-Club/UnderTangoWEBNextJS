@@ -110,3 +110,13 @@ export function PianoNotes({source}:{source:PianoNotation}) {
     })}
   </ol>;
 }
+
+export function KeyLights({source}:{source:PianoNotation}){
+  const notes=useSyncExternalStore(source.subscribe,source.getSnapshot,()=>empty);
+  return <div aria-hidden="true" style={{position:"absolute",inset:0,pointerEvents:"none",zIndex:3,mixBlendMode:"screen",overflow:"hidden"}}>
+    {notes.map(note=>{
+      const x=8+84*Math.min(1,Math.max(0,(note-21)/87)), hue=(note%12)*30;
+      return <div key={note} style={{position:"absolute",inset:0,background:`radial-gradient(ellipse 30% 70% at ${x}% 52%,hsla(${hue},100%,72%,.9),hsla(${hue},95%,55%,.36) 43%,transparent 100%)`}}/>;
+    })}
+  </div>;
+}

@@ -108,7 +108,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         else {
           sustained.delete(key);
           const pitch = numeric ? CUBE_FIRST_MIDI + note - firstMidi : note;
-          if (velocity <= 0 || !numeric || pitch >= CUBE_FIRST_MIDI) play(key,pitch,velocity);
+          if (velocity <= 0 || scene===15 || !numeric || pitch >= CUBE_FIRST_MIDI) play(key,pitch,velocity);
         }
       },
       sustainMidi:scene!==88 && scene!==89 ? undefined : (device,channel,down)=>{

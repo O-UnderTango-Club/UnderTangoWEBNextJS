@@ -622,7 +622,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         }
         // The opening pulse and noise can be cut mid-wave on press or release.
         // Taper the recorded interval before rotating it onto the loop grid.
-        if(takeScene===1 || takeScene===2){
+        if(tempoScene===1 || tempoScene===2){
           const first=Math.max(0,Math.round(start*ctx.sampleRate)-Math.round(base*ctx.sampleRate));
           const last=Math.min(length,Math.round(gestureEnd*ctx.sampleRate)-Math.round(base*ctx.sampleRate));
           const fade=Math.min(Math.round(.003*ctx.sampleRate),Math.floor((last-first)/2));

@@ -1,7 +1,7 @@
 import {useEffect, useRef} from "react";
 import {useProjectionSignals} from "./projection-signals";
 
-import {PERCUSSION_PATTERNS,isPercussionScene,isPlayedPercussionScene,percussionStep,type PercussionScene} from "./score-percussion";
+import {PERCUSSION_PATTERNS,isPercussionScene,isPlayedPercussionScene,percussionStep,type PercussionScene,type PercussionCapture} from "./score-percussion";
 import {useTempo} from "./tempo";
 
 export const REFERENCE_VISUALS = {
@@ -315,8 +315,8 @@ function drawTower(g:Drawing,f:Frame,r:number,color:Color) {
   circle(g,0,0,.022+.012*f.hit);g.fillStyle=color;g.fill();
 }
 
-export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
-  scene:ReferenceScene;clock:AudioContext;beginsAt:number;duration:number;paused:boolean;choice?:Choice;
+export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice,capture}:{
+  capture?:PercussionCapture;scene:ReferenceScene;clock:AudioContext;beginsAt:number;duration:number;paused:boolean;choice?:Choice;
 }) {
   const surface=useRef<HTMLCanvasElement>(null);
   const signals=useProjectionSignals();
@@ -345,7 +345,11 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
       const t=Math.max(0,clock.currentTime-beginsAt);
       const p=clamp(t/Math.max(.1,duration));
       const {low,mid,high,rms,attack}=signals.current;
-      const rhythmStep=percussionStep(signals.percussion);
+      const take=capture?.current;
+      const rhythmStep=scene===15
+        ? (take && take.context===clock && clock.currentTime>=take.start && clock.currentTime<take.end
+          ? Math.floor((clock.currentTime-take.start)*bpm/15)%16 : null)
+        : percussionStep(signals.percussion);
       const f:Frame={t,p,rhythmStep,elapsedBeats:t*bpm/60,low,mid,high,hit:Math.max(attack,Math.min(.7,rms*2)),reduced};
       const vote=scene===92||scene===96||scene===100;
       const side=scene===31||scene===45;
@@ -374,6 +378,6 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
     resize.observe(view);
     paint(performance.now());
     return ()=>{cancelAnimationFrame(pending);resize.disconnect();};
-  },[beatOrigin,beginsAt,bpm,clock,color,direction,duration,paused,scene,signals]);
+  },[beatOrigin,beginsAt,bpm,capture,clock,color,direction,duration,paused,scene,signals]);
   return <canvas className="reference-visual" data-reference-scene={scene} role="img" aria-label={REFERENCE_VISUALS[scene]} ref={surface}/>;
 }

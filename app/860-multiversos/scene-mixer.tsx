@@ -24,7 +24,7 @@ import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
-import { playHouseTake, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
+import { HOUSE_TAP, measuredHouseBpm, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
 
 type BankAction = keyof typeof BANK_ACTIONS;
 type BankMessage = {id:string;alias?:string;value:number;type:"cc"|"note"|"bend";reserved:boolean;label:string};
@@ -136,7 +136,7 @@ function phaseInCycle(time:number, cycle:number) {
 
 export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
-  takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number})=>void;
+  takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number}, downbeat?:number)=>void;
   filmLayer: ReactNode;
   narrationOutput: GainNode|null;
   rubikNotes: RubikNotes;
@@ -531,6 +531,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     if(!scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
     if(paused || requesting)return;
     const ctx=input.context as AudioContext;
+    const beat = plan?.beat ?? 60/bpm;
     const captureCycle = plan ? plan.bars*plan.meter*beat : autoStart ? beatsRequested * beat : cycle;
     if(autoStart && captureCycle>180){setMessage(`${beatsRequested} golpes superan los 3 minutos al BPM de grabación elegido.`);return;}
     if(captureCycle>180.000001){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
@@ -582,8 +583,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         (sources[0] === recordingMonitor || sources[0] === recordingDj);
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const beatsInHouse=plan ? Math.round(plan.bars*plan.meter) : 0;
-      const click=plan?.scene===15 ? playHouseTake(input,base,beat,beatsInHouse) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
+      const click=plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -637,7 +637,10 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       }
       function storeLoop(channels:Float32Array[]){
         if(released || attempt!==generation.current)return;
-        if(plan){countingTake.current=false;setCountIn(null);if(cue)onTakeComplete(cue);}
+        if(plan){countingTake.current=false;setCountIn(null);if(cue){
+          if(plan.scene===15) transport.startMeasuredTempo(ctx,60/beat,end);
+          onTakeComplete(cue,plan.scene===15 ? end : undefined);
+        }}
         const recordedGestures = gestures.finish(gestureEnd);
         dispose();pending.current.delete(kind);
         const old=currentClips.current.find(c=>c.slot===slot);
@@ -669,8 +672,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
           channel.set(samples.subarray(0,firstPart),offset);
           if(offset)channel.set(samples.subarray(firstPart));
         });
-        const referenceBpm = playbackTempo.current;
-        const playbackOrigin = loopClock(ctx, referenceBpm);
+        const referenceBpm = plan?.scene===15 ? 60/beat : playbackTempo.current;
+        const playbackOrigin = plan?.scene===15 ? end : loopClock(ctx, referenceBpm);
         // The ring buffer begins offset frames before the first captured sample.
         const alignStudy = takeScene !== null && takeScene >= NUMBER_STUDY_CUE && takeScene < NUMBER_STUDY_CUE + 9;
         const lag = alignStudy ? studyTakeLag(channels,ctx.sampleRate,beat,base-origin) : 0;
@@ -689,8 +692,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         }
         setClips(all=>[...all.filter(c=>c.slot!==slot),{
           id,slot,stopped,layer:plan?.scene ?? (isolated ? takeScene : undefined) ?? undefined,mode:kind,scene:label,buffer,meter,bars:takeBars,
-          recordedBpm:bpm, playbackReferenceBpm:referenceBpm, phaseBeat, wave:loopWave(buffer), gestures:recordedGestures,
-          launchBeat:kind==="matrix" ? (base+captureCycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
+          recordedBpm:60/beat, playbackReferenceBpm:referenceBpm, phaseBeat, wave:loopWave(buffer), gestures:recordedGestures,
+          launchBeat:plan?.scene===15 ? 0 : kind==="matrix" ? (base+captureCycle-loopClock(ctx,playbackTempo.current))*playbackTempo.current/60 : undefined,
           volume:latestBankVolumes.current.get(slot) ?? old?.volume ?? volume,muted:old?.muted ?? false,
         }]);
         if(!pending.current.size)setState("idle");
@@ -817,7 +820,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         gain.gain.value = 0;
         source.buffer = clip.buffer; source.loop = true;
         source.playbackRate.value=rate;
-        source.connect(gain).connect(clip.studySlot===undefined ? slotOutput(clip.slot,master) : destination);
+        source.connect(gain).connect(clip.studySlot===undefined ? (inheritedFade.current?.ids.has(clip.id) ? inheritedFade.current.bus : slotOutput(clip.slot,master)) : destination);
         voice = {bpm:playbackBpm,rate,gain,source,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
           dispose:()=>{source.onended=null;source.stop();source.disconnect();gain.disconnect();}};
         voices.current.set(clip.id,voice);
@@ -868,6 +871,31 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   }
   const clearAtTransition = useRef(emptyBank);
   useLayoutEffect(() => { clearAtTransition.current = emptyBank; });
+  // Fade only the clips inherited by visible scene 17. New recordings use fresh slot outputs.
+  const inheritedFade=useRef<{ids:Set<number>;bus:GainNode}|null>(null);
+  useLayoutEffect(()=>{
+    if(takeScene!==18 || !cue || !master)return;
+    const ctx=master.context, bus=ctx.createGain();
+    const ids=new Set(currentClips.current.map(c=>c.id));
+    const oldOutputs=Array.from(slotOutputs.current.values());
+    slotOutputs.current.clear();
+    bus.connect(master);
+    for(const {node} of oldOutputs){node.disconnect();node.connect(bus);}
+    const end=cue.beginsAt+seconds;
+    bus.gain.setValueAtTime(Math.max(0,Math.min(1,(end-ctx.currentTime)/Math.max(.01,seconds))),ctx.currentTime);
+    bus.gain.linearRampToValueAtTime(0,Math.max(ctx.currentTime,end));
+    inheritedFade.current={ids,bus};
+    return ()=>{
+      inheritedFade.current=null;
+      for(const clip of currentClips.current){
+        if(!ids.has(clip.id))continue;
+        halt(clip.id);occupied.current.delete(clip.slot);
+      }
+      setClips(all=>all.filter(c=>!ids.has(c.id)));
+      for(const {node} of oldOutputs)node.disconnect();
+      bus.disconnect();
+    };
+  },[takeScene,cue,master]);
   const fading = useRef<{scene:number;bus:GainNode;study:GainNode|null;start:number;done:boolean}|null>(null);
   useLayoutEffect(() => {
     let run=fading.current;
@@ -893,8 +921,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       finish(run);
       run=fading.current=null;
     }
-    if ((takeScene!==16 && takeScene!==LOOP_FADE_CUE && takeScene!==FUTURIST_PRELUDE_CUE) || !master || start===undefined) return;
-    const active=run ?? {scene:takeScene,bus:master,study:takeScene!==16 ? studyOutput : null,start,done:false};
+    if ((takeScene!==LOOP_FADE_CUE && takeScene!==FUTURIST_PRELUDE_CUE) || !master || start===undefined) return;
+    const active=run ?? {scene:takeScene,bus:master,study:studyOutput,start,done:false};
     fading.current=active;
     if (active.done) return;
     const ctx=master.context, now=ctx.currentTime;
@@ -1022,9 +1050,32 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     setWaiting(false);setCountIn(null);setLayerState("Detenido");
     if(!pending.current.size)setState("idle");
   }
+  const [measured,setMeasured]=useState<{cue:NonNullable<typeof cue>;bpm:number;base:number}|null>(null);
+  const [tapCount,setTapCount]=useState(0);
+  useLayoutEffect(()=>{
+    setMeasured(null); setTapCount(0);
+    if(takeScene!==15 || !cue || paused)return;
+    const taps:number[]=[];
+    const tap=(event:Event)=>{
+      const hit=event as CustomEvent<{context:BaseAudioContext;time:number}>;
+      if(hit.detail.context!==cue.context || taps.length>=4)return;
+      hit.preventDefault();
+      taps.push(hit.detail.time);
+      setTapCount(taps.length);
+      if(taps.length===4){
+        const tempo=measuredHouseBpm(taps,playbackTempo.current);
+        setMeasured({cue,bpm:tempo,base:taps[3]+60/tempo});
+      }
+    };
+    window.addEventListener(HOUSE_TAP,tap);
+    return ()=>window.removeEventListener(HOUSE_TAP,tap);
+  },[cue,takeScene,paused]);
   useEffect(()=>() => {endLayerTake();armed.current=null;layer.current=null;},[cue,takeScene]);
   useEffect(()=>{
     if(takeScene===null || (!isEntryTake(takeScene) && !hasScoredTake(takeScene)) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
+    if(takeScene===15 && measured?.cue!==cue)return;
+    const measuredTake=takeScene===15 ? measured : null;
+    const beat=60/(measuredTake?.bpm ?? bpm);
     const entry=isEntryTake(takeScene);
     const slot=entry ? (takeScene===15 ? 0 : (takeScene-17)%BANK_SIZE) : takeSlot(takeScene);
     const duration=entry ? studyDuration*beat : takeBeats*beat;
@@ -1037,7 +1088,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const now=Math.max(cue.beginsAt,cue.context.currentTime);
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
-    const base=origin+(entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(elapsedBeats))*beat;
+    const handoff=takeScene===18 && Math.abs(origin-cue.beginsAt)<.001;
+    const base=measuredTake?.base ?? (handoff ? origin : origin+(entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(elapsedBeats))*beat);
     const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
     for (const [mode,take] of pending.current) {
@@ -1092,6 +1144,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
+    {takeScene===15 && cue && <output style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none"}}>{measured?.cue===cue ? `S1 · ${measured.bpm} BPM · ${takeStatus}` : `Marcá cuatro negras · ${tapCount}/4`}</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}

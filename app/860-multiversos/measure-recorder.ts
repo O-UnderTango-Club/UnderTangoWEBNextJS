@@ -59,12 +59,38 @@ export function prepareMeasureRecorder(ctx: AudioContext) {
 }
 
 const readyContexts = new WeakSet<AudioContext>();
+// Exercise the actual capture path once while the audio engine starts.
+function primeRecorder(ctx: AudioContext) {
+  const frames = 8192 + 128;
+  const start = Math.ceil(ctx.currentTime * ctx.sampleRate);
+  const silence = ctx.createConstantSource();
+  silence.offset.value = 0;
+  const capture = captureFactory(ctx)(start, frames, start + frames, cleanup);
+  let closed = false;
+  function cleanup() {
+    if (closed) return;
+    closed = true;
+    window.clearTimeout(timeout);
+    silence.disconnect();
+    capture.stop();
+  }
+  const timeout = window.setTimeout(cleanup, 2000);
+  silence.connect(capture.node);
+  capture.node.connect(ctx.destination);
+  silence.start();
+  silence.stop((start + frames) / ctx.sampleRate);
+}
+
 export function warmRecorder(ctx: AudioContext) {
   if (!ctx.audioWorklet || readyContexts.has(ctx)) return;
   return new Promise<void>(resolve => {
     // Keep the existing capture fallback available if the browser stalls loading the module.
     const timer = window.setTimeout(resolve, 1000);
-    prepareMeasureRecorder(ctx).then(() => { readyContexts.add(ctx); }, () => {}).finally(() => {
+    prepareMeasureRecorder(ctx).then(() => {
+      if (readyContexts.has(ctx)) return;
+      readyContexts.add(ctx);
+      primeRecorder(ctx);
+    }).catch(() => {}).finally(() => {
       window.clearTimeout(timer);
       resolve();
     });

@@ -71,7 +71,42 @@ export function PianoRain({scene,target,paused}:{scene:number;target:number;paus
 }
 
 type GlassDrop = {x:number;y:number;startX:number;startY:number;endX:number;endY:number;
-  age:number;duration:number;radius:number;hue:number;bend:number;final:boolean};
+  age:number;duration:number;radius:number;hue:number;bend:number;final:boolean;wobble:number;shape:number};
+
+function paintWater(g:CanvasRenderingContext2D,x:number,y:number,r:number,d:GlassDrop){
+  const moving=Math.max(0,1-d.age/d.duration);
+  const pulse=d.wobble*.26*Math.sin(d.wobble*42);
+  g.save();g.translate(x,y);
+  g.scale(r*(1+pulse-.09*moving),r*(1-pulse+.17*moving));
+  const lean=.09*Math.sin(d.shape);
+  const outline=new Path2D();
+  outline.moveTo(lean,-.98);
+  outline.bezierCurveTo(.55,-.99,.88,-.53,.96,.03);
+  outline.bezierCurveTo(1.12,.62,.62,.99,.06,1);
+  outline.bezierCurveTo(-.64,1.04,-1.06,.61,-.98,.06);
+  outline.bezierCurveTo(-.91,-.55,-.63,-.94,lean,-.98);outline.closePath();
+  g.save();g.translate(.06,.13);g.fillStyle="rgba(8,16,23,.25)";g.fill(outline);g.restore();
+  const lens=g.createRadialGradient(-.18,-.33,.04,.03,.04,1.08);
+  lens.addColorStop(0,"rgba(242,252,255,.11)");
+  lens.addColorStop(.52,"hsla("+d.hue+",68%,52%,.16)");
+  lens.addColorStop(.83,"hsla("+d.hue+",78%,55%,.31)");
+  lens.addColorStop(.94,"rgba(9,21,32,.55)");
+  lens.addColorStop(1,"rgba(195,224,237,.58)");
+  g.fillStyle=lens;g.fill(outline);
+  g.clip(outline);
+  const light=g.createRadialGradient(.16,.65,0,.12,.72,.82);
+  light.addColorStop(0,"hsla("+d.hue+",88%,80%,.72)");
+  light.addColorStop(.46,"hsla("+d.hue+",84%,65%,.24)");light.addColorStop(1,"rgba(255,255,255,0)");
+  g.fillStyle=light;g.fillRect(-1.2,-1.2,2.4,2.4);
+  g.lineCap="round";g.beginPath();g.moveTo(-.68,-.37);
+  g.bezierCurveTo(-.58,-.66,-.34,-.78,-.11,-.79);
+  g.lineWidth=.095;g.strokeStyle="rgba(251,255,255,.9)";g.stroke();
+  g.beginPath();g.ellipse(-.43,-.49,.105,.045,-.6,0,Math.PI*2);
+  g.fillStyle="rgba(255,255,255,.84)";g.fill();
+  g.beginPath();g.moveTo(.27,.85);g.quadraticCurveTo(.61,.82,.78,.60);
+  g.strokeStyle="rgba(219,247,255,.60)";g.lineWidth=.047;g.stroke();g.restore();
+}
+
 export function GlassRain({target,paused,onComplete}:{target:number;paused:boolean;onComplete:()=>void}){
   const surface=useRef<HTMLCanvasElement>(null);
   const state=useRef({target,paused,onComplete});
@@ -88,7 +123,7 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
       const x=.12+.76*Math.random(), y=.08+.54*Math.random();
       drops.push({x,y,startX:x,startY:y,endX:closing?.5:Math.max(.12,Math.min(.88,x+.16*(Math.random()-.5))),
         endY:closing?.5:y+.08+.18*Math.random(),age:0,duration:.8+.55*Math.random(),radius:.012+.01*velocity,
-        hue:260-250*Math.min(1,Math.max(0,note/127)),bend:.035*(Math.random()-.5),final:closing});
+        hue:260-250*Math.min(1,Math.max(0,note/127)),bend:.035*(Math.random()-.5),final:closing,wobble:0,shape:Math.random()*6.28});
     }
     function draw(now:number){
       const dt=state.current.paused?0:Math.min(.05,(now-last)/1000);last=now;
@@ -96,7 +131,7 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
       if(canvas!.width!==w || canvas!.height!==h){canvas!.width=w;canvas!.height=h;}
       const g=pen!;g.clearRect(0,0,w,h);
       for(const d of drops){
-        d.age+=dt;
+        d.age+=dt;d.wobble=Math.max(0,d.wobble-dt);
         const t=Math.min(1,d.age/d.duration),p=t*(2-t);
         d.x=d.startX+(d.endX-d.startX)*p+d.bend*Math.sin(Math.PI*2*p);
         d.y=d.startY+(d.endY-d.startY)*p;
@@ -110,14 +145,14 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
           const area=a.radius*a.radius+b.radius*b.radius,share=b.radius*b.radius/area;
           a.x+=(b.x-a.x)*share;a.y+=(b.y-a.y)*share;
           a.hue+=(((b.hue-a.hue+540)%360)-180)*share;
+          a.wobble=.55;
           a.radius=Math.min(.115,Math.sqrt(area));
           a.startX=a.endX=a.x;a.startY=a.endY=a.y;a.bend=0;a.age=a.duration;
           drops.splice(j,1);
         }
         const r=unit*(a.radius+(a.final?.11*Math.min(1,a.age/a.duration):0));
         const x=Math.max(r,Math.min(w-r,a.x*w)),y=Math.max(r,Math.min(h-r,a.y*h));
-        g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle="hsla("+a.hue+",85%,58%,.82)";g.fill();
-        g.beginPath();g.arc(x-r*.23,y-r*.26,r*.19,0,2*Math.PI);g.fillStyle="rgba(235,249,255,.75)";g.fill();
+        if(r>0) paintWater(g,x,y,r,a);
       }
       if(impact>=0){
         impact+=dt;const fade=Math.max(0,1-impact/.85);

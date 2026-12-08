@@ -1021,7 +1021,6 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       const {slot,action}=assignment;
       const clip=clips.find(c=>c.slot===slot);
       if(action==="volume"){
-        chooseDestination(slot);
         changeBankVolume(slot, value * 100);
         return;
       }
@@ -1029,7 +1028,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       if(downControls.current.has(id))return;
       downControls.current.add(id);
       if(action==="select"){chooseDestination(slot,true);return;}
-      if(!clip){chooseDestination(slot);return;}
+      if(!clip)return;
       if(action==="stop" || (action==="toggle" && !clip.stopped))stopClip(clip.id);
       else launch(clip.id,action==="toggle" ? "play" : action);
     }

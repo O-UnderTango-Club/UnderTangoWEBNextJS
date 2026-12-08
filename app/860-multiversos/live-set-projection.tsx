@@ -3,6 +3,7 @@ import {hasReferenceVisual, ReferenceVisual} from "./reference-visuals";
 import { useTempo } from "./tempo";
 import { InterludeWeave } from "./interlude-weave";
 import { ResonantVisuals } from "./resonant-visuals";
+import { BlueLightThreads } from "./blue-light-threads";
 import { useProjectionSignals } from "./projection-signals";
 import { FoldProjection } from "./fold-projection";
 import { drawStitchedHand } from "./stitched-hand";
@@ -557,6 +558,7 @@ export function LiveSetProjection(props: LiveSetProps) {
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
       : study ? <ReactiveStudy key={study} study={study} paused={paused} />
       : <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+    {scene===44 && <BlueLightThreads paused={paused} />}
     {layers && props.loopDrawing}
     {!tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}

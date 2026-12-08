@@ -75,10 +75,10 @@ const cues = [
   [35, "Cuerda pulsada", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
   [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "El punto pensado", 18],
-  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 206], [44, SHOW_INTERLUDES[44], 8], [45, "Espiral expansiva", 18],
+  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 206], [53, SHOW_INTERLUDES[53], 8], [45, "Espiral expansiva", 18],
   [46, SHOW_INTERLUDES[46], 8], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],
   [49, SHOW_INTERLUDES[49], 8], [50, SHOW_INTERLUDES[50], 8], [51, SHOW_INTERLUDES[51], 8],
-  [52, SHOW_INTERLUDES[52], 8], [53, SHOW_INTERLUDES[53], 8], [54, SHOW_INTERLUDES[54], 8],
+  [52, SHOW_INTERLUDES[52], 8], [44, SHOW_INTERLUDES[44], 8], [54, SHOW_INTERLUDES[54], 8],
   [55, SHOW_INTERLUDES[55], 8], [56, SHOW_INTERLUDES[56], 8], [57, SHOW_INTERLUDES[57], 8],
   [58, SHOW_INTERLUDES[58], 8], [59, SHOW_INTERLUDES[59], 12],
   [60, "Primera voluntad · Hardstyle", 22], [61, "Seguimos de pie · Público", 40],
@@ -117,7 +117,7 @@ export const SHOW_SCORE = [...performanceOrder].sort((a,b)=>a.number-b.number);
 export const ACTIVE_SCORE = performanceOrder.filter(cue=>cue.number!==RETIRED_SCENE);
 export const SHOW_SCENE_COUNT = ACTIVE_SCORE.length-1;
 // Cue IDs remain stable for saved timings, DJ assignments, media and voting.
-export const displaySceneNumber = (id:number) => id===16 ? 15 : id===15 ? 16 : id>RETIRED_SCENE ? id-1 : id;
+export const displaySceneNumber = (id:number) => id===44 ? 52 : id===53 ? 43 : id===16 ? 15 : id===15 ? 16 : id>RETIRED_SCENE ? id-1 : id;
 export const activeCueId = (id:ShowScene):ShowScene => id===RETIRED_SCENE ? 18 : id;
 export const SHOW_TOTAL_SECONDS = SHOW_SCORE[SHOW_SCORE.length - 1].end;
 export const SHOW_EXTENDED_SECONDS: Record<number, number> = Object.fromEntries(

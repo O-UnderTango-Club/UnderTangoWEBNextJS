@@ -1,6 +1,4 @@
-import {useEffect} from "react";
 import {schedulePercussionHit,type PercussionVoice} from "./scene-instrument";
-import {useTempo} from "./tempo";
 
 const house=[
   {voice:"kick",steps:[0,4,8,12]},
@@ -9,9 +7,8 @@ const house=[
 ] as const;
 const evenHats={voice:"hat",steps:[0,2,4,6,8,10,12,14]} as const;
 export const PERCUSSION_PATTERNS = {
-  34:house,
-  64:house,
-  66:[{voice:"kick",steps:[0,4,8,11,14]},{voice:"clap",steps:[4,12]},evenHats],
+  15:house,
+  32:[{voice:"kick",steps:[0,4,8,11,14]},{voice:"clap",steps:[4,12]},evenHats],
   67:[{voice:"kick",steps:[0,3,6,10]},{voice:"snare",steps:[4,12]},evenHats],
   72:[{voice:"kick",steps:[0,4,8,12]},{voice:"snare",steps:[3,6,11,14]},evenHats],
 } satisfies Record<number,ReadonlyArray<{voice:PercussionVoice;steps:readonly number[]}>>;
@@ -20,8 +17,8 @@ export function isPercussionScene(scene:number|null):scene is PercussionScene {
   return scene!==null && Object.hasOwn(PERCUSSION_PATTERNS,scene);
 }
 // The electronic battery take layers its voices against the score clock.
-export function isPlayedPercussionScene(scene:number|null):scene is Exclude<PercussionScene,34> {
-  return isPercussionScene(scene) && scene!==34;
+export function isPlayedPercussionScene(scene:number|null):scene is PercussionScene {
+  return isPercussionScene(scene);
 }
 
 type PercussionSequence = {context:BaseAudioContext; start:number; end:number; stepSeconds:number; points:readonly number[]};
@@ -64,8 +61,8 @@ function createPercussionOutput(output:GainNode) {
   };
 }
 
-export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:GainNode,cursor:PercussionCursor,
-    onAttack:(frequency:number,velocity:number)=>void) {
+export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cursor:PercussionCursor,
+    onAttack:(frequency:number,velocity:number)=>void, transport:()=>{bpm:number;origin:number}) {
   const context=output.context;
   const drums=createPercussionOutput(output);
   const layers:ReadonlyArray<{voice:PercussionVoice;steps:readonly number[]}>=PERCUSSION_PATTERNS[scene];
@@ -78,64 +75,52 @@ export function createPlayedPercussion(scene:Exclude<PercussionScene,34>,output:
     }
   }
 
+  let timer:number|undefined, next=0, period=0, anchor=0, strength=1;
+  function queue(){
+    if(context.state!=="running")return;
+    const now=context.currentTime, {bpm,origin}=transport(), subdivision=15/bpm;
+    if(subdivision!==period || origin!==anchor){
+      drums.cancelFutureHits();period=subdivision;anchor=origin;
+      next=Math.ceil((now-origin)/period-.00001);
+      cursor.sequence={context,start:origin,end:Infinity,stepSeconds:period,points};
+    }
+    next=Math.max(next,Math.ceil((now-anchor-.006)/period));
+    while(anchor+next*period<now+.075){
+      playPoint((next%16+16)%16,Math.max(now,anchor+next*period),strength);next++;
+    }
+  }
+  function stop(){
+    if(timer!==undefined)window.clearInterval(timer);
+    timer=undefined;cursor.step=percussionStep(cursor);delete cursor.sequence;
+    drums.cancelFutureHits();period=0;
+  }
   return {
     press(id:string,note:number,velocity:number) {
       if (velocity<=0 || context.state!=="running" || held.has(id)) return;
       held.add(id);
       const now=context.currentTime;
-      const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
-      cursor.step=points[index];
-      playPoint(cursor.step,now,velocity);
+      if(scene===72){
+        const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
+        cursor.step=points[index];playPoint(cursor.step,now,velocity);
+      }else if(timer===undefined){
+        strength=velocity;queue();timer=window.setInterval(queue,20);
+      }
       onAttack(440*2**((note-69)/12),velocity);
     },
     release(id:string) {
-      held.delete(id);
+      held.delete(id);if(!held.size)stop();
     },
     releaseFrom(prefix:string) {
       for(const id of held) if(id.startsWith(prefix)) held.delete(id);
+      if(!held.size)stop();
     },
     releaseAll() {
-      held.clear();
+      held.clear();stop();
     },
     close() {
-      held.clear();
+      held.clear();stop();
       drums.close();
     },
   };
 }
 
-export const rhythmLayerVisible=(scene:PercussionScene,layer:number,elapsedBeats:number)=>
-  scene!==34 || elapsedBeats>=layer*4;
-
-export function useScorePercussion(scene:number|null,cue:{context:AudioContext;beginsAt:number}|null,
-    paused:boolean,output:GainNode|null) {
-  const {generalBpm:bpm,generalClock:clock}=useTempo(scene);
-  useEffect(()=>{
-    if(scene!==34 || !cue || !output || paused || output.context!==cue.context)return;
-    const {context,beginsAt}=cue;
-    const origin=clock(context), stepSeconds=60/bpm/4;
-    const drums=createPercussionOutput(output);
-    let next=Math.max(0,Math.ceil((Math.max(beginsAt,context.currentTime)-origin)/stepSeconds-1e-6));
-    const schedule=()=>{
-      if(context.state!=="running")return;
-      const now=context.currentTime;
-      next=Math.max(next,Math.ceil((now-origin-.006)/stepSeconds));
-      while(origin+next*stepSeconds<now+.085){
-        const stepAt=origin+next*stepSeconds;
-        const elapsed=(stepAt-beginsAt)/stepSeconds/4;
-        for(const [layer,{voice,steps}] of PERCUSSION_PATTERNS[scene].entries()){
-          if(rhythmLayerVisible(scene,layer,elapsed+1e-6) && (steps as readonly number[]).includes(next%16)){
-            drums.hit(scene,voice,Math.max(now,stepAt));
-          }
-        }
-        next++;
-      }
-    };
-    schedule();
-    const timer=window.setInterval(schedule,20);
-    return ()=>{
-      window.clearInterval(timer);
-      drums.close();
-    };
-  },[bpm,clock,cue,output,paused,scene]);
-}

@@ -1,12 +1,13 @@
 import {useEffect, useRef} from "react";
 import {useProjectionSignals} from "./projection-signals";
 
-import {PERCUSSION_PATTERNS,isPercussionScene,isPlayedPercussionScene,percussionStep,rhythmLayerVisible,type PercussionScene} from "./score-percussion";
+import {PERCUSSION_PATTERNS,isPercussionScene,isPlayedPercussionScene,percussionStep,type PercussionScene} from "./score-percussion";
 import {useTempo} from "./tempo";
 
 export const REFERENCE_VISUALS = {
   31:"Anillos ópticos y puntos concéntricos",
-  34:"El compás se dibuja por capas",
+  15:"Geometría del pulso House",
+  32:"Pentágono Jersey Club",
   41:"Silueta en contraluz y halo de colores",
   45:"Espiral óptica de discos",
   51:"Retícula de calor",
@@ -16,8 +17,6 @@ export const REFERENCE_VISUALS = {
   59:"Ascenso del fuego",
   60:"Ignición y brasas",
   62:"Para seguir de pie… seguí de pie",
-  64:"Geometría del pulso House",
-  66:"Pentágono Jersey Club",
   67:"Polígono asimétrico Detroit",
   72:"Síncopa en el círculo",
   89:"El registro de sala se funde a negro",
@@ -67,7 +66,6 @@ function drawRhythm(g:Drawing,scene:PercussionScene,f:Frame,r:number) {
   const radii=[r*.43,r*.64,r*.83];
   const groups=PERCUSSION_PATTERNS[scene];
   groups.forEach(({steps},index)=>{
-    if(!rhythmLayerVisible(scene,index,f.elapsedBeats))return;
     const radius=radii[index], color=ink[index];
     circle(g,0,0,radius);g.strokeStyle=color;g.globalAlpha=.17;g.lineWidth=1;g.stroke();
     const vertices=steps.map(n=>point(n,radius));
@@ -323,8 +321,8 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
   const surface=useRef<HTMLCanvasElement>(null);
   const signals=useProjectionSignals();
   const tempo=useTempo(scene);
-  const bpm=scene===34 ? tempo.generalBpm : tempo.bpm;
-  const beatOrigin=scene===34 ? tempo.generalClock : tempo.clock;
+  const bpm=scene===32 ? tempo.generalBpm : tempo.bpm;
+  const beatOrigin=scene===32 ? tempo.generalClock : tempo.clock;
   const color=choice?.color ?? "#78c4ef", direction=choice?.direction;
   useEffect(()=>{
     const canvas=surface.current;
@@ -347,12 +345,11 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice}:{
       const t=Math.max(0,clock.currentTime-beginsAt);
       const p=clamp(t/Math.max(.1,duration));
       const {low,mid,high,rms,attack}=signals.current;
-      const rhythmStep=scene===34 ? (Math.max(0,clock.currentTime-beatOrigin(clock))*bpm/60%4)*4
-        : percussionStep(signals.percussion);
+      const rhythmStep=percussionStep(signals.percussion);
       const f:Frame={t,p,rhythmStep,elapsedBeats:t*bpm/60,low,mid,high,hit:Math.max(attack,Math.min(.7,rms*2)),reduced};
       const vote=scene===92||scene===96||scene===100;
       const side=scene===31||scene===45;
-      const r=side ? Math.min(w*.20,h*.34) : Math.min(w,h)*(scene===34 ? .36 : vote ? .18 : scene>=90 ? .32 : .40);
+      const r=side ? Math.min(w*.20,h*.34) : Math.min(w,h)*(scene===32 ? .36 : vote ? .18 : scene>=90 ? .32 : .40);
       context.save();
       const x=side ? w*.76 : vote || scene===91 ? w*.72 : w*.5;
       const y=vote || scene===91 ? h*.27 : scene>=90 ? h*.44 : h*.5;

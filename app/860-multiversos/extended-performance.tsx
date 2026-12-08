@@ -54,7 +54,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const studyColor = useRef(16);
   studyColor.current = study && scene !== null && scene >= 23 ? scene : 16;
   const voiceGroup = study ? 16 : scene;
-  const percussion=!study && !!ritualLayer(scene);
+  const percussion=!study && !isPlayedPercussionScene(scene) && !!ritualLayer(scene);
   const transport=useRef({bpm,beatOrigin});
   transport.current={bpm,beatOrigin};
   const player = useRef<{ strike: (id: string, track: CubeTrack, index: number, velocity: number) => void; release: (id: string) => void } | null>(null);
@@ -87,7 +87,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       attack.current={count:attack.current.count+1,frequency,velocity};
     };
     const synth=percussionCursor && isPlayedPercussionScene(scene)
-      ? createPlayedPercussion(scene,bus,percussionCursor,onAttack)
+      ? createPlayedPercussion(scene,bus,percussionCursor,onAttack,()=>({bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context)}))
       : createSceneInstrument(scene,bus,a4,()=>{
         const guide = leadInClock.current;
         return guide?.context === bus.context ? guide
@@ -171,7 +171,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const histories = useMemo(() => CUBE_TRACKS.map(() => createVisualHistory()), [voiceGroup, clock]);
 
   useEffect(() => {
-    if (!manualOutput || !loopCue) return;
+    if (!manualOutput || !loopCue || loopScene===15) return;
     const bus = auditionOutput ? auditionRack.current?.input ?? auditionOutput : instrument.current;
     if (!bus) return;
     const publishNotes = (track: CubeTrack, notes: NoteFrequency[]) => {
@@ -183,7 +183,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       appendVisualNotes(histories[track], notes);
       startTransition(() => setLive(latest));
     };
-    const players = CUBE_TRACKS.map(track => createPerformanceNotes(bus, notes => publishNotes(track,notes), undefined, study ? .22 : .15, study || loopScene === 15, !numeric,
+    const players = CUBE_TRACKS.map(track => createPerformanceNotes(bus, notes => publishNotes(track,notes), undefined, study ? .22 : .15, study, !numeric,
       study ? (gain,hz,velocity,ended) => {
         const index = numeric ? Math.round(hz/111)-1 : Math.round(69 + 12*Math.log2(hz/a4)) - firstMidi;
         return playStudyFace(gain,hz,velocity,ended,index,studyColor.current);

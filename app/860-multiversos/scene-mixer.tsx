@@ -1098,7 +1098,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
       <details><summary>Grabación {bpm} BPM · {automatic ? `${takeBeats} golpes` : `${bars} × ${meter}`}</summary>
-      {isPlayedPercussionScene(takeScene) && <span>Un golpe por pulsación</span>}
+      {isPlayedPercussionScene(takeScene) && <span>{takeScene===72 ? "Un golpe por pulsación" : "Mantener tecla · patrón al BPM general"}</span>}
       <button disabled={!canPlayNote} title="Mantené P o este botón para escuchar una nota del instrumento de la escena. Soltá para cortarla." aria-label="Probar el instrumento de la escena con P" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
         onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
         onKeyUp={stopTone}>Probar nota · P</button>

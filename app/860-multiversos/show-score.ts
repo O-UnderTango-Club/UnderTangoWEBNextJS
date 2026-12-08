@@ -71,7 +71,7 @@ const cues = [
   [MIRROR_STUDY_CUE, "Ensayo numerológico · La dirección del 8", 0], [THREE_STUDY_CUE, "Ensayo numerológico · La vertical del 3", 0], [SIX_STUDY_CUE, "Ensayo numerológico · El descenso del 6", 0],
   [TWO_STUDY_CUE, "Ensayo numerológico · La diagonal del 2", 0], [SEVEN_STUDY_CUE, "Ensayo numerológico · El espejo del 7", 0], [FOUR_STUDY_CUE, "Ensayo numerológico · La diagonal del 4", 0], [FIVE_STUDY_CUE, "Ensayo numerológico · La diagonal del 5", 0],
   [IDENTITY_CUE, "Ensayo numerológico · El centro 0/9", 0], [SUMMARY_CUE, "Ensayo numerológico · Ocho direcciones", 0],
-  [32, "Bajo de pulso", 26], [33, "Pads abiertos", 23], [34, "Batería electrónica", 26],
+  [32, "Ritmo Jersey Club", 26], [33, "Bajo de pulso", 23], [34, "Pads abiertos", 26],
   [35, "Cuerda pulsada", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
   [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "El punto pensado", 18],

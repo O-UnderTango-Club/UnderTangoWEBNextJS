@@ -36,7 +36,7 @@ import { AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audio
 import { createPianoNotation, KeyLights, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
 import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
-import { isPlayedPercussionScene, useScorePercussion, type PercussionCapture, type PercussionCursor } from "./score-percussion";
+import { isPlayedPercussionScene, type PercussionCapture, type PercussionCursor } from "./score-percussion";
 import { isWeaveCue, useWeaveGesture } from "./interlude-gesture";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
 import { ExtendedArt, useExtendedArtAudio } from "./extended-art";
@@ -1626,7 +1626,7 @@ function ModuleZero({
   const audition = usePausedSceneOutput(paused ? scoreClock : null, masterVolume, synthVolume, filters);
   const manualOutput = (activeScene || finished) && cue ? (paused ? audition : synthOutputRef.current) : null;
   const closingSynth = finished || blackout || extendedScene === 111;
-  const keyboardScene = closingSynth ? 33 : extendedScene;
+  const keyboardScene = closingSynth ? 34 : extendedScene;
   const leadInClock = useRef<LeadInClock | null>(null);
   const percussionCue = isPlayedPercussionScene(extendedScene) ? cue : null;
   const percussionCursor = useMemo<PercussionCursor|null>(()=>percussionCue ? {step:null} : null,[percussionCue]);
@@ -1642,7 +1642,6 @@ function ModuleZero({
     earlyFade && earlyFade.cue===cue ? earlyFade.seconds : Infinity) : 0;
   const directionSeconds = fadeSeconds || ( blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0);
   useExtendedArtAudio(extendedScene === 88 || extendedScene === 89 || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
-  useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
   const hitPoint = useCallback((hit: PointStrike) => {
@@ -2755,7 +2754,7 @@ function ModuleZero({
                 setOpeningHitTarget(value);
               }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>}
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
-            {isPlayedPercussionScene(score.number) && <p>Cada pulsación toca el siguiente golpe del ciclo.</p>}
+            {isPlayedPercussionScene(score.number) && <p>{score.number===72 ? "Cada pulsación toca el siguiente golpe del ciclo." : "Mantené una tecla para tocar el patrón al BPM general. Soltala para detenerlo."}</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
             {(mode===88 || mode===89) && <label>Notas hasta romper el vidrio <input type="number" aria-label="Notas hasta romper el vidrio" min={1} max={512} key={rainNotes} defaultValue={rainNotes} onBlur={event=>{const n=event.currentTarget.valueAsNumber;if(Number.isFinite(n))setRainNotes(Math.max(1,Math.min(512,Math.round(n))));else event.currentTarget.value=String(rainNotes);}} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}} /></label>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}

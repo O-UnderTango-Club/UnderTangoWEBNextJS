@@ -6,8 +6,8 @@ import { harmonicFrequencyAt } from "./frequency-tuning";
 import { SHOW_INTERLUDES, TONAL_FIRST_CUE } from "./show-score";
 export const SCENE_INSTRUMENT_NAMES = {
   ...SHOW_INTERLUDES,
-  16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
-  32: "Bajo de pulso", 33: "Pads abiertos", 34: "Batería electrónica", 35: "Cuerda pulsada",
+  15: "Pulso House", 16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
+  32: "Ritmo Jersey Club", 33: "Bajo de pulso", 34: "Pads abiertos", 35: "Cuerda pulsada",
   36: "Acordes cortos", 37: "Bajo ácido", 38: "Melodía de sierra", 39: "Ensamble por registros",
   63: "Dub", 64: "House", 65: "Garage", 66: "Breakbeat", 67: "Electro", 68: "Techno", 69: "Trance",
   70: "Bombo psy", 71: "Bajo rodante", 72: "Contratiempo", 73: "Ácido", 74: "Solista Goa",
@@ -54,9 +54,8 @@ function orchestration(scene: InstrumentScene, note: number): Patch {
     case 59: return note<52 ? {color:"bass"} : {color:"lead"};
     case 16: return {color:faceColor(cubeIndexForMidi(note))};
     case 19: case 77: return {color:"hollow"};
-    case 32: return {color:"bass"};
-    case 33: case 76: return {color:"pad"};
-    case 34: return {color:kit(note)};
+    case 33: return {color:"bass"};
+    case 34: case 76: return {color:"pad"};
     case 35: return {color:"pluck"};
     case 36: return {color:"stab"};
     case 37: case 73: return {color:"acid"};
@@ -335,7 +334,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   function frequency(note:number,color:Color) {
     if (scene < TONAL_FIRST_CUE) return harmonicFrequencyAt(cubeIndexForMidi(note));
     // Bajo de pulso (visible scene 31) follows the full MIDI keyboard.
-    if (scene === 32) return Math.min(ctx.sampleRate * .46, tuning * 2 ** ((note - 69) / 12));
+    if (scene === 33) return Math.min(ctx.sampleRate * .46, tuning * 2 ** ((note - 69) / 12));
     let midi=note;
     if(color==="bass" || color==="doubleBass" || color==="kick" || (color==="acid" && scene!==74 && scene!==79)) {
       while(midi>51)midi-=12;

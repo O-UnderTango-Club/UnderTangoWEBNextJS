@@ -52,7 +52,7 @@ import { TempoControl, type TempoMidi } from "./tempo-control";
 import { prepareMirrorMembranes } from "./mirror-membrane";
 import { SceneMixer } from "./scene-mixer";
 import { SceneVideo, sceneFilms } from "./scene-video";
-import { schedulePercussionHit, usesSceneKeyboard } from "./scene-instrument";
+import { usesSceneKeyboard } from "./scene-instrument";
 import { DjConsole } from "./dj-console";
 import { FOCUS_CUE, type LeadInClock } from "./dj-lead-in";
 import { DJ_CONTROL, DJ_MIDI, herculesCommand, isInpulse200, type DjCommand, type DjMidiMessage } from "./dj-midi";
@@ -1772,22 +1772,17 @@ function ModuleZero({
     const mix=audioMix.current;
     if(!mix)return;
     const ctx=cue.context, initial=kickVolumeRef.current;
-    const beat=60/generalBpm, end=cue.beginsAt+nextAfterSeconds;
-    let next=Math.max(0,Math.ceil((ctx.currentTime-cue.beginsAt-.025)/beat)), last=-1;
-    const voices=new Set<ReturnType<typeof schedulePercussionHit>>();
+    const end=cue.beginsAt+nextAfterSeconds;
+    let last=-1;
     function tick(){
       const now=ctx.currentTime;
       const progress=Math.max(0,Math.min(1,(now-cue!.beginsAt)/Math.max(.01,nextAfterSeconds)));
       const volume=Math.round(initial+(70-initial)*progress);
       if(volume!==last){last=volume;setKickVolume(volume);}
-      while(cue!.beginsAt+next*beat<Math.min(end,now+.08)){
-        const at=cue!.beginsAt+next++*beat;
-        if(at>=now-.025)voices.add(schedulePercussionHit(mix!.leadKick,15,"kick",Math.max(now,at)));
-      }
     }
     tick();
     const timer=window.setInterval(tick,25);
-    return ()=>{window.clearInterval(timer);for(const voice of voices)voice.mute();if(ctx.currentTime>=end-.05)setKickVolume(70);};
+    return ()=>{window.clearInterval(timer);if(ctx.currentTime>=end-.05)setKickVolume(70);};
   },[extendedScene,cue,paused,generalBpm,nextAfterSeconds]);
 
   useEffect(() => {

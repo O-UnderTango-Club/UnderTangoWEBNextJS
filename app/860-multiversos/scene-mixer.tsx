@@ -1,4 +1,4 @@
-import { LOOP_FADE_CUE, LOOP_FADE_SECONDS, FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
+import { LOOP_FADE_CUE, LOOP_FADE_SECONDS, LOOP_SILENCE_SECONDS, FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
@@ -900,7 +900,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const ctx=master.context, now=ctx.currentTime;
     if(takeScene===FUTURIST_PRELUDE_CUE){finish(active);return;}
     const duration=takeScene===LOOP_FADE_CUE ? LOOP_FADE_SECONDS : Math.max(.01,seconds);
-    const end=start+Math.max(duration,seconds);
+    const end=start+Math.max(duration,seconds-(takeScene===LOOP_FADE_CUE ? LOOP_SILENCE_SECONDS : 0));
     if (now>=end) {finish(active);return;}
     for (const bus of [active.bus,active.study]) {
       if (!bus) continue;

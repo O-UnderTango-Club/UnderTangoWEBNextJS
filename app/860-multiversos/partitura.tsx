@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { BLACKOUT_CUE, LOOP_FADE_CUE, LOOP_FADE_SECONDS, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, LOOP_FADE_CUE, LOOP_FADE_SECONDS, LOOP_SILENCE_SECONDS, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1640,6 +1640,25 @@ function ModuleZero({
   const [earlyFade,setEarlyFade]=useState<{cue:SceneZeroCue;seconds:number}|null>(null);
   const fadeSeconds=extendedScene===LOOP_FADE_CUE ? Math.min(extendedSeconds[LOOP_FADE_CUE],
     earlyFade && earlyFade.cue===cue ? earlyFade.seconds : Infinity) : 0;
+  useLayoutEffect(()=>{
+    const monitor=audioMix.current?.monitor;
+    if(!monitor || !cue)return;
+    const gain=monitor.gain, now=monitor.context.currentTime;
+    if(extendedScene===LOOP_FADE_CUE){
+      const quietAt=cue.beginsAt+fadeSeconds-LOOP_SILENCE_SECONDS;
+      gain.cancelScheduledValues(now);
+      // Also silence tails and other live sources for the final two seconds.
+      const remaining=Math.max(0,quietAt-now);
+      gain.setValueAtTime(Math.min(1,remaining/LOOP_FADE_SECONDS),now);
+      if(remaining>0){
+        if(remaining>LOOP_FADE_SECONDS)gain.setValueAtTime(1,quietAt-LOOP_FADE_SECONDS);
+        gain.linearRampToValueAtTime(0,quietAt);
+      }
+    } else {
+      gain.cancelAndHoldAtTime(now);
+      gain.linearRampToValueAtTime(1,now+.025);
+    }
+  },[cue,extendedScene,fadeSeconds]);
   const directionSeconds = fadeSeconds || ( blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0);
   useExtendedArtAudio(extendedScene === 88 || extendedScene === 89 || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
@@ -2114,7 +2133,7 @@ function ModuleZero({
   }, [durations]);
   const playMode = (mode: ModuleZeroScene, asPreview: boolean, startPaused = false, direct = false) => {
     if (extendedScene===LOOP_FADE_CUE && mode===FUTURIST_PRELUDE_CUE && cue && !paused) {
-      const seconds=Math.max(0,cue.context.currentTime-cue.beginsAt)+LOOP_FADE_SECONDS;
+      const seconds=Math.max(0,cue.context.currentTime-cue.beginsAt)+LOOP_FADE_SECONDS+LOOP_SILENCE_SECONDS;
       setEarlyFade(previous=>previous?.cue===cue ? previous : {cue,seconds});
       return;
     }

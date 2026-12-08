@@ -77,7 +77,8 @@ export function createPerformanceMix(
   ];
   const sampleRack = createMasterFilters(samples, filteredSamples, destination === 1 ? filters : {}, houseRack.reverbImpulse);
   const djRack = createMasterFilters(dj, filteredDj, destination === 0 ? filters : {}, houseRack.reverbImpulse);
-  const monitor = protectPeaks(masters[0], HOUSE_CEILING);
+  const monitor = context.createGain();
+  protectPeaks(masters[0], HOUSE_CEILING).connect(monitor);
   const recording = protectPeaks(masters[1], SPEAKER_CEILING);
   const recordingDj = protectPeaks(masters[2], SPEAKER_CEILING);
   monitor.connect(context.destination);

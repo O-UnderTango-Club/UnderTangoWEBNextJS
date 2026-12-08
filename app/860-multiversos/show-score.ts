@@ -20,6 +20,8 @@ export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
 export const LOOP_FADE_CUE = 42; // El punto pensado, visible scene 41.
 export const LOOP_FADE_SECONDS = 5;
+export const LOOP_SILENCE_SECONDS = 2;
+export const PRELUDE_FADE_IN_SECONDS = 2;
 export const FUTURIST_PRELUDE_CUE = 43; // Eco de letras · escena 42 visible.
 // 206 s at Eco de letras + 114 s of following cues leave the 317.48 s
 // recording intact before the original Hardstyle 28 s lead-in.

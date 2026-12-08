@@ -5,7 +5,7 @@ import {DJ_CONTROL, DJ_MIDI, DJ_MIDI_NAMES, DJ_PADS, isDjPad, isInpulse200,
   type DeckSide, type DjCommand, type DjMidiMap, type DjMidiMessage, type DjMidiTarget, type DjPad} from "./dj-midi";
 import {MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment} from "./midi-reassignment";
 import { localMediaFiles, type LibraryFile } from "./media-library";
-import { ACTIVE_SCORE, displaySceneNumber, FUTURIST_PRELUDE_CUE, type ShowScene } from "./show-score";
+import { ACTIVE_SCORE, displaySceneNumber, FUTURIST_PRELUDE_CUE, PRELUDE_FADE_IN_SECONDS, type ShowScene } from "./show-score";
 import { useSavedSetting } from "./saved-setting";
 import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
@@ -16,10 +16,10 @@ import { fitBpm, MAX_BPM, MIN_BPM, useTempo } from "./tempo";
 type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; downbeat?:number; leadInRoot?:number; skipLeadIn?:boolean };
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
-type Launch = { trackId: string; startAt: number };
+type Launch = { trackId: string; startAt: number; fadeIn?:number };
 type PadPreset = { trackId: string; cueAt?: number; autoScene?: ShowScene };
 type ScheduledPad = { pad: DjPad; trackId: string; side: DeckSide };
-type DeckStarters = { current: Partial<Record<DeckSide,{ trackId: string; start: (at: number) => void }>> };
+type DeckStarters = { current: Partial<Record<DeckSide,{ trackId: string; start: (at: number, fadeIn?:number) => void }>> };
 type SceneEntry = { cue: ScoreCue; scene: ShowScene; pads: ScheduledPad[]; started: Set<DeckSide> };
 
 const unEstiloDificil: Track = {
@@ -134,6 +134,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   const audio = useRef<HTMLAudioElement>(null);
   const node = useRef<MediaElementAudioSourceNode|null>(null);
   const gain = useRef<GainNode|null>(null);
+  const entrance=useRef<GainNode|null>(null);
   const resumeAt = useRef(0);
   const resumeOnScorePlay = useRef(false);
   // A media element can only be attached to one AudioContext.
@@ -186,6 +187,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
         node.current.disconnect(); node.current=null;
       }
       gain.current?.disconnect(); gain.current=null;
+      entrance.current?.disconnect(); entrance.current=null;
     };
   },[contextState,onBusy,onPlayback,route.version,side]);
   function pause() {
@@ -196,7 +198,7 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
     setPlaying(false);onPlayback(side,false);
     if (!resumeOnScorePlay.current && !starting.current) onBusy(side,false);
   }
-  async function play(startAt?: number) {
+  async function play(startAt?: number, fadeIn?:number) {
     const el = audio.current;
     if (!el || !track || !output || output.context.state !== "running") return;
     const seconds = startAt ?? (hasPosition.current ? undefined : defaultStart);
@@ -217,17 +219,21 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
         node.current=context.createMediaElementSource(el);
         gain.current=context.createGain();
         gain.current.gain.value=level;
-        node.current.connect(gain.current).connect(output);
+        entrance.current=context.createGain();
+        node.current.connect(entrance.current).connect(gain.current).connect(output);
         context.addEventListener("statechange",contextState);
       }
       if (el.ended) el.currentTime=cue.current;
-      if (track.fadeIn && el.currentTime === 0 && gain.current) {
-        const now = output.context.currentTime;
-        gain.current.gain.cancelScheduledValues(now);
-        gain.current.gain.setValueAtTime(0, now);
-        gain.current.gain.linearRampToValueAtTime(level, now + track.fadeIn);
-      }
+      const secondsIn=fadeIn ?? (el.currentTime===0 ? track.fadeIn : 0);
+      const envelope=entrance.current?.gain;
+      envelope?.cancelScheduledValues(output.context.currentTime);
+      envelope?.setValueAtTime(secondsIn ? 0 : 1,output.context.currentTime);
       await el.play();
+      if(secondsIn && envelope && token===request.current){
+        const now=output.context.currentTime;
+        envelope.setValueAtTime(0,now);
+        envelope.linearRampToValueAtTime(1,now+secondsIn);
+      }
     } catch { if (token===request.current) setError("Revisá el archivo y pulsá Play en el deck."); }
     finally {
       if (token===request.current) {
@@ -239,12 +245,12 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   useEffect(() => {
     if (!launch || launch===consumedLaunch.current || launch.trackId!==track?.id) return;
     consumedLaunch.current=launch;
-    void play(launch.startAt);
+    void play(launch.startAt,launch.fadeIn);
     onLaunch(side);
   });
   useLayoutEffect(() => {
     if (!track) return;
-    const starter = { trackId: track.id, start: (at: number) => { void play(at); } };
+    const starter = { trackId: track.id, start: (at: number, fadeIn?:number) => { void play(at,fadeIn); } };
     starters.current[side] = starter;
     return () => { if (starters.current[side] === starter) delete starters.current[side]; };
   });
@@ -347,11 +353,11 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
 
   const [launches,setLaunches]=useState<Partial<Record<DeckSide,Launch>>>({});
   const pending=useRef(new Set<DeckSide>());
-  const launchPad = useCallback((pad: DjPad, trackId: string, startAt: number) => {
+  const launchPad = useCallback((pad: DjPad, trackId: string, startAt: number, fadeIn?:number) => {
     const side = padDeck(pad);
     pending.current.add(side);
     setDeckPads(current => current[side] === pad ? current : {...current, [side]: pad});
-    setLaunches(current => ({...current, [side]: {trackId, startAt}}));
+    setLaunches(current => ({...current, [side]: {trackId, startAt, fadeIn}}));
   }, [setDeckPads]);
   const onLaunch=useCallback((side:DeckSide)=>{pending.current.delete(side);},[]);
   const busy=useRef(new Set<DeckSide>());
@@ -594,8 +600,8 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
         entry.started.add(side);
         const starter = starters.current[side];
         if (deckPads[side] === pad && (busy.current.has(side) || pending.current.has(side))) continue;
-        if (deckPads[side] === pad && starter?.trackId === trackId) starter.start(padStart(preset));
-        else launchPad(pad, trackId, padStart(preset));
+        if (deckPads[side] === pad && starter?.trackId === trackId) starter.start(padStart(preset),scene===FUTURIST_PRELUDE_CUE ? PRELUDE_FADE_IN_SECONDS : undefined);
+        else launchPad(pad, trackId, padStart(preset),scene===FUTURIST_PRELUDE_CUE ? PRELUDE_FADE_IN_SECONDS : undefined);
         setCueNotice("Escena "+displaySceneNumber(scene)+" · "+DJ_MIDI_NAMES[pad]+" · "+track.name+" → "+side);
       }
     }

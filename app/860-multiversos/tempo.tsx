@@ -28,7 +28,8 @@ export function applyTempo(settings:Settings,_target:TempoFader,value:number,_sc
 
 export function createTempoClock() {
   const contexts=new WeakMap<BaseAudioContext,Phase>();
-  return (ctx:BaseAudioContext,_grid:Grid,bpm:number) => {
+  return (ctx:BaseAudioContext,_grid:Grid,bpm:number, downbeat?:number) => {
+    if (downbeat !== undefined) contexts.set(ctx,{origin:downbeat,bpm});
     const now=ctx.currentTime;
     let phase=contexts.get(ctx);
     if(!phase){phase={origin:now,bpm};contexts.set(ctx,phase);}
@@ -67,11 +68,17 @@ function useTransport() {
     return true;
   },[setMaster]);
   const [grid]=useState(createTempoClock);
+  const startMeasuredTempo=useCallback((ctx:BaseAudioContext,bpm:number,downbeat:number)=>{
+    const value=fitBpm(bpm);
+    grid(ctx,"general",value,downbeat);
+    currentBpm.current=value;
+    setMaster(value);
+  },[grid,setMaster]);
   const generalClock=useCallback((ctx:BaseAudioContext)=>grid(ctx,"general",generalBpm),[grid,generalBpm]);
   const currentBpm=useRef(generalBpm);
   currentBpm.current=generalBpm;
   const loopClock=useCallback((ctx:BaseAudioContext,_bpm:number)=>grid(ctx,"general",currentBpm.current),[grid]);
-  return useMemo(()=>({settings,grid,generalClock,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode}),
+  return useMemo(()=>({settings,grid,generalClock,loopClock,startMeasuredTempo,changeTempo,locked,setLocked,tempoMode,setTempoMode}),
     [settings,grid,generalClock,loopClock,changeTempo,locked,setLocked,tempoMode,setTempoMode]);
 }
 const Tempo=createContext<ReturnType<typeof useTransport>|null>(null);

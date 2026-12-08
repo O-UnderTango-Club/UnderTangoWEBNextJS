@@ -362,7 +362,7 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
 
 export function ExtendedPerformanceControls({ performance, paused, scene }: { performance: Performance; paused: boolean; scene: ExtendedScene }) {
   const { a4, setA4, selected, select, three, firstMidi, timbre, strength, setStrength } = performance;
-  const tuning = scene >= TONAL_FIRST_CUE && scene !== 89 && <>
+  const tuning = scene >= TONAL_FIRST_CUE && <>
     <label htmlFor="extended-a4">La4 de referencia <output>{a4} Hz</output></label>
     <input id="extended-a4" type="range" min={400} max={480} step={1} value={a4} onChange={(event) => setA4(Number(event.currentTarget.value))} />
     <div className="zero-loop-presets">{[440, 444].map((value) => <button type="button" key={value} aria-pressed={a4 === value} onClick={() => setA4(value)}>{value} Hz</button>)}</div>
@@ -372,7 +372,6 @@ export function ExtendedPerformanceControls({ performance, paused, scene }: { pe
     <p>{percussion.name} · Tocá el teclado para variar la altura del mismo golpe y usá Grabar capa para capturarlo.</p>
   </div>;
   if (!three && !timbre) {
-    if(scene===89)return null;
     return <div className="extended-settings">
       {tuning}
       <p>{scene===16 ? "El teclado entra en afinación temperada mientras se apaga la lupera. Cada nueve teclas cambia el timbre." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>

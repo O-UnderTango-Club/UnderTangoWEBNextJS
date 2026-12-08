@@ -1,10 +1,11 @@
-import { BLACKOUT_CUE, RETIRED_SCENE, SHOW_SCORE } from "./show-score";
+import { BLACKOUT_CUE, LOOP_FADE_CUE, LOOP_FADE_SECONDS, RETIRED_SCENE, SHOW_SCORE } from "./show-score";
 
 const shortestShow = 20 * 60;
 const longestShow = 40 * 60;
 const defaults = SHOW_SCORE.map(scene => scene.seconds);
 const minimums = SHOW_SCORE.map(scene => {
   switch (scene.number) {
+    case LOOP_FADE_CUE: return LOOP_FADE_SECONDS;
     case 0: return 2;
     case 1: return 7;
     case 2: return 4;

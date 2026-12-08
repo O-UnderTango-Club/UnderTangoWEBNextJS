@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { BLACKOUT_CUE, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, LOOP_FADE_CUE, LOOP_FADE_SECONDS, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1637,7 +1637,10 @@ function ModuleZero({
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
   },[liveAttack]);
-  const directionSeconds = blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0;
+  const [earlyFade,setEarlyFade]=useState<{cue:SceneZeroCue;seconds:number}|null>(null);
+  const fadeSeconds=extendedScene===LOOP_FADE_CUE ? Math.min(extendedSeconds[LOOP_FADE_CUE],
+    earlyFade && earlyFade.cue===cue ? earlyFade.seconds : Infinity) : 0;
+  const directionSeconds = fadeSeconds || ( blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0);
   useExtendedArtAudio(extendedScene === 88 || extendedScene === 89 || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
   useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
@@ -1664,7 +1667,7 @@ function ModuleZero({
   const nextTimedScene = extendedScene ? EXTENDED_SCENES[EXTENDED_SCENES.indexOf(extendedScene) + 1]
     : noteScene === "fourteen" ? 15 : noteScene ? NOTE_SCENES[noteScene].next
       : stage === "breath-hold" ? "ten" : null;
-  const nextAfterSeconds = extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest;
+  const nextAfterSeconds = fadeSeconds || (extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest);
 
   useEffect(() => {
     if (noteScene !== "eleven") return;
@@ -2111,6 +2114,11 @@ function ModuleZero({
     return durations.map(seconds => { const cue = start; start += seconds; return cue; });
   }, [durations]);
   const playMode = (mode: ModuleZeroScene, asPreview: boolean, startPaused = false, direct = false) => {
+    if (extendedScene===LOOP_FADE_CUE && mode===FUTURIST_PRELUDE_CUE && cue && !paused) {
+      const seconds=Math.max(0,cue.context.currentTime-cue.beginsAt)+LOOP_FADE_SECONDS;
+      setEarlyFade(previous=>previous?.cue===cue ? previous : {cue,seconds});
+      return;
+    }
     if ((typeof mode === "number" || isNoteScene(mode)) && (breathing || noteScene || extendedScene) && cue) {
       enterNumberedScene(mode, cue.context, asPreview, cue.context.currentTime, direct);
       return;

@@ -1,4 +1,4 @@
-import { FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
+import { LOOP_FADE_CUE, LOOP_FADE_SECONDS, FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
@@ -847,17 +847,19 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       finish(run);
       run=fading.current=null;
     }
-    if ((takeScene!==16 && takeScene!==FUTURIST_PRELUDE_CUE) || !master || start===undefined) return;
-    const active=run ?? {scene:takeScene,bus:master,study:takeScene===FUTURIST_PRELUDE_CUE ? studyOutput : null,start,done:false};
+    if ((takeScene!==16 && takeScene!==LOOP_FADE_CUE && takeScene!==FUTURIST_PRELUDE_CUE) || !master || start===undefined) return;
+    const active=run ?? {scene:takeScene,bus:master,study:takeScene!==16 ? studyOutput : null,start,done:false};
     fading.current=active;
     if (active.done) return;
     const ctx=master.context, now=ctx.currentTime;
-    const duration=Math.max(.01,takeScene===16 ? seconds : Math.min(4,seconds)), end=start+duration;
+    if(takeScene===FUTURIST_PRELUDE_CUE){finish(active);return;}
+    const duration=takeScene===LOOP_FADE_CUE ? LOOP_FADE_SECONDS : Math.max(.01,seconds);
+    const end=start+Math.max(duration,seconds);
     if (now>=end) {finish(active);return;}
     for (const bus of [active.bus,active.study]) {
       if (!bus) continue;
       bus.gain.cancelScheduledValues(now);
-      bus.gain.setValueAtTime(Math.min(1,(end-now)/duration),Math.max(start,now));
+      bus.gain.setValueAtTime(Math.min(1,(end-now)/duration),Math.max(end-duration,now));
       bus.gain.linearRampToValueAtTime(0,end);
     }
     const timer=window.setInterval(()=>{

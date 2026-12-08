@@ -54,6 +54,7 @@ import { SceneMixer } from "./scene-mixer";
 import { SceneVideo, sceneFilms } from "./scene-video";
 import { usesSceneKeyboard } from "./scene-instrument";
 import { DjConsole } from "./dj-console";
+import { AutomationFiles } from "./automation-files";
 import { FOCUS_CUE, type LeadInClock } from "./dj-lead-in";
 import { DJ_CONTROL, DJ_MIDI, herculesCommand, isInpulse200, type DjCommand, type DjMidiMessage } from "./dj-midi";
 import { GlassRain, PianoRain } from "./piano-rain";
@@ -3354,6 +3355,7 @@ function Partitura860() {
       </div>
 
       <footer className={styles.footer}>
+        <AutomationFiles />
         <span><a href="/" aria-label="UnderTango Club, inicio">◆ UNDER TANGO CLUB</a> <i>/</i> 860 MULTIVERSOS</span>
         <span>{midiInputs.length > 0 ? "MIDI ACTIVO · " + midiInputs.length + " DISPOSITIVO(S)" : "PROTOTIPO SONORO · AUDIO Y VISUALES GENERATIVOS"}</span>
       </footer>

@@ -96,16 +96,10 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
   }
   return {
     press(id:string,note:number,velocity:number) {
-      if (velocity<=0 || context.state!=="running" || held.has(id)) return;
+      if (scene===15 || velocity<=0 || context.state!=="running" || held.has(id)) return;
       held.add(id);
       const now=context.currentTime;
-      if(scene===15){
-        const countIn=new CustomEvent(HOUSE_TAP,{detail:{context,time:now},cancelable:true});
-        const step=((cursor.step ?? -1)+1)%16;
-        cursor.step=step;
-        if (!window.dispatchEvent(countIn)) drums.hit(scene,"kick",now,velocity);
-        else playPoint(step,now,velocity);
-      }else if(scene===72){
+      if(scene===72){
         const index=(points.indexOf(cursor.step ?? -1)+1)%points.length;
         cursor.step=points[index];playPoint(cursor.step,now,velocity);
       }else if(timer===undefined){
@@ -131,12 +125,22 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
 }
 
 
-export const HOUSE_TAP = "860-house-tap";
-
-export function measuredHouseBpm(taps: readonly number[], fallback: number) {
-  const intervals = taps.slice(1).map((at,i)=>at-taps[i]).sort((a,b)=>a-b);
-  const middle = intervals[1];
-  if (intervals.length!==3 || middle<=0 || intervals.some(gap=>Math.abs(gap-middle)>middle*.2)) return fallback;
-  const bpm=Math.round(180/(taps[3]-taps[0]));
-  return bpm>=1 && bpm<=240 ? bpm : fallback;
+// One audio-clock schedule drives the monitored pattern and the S1 capture.
+export function playHouseTake(output:GainNode,base:number,beat:number,bars:number){
+  const drums=createPercussionOutput(output);
+  const end=bars*16;
+  let next=0;
+  function queue(){
+    const now=output.context.currentTime;
+    while(next<end && base+next*beat/4<=now+.16){
+      const step=next%16, at=base+next++*beat/4;
+      if(at<now-.015)continue;
+      for(const layer of house){
+        if((layer.steps as readonly number[]).includes(step))drums.hit(15,layer.voice,Math.max(at,now));
+      }
+    }
+  }
+  queue();
+  const timer=window.setInterval(queue,25);
+  return ()=>{window.clearInterval(timer);drums.close();};
 }

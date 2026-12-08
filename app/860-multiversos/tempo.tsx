@@ -68,13 +68,15 @@ function useTransport() {
     return true;
   },[setMaster]);
   const [grid]=useState(createTempoClock);
+  const [clockRevision,setClockRevision]=useState(0);
   const startMeasuredTempo=useCallback((ctx:BaseAudioContext,bpm:number,downbeat:number)=>{
     const value=fitBpm(bpm);
     grid(ctx,"general",value,downbeat);
     currentBpm.current=value;
     setMaster(value);
+    setClockRevision(previous=>previous+1);
   },[grid,setMaster]);
-  const generalClock=useCallback((ctx:BaseAudioContext)=>grid(ctx,"general",generalBpm),[grid,generalBpm]);
+  const generalClock=useCallback((ctx:BaseAudioContext)=>grid(ctx,"general",generalBpm),[grid,generalBpm,clockRevision]);
   const currentBpm=useRef(generalBpm);
   currentBpm.current=generalBpm;
   const loopClock=useCallback((ctx:BaseAudioContext,_bpm:number)=>grid(ctx,"general",currentBpm.current),[grid]);

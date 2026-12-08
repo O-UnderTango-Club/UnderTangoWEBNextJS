@@ -125,10 +125,12 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
 }
 
 
+export const HOUSE_TAKE_BEATS = 16;
+
 // One audio-clock schedule drives the monitored pattern and the S1 capture.
-export function playHouseTake(output:GainNode,base:number,beat:number,bars:number){
+export function playHouseTake(output:GainNode,base:number,beat:number){
   const drums=createPercussionOutput(output);
-  const end=bars*16;
+  const end=HOUSE_TAKE_BEATS*4;
   let next=0;
   function queue(){
     const now=output.context.currentTime;

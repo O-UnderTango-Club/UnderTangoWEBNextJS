@@ -24,7 +24,7 @@ import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
-import { playHouseTake, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
+import { HOUSE_TAKE_BEATS, playHouseTake, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
 
 type BankAction = keyof typeof BANK_ACTIONS;
 type BankMessage = {id:string;alias?:string;value:number;type:"cc"|"note"|"bend";reserved:boolean;label:string};
@@ -583,7 +583,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         (sources[0] === recordingMonitor || sources[0] === recordingDj);
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan?.scene===15 ? playHouseTake(input,base,beat,16) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
+      const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -1057,7 +1057,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     if(takeScene===null || (!isEntryTake(takeScene) && !hasScoredTake(takeScene)) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
     const entry=isEntryTake(takeScene);
     const slot=entry ? (takeScene===15 ? 0 : (takeScene-17)%BANK_SIZE) : takeSlot(takeScene);
-    const duration=takeScene===15 ? 16*meter*beat : entry ? studyDuration*beat : takeBeats*beat;
+    const duration=takeScene===15 ? HOUSE_TAKE_BEATS*beat : entry ? studyDuration*beat : takeBeats*beat;
     if(duration>180){
       setLayerState("La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.");
       return;
@@ -1123,7 +1123,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
-    {takeScene===15 && cue && <output style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none"}}>{`S1 · 16 compases · ${bpm} BPM · ${takeStatus}`}</output>}
+    {takeScene===15 && cue && <output style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none"}}>{`S1 · ${HOUSE_TAKE_BEATS} tiempos · ${bpm} BPM · ${takeStatus}`}</output>}
     {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}

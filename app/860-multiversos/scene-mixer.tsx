@@ -876,11 +876,15 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   useLayoutEffect(()=>{
     if(takeScene!==18 || !cue || !master)return;
     const ctx=master.context, bus=ctx.createGain();
-    const ids=new Set(currentClips.current.map(c=>c.id));
-    const oldOutputs=Array.from(slotOutputs.current.values());
-    slotOutputs.current.clear();
+    // Keep the rhythm captured in S1 playing through the transition.
+    const ids=new Set(currentClips.current.filter(clip=>clip.slot!==0).map(clip=>clip.id));
+    const oldOutputs=Array.from(slotOutputs.current.entries()).filter(([slot])=>slot!==0);
     bus.connect(master);
-    for(const {node} of oldOutputs){node.disconnect();node.connect(bus);}
+    for(const [slot,{node}] of oldOutputs){
+      slotOutputs.current.delete(slot);
+      node.disconnect();
+      node.connect(bus);
+    }
     const end=cue.beginsAt+seconds;
     bus.gain.setValueAtTime(Math.max(0,Math.min(1,(end-ctx.currentTime)/Math.max(.01,seconds))),ctx.currentTime);
     bus.gain.linearRampToValueAtTime(0,Math.max(ctx.currentTime,end));
@@ -892,7 +896,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         halt(clip.id);occupied.current.delete(clip.slot);
       }
       setClips(all=>all.filter(c=>!ids.has(c.id)));
-      for(const {node} of oldOutputs)node.disconnect();
+      for(const [, {node}] of oldOutputs)node.disconnect();
       bus.disconnect();
     };
   },[takeScene,cue,master]);

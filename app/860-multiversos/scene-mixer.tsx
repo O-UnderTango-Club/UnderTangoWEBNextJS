@@ -18,13 +18,13 @@ import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
 import { MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment } from "./midi-reassignment";
 import { LiveSetProjection } from "./live-set-projection";
-import { LAYERS, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
+import { LAYERS, isEntryTake, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
 import { SCENE_INSTRUMENT_NAMES } from "./scene-instrument";
 import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
-import { isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
+import { playHouseTake, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
 
 type BankAction = keyof typeof BANK_ACTIONS;
 type BankMessage = {id:string;alias?:string;value:number;type:"cc"|"note"|"bend";reserved:boolean;label:string};
@@ -522,7 +522,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const ctx=input.context as AudioContext;
     const captureCycle = plan ? plan.bars*plan.meter*beat : autoStart ? beatsRequested * beat : cycle;
     if(autoStart && captureCycle>180){setMessage(`${beatsRequested} golpes superan los 3 minutos al BPM de grabación elegido.`);return;}
-    if(captureCycle>180){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
+    if(captureCycle>180.000001){setMessage("Para grabar hasta 3 minutos a este tempo, elegí menos compases.");return;}
     reservedSlots.current.add(slot);
     const stopAtStart=stopGeneration.current;
     const attempt=generation.current;
@@ -571,7 +571,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         (sources[0] === recordingMonitor || sources[0] === recordingDj);
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan ? countLayer(ctx,score ?? master,plan) : null;
+      const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -587,6 +587,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         released=true;
         if(indicator)setAutoTake(null);
         gestures.cancel();
+        click?.();
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
         for(const source of sources)source.disconnect(gate);
@@ -598,7 +599,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         capture.finish(Math.round(ctx.currentTime*ctx.sampleRate));
       }
       if(isolated)manualTake.current={cue,finish};
-      pending.current.set(kind,{slot,silence:finish,cancel:()=>{click?.();bridge?.stop();reservedSlots.current.delete(slot);dispose();}});
+      pending.current.set(kind,{slot,silence:finish,cancel:()=>{bridge?.stop();reservedSlots.current.delete(slot);dispose();}});
       if(captureWindow)percussionCapture.current=captureWindow;
       const label=scene;
       function onLoop(channels:Float32Array[]){
@@ -996,9 +997,11 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   }
   useEffect(()=>() => {endLayerTake();armed.current=null;layer.current=null;},[cue,takeScene]);
   useEffect(()=>{
-    if(!hasScoredTake(takeScene) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
-    const slot=takeSlot(takeScene);
-    if(takeBeats*beat>180){
+    if(takeScene===null || (!isEntryTake(takeScene) && !hasScoredTake(takeScene)) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
+    const entry=isEntryTake(takeScene);
+    const slot=entry ? (takeScene===15 ? 0 : takeScene-17) : takeSlot(takeScene);
+    const duration=entry ? (takeScene===15 ? 16*beat : seconds) : takeBeats*beat;
+    if(duration>180){
       setLayerState("La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.");
       return;
     }
@@ -1007,15 +1010,16 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const now=Math.max(cue.beginsAt,cue.context.currentTime);
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
-    const startBeat=nextTakeBeat(elapsedBeats),base=origin+startBeat*beat;
+    const base=entry ? now+.025 : origin+nextTakeBeat(elapsedBeats)*beat;
+    const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
     for (const [mode,take] of pending.current) {
       if (mode!=="matrix" && take.slot!==slot) continue;
       take.cancel();
       pending.current.delete(mode);
     }
-    const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:takeBeats/meter};
-    layer.current=plan;chooseDestination(slot);setLayerState("Esperando el 1 de los 16 golpes");
+    const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:duration/(meter*beat)};
+    layer.current=plan;chooseDestination(slot);setLayerState(entry ? "Grabando" : "Esperando el 1 de los 16 golpes");
     record({kind:"matrix",slot,batch:{version:selectionVersion.current,lastCompleted:-1},order:0},plan);
   });
   useEffect(() => {

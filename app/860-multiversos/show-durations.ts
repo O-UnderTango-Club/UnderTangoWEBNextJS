@@ -57,7 +57,7 @@ export function resolveShowDurations(saved: unknown): number[] {
 
 function boundsForIndex(index: number, durations: number[]) {
   const others = secondsTotal(durations) - durations[index];
-  return { min: Math.max(minimums[index], shortestShow - others), max: longestShow - others };
+  return { min: Math.max(minimums[index], shortestShow - others), max: index>=18 && index<=21 ? Math.min(180,longestShow-others) : longestShow - others };
 }
 
 function sceneIndex(scene: number) {

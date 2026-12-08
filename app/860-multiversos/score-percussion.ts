@@ -124,3 +124,16 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
   };
 }
 
+
+export function playHouseTake(output:GainNode,base:number,beat:number) {
+  const drums=createPercussionOutput(output);
+  for(let bar=0;bar<4;bar++){
+    for(let step=0;step<16;step++){
+      for(const layer of house){
+        if((layer.steps as readonly number[]).includes(step))
+          drums.hit(15,layer.voice,base+(bar*4+step/4)*beat);
+      }
+    }
+  }
+  return ()=>drums.close();
+}

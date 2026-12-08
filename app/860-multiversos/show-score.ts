@@ -62,8 +62,8 @@ const cues = [
   [12, "Nueve alturas", SHOW_NOTES.twelve],
   [13, "El cubo", SHOW_NOTES.thirteen],
   [14, "Visor de acordes", SHOW_NOTES.fourteen],
-  [15, "Tres visores melódicos", 25],
   [16, "Vibración y condición inicial", 10],
+  [15, "Tres visores melódicos", 25],
   [RETIRED_SCENE, "Serie armónica · 111 Hz", 0],
   [18, "Tres cubos · Semitonos", 6],
   [19, "El timbre", 6],
@@ -111,11 +111,13 @@ function buildScore(): ShowCue[] {
   });
 }
 
-export const SHOW_SCORE = buildScore();
-export const ACTIVE_SCORE = SHOW_SCORE.filter(cue=>cue.number!==RETIRED_SCENE);
+const performanceOrder = buildScore();
+// Duration settings and saved mappings index this array by stable cue ID.
+export const SHOW_SCORE = [...performanceOrder].sort((a,b)=>a.number-b.number);
+export const ACTIVE_SCORE = performanceOrder.filter(cue=>cue.number!==RETIRED_SCENE);
 export const SHOW_SCENE_COUNT = ACTIVE_SCORE.length-1;
 // Cue IDs remain stable for saved timings, DJ assignments, media and voting.
-export const displaySceneNumber = (id:number) => id>RETIRED_SCENE ? id-1 : id;
+export const displaySceneNumber = (id:number) => id===16 ? 15 : id===15 ? 16 : id>RETIRED_SCENE ? id-1 : id;
 export const activeCueId = (id:ShowScene):ShowScene => id===RETIRED_SCENE ? 18 : id;
 export const SHOW_TOTAL_SECONDS = SHOW_SCORE[SHOW_SCORE.length - 1].end;
 export const SHOW_EXTENDED_SECONDS: Record<number, number> = Object.fromEntries(

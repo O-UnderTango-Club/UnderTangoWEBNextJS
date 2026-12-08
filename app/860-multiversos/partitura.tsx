@@ -1664,7 +1664,7 @@ function ModuleZero({
     enterStage(mode);
   }, [enterStage]);
   const nextTimedScene = extendedScene ? EXTENDED_SCENES[EXTENDED_SCENES.indexOf(extendedScene) + 1]
-    : noteScene === "fourteen" ? 15 : noteScene ? NOTE_SCENES[noteScene].next
+    : noteScene === "fourteen" ? EXTENDED_SCENES[0] : noteScene ? NOTE_SCENES[noteScene].next
       : stage === "breath-hold" ? "ten" : null;
   const nextAfterSeconds = fadeSeconds || (extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest);
 

@@ -28,7 +28,9 @@ export async function POST(request:Request){
   if(process.env.VERCEL_ENV==="preview" || !sameOrigin(request) || !/^[a-f0-9]{64}$/.test(secret))return reply({},403);
   const hash=createHash("sha256").update(secret).digest("hex");
   try{
-    const filter="writer_hash=eq."+hash;
+    // Public fingerprint enrolled from the desktop; the random signing credential stays there.
+    if(hash!=="557bf1f2a7e260abc235d33fb4a06594066b2ca24061dedb83ae5c2e452b639c")return reply({},403);
+    const filter="or=(writer_hash.is.null,writer_hash.eq."+hash+")";
     const auth=await table(filter+"&select=id");
     if(!auth.ok)return reply({},503);
     if(!(await auth.json()).length)return reply({},403);
@@ -36,7 +38,7 @@ export async function POST(request:Request){
     if(Buffer.byteLength(raw)>1500000)return reply({},413);
     const snapshot=JSON.parse(raw);
     if(snapshot?.format!=="undertango-860/automatizaciones-v1" || snapshot.controls?.format!=="undertango-860/controles-v1" || !snapshot.controls.settings || !snapshot.settings)return reply({},400);
-    const result=await table(filter+"&select=id",{method:"PATCH",body:JSON.stringify({snapshot,updated_at:new Date().toISOString()})});
+    const result=await table(filter+"&select=id",{method:"PATCH",body:JSON.stringify({writer_hash:hash,snapshot,updated_at:new Date().toISOString()})});
     if(!result.ok)return reply({},503);
     return (await result.json()).length ? reply({saved:true}) : reply({},403);
   }catch{return reply({error:"No se pudo publicar."},503);}

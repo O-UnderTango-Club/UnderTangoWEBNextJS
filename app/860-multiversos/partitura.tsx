@@ -56,7 +56,7 @@ import { usesSceneKeyboard } from "./scene-instrument";
 import { DjConsole } from "./dj-console";
 import { FOCUS_CUE, type LeadInClock } from "./dj-lead-in";
 import { DJ_CONTROL, DJ_MIDI, herculesCommand, isInpulse200, type DjCommand, type DjMidiMessage } from "./dj-midi";
-import { VOICE_CUES } from "./voice-loop";
+import { PianoRain } from "./piano-rain";
 import { ProjectionSignalContext, useProjectionSignals, useSceneSignals } from "./projection-signals";
 import { StimulusBar } from "./stimulus-bar";
 import { warmRecorder } from "./measure-recorder";
@@ -1486,6 +1486,7 @@ function ModuleZero({
   const [studyLengths,setStudyLengths]=useSavedSetting<Record<number,number>>("numberStudyBeats",{});
   const firstStudySetting=Object.entries(studyLengths).find(([id])=>Number(id)>=22 && Number(id)<=30)?.[1];
   const studyLength=(scene:number)=>scene===31 ? studyLengths[31] ?? 64 : studyLengths[22] ?? firstStudySetting ?? 64;
+  const [rainNotes,setRainNotes]=useSavedSetting("rainNotes",32);
   const [takeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeatsV2", () => {
     try {
       const previous = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "scoredTakeBeats") ?? "null");
@@ -1637,7 +1638,7 @@ function ModuleZero({
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
   },[liveAttack]);
   const directionSeconds = blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0;
-  useExtendedArtAudio(extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
+  useExtendedArtAudio(extendedScene === 88 || extendedScene === 89 || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
   useScorePercussion(extendedScene,cue,paused,audioMix.current?.score ?? null);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
@@ -2638,7 +2639,7 @@ function ModuleZero({
       <SceneMixer rubikNotes={{keys:extended.keys,live:extended.live}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
-        voiceScene={extendedScene === 89 ? extendedScene : null} cue={finished ? null : cue} seconds={directionSeconds}
+        voiceScene={null} cue={finished ? null : cue} seconds={directionSeconds}
         tempoScene={tempoScene} percussionCapture={percussionCapture}
         takeScene={extendedScene} onTakeComplete={setFinishedTake} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
         loopGestures={loopGestures} loopOrbits={loopOrbits} loopVolume={loopVolume}
@@ -2681,6 +2682,7 @@ function ModuleZero({
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
         interaction={cameraInteraction} onStatus={setCameraStatus} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
+      {cue && (sceneNumber===88 || sceneNumber===89) && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} target={rainNotes} paused={paused} />}
       {cue && showSlots && <PianoVoiceSlots source={pianoNotes} />}
       {cue && showNotes && <PianoNotes source={pianoNotes} />}
       {sceneNumber !== null && sceneNumber > 0 && (!liveSet && !coda || sceneNumber===68) && <StimulusBar scene={sceneNumber} paused={paused}
@@ -2745,7 +2747,7 @@ function ModuleZero({
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
             {isPlayedPercussionScene(score.number) && <p>Cada pulsación toca el siguiente golpe del ciclo.</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
-            {(mode === 89) && <p><strong>Loop de voz.</strong> {VOICE_CUES[mode]}</p>}
+            {(mode===88 || mode===89) && <label>Notas hasta romper el vidrio <input type="number" aria-label="Notas hasta romper el vidrio" min={1} max={512} key={rainNotes} defaultValue={rainNotes} onBlur={event=>{const n=event.currentTarget.valueAsNumber;if(Number.isFinite(n))setRainNotes(Math.max(1,Math.min(512,Math.round(n))));else event.currentTarget.value=String(rainNotes);}} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}} /></label>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}
               onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
             {score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}

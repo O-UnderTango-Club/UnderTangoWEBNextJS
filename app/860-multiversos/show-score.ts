@@ -87,7 +87,7 @@ const cues = [
   [76, "Atmósfera", 20], [77, "Resonancia", 20], [78, "Lead en octavas", 26], [79, "Ensamble psy", 34],
   [80, "Contrabajo", 22], [81, "Bandoneón", 24], [82, "Marcato", 19], [83, "Cuerdas", 20],
   [84, "Milonga", 22], [85, "Arrastre", 18], [86, "Bordoneo", 20], [87, "Ensamble de tango", 26],
-  [PIANO_NOTATION_FIRST_CUE, "El último café · Piano y voz", 180], [89, "Ruido de la sala", 18],
+  [PIANO_NOTATION_FIRST_CUE, "Antesala", 18], [89, "El último café", 180],
   [90, "La sala respira", 10], [91, "La sala elige", 20], [92, "Primera votación", 28],
   [93, "Primer eco", 12], [94, "Estela", 8], [95, "Penumbra", 9],
   [96, "Segunda votación", 28], [97, "Segundo eco", 12], [98, "Resonancia", 8],

@@ -109,7 +109,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
           if (velocity <= 0 || !numeric || pitch >= CUBE_FIRST_MIDI) play(key,pitch,velocity);
         }
       },
-      sustainMidi:scene!==88 ? undefined : (device,channel,down)=>{
+      sustainMidi:scene!==88 && scene!==89 ? undefined : (device,channel,down)=>{
         const channelKey=prefix(device)+channel+":";
         if(down)pedals.add(channelKey);
         else {
@@ -376,7 +376,7 @@ export function ExtendedPerformanceControls({ performance, paused, scene }: { pe
     return <div className="extended-settings">
       {tuning}
       <p>{scene===16 ? "El teclado entra en afinación temperada mientras se apaga la lupera. Cada nueve teclas cambia el timbre." : "Piano MIDI · A–K en la computadora, con las teclas negras en la fila superior."}</p>
-      {scene===88 && <p>CC64 · Pedal de resonancia del piano.</p>}
+      {(scene===88 || scene===89) && <p>CC64 · Pedal de resonancia del piano.</p>}
       {scene===79 && <p>Graves hasta Fa2 para el bombo, de Fa♯2 a Si3 para el bajo y desde Do4 para la melodía.</p>}
     </div>;
   }

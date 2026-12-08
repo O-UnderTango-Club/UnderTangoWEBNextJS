@@ -561,7 +561,7 @@ export function LiveSetProjection(props: LiveSetProps) {
     {!tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}
     {scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}
-    <div className="live-set-heading">{scene===88 ? "El último café" : title}</div>
+    <div className="live-set-heading">{scene===88 ? "Antesala" : scene===89 ? "El último café" : title}</div>
     {layers && <div className="live-set-center" data-take-status={props.takeStatus} data-slot={props.slot===null?undefined:props.slot+1}>
       {props.takeStatus==="Próximo compás" && props.slot!==null
         ? <strong aria-label={"Preparar sample "+(props.slot+1)}>S{props.slot+1}</strong>
@@ -571,7 +571,7 @@ export function LiveSetProjection(props: LiveSetProps) {
       <small>{props.recording && countIn===null ? "Compás "+bar+" / "+bars+" · " : ""}{meter} pulsos · {bpm} BPM</small>
       <div className="live-beats" aria-hidden="true">{Array.from({length:bars},(_,b)=><span key={b}>{Array.from({length:meter},(_,p)=><i key={p} data-active={b*meter+p===position}/>)}</span>)}</div>
     </div>}
-    {scene===88 && <div className="live-set-note">Piano y voz</div>}
+    
     {playedPercussion && <output className="live-set-tempo live-set-record-bpm" aria-label="BPM de grabación de la escena">
       {bpm} BPM · grabación
     </output>}

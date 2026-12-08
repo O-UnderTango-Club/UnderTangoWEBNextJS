@@ -22,7 +22,6 @@ import { LAYERS, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat,
 import { SCENE_INSTRUMENT_NAMES } from "./scene-instrument";
 import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
-import { useRoomInstrument } from "./room-instrument";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
 import { isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
@@ -250,12 +249,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   const sceneMic = useRef(false);
   const micRequest = useRef<AbortController | null>(null);
   const voice = useVoiceLoop(voiceScene, cue, seconds, room ? mic.current : null, input, bpm);
-  const showRoomInput = liveSet === 89 && room && voice.phase !== "playing";
-  const roomMeter = useRoomInstrument(liveSet === 89 && !paused, room ? mic.current : null, input);
-  useEffect(()=>{
-    roomAnalyser.current=showRoomInput ? roomMeter.current : null;
-    return ()=>{roomAnalyser.current=null;};
-  },[showRoomInput,paused,input,roomMeter,roomAnalyser]);
+
   const [countIn,setCountIn] = useState<number|null>(null);
   const [threeEntry, setThreeEntry] = useState<{ cue: NonNullable<typeof cue>; beat: number } | null>(null);
   const startThreeMetal = useCallback((beat: number) => {
@@ -1054,10 +1048,10 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     {liveSet && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
         clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
         paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
-      analyser={showRoomInput ? roomMeter : analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
+      analyser={analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
       position={activeCount===null ? position : activeCount-1} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
       slot={currentTake?.slot ?? null} takeStatus={takeStatus}
-      room={showRoomInput}/>}
+      room={false}/>}
   </div>
   <div className="scene-mixer" role="region" aria-label="Lupera de objetos sonoros">
     {voiceScene && <div className="voice-loop-strip" role="group" aria-label="Loop de voz">

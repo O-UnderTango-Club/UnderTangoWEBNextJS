@@ -565,7 +565,11 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       if (desktop) sources.push(ctx.createMediaStreamSource(desktop));
       if (!instrumentTake && room && mic.current) sources.push(ctx.createMediaStreamSource(mic.current));
       for(const source of sources)source.connect(gate);
-      const protectedTake=protectPeaks(gate,RECORDING_CEILING);
+      // The recording taps already limit below the take limiter's knee.
+      // Avoid constructing a second waveshaper on the Record gesture.
+      const singleTap = sources.length === 1 &&
+        (sources[0] === recordingMonitor || sources[0] === recordingDj);
+      const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
       const click=plan ? countLayer(ctx,score ?? master,plan) : null;
       const replaced=currentClips.current.find(c=>c.slot===slot);
@@ -586,7 +590,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
         for(const source of sources)source.disconnect(gate);
-        gate.disconnect();protectedTake.disconnect();capture.stop();gain.disconnect();
+        if(protectedTake!==gate)protectedTake.disconnect();gate.disconnect();capture.stop();gain.disconnect();
       };
       function finish(){
         gate.gain.setValueAtTime(0,ctx.currentTime);
@@ -615,6 +619,20 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
           if(plan)setLayerState("Sin señal");else setMessage("La capa quedó sin señal.");
           if(!pending.current.size)setState("idle");
           return;
+        }
+        // The opening pulse and noise can be cut mid-wave on press or release.
+        // Taper the recorded interval before rotating it onto the loop grid.
+        if(takeScene===1 || takeScene===2){
+          const first=Math.max(0,Math.round(start*ctx.sampleRate)-Math.round(base*ctx.sampleRate));
+          const last=Math.min(length,Math.round(gestureEnd*ctx.sampleRate)-Math.round(base*ctx.sampleRate));
+          const fade=Math.min(Math.round(.003*ctx.sampleRate),Math.floor((last-first)/2));
+          for(const samples of channels){
+            for(let i=0;i<fade;i++){
+              const gain=i/fade;
+              samples[first+i]*=gain;
+              samples[last-1-i]*=gain;
+            }
+          }
         }
         const buffer=ctx.createBuffer(2,length,ctx.sampleRate);
         // Lay the take on the shared cycle, wrapping captured frames after the next downbeat.

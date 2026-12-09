@@ -11,6 +11,7 @@ import { createTimbreRack } from "./timbre-rack";
 import { playMelodicStudy, playStudyFace, createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
+import {noiseKeyboard} from "./noise-keyboard";
 import {createPlayedPercussion,isPlayedPercussionScene,type PercussionCapture,type PercussionCursor} from "./score-percussion";
 import { NUMEROLOGY_PROLOGUE_CUE, TONAL_FIRST_CUE } from "./show-score";
 import { useTempo } from "./tempo";
@@ -88,7 +89,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const onAttack=(frequency:number,velocity:number)=>{
       attack.current={count:attack.current.count+1,frequency,velocity};
     };
-    const synth=percussionCursor && isPlayedPercussionScene(scene)
+    const synth=scene===32 ? noiseKeyboard(bus,firstMidi,onAttack) : percussionCursor && isPlayedPercussionScene(scene)
       ? createPlayedPercussion(scene,bus,percussionCursor,onAttack,()=>({bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context)}))
       : createSceneInstrument(scene,bus,a4,()=>{
         const guide = leadInClock.current;

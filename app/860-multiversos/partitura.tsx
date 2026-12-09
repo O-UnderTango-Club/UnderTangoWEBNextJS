@@ -2433,9 +2433,9 @@ function ModuleZero({
       .zero-trail-fallback { position: absolute; inset: auto 0 0; text-align: center; color: #46516b; }
       .zero-time-caption {
         position: absolute; top: 104%; left: 0; width: 100%; display: grid; gap: .35rem;
-        text-align: center; color: #17191e; font: 400 clamp(1rem, 2.4vw, 2.1rem)/1.2 Georgia, serif;
+        text-align: center; color: #17191e; font: 400 clamp(1.4rem, 3.4cqw, 3rem)/1.2 Georgia, serif;
       }
-      .zero-time-caption small { font: 400 clamp(.68rem, 1.35vw, .95rem)/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+      .zero-time-caption small { font: 400 clamp(.95rem, 1.85cqw, 1.45rem)/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
       .zero-time-caption small:last-child { color: #46516b; }
       .zero-controls {
         --zero-controls-padding: clamp(.75rem, 2.2vw, 2.5rem);
@@ -2569,6 +2569,7 @@ function ModuleZero({
       .zero-recovery p { margin: 0; color: #dce6ff; font-size: .8rem; }
       .zero-recovery strong { display: block; margin-top: .18rem; color: #f2f3f7; font-size: .9rem; }
       .zero-controls .zero-recovery button { min-height: 2rem; padding: .25rem .45rem; font-size: .78rem; }
+      .zero-subtitle[data-enlarged] span { font-size:clamp(1rem,2.4cqw,1.85rem); }
       .zero-subtitle-toggle {
         display: flex; justify-content: space-between; align-items: center; gap: .5rem;
         min-height: 44px; font-size: .875rem; cursor: pointer;
@@ -2724,7 +2725,7 @@ function ModuleZero({
         {showStopwatch && <ScoreStopwatch clock={sceneNumber === null ? null : audioRef.current}
           beginsAt={cue?.beginsAt ?? 0} offset={sceneNumber===null ? 0 : cueStarts[sceneNumber]} total={totalSeconds} paused={paused} />}
       </div>}
-      {sceneNumber !== null && sceneNumber < 10 && <div className="zero-subtitle" role="status">{showSubtitles && sceneTitle && <span>{sceneTitle}</span>}</div>}
+      {sceneNumber !== null && sceneNumber < 10 && <div className="zero-subtitle" data-enlarged={sceneNumber===4 || sceneNumber===5 || undefined} role="status">{showSubtitles && sceneTitle && <span>{sceneTitle}</span>}</div>}
       </>}
       </SceneMixer>
     </div></ProjectionSignalContext.Provider>

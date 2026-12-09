@@ -289,7 +289,7 @@ export function ContinuationProjection({ scene, startsAt, seconds, clock, pair, 
             const samples = Math.max(1, Math.round(seconds * (CROSS_CUE.formed - CROSS_CUE.morph) * 1000 / intervalMs));
             crossTrail(ink, progress, 1, samples);
             ink.fillStyle = "#353958";
-            ink.font = "9px sans-serif";
+            ink.font = "600 16px sans-serif";
             ink.textAlign = "center";
             for (const end of [0, 1]) ink.fillText(crossTuningAt(end).map(Math.round).join(" · ") + " Hz",
               CENTER_X + (2 * end - 1) * TRAIL_SPAN, CENTER_Y + 48);

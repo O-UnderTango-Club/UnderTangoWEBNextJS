@@ -88,13 +88,30 @@ function nextCaptureTime(now:number, origin:number, pulseSeconds:number, stride:
 }
 type Recording = { autoStart?:AutoStart; beatsRequested?:AutoBeats; kind:Mode; slot:number; batch:RecordingBatch; order:number };
 type Clip = {
-  studySlot?:number; phaseBeat?:number; slot:number; stopped:boolean; once?:boolean; launchBeat?:number; layer?:number; mode:Mode;
+  studySlot?:number; phaseBeat?:number; slot:number; stopped:boolean; once?:boolean; finalGridBeat?:number; fade?:boolean; launchBeat?:number; layer?:number; mode:Mode;
   id:number; scene:string; buffer:AudioBuffer; meter:number; bars:number; recordedBpm:number; playbackReferenceBpm?:number; wave:Float32Array; gestures:readonly LoopGesture[]; muted:boolean; volume:number;
 };
 type Voice = {
-  bpm:number; rate:number; gain:GainNode; source:AudioBufferSourceNode; dispose:()=>void;
+  bpm:number; rate:number; gain:GainNode; source:AudioBufferSourceNode; dispose:(keepPrevious?:boolean)=>void;
+  fadeDepth:GainNode; shape:AudioBufferSourceNode; previous?:Voice;
   phaseTime:number; phaseOffset:number; duration:number;
 };
+
+// A phase-locked control signal fades the outer eighths of each loop.
+const fadeShapes=new WeakMap<BaseAudioContext,AudioBuffer>();
+function loopFadeShape(ctx:BaseAudioContext){
+  let shape=fadeShapes.get(ctx);
+  if(!shape){
+    shape=ctx.createBuffer(1,1024,ctx.sampleRate);
+    const values=shape.getChannelData(0);
+    for(let i=0;i<values.length;i++){
+      const edge=Math.min(i,values.length-1-i)/(values.length/8);
+      values[i]=Math.min(1,edge)-1;
+    }
+    fadeShapes.set(ctx,shape);
+  }
+  return shape;
+}
 
 // Estimate one common displacement. Keep expressive timing within the take intact.
 function studyTakeLag(channels:Float32Array[], rate:number, beat:number, startPhase:number) {
@@ -818,47 +835,62 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       if (clip.once && !inContext) { stopClip(clip.id); continue; }
       const launchBeat=inContext ? clip.launchBeat ?? 0 : 0;
       const clipBeats=clip.meter*clip.bars;
-      const when=Math.max(now,origin+launchBeat*playbackBeat);
+      const finalAt=clip.once && clip.finalGridBeat!==undefined ? clock(ctx)+clip.finalGridBeat*60/bpm : undefined;
+      const launchAt=finalAt ?? origin+launchBeat*playbackBeat;
+      const when=Math.max(now,launchAt);
       const cycleSeconds = clip.playbackReferenceBpm === undefined
         ? clipBeats * playbackBeat
         : clip.buffer.duration * (clip.playbackReferenceBpm / playbackBpm);
-      const end=clip.once ? origin+launchBeat*playbackBeat+cycleSeconds : undefined;
-      if (end!==undefined && end<=when) { stopClip(clip.id); continue; }
+      const end=clip.once ? launchAt+cycleSeconds : undefined;
+      if (end!==undefined && end<=when && !voices.current.has(clip.id)) { stopClip(clip.id); continue; }
       const rate=clip.buffer.duration/cycleSeconds;
       let voice = voices.current.get(clip.id);
-      if(voice && voice.bpm!==playbackBpm){
+      let previous:Voice|undefined;
+      if(finalAt!==undefined && voice && voice.source.loop){
+        previous=voice;voice=undefined;
+      }
+      if(voice && (voice.bpm!==playbackBpm || (finalAt!==undefined && voice.phaseTime>now && Math.abs(finalAt-voice.phaseTime)>.001))){
         if(voice.phaseTime>now){
-          voice.dispose();voices.current.delete(clip.id);voice=undefined;
+          previous=voice.previous;
+          voice.dispose(true);voices.current.delete(clip.id);voice=undefined;
         } else {
           voice.phaseOffset=phaseInCycle(voice.phaseOffset+(now-voice.phaseTime)*voice.rate,voice.duration);
           voice.phaseTime=now;
           voice.bpm=playbackBpm;
           voice.rate=rate;
           voice.source.playbackRate.setValueAtTime(rate,now);
-          if(end!==undefined)voice.source.stop(end);
+          voice.shape.playbackRate.setValueAtTime(voice.shape.buffer!.duration/cycleSeconds,now);
+
         }
       }
       if (!voice) {
-        const offset=phaseInCycle(when-origin-(clip.phaseBeat ?? 0)*playbackBeat,cycleSeconds)*rate;
+        const offset=phaseInCycle(finalAt===undefined ? when-origin-(clip.phaseBeat ?? 0)*playbackBeat : when-finalAt,cycleSeconds)*rate;
         const source = ctx.createBufferSource(), gain = ctx.createGain();
         gain.gain.value = 0;
-        source.buffer = clip.buffer; source.loop = true;
+        source.buffer = clip.buffer; source.loop = !clip.once;
+        const shape=ctx.createBufferSource(),fadeDepth=ctx.createGain(),edge=ctx.createGain();
+        shape.buffer=loopFadeShape(ctx);shape.loop=true;shape.playbackRate.value=shape.buffer.duration/cycleSeconds;
+        fadeDepth.gain.value=clip.fade?1:0;shape.connect(fadeDepth).connect(edge.gain);
+        shape.start(when,offset/clip.buffer.duration*shape.buffer.duration);
         source.playbackRate.value=rate;
-        source.connect(gain).connect(clip.studySlot===undefined ? (inheritedFade.current?.ids.has(clip.id) ? inheritedFade.current.bus : slotOutput(clip.slot,master)) : destination);
-        voice = {bpm:playbackBpm,rate,gain,source,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
-          dispose:()=>{source.onended=null;source.stop();source.disconnect();gain.disconnect();}};
+        source.connect(edge).connect(gain).connect(clip.studySlot===undefined ? (inheritedFade.current?.ids.has(clip.id) ? inheritedFade.current.bus : slotOutput(clip.slot,master)) : destination);
+        voice = {bpm:playbackBpm,rate,gain,source,fadeDepth,shape,previous,phaseTime:when,phaseOffset:offset,duration:clip.buffer.duration,
+          dispose:(keepPrevious=false)=>{if(!keepPrevious)previous?.dispose();source.onended=null;source.stop();source.disconnect();shape.stop();shape.disconnect();fadeDepth.disconnect();edge.disconnect();gain.disconnect();}};
         voices.current.set(clip.id,voice);
         if (clip.once) source.onended = () => {
           if (voices.current.get(clip.id)?.source === source) stopClip(clip.id);
         };
+        if(previous){const outgoing=previous;outgoing.source.onended=()=>{outgoing.dispose();previous=undefined;if(voice)voice.previous=undefined;};outgoing.source.stop(when);}
         source.start(when, offset);
-        if (end!==undefined) source.stop(end);
+
         firstPasses.current.get(clip.id)?.handoff();firstPasses.current.delete(clip.id);
       }
+      voice.fadeDepth.gain.setTargetAtTime(clip.fade?1:0,now,.008);
       const codaLevel = codaScene === null ? 1 : (111 - codaScene) / 22;
+      if(voice.previous && now<voice.phaseTime){voice.previous.fadeDepth.gain.setTargetAtTime(clip.fade?1:0,now,.008);voice.previous.gain.gain.setTargetAtTime(clip.muted?0:codaLevel*mixGain*clip.volume/100,now,.012);}
       voice.gain.gain.setTargetAtTime(clip.muted ? 0 : codaLevel * mixGain * clip.volume / 100, ctx.currentTime, codaScene === null ? 0.012 : 0.45);
     }
-  }, [master,studyOutput,clips,studyClips,playbackBpm,playbackBeat,loopClock,codaScene]);
+  }, [master,studyOutput,clips,studyClips,playbackBpm,playbackBeat,loopClock,codaScene,clock,bpm]);
 
 
   function halt(id:number){
@@ -978,16 +1010,19 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     setClips(all=>all.map(c=>({...c,stopped:true,launchBeat:undefined})));
   }
   function launch(id:number, mode:"play"|"once"|"next"){
+    if(mode==="once"){
+      setClips(all=>all.map(c=>c.id===id?{...c,fade:!c.fade}:c));
+      return;
+    }
     if(!master || paused)return;
-    const ctx=master.context;
-    const clip=clips.find(c=>c.id===id);
+    const ctx=master.context,clip=clips.find(c=>c.id===id);
     if(!clip)return;
-    const now=(ctx.currentTime-loopClock(ctx,playbackBpm))/playbackBeat;
-    const beatsPerRound=clip.meter*clip.bars;
-    const start=mode==="next"?(Math.floor(now/beatsPerRound)+1)*beatsPerRound:now+(mode==="once"?.03/playbackBeat:0);
+    if(mode==="next" && clip.once && !clip.stopped)return;
+    const finalGridBeat=mode==="next" ? 16*(1+Math.floor((ctx.currentTime-clock(ctx))/(16*beat))) : undefined;
     launchContext.current.set(clip.buffer,ctx);
-    halt(id);
-    setClips(all=>all.map(c=>c.id===id?{...c,stopped:false,muted:false,once:mode==="once",launchBeat:start}:c));
+    if(mode==="play")halt(id);
+    const start=(ctx.currentTime-loopClock(ctx,playbackBpm))/playbackBeat;
+    setClips(all=>all.map(c=>c.id===id?{...c,stopped:false,muted:false,once:mode==="next",finalGridBeat,launchBeat:start}:c));
   }
   function stopClip(id:number){
     halt(id);
@@ -1252,15 +1287,15 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         aria-describedby={`sample-info-${slot}`} onClick={()=>chooseDestination(slot,true)}>S{slot+1}{padName && <span className="pad-title">{padName}</span>}{isTake && padStatus && <small>{padStatus}</small>}</button>
       <button title="Detener sample" aria-label="Detener sample" onClick={()=>stopClip(clip.id)}>■</button>
       <button title="Reproducir ahora en loop" aria-label="Reproducir ahora" disabled={!master||paused} onClick={()=>launch(clip.id,"play")}>▶</button>
-      <button title="Reproducir una sola vuelta" aria-label="Reproducir una sola vuelta" disabled={!master||paused}
-        onClick={()=>launch(clip.id,"once")}>1×</button>
+      <button title="Fade de entrada y salida en cada vuelta" aria-label="Fade automático" aria-pressed={!!clip.fade}
+        onClick={()=>launch(clip.id,"once")}>Fade</button>
       <button className="sample-mute" aria-pressed={clip.muted} title={clip.muted ? "Activar sonido" : "Mutear"}
         aria-label={clip.muted ? "Activar sonido" : "Mutear"} onClick={() => setClips(all => all.map(c => c.id === clip.id ? {...c,muted:!c.muted} : c))}>
         <svg viewBox="0 0 20 20" aria-hidden="true">{clip.muted
           ? <path d="M4 10h12" fill="none" stroke="currentColor" strokeWidth="2" />
           : <><path d="M2 8h3l5-4v12l-5-4H2z" fill="currentColor"/><path d="M12 7a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.5"/></>}</svg>
       </button>
-      <button title="Reproducir al comienzo del próximo ciclo de este loop" aria-label="Reproducir en el próximo tiempo 1" disabled={!master||paused} onClick={()=>launch(clip.id,"next")}>▶₁</button>
+      <button title="Última vuelta desde el próximo circulito 1" aria-label="Una vuelta más desde el próximo tiempo 1" disabled={!master||paused} onClick={()=>launch(clip.id,"next")}>▶₁</button>
       <span className="sample-info" id={`sample-info-${slot}`} title={description}>{description}</span>
       <input aria-label={"Volumen del sonido " + clip.id} type="range" min="0" max="100" value={clip.volume}
         onChange={e => changeBankVolume(slot, Number(e.currentTarget.value))} />

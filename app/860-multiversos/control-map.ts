@@ -44,7 +44,7 @@ export function isFaderTarget(key: string): key is FaderTarget {
   return isVolumeFader(key) || isTempoFader(key) || !!filterForFader(key);
 }
 
-export const BANK_ACTIONS = { volume: "Volumen", stop: "Stop", play: "Play inmediato", once: "Una vuelta", next: "Play en el 1", toggle: "Play / stop", select: "Elegir destino" } as const;
+export const BANK_ACTIONS = { volume: "Volumen", stop: "Stop", play: "Play inmediato", once: "Fade automático", next: "Última vuelta en el 1", toggle: "Play / stop", select: "Elegir destino" } as const;
 export const TRANSPORT_NAMES = {
   play: "Play general", pauseScene: "Pausa general", stopScene: "Stop general", record: "Grabar",
   recordNextPulse: "Grabar los golpes elegidos desde el próximo pulso",

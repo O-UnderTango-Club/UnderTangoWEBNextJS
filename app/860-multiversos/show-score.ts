@@ -18,7 +18,7 @@ export const NUMEROLOGY_PROLOGUE_CUE = 21;
 export const TONAL_FIRST_CUE = 18; // Visible scene 17 begins equal temperament.
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
-export const LOOP_FADE_CUE = 42; // El punto pensado, visible scene 41.
+export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 43.
 export const LOOP_FADE_SECONDS = 5;
 export const LOOP_SILENCE_SECONDS = 2;
 export const PRELUDE_FADE_IN_SECONDS = 2;
@@ -35,7 +35,7 @@ export const SHOW_NOTES = { ten: 9, eleven: 9, twelve: 13, thirteen: 16, fourtee
 export const SHOW_INTERLUDES = {
   40: "Pulso residual", 41: "Polirritmia geométrica", 43: "Eco de letras", 44: "Órbita",
   46: "Despliegue", 47: "Desfase", 48: "Espejo", 49: "Convergencia",
-  50: "Umbral", 51: "Grano", 52: "Trama", 53: "Deriva", 54: "Interferencia",
+  50: "Umbral", 51: "Grano", 52: "Trama", 53: "El punto pensado", 54: "Interferencia",
   55: "Campo", 56: "Latido", 57: "Oleaje", 58: "Foco", 59: "Ascenso",
 } as const;
 
@@ -76,8 +76,8 @@ const cues = [
   [32, "Ritmo Jersey Club", 26], [33, "Bajo de pulso", 23], [34, "Pads abiertos", 26],
   [35, "Cuerda pulsada", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
-  [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "El punto pensado", 18],
-  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 206], [53, SHOW_INTERLUDES[53], 8], [45, "Espiral expansiva", 18],
+  [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "Abanico polirrítmico", 18],
+  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 206], [53, SHOW_INTERLUDES[53], 18], [45, "Espiral expansiva", 18],
   [46, SHOW_INTERLUDES[46], 8], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],
   [49, SHOW_INTERLUDES[49], 8], [50, SHOW_INTERLUDES[50], 8], [51, SHOW_INTERLUDES[51], 8],
   [52, SHOW_INTERLUDES[52], 8], [44, SHOW_INTERLUDES[44], 8], [54, SHOW_INTERLUDES[54], 8],

@@ -56,12 +56,12 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const studyColor = useRef(16);
   studyColor.current = study && scene !== null && scene >= 23 ? scene : 16;
   const voiceGroup = study ? 16 : scene;
-  const percussion=!study && !isPlayedPercussionScene(scene) && !!ritualLayer(scene);
+  const percussion=!study && !(scene!==null && scene>=32 && scene<=40) && !isPlayedPercussionScene(scene) && !!ritualLayer(scene);
   const transport=useRef({bpm,beatOrigin});
   transport.current={bpm,beatOrigin};
   const player = useRef<{ strike: (id: string, track: CubeTrack, index: number, velocity: number) => void; release: (id: string) => void } | null>(null);
   const timbre = isTimbreScene(scene) ? scene : null;
-  const loopScene = study ? 20 : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
+  const loopScene = scene!==null && scene>=32 && scene<=40 ? null : study ? 20 : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
   const loopCue = useMemo(() => clock && loopScene ? { context: clock, beginsAt: clock.currentTime } : null, [clock, loopScene]);
   const three = loopScene === 15 || scene === 18;
   const keys = useMemo(() => getCubeKeys(!numeric, a4, firstMidi), [a4, numeric, firstMidi]);

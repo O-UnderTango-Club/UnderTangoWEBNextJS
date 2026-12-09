@@ -24,7 +24,7 @@ import type { LiveSetScene } from "./extended-scenes";
 import type { PerformanceInput } from "./performance-notes";
 import { getVoiceMicrophone, useVoiceLoop, VOICE_CUES, type VoiceScene } from "./voice-loop";
 import { SampleWaveform } from "./sample-waveform";
-import { HOUSE_TAKE_BEATS, playHouseTake, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
+import { HOUSE_TAKE_BEATS, playHouseTake, playPatternTake, isPlayedPercussionScene, type PercussionCapture } from "./score-percussion";
 
 type BankAction = keyof typeof BANK_ACTIONS;
 type BankMessage = {id:string;alias?:string;value:number;type:"cc"|"note"|"bend";reserved:boolean;label:string};
@@ -429,14 +429,20 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     }
     const nextDownbeat=16*Math.ceil((firstStudyBeat.current.beat+studyDuration-.00001)/16);
     const end=origin+nextDownbeat*60/tempo;
+    if(takeScene===31 && master){
+      const fadeStart=end-16*60/tempo;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(Math.min(1,Math.max(0,(end-ctx.currentTime)/(end-fadeStart))),Math.max(ctx.currentTime,fadeStart));
+      master.gain.linearRampToValueAtTime(0,Math.max(ctx.currentTime,end));
+    }
     let timer:number;
     function advance() {
-      if(ctx.currentTime+.002>=end) onStudyComplete(end);
+      if(ctx.currentTime+.002>=end){if(takeScene===31)clearAtTransition.current();onStudyComplete(end);}
       else timer=window.setTimeout(advance,Math.max(4,(end-ctx.currentTime)*1000));
     }
     advance();
-    return ()=>window.clearTimeout(timer);
-  },[cue,paused,takeScene,studyGuide,guideEntry,playbackBpm,bpm,clock,loopClock,beatsPerCycle,studyDuration,onStudyComplete]);
+    return ()=>{window.clearTimeout(timer);if(takeScene===31 && master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(1,ctx.currentTime);}};
+  },[master,cue,paused,takeScene,studyGuide,guideEntry,playbackBpm,bpm,clock,loopClock,beatsPerCycle,studyDuration,onStudyComplete]);
   useEffect(() => {
     if (!input) return;
     const context=input.context;
@@ -584,6 +590,22 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
       const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
+      const pattern=plan && (plan.scene===32 || plan.scene===39)
+        ? playPatternTake(input,base-4*beat,beat,4+takeBars*meter,plan.scene) : null;
+      const previewTimers:number[]=[];
+      const previewKey="860-layer-count";
+      const previewInput=routing.current;
+      if(plan && hasScoredTake(plan.scene) && !pattern && previewInput){
+        for(let pulse=0;pulse<4;pulse++){
+          const startAt=base-(4-pulse)*beat;
+          const stopAt=startAt+Math.min(.18,beat*.45);
+          previewTimers.push(window.setTimeout(()=>{
+            if(ctx.currentTime<stopAt)previewInput.computerNote(previewKey,48,true);
+          },Math.max(0,(startAt-ctx.currentTime)*1000)));
+          previewTimers.push(window.setTimeout(()=>previewInput.computerNote(previewKey,48,false),
+            Math.max(0,(stopAt-ctx.currentTime)*1000)));
+        }
+      }
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -612,7 +634,9 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         released=true;
         if(indicator)setAutoTake(null);
         gestures.cancel();
-        click?.();
+        click?.();pattern?.();
+        previewTimers.forEach(id=>window.clearTimeout(id));
+        if(previewTimers.length)previewInput?.computerNote(previewKey,48,false);
         releaseSlot();
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;
@@ -638,7 +662,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       function storeLoop(channels:Float32Array[]){
         if(released || attempt!==generation.current)return;
         if(plan){countingTake.current=false;setCountIn(null);if(cue){
-          onTakeComplete(cue,plan.scene===15 ? end : undefined);
+          onTakeComplete(cue,plan.scene===15 || hasScoredTake(plan.scene) ? end : undefined);
         }}
         const recordedGestures = gestures.finish(gestureEnd);
         dispose();pending.current.delete(kind);
@@ -1068,7 +1092,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
     const handoff=takeScene===18 && Math.abs(elapsedBeats/meter-Math.round(elapsedBeats/meter))*meter*beat<.05;
-    const base=origin+(handoff ? meter*Math.round(elapsedBeats/meter) : entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(elapsedBeats))*beat;
+    const base=origin+(handoff ? meter*Math.round(elapsedBeats/meter) : entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(Math.abs(now-cue.beginsAt)<.04 ? (cue.beginsAt-origin)/beat-1e-7 : elapsedBeats))*beat;
     const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
     for (const [mode,take] of pending.current) {
@@ -1077,7 +1101,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       pending.current.delete(mode);
     }
     const plan={scene:takeScene,slot,startBeat,base,beat,meter,bars:duration/(meter*beat)};
-    layer.current=plan;chooseDestination(slot);setLayerState(entry ? "Esperando el tiempo 1" : "Esperando el 1 de los 16 golpes");
+    layer.current=plan;chooseDestination(slot);setLayerState(entry ? "Esperando el tiempo 1" : "Esperando el tiempo 1");
     record({kind:"matrix",slot,batch:{version:selectionVersion.current,lastCompleted:-1},order:0},plan);
   });
   useEffect(() => {
@@ -1100,7 +1124,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   const activeCount=currentTake && countingTake.current ? countIn : null;
   const recordedLayer=currentTake && clips.find(c=>c.slot===currentTake.slot && c.layer===takeScene);
   let takeStatus=armed.current===cue ? layerState : "";
-  if(currentTake && countingTake.current)takeStatus=activeCount!==null ? "Cuenta de entrada" : waiting ? "Esperando el 1 de los 16 golpes" : "Grabando";
+  if(currentTake && countingTake.current)takeStatus=activeCount!==null ? "Cuenta de entrada" : waiting ? "Esperando el tiempo 1" : "Grabando";
   else if(takeStatus==="En loop" && !recordedLayer)takeStatus="Sin sample";
   else if(takeStatus==="En loop" && recordedLayer){
     if(recordedLayer.stopped)takeStatus="Detenido";
@@ -1179,7 +1203,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
       <details><summary>Grabación {bpm} BPM · {automatic ? `${takeBeats} golpes` : `${bars} × ${meter}`}</summary>
-      {isPlayedPercussionScene(takeScene) && <span>{takeScene===72 ? "Un golpe por pulsación" : "Mantener tecla · patrón al BPM general"}</span>}
+      {isPlayedPercussionScene(takeScene) && <span>{takeScene===32 || takeScene===15 ? "Patrón automático al BPM general" : takeScene===72 ? "Un golpe por pulsación" : "Mantener tecla · patrón al BPM general"}</span>}
       <button disabled={!canPlayNote} title="Mantené P o este botón para escuchar una nota del instrumento de la escena. Soltá para cortarla." aria-label="Probar el instrumento de la escena con P" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
         onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
         onKeyUp={stopTone}>Probar nota · P</button>

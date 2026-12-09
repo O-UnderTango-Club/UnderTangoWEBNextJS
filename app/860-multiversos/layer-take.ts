@@ -3,19 +3,19 @@ import { TIMBRE_NAMES, type TimbreScene } from "./extended-scenes";
 import {ritualLayer} from "./ritual-patterns";
 import {TEMPERAMENT_SCENE} from "./show-score";
 
-export const SCORED_TAKE_BARS = 16;
+export const SCORED_TAKE_BARS = 4;
 export const SCORED_TAKE_BEATS = SCORED_TAKE_BARS * 4;
 
 export const LAYERS = [
   {name:"Ritmo Jersey Club",gesture:"golpe",color:"#ffb679",pitch:160,wave:"triangle"},
-  {name:"Bajo de pulso",gesture:"pulso",color:"#91dbc2",pitch:110,wave:"sine"},
-  {name:"Pads abiertos",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
-  {name:"Cuerda pulsada",gesture:"escalera",color:"#a2d7ff",pitch:330,wave:"triangle"},
-  {name:"Acordes cortos",gesture:"acorde",color:"#f4c978",pitch:196,wave:"triangle"},
-  {name:"Bajo ácido",gesture:"ácido",color:"#bcdf74",pitch:147,wave:"sawtooth"},
-  {name:"Melodía de sierra",gesture:"sierra",color:"#ed91bc",pitch:294,wave:"sawtooth"},
-  {name:"Ensamble por registros",gesture:"ensamble",color:"#7adddf",pitch:247,wave:"triangle"},
-  {name:"Aire",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
+  {name:"Sierra · sustain bajo",gesture:"pulso",color:"#91dbc2",pitch:110,wave:"sine"},
+  {name:"Sierra · compresión multibanda",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
+  {name:"Sierra · válvula y pasa bajos",gesture:"escalera",color:"#a2d7ff",pitch:330,wave:"triangle"},
+  {name:"Difusor · espacio y clipper",gesture:"acorde",color:"#f4c978",pitch:196,wave:"triangle"},
+  {name:"Granos · corte de resonancia",gesture:"ácido",color:"#bcdf74",pitch:147,wave:"sawtooth"},
+  {name:"Saw pad · shimmer, pasa banda y sidechain",gesture:"sierra",color:"#ed91bc",pitch:294,wave:"sawtooth"},
+  {name:"Bombo, hi-hat, clap, bongó y percusión",gesture:"ensamble",color:"#7adddf",pitch:247,wave:"triangle"},
+  {name:"Flute pad · ruido y subgrave",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
 ] as const;
 // Stable IDs for visible scenes 16 through 29.
 export function isEntryTake(scene:number|null) {return scene===15 || (scene!==null && scene>=18 && scene<=30);}
@@ -25,8 +25,7 @@ export function hasScoredTake(scene:number|null): scene is number { return isLay
 export function takeSlot(scene:number) { return scene>=32 ? scene-32 : (scene-19+9)%9; }
 export function takeName(scene:number) { return scene>=32 ? LAYERS[scene-32].name : ritualLayer(scene)?.name ?? (scene===18 ? "Cubos · 111 Hz" : TIMBRE_NAMES[scene as TimbreScene] ?? "El timbre"); }
 export function nextTakeBeat(elapsed:number) {
-  // The complete count starts at beat 12 and the take at beat 16 (zero-based).
-  return 16 * Math.max(1, Math.ceil((elapsed + 4) / 16));
+  return 4 * Math.ceil((elapsed + 4) / 4);
 }
 export type LayerPlan = {scene:number;slot:number;startBeat:number;base:number;beat:number;meter:number;bars:number};
 

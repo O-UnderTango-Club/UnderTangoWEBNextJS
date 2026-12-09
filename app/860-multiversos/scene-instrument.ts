@@ -7,8 +7,15 @@ import { SHOW_INTERLUDES, TONAL_FIRST_CUE } from "./show-score";
 export const SCENE_INSTRUMENT_NAMES = {
   ...SHOW_INTERLUDES,
   15: "Pulso House", 16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
-  32: "Ritmo Jersey Club", 33: "Bajo de pulso", 34: "Pads abiertos", 35: "Cuerda pulsada",
-  36: "Acordes cortos", 37: "Bajo ácido", 38: "Melodía de sierra", 39: "Ensamble por registros",
+  32: "Ritmo Jersey Club",
+  33: "Sierra · sustain bajo",
+  34: "Sierra · compresión multibanda",
+  35: "Sierra · válvula y pasa bajos",
+  36: "Difusor · espacio y clipper",
+  37: "Granos · corte de resonancia",
+  38: "Saw pad · shimmer, pasa banda y sidechain",
+  39: "Bombo, hi-hat, clap, bongó y percusión",
+  40: "Flute pad · ruido y subgrave",
   63: "Dub", 64: "House", 65: "Garage", 66: "Breakbeat", 67: "Electro", 68: "Techno", 69: "Trance",
   70: "Bombo psy", 71: "Bajo rodante", 72: "Contratiempo", 73: "Ácido", 74: "Solista Goa",
   75: "Percusión metálica", 76: "Atmósfera", 77: "Resonancia", 78: "Lead en octavas", 79: "Ensamble psy",
@@ -34,7 +41,7 @@ function kit(note: number): Color {
 }
 function orchestration(scene: InstrumentScene, note: number): Patch {
   switch (scene) {
-    case 40: return {color:"pluck"};
+    case 40: return {color:"pad"};
     case 41: return {color:"pad"};
     case 43: return {color:"hollow"};
     case 44: return {color:"pluck"};
@@ -56,11 +63,12 @@ function orchestration(scene: InstrumentScene, note: number): Patch {
     case 19: case 77: return {color:"hollow"};
     case 33: return {color:"bass"};
     case 34: case 76: return {color:"pad"};
-    case 35: return {color:"pluck"};
-    case 36: return {color:"stab"};
+    case 35: return {color:"lead"};
+    case 36: return {color:"lead"};
     case 37: case 73: return {color:"acid"};
-    case 38: case 78: return {color:"lead"};
-    case 39: return {color:note<48?"bass":note<68?"stab":"lead"};
+    case 38: return {color:"pad"};
+    case 78: return {color:"lead"};
+    case 39: return {color:"tom"};
     case 63: return {color:"pluck"};
     case 65: return {color:"bass"};
     case 68: return {color:note<52?"kick":"acid"};
@@ -151,7 +159,32 @@ function makeSound(bus: GainNode, scene: InstrumentScene, color: Color, hz: numb
     filter.frequency.exponentialRampToValueAtTime(Math.min(limit,to*(1+colorShift)),time+decay);
     filter.Q.value=q;
   }
-  if(color==="pluckedBass"){
+  if(scene>=33 && scene<=36){
+    osc("sawtooth",1,.76);
+    sweep(hz*8,hz*3,.18);
+    amp.setTargetAtTime(peak*.18,time+attack,.10);
+  } else if(scene===37){
+    // Overlapping Hann-windowed grains repeat at the played pitch.
+    const size=Math.round(ctx.sampleRate*.32), buffer=ctx.createBuffer(1,size,ctx.sampleRate);
+    const samples=buffer.getChannelData(0), grainSize=Math.floor(size/4);
+    for(let grain=0;grain<8;grain++){
+      const offset=Math.floor(grain*size/8), ratio=grain%3===0 ? 1.005 : 1;
+      for(let i=0;i<grainSize;i++){
+        const phase=i*hz*ratio/ctx.sampleRate;
+        samples[(offset+i)%size]+=.55*Math.sin(Math.PI*i/grainSize)**2*(2*(phase%1)-1);
+      }
+    }
+    const grains=ctx.createBufferSource();grains.buffer=buffer;grains.loop=true;
+    grains.connect(filter);sources.push(grains);
+    filter.type="notch";filter.frequency.value=Math.min(limit,hz*3);filter.Q.value=1.8;
+  } else if(scene===38){
+    osc("sawtooth",1,.48,-5);osc("sawtooth",1,.48,5);osc("sine",2,.27,3);
+    filter.type="bandpass";filter.frequency.value=Math.min(limit,hz*3.5);filter.Q.value=.85;
+  } else if(scene===40){
+    osc("triangle",1,.60);osc("sine",2,.13);osc("sine",.5,.42);
+    noise("bandpass",Math.min(limit,hz*4),.09);
+    sweep(hz*3,hz*6,.3);
+  } else if(color==="pluckedBass"){
     // A short finger attack and fast upper-partial decay leave the vibrating string.
     osc("triangle",1,.70); osc("sine",2,.40,0,.34);
     osc("sine",3,.23,2,.16); osc("sine",5,.11,-2,.075);
@@ -321,7 +354,47 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   const ctx=output.context;
   const bus=ctx.createGain();
   bus.gain.value=.82;
-  bus.connect(output);
+  const effects:AudioNode[]=[];
+  let pump:AudioBufferSourceNode|undefined;
+  function shaping(drive:number,tube:boolean){
+    const shaper=ctx.createWaveShaper();
+    shaper.curve=Float32Array.from({length:1025},(_,i)=>{
+      const x=(i/512-1)*drive;
+      return tube ? Math.tanh(x+.18)-Math.tanh(.18) : Math.max(-.72,Math.min(.72,x));
+    });
+    effects.push(shaper);return shaper;
+  }
+  if(scene===34){
+    for(const [lo,hi] of [[0,260],[260,2200],[2200,0]]){
+      let path:AudioNode=bus;
+      for(const [type,hz] of [["highpass",lo],["lowpass",hi]] as const){
+        if(!hz)continue;
+        const split=ctx.createBiquadFilter();split.type=type;split.frequency.value=hz;
+        path.connect(split);effects.push(split);path=split;
+      }
+      const comp=ctx.createDynamicsCompressor();comp.threshold.value=-26;comp.ratio.value=3;
+      path.connect(comp).connect(output);effects.push(comp);
+    }
+  }else if(scene===35){
+    const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1900;
+    bus.connect(shaping(2.4,true)).connect(lp).connect(output);effects.push(lp);
+  }else if(scene===36){
+    const clip=shaping(1.4,false);bus.connect(clip).connect(output);
+    for(const seconds of [.019,.037,.059,.097,.149]){
+      const tap=ctx.createDelay(.2),diffuse=ctx.createBiquadFilter(),level=ctx.createGain();
+      tap.delayTime.value=seconds;diffuse.type="allpass";diffuse.frequency.value=310/seconds*.05;
+      level.gain.value=.19;bus.connect(tap).connect(diffuse).connect(level).connect(clip);
+      effects.push(tap,diffuse,level);
+    }
+  }else if(scene===38){
+    const duck=ctx.createGain(), cycle=beat(), seconds=60/cycle.bpm;
+    const curve=ctx.createBuffer(1,512,ctx.sampleRate);
+    for(let i=0;i<512;i++)curve.getChannelData(0)[i]=.68*(1-Math.exp(-5*i/512));
+    pump=ctx.createBufferSource();pump.buffer=curve;pump.loop=true;
+    pump.playbackRate.value=curve.duration/seconds;duck.gain.value=.32;
+    pump.connect(duck.gain);bus.connect(duck).connect(output);effects.push(duck);
+    pump.start(ctx.currentTime,((ctx.currentTime-cycle.origin)%seconds+seconds)%seconds/seconds*curve.duration);
+  }else bus.connect(output);
   const echo=[38,63,65,69,74,76,77,78].includes(scene);
   const delay=echo?ctx.createDelay(2):null, feedback=echo?ctx.createGain():null;
   if(delay && feedback){
@@ -334,7 +407,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
   function frequency(note:number,color:Color) {
     if (scene < TONAL_FIRST_CUE) return harmonicFrequencyAt(cubeIndexForMidi(note));
     // Bajo de pulso (visible scene 31) follows the full MIDI keyboard.
-    if (scene === 33) return Math.min(ctx.sampleRate * .46, tuning * 2 ** ((note - 69) / 12));
+    if (scene >= 33 && scene <= 40) return Math.min(ctx.sampleRate * .46, tuning * 2 ** ((note - 69) / 12));
     let midi=note;
     if(color==="bass" || color==="doubleBass" || color==="kick" || (color==="acid" && scene!==74 && scene!==79)) {
       while(midi>51)midi-=12;
@@ -379,7 +452,7 @@ export function createSceneInstrument(scene: InstrumentScene, output: GainNode, 
       keys.clear();
       const dispose = () => {
         voices.forEach(voice=>voice.mute());
-        bus.disconnect();delay?.disconnect();feedback?.disconnect();
+        bus.disconnect();delay?.disconnect();feedback?.disconnect();pump?.stop();pump?.disconnect();effects.forEach(node=>node.disconnect());
       };
       if (ctx.state !== "running") { dispose(); return; }
       const now = ctx.currentTime;

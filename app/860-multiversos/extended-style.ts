@@ -153,7 +153,8 @@ export const EXTENDED_STYLE = `
     color: #f5e4ff; font: 500 clamp(.68rem, 1.42vw, .99rem)/1.1 system-ui, sans-serif;
   }
   .rubik-caption,.extended-timbre-cue { position:absolute; inset:0; z-index:1; display:grid; place-items:center; background:rgba(12,14,22,.67); pointer-events:none; }
-  .rubik-caption .number-prologue {width:min(88%,88ch);}
+  .rubik-caption { background:transparent; }
+  .rubik-caption .number-prologue { box-sizing:border-box; width:fit-content; max-width:min(88%,88ch); padding:.65em 1em; background:rgba(12,14,22,.76); }
   .extended-timbre-cue { background: transparent; }
   .extended-timbre-cue p { margin: 0; padding: .18em .48em; background: rgba(12,14,22,.78); text-align: center; font: 400 clamp(1.65rem, 4.7vw, 4.3rem)/1.12 Georgia, serif; color: #fff5df; }
   @media (max-width: 760px) {

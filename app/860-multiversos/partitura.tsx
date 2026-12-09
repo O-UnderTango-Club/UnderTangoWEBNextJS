@@ -2693,7 +2693,7 @@ function ModuleZero({
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
-      {!liveSet && !coda && cue && sceneNumber===41 && <PulseGeometry cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
+      {cue && sceneNumber===41 && <PulseGeometry cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
       {!liveSet && !coda && cue && sceneNumber!==41 && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual capture={percussionCapture} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}

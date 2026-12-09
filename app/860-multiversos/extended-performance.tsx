@@ -98,7 +98,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const study = scene !== null && scene >= 16 && scene <= 30;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
   const tonalFace = useRef<number | null>(null);
-  tonalFace.current = scene === TONAL_FIRST_CUE ? 0 : scene === TONAL_FIRST_CUE + 1 ? 18 : null;
+  tonalFace.current = scene === TONAL_FIRST_CUE ? 18 : scene === TONAL_FIRST_CUE + 1 ? 0 : null;
   const melodicScene = useRef(0);
   melodicScene.current = scene !== null && scene >= 22 && scene <= 30 ? scene-1 : 0;
   const studyColor = useRef(16);

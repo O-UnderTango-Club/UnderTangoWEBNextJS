@@ -35,10 +35,10 @@ for(let i=0;i<moves.length;i++)stages.push(turn(stages[i],i,1));
 const project=(p:V)=>[(p[0]-p[2])*.866,(p[0]+p[2])*.5-p[1]];
 export type RubikNotes = {keys:CubeKey[][][]; live:number[][]};
 export type RubikExit = {cue:{context:AudioContext;beginsAt:number}; at:number; duration:number};
-export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=false,enchanted=false}:RubikNotes & {paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; crystal?:boolean; enchanted?:boolean; onEnd:()=>void}){
+export function RubikField({keys,live,playback,paused,clock,exit,onEnd,exiting,crystal=false,enchanted=false}:RubikNotes & {playback:(now:number)=>Set<number>;paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; crystal?:boolean; enchanted?:boolean; onEnd:()=>void}){
   const ref=useRef<HTMLCanvasElement>(null);
   const elapsedTime=useRef(0);
-  const current=useRef({keys,live,paused,exit,onEnd}); current.current={keys,live,paused,exit,onEnd};
+  const current=useRef({keys,live,playback,paused,exit,onEnd}); current.current={keys,live,playback,paused,exit,onEnd};
   useEffect(()=>{
     const canvas=ref.current,ctx=canvas?.getContext("2d",{alpha:false});
     if(!canvas||!ctx)return;
@@ -79,7 +79,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
       if(opacity===0){cancelAnimationFrame(frame);current.current.onEnd();return;}
       if(!current.current.paused)elapsedTime.current+=Math.max(0,now-previous);
       previous=now;
-      if ((current.current.paused || reduced.matches) && !dirty && lastNotes===current.current.live && lastKeys===current.current.keys) return;
+      if ((current.current.paused) && !dirty && lastNotes===current.current.live && lastKeys===current.current.keys) return;
       dirty=false;lastNotes=current.current.live;lastKeys=current.current.keys;
       const phase=reduced.matches?0:(elapsedTime.current%5.4)/5.4;
       // Start scattered, settle in unison, then unwind into the next cycle.
@@ -89,6 +89,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
       const tiles=turn(stages[stage],stage,progress-stage).filter(t=>
         t.normal[0]+t.normal[1]+t.normal[2]>.001).sort((a,b)=>
         a.center[0]+a.center[1]+a.center[2]-b.center[0]-b.center[1]-b.center[2]);
+      const replay=current.current.playback(now);
       const lit: {hz:number;x:number;y:number}[][]=[[],[],[]];
       for(let track=0;track<3;track++){
         const pen=pens[track], notes=current.current.live[track];
@@ -96,7 +97,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
         pen.setTransform(29,0,0,29,96,104);pen.lineJoin="round";
         for(const t of tiles){
           const frequency=current.current.keys[track][Math.floor(t.address/9)][t.address%9].frequency;
-          const active=notes.includes(frequency);
+          const active=notes.includes(frequency) || replay.has(frequency);
           pen.beginPath();t.corners.forEach((p,i)=>{const [x,y]=project(p);if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);});pen.closePath();
           if(active){const [x,y]=project(t.center);lit[track].push({hz:frequency,x,y});}
           pen.fillStyle=active?(enchanted?`hsl(${(frequency*.7+elapsedTime.current*62)%360} 96% 84%)`:crystal?"#edffff":"#ffffdb"):finishes[track][(t.color+track*2)%6];pen.fill();

@@ -111,7 +111,7 @@ export function ThreeStudy({narrationOutput, cue, startBeat, bpm, clock, output,
   const gold="#efba76", blue="#87d7ea", ink="#fff0d9";
   return <div role="group" className="three-study" data-inverse={inverse} aria-label={inverse ? "Ensayo numerológico de Cieslik · El seis" : "Ensayo numerológico de Cieslik · El tres"} data-step={step}>
     <style>{`
-      .three-study { position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(ellipse,#291e30,#110e1c 73%); color:#fff0d9; pointer-events:none; }
+      .three-study { position:absolute; inset:0; display:grid; place-items:center; z-index:1;background:rgba(17,14,28,.32); color:#fff0d9; pointer-events:none; }
       .three-study[data-inverse=false] { z-index:1; background:rgba(10,14,24,.32); text-shadow:0 1px 4px #080d17; }
       .three-study svg { width:96%; height:78%; overflow:visible; font-family:Georgia,serif; }
       .three-study p { position:absolute; left:6%; right:6%; bottom:6%; margin:0 auto; max-width:55ch; text-align:center; font:400 min(4.3cqw,5.5cqh,2.25rem)/1.2 Georgia,serif; }

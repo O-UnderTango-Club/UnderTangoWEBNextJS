@@ -84,7 +84,7 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
   return <div className="number-study" data-mirror={mirror} data-count={count} data-pulse={hit} aria-label="Ensayo numerológico de Cieslik">
     <style>{`
       .number-study { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
-        color:#fff2d7; background:radial-gradient(ellipse at center,#241a2e,#100d19 72%);
+        color:#fff2d7; z-index:1;background:rgba(16,13,25,.32);
         font:400 min(8cqw,19cqh)/1 Georgia,serif; font-variant-numeric:lining-nums tabular-nums; }
       .number-study[data-mirror=true] { z-index:1; background:transparent; text-shadow:0 1px 5px #071420; }
       .number-study[data-mirror=true] .study-line { background:#0c1a2bd9; border-radius:.12em; }

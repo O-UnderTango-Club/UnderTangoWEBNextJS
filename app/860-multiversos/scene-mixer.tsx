@@ -3,10 +3,10 @@ import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
 import { metalLoop, ThreeStudy } from "./three-study";
-import { RubikField, type RubikNotes, type RubikExit } from "./rubik-field";
+import { RubikField, type RubikNotes } from "./rubik-field";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
-import { loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
+import { gestureAt, loopPosition, loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { protectPeaks, RECORDING_CEILING } from "./peak-protection";
@@ -426,11 +426,26 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   useEffect(() => () => { cancel(); stopTone(); }, [input,cancel,stopTone]);
   useEffect(() => () => stopTone(), [scene,stopTone]);
 
-  const [rubikExit,setRubikExit]=useState<RubikExit|null>(null);
-  const [rubikEnded,setRubikEnded]=useState<typeof cue>(null);
-  const onStudyDownbeat=useCallback((entry:NonNullable<typeof cue>,at:number,duration:number)=>{
-    setRubikExit({cue:entry,at,duration});
-  },[]);
+  function replayCubeNotes(now:number) {
+    const active=new Set<number>();
+    if(paused || loopVolume<=0)return active;
+    for(const clip of currentClips.current){
+      const voice=voices.current.get(clip.id);
+      if(!voice || now<voice.phaseTime || clip.stopped || clip.muted || clip.volume<=0)continue;
+      const at=loopPosition(voice,now);
+      for(const note of clip.gestures){
+        if(gestureAt(note,at,voice.duration))active.add(note.frequency);
+      }
+      if(!clip.gestures.length && clip.wave.length){
+        const bin=Math.floor(at/voice.duration*clip.wave.length);
+        if(clip.wave[bin]>.025){
+          const key=rubikNotes.keys[clip.slot%3][0][clip.slot%9];
+          active.add(key.frequency);
+        }
+      }
+    }
+    return active;
+  }
   const studyGuide = isVerticalStudy(takeScene) || isDiagonalStudy(takeScene) || isClosingStudy(takeScene);
   const guideEntry = threeEntry && threeEntry.cue === cue ? threeEntry.beat : null;
   const firstStudyBeat=useRef<{cue:NonNullable<typeof cue>;beat:number}|null>(null);
@@ -1157,19 +1172,17 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   return <>
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
-    {cue && takeScene !== null && takeScene >= 18 && takeScene <= MIRROR_STUDY_CUE+1 && rubikEnded !== cue &&
-      <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene===MIRROR_STUDY_CUE+1} {...rubikNotes} clock={cue.context} paused={paused} exiting={takeScene===NUMBER_STUDY_CUE}
-        exit={takeScene===NUMBER_STUDY_CUE && rubikExit?.cue===cue ? rubikExit : null}
-        onEnd={()=>setRubikEnded(cue)}/>}
+    {cue && takeScene !== null && takeScene >= 18 && takeScene <= 27 &&
+      <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene>=MIRROR_STUDY_CUE+1} {...rubikNotes} clock={cue.context} paused={paused} playback={replayCubeNotes} exiting={false} exit={null} onEnd={()=>{}}/>}
     {children}
     {cue && takeScene!==null && takeScene>=31 && takeScene<=40 && <ThoughtScore scene={takeScene} cue={cue} bpm={bpm} seconds={seconds} paused={paused}/>}
     {isClosingStudy(takeScene) && takeScene!==null && cue && studyOutput && <ClosingStudy key={takeScene+":"+cue.beginsAt}
       scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={studyOutput} paused={paused} audible={studyMetronome}/>}
-    {isDiagonalStudy(takeScene) && cue && studyOutput && narrationOutput && <DiagonalStudy narrationOutput={narrationOutput} key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
+    {isDiagonalStudy(takeScene) && cue && studyOutput && narrationOutput && <DiagonalStudy duration={studyDuration} narrationOutput={narrationOutput} key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
       cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={studyOutput} paused={paused} audible={studyMetronome}/>}
     {isVerticalStudy(takeScene) && cue && studyOutput && narrationOutput && <ThreeStudy narrationOutput={narrationOutput} key={takeScene + ":" + cue.beginsAt} inverse={takeScene === SIX_STUDY_CUE} startMetal={startThreeMetal} cue={cue} startBeat={threeEntry?.cue === cue ? threeEntry.beat : null}
       bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
-    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
+    {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
     {takeScene===15 && cue && <output style={{position:"absolute",bottom:"5%",left:"4%",zIndex:7,pointerEvents:"none"}}>{`S1 · ${HOUSE_TAKE_BEATS} tiempos · ${bpm} BPM · ${takeStatus}`}</output>}
     {cue && takeScene===29 && <span style={{position:"absolute",right:"3%",bottom:"4%",zIndex:6,pointerEvents:"none",color:"#f1ebe6",background:"rgba(19,17,26,.72)",padding:".18em .5em",borderRadius:4,font:"500 clamp(12px,1.5cqw,20px)/1.25 system-ui"}}>+ percusión</span>}

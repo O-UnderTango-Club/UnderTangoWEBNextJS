@@ -121,10 +121,10 @@ function drawGrid(canvas:HTMLCanvasElement, elapsed:number, inverse:boolean, ste
   }
 }
 
-type Props={cue:{context:AudioContext;beginsAt:number};startBeat:number|null;inverse:boolean;bpm:number;
+type Props={duration:number;cue:{context:AudioContext;beginsAt:number};startBeat:number|null;inverse:boolean;bpm:number;
   clock:(ctx:BaseAudioContext,bpm:number)=>number;output:GainNode; narrationOutput:GainNode;paused:boolean;audible:boolean};
 
-export function DiagonalStudy({narrationOutput, cue,startBeat,inverse,bpm,clock,output,paused,audible}: Props) {
+export function DiagonalStudy({duration,narrationOutput, cue,startBeat,inverse,bpm,clock,output,paused,audible}: Props) {
   const canvas=useRef<HTMLCanvasElement>(null), live=useRef({bpm,paused,audible});
   live.current={bpm,paused,audible};
   const activeSpeech=useRef<SpeechSynthesisUtterance|null>(null);
@@ -185,6 +185,7 @@ export function DiagonalStudy({narrationOutput, cue,startBeat,inverse,bpm,clock,
         if((done || now>=endTime) && traceAt===undefined)traceAt=offset+interval*Math.ceil((elapsed-offset)/interval);
         const step=traceAt===undefined||elapsed<traceAt?-1:Math.floor((elapsed-traceAt)/interval);
         if(now-lastFrame>=1/55 || lastFrame<0){
+          node!.parentElement!.style.clipPath=`inset(${inverse ? 34*(1-Math.min(1,Math.max(0,elapsed)/Math.max(1,duration-1))) : 34}% 0)`;
           drawGrid(node!,Math.max(0,elapsed),inverse,step);
           node!.dataset.stage=step>=0?"diagonal":elapsed>=16?"voz":elapsed>=8?"grilla":elapsed>=4?"tres-filas":"centro";
           node!.dataset.step=String(step);node!.dataset.pulse=String(Math.max(0,Math.floor(elapsed)+1));lastFrame=now;
@@ -196,11 +197,11 @@ export function DiagonalStudy({narrationOutput, cue,startBeat,inverse,bpm,clock,
     return ()=>{disposed=true;controller.abort();cancelAnimationFrame(frame);window.clearTimeout(timer);
       if(utterance && activeSpeech.current===utterance){utterance.onend=null;utterance.onerror=null;synth.cancel();activeSpeech.current=null;}
       if(source){source.onended=null;source.stop();source.disconnect();}bus.disconnect();};
-  },[cue,startBeat,narrationOutput,inverse,output,clock,words]);
+  },[cue,startBeat,narrationOutput,inverse,output,clock,words,duration]);
   useEffect(()=>{const synth=window.speechSynthesis;if(activeSpeech.current && synth?.speaking){if(paused)synth.pause();else if(synth.paused)synth.resume();}},[paused]);
   return <div className="diagonal-study" data-inverse={inverse} role="group" aria-label={inverse?"Diagonal del 7":"Diagonal del 2"}>
     <style>{`
-      .diagonal-study{position:absolute;inset:0;background:radial-gradient(ellipse,#2c2233,#100e19 78%);pointer-events:none}
+      .diagonal-study{position:absolute;inset:0;z-index:1;clip-path:inset(34% 0);background:radial-gradient(ellipse,#2c2233,#100e19 78%);pointer-events:none}
       .diagonal-study canvas{width:100%;height:100%;display:block}
       .diagonal-study p{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:.38em .75em;
         text-align:center;background:#17131ff2;color:#fff0db;border-top:1px solid #9c8272;font:400 clamp(14px,min(3.3cqw,4.2cqh),32px)/1.25 Georgia,serif;}

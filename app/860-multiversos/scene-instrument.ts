@@ -337,8 +337,8 @@ export function playOpeningStrings(output:GainNode,hz:number,velocity:number,end
   body.connect(envelope).connect(output);
   const peak=.20*(.3+.7*velocity);
   envelope.gain.setValueAtTime(0,now);
-  envelope.gain.linearRampToValueAtTime(peak*.65,now+.036);
-  envelope.gain.linearRampToValueAtTime(peak,now+.19);
+  envelope.gain.linearRampToValueAtTime(peak*.72,now+.014);
+  envelope.gain.linearRampToValueAtTime(peak,now+.085);
   const bow=ctx.createOscillator(), depth=ctx.createGain();
   bow.frequency.value=4.3+.45*velocity;depth.gain.setValueAtTime(0,now);
   depth.gain.setTargetAtTime(4,now+.10,.22);bow.connect(depth);bow.start(now);
@@ -348,7 +348,7 @@ export function playOpeningStrings(output:GainNode,hz:number,velocity:number,end
   const voices=parts.map(([octave,cents,pan,level])=>{
     const osc=ctx.createOscillator(),gain=ctx.createGain(),seat=ctx.createStereoPanner();
     osc.type=octave<0?"triangle":"sawtooth";osc.frequency.value=hz*2**(octave/12);
-    osc.detune.value=cents;depth.connect(osc.detune);gain.gain.value=level;seat.pan.value=pan;
+    osc.detune.value=cents;depth.connect(osc.detune);gain.gain.value=octave<0 ? level*Math.min(1,(hz/180)**2) : level;seat.pan.value=pan;
     osc.connect(gain).connect(seat).connect(body);
     osc.onended=()=>{osc.disconnect();gain.disconnect();seat.disconnect();
       if(--remaining===0){bow.disconnect();depth.disconnect();body.disconnect();envelope.disconnect();ended();}};
@@ -360,7 +360,7 @@ export function playOpeningStrings(output:GainNode,hz:number,velocity:number,end
     envelope.gain.cancelAndHoldAtTime(at);envelope.gain.linearRampToValueAtTime(0,end);
     bow.stop(end);voices.forEach(voice=>voice.stop(end));
   }
-  return {release:at=>fade(at,.42),mute:()=>fade(ctx.currentTime,.018)};
+  return {release:at=>fade(at,.095),mute:()=>fade(ctx.currentTime,.018)};
 }
 
 export function playStudyFace(output:GainNode,frequency:number,velocity:number,ended:()=>void,index:number,scene:number) {

@@ -160,7 +160,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   const drumCache = useRef<{context:BaseAudioContext;bpm:number;loops:ReturnType<typeof makeStudyLoops>} | null>(null);
   const transport=useTempo(tempoScene);
   const {setLocked}=transport;
-  const sharedPulse=isEntryTake(takeScene) || isNumberStudy(takeScene) || hasScoredTake(takeScene);
+  const sharedPulse=takeScene===18 || isEntryTake(takeScene) || isNumberStudy(takeScene) || hasScoredTake(takeScene);
   const bpm=transport.generalBpm;
   const clock=transport.generalClock;
   const loopClock=transport.loopClock;
@@ -534,7 +534,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     record(take);
   }
   function record({kind,slot,batch,order,autoStart,beatsRequested=16}:Recording,plan?:LayerPlan) {
-    if(!scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
+    if(takeScene===18 || !scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
     if(paused || requesting)return;
     const ctx=input.context as AudioContext;
     const beat = plan?.beat ?? 60/bpm;
@@ -1080,7 +1080,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   useEffect(()=>{
     if(takeScene===null || (!isEntryTake(takeScene) && !hasScoredTake(takeScene)) || !cue || !input || !master || paused || requesting || armed.current===cue)return;
     const entry=isEntryTake(takeScene);
-    const slot=entry ? (takeScene===15 ? 0 : (takeScene-17)%BANK_SIZE) : takeSlot(takeScene);
+    const slot=entry ? (takeScene===15 ? 0 : (takeScene-18)%BANK_SIZE) : takeSlot(takeScene);
     const duration=takeScene===15 ? HOUSE_TAKE_BEATS*beat : entry ? studyDuration*beat : takeBeats*beat;
     if(duration>180){
       setLayerState("La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.");
@@ -1091,7 +1091,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const now=Math.max(cue.beginsAt,cue.context.currentTime);
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
-    const handoff=takeScene===18 && Math.abs(elapsedBeats/meter-Math.round(elapsedBeats/meter))*meter*beat<.05;
+    const handoff=takeScene===19 && Math.abs(elapsedBeats/meter-Math.round(elapsedBeats/meter))*meter*beat<.05;
     const base=origin+(handoff ? meter*Math.round(elapsedBeats/meter) : entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(Math.abs(now-cue.beginsAt)<.04 ? (cue.beginsAt-origin)/beat-1e-7 : elapsedBeats,beatsPerCycle))*beat;
     const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
@@ -1174,7 +1174,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </>}
     </div>}
     <div className="scene-mixer-tools" style={{columnGap:4}}>
-      <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} title={manualLayer ? "Iniciar o terminar la grabación de esta capa" : "Grabar con los modos seleccionados"} disabled={paused||requesting||(!manualLayer && !matrix && !live)}
+      <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} title={manualLayer ? "Iniciar o terminar la grabación de esta capa" : "Grabar con los modos seleccionados"} disabled={takeScene===18||paused||requesting||(!manualLayer && !matrix && !live)}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);pressRecord();}}
         onPointerUp={releaseLive} onPointerCancel={releaseLive} onLostPointerCapture={releaseLive}
         onKeyDown={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)pressRecord();}}}

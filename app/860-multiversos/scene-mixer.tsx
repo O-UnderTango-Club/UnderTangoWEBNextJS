@@ -590,7 +590,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         (sources[0] === recordingMonitor || sources[0] === recordingDj);
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan ? countLayer(ctx,score ?? master,plan) : null;
+      const click=plan?.scene===15 ? playHouseTake(gate,score ?? master,base,beat) : plan ? countLayer(ctx,score ?? master,plan) : null;
       const pattern=plan && plan.scene===39
         ? playPatternTake(input,base-4*beat,beat,4+takeBars*meter,plan.scene) : null;
       const previewTimers:number[]=[];

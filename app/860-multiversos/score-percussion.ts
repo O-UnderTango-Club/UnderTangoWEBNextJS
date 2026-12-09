@@ -128,8 +128,15 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
 export const HOUSE_TAKE_BEATS = 16;
 
 // One audio-clock schedule drives the monitored pattern and the S1 capture.
-export function playHouseTake(output:GainNode,base:number,beat:number){
-  return playPatternTake(output,base,beat,HOUSE_TAKE_BEATS,15);
+export function playHouseTake(capture:GainNode,monitor:AudioNode,base:number,beat:number){
+  const ctx=capture.context;
+  const drums=ctx.createGain(), entrance=ctx.createGain();
+  drums.connect(capture);
+  drums.connect(entrance).connect(monitor);
+  entrance.gain.setValueAtTime(.10,base);
+  entrance.gain.linearRampToValueAtTime(1,base+beat*8);
+  const stop=playPatternTake(drums,base,beat,HOUSE_TAKE_BEATS,15);
+  return ()=>{stop();drums.disconnect();entrance.disconnect();};
 }
 
 export function playPatternTake(output:GainNode,base:number,beat:number,beats:number,scene:15|32|39){

@@ -96,7 +96,7 @@ export function createPlayedPercussion(scene:PercussionScene,output:GainNode,cur
   }
   return {
     press(id:string,note:number,velocity:number) {
-      if (scene===15 || velocity<=0 || context.state!=="running" || held.has(id)) return;
+      if (scene===15 || scene===32 || velocity<=0 || context.state!=="running" || held.has(id)) return;
       held.add(id);
       const now=context.currentTime;
       if(scene===72){
@@ -129,16 +129,24 @@ export const HOUSE_TAKE_BEATS = 16;
 
 // One audio-clock schedule drives the monitored pattern and the S1 capture.
 export function playHouseTake(output:GainNode,base:number,beat:number){
+  return playPatternTake(output,base,beat,HOUSE_TAKE_BEATS,15);
+}
+
+export function playPatternTake(output:GainNode,base:number,beat:number,beats:number,scene:15|32|39){
   const drums=createPercussionOutput(output);
-  const end=HOUSE_TAKE_BEATS*4;
+  const end=beats*4;
+  const pattern:ReadonlyArray<{voice:PercussionVoice;steps:readonly number[]}>=scene===39 ? [
+    {voice:"kick",steps:[0,10]}, {voice:"hat",steps:[2,6,10,14]}, {voice:"clap",steps:[4,12]},
+    {voice:"tom",steps:[3,7,11,14]}, {voice:"metal",steps:[6,15]}
+  ] : PERCUSSION_PATTERNS[scene];
   let next=0;
   function queue(){
     const now=output.context.currentTime;
     while(next<end && base+next*beat/4<=now+.16){
       const step=next%16, at=base+next++*beat/4;
       if(at<now-.015)continue;
-      for(const layer of house){
-        if((layer.steps as readonly number[]).includes(step))drums.hit(15,layer.voice,Math.max(at,now));
+      for(const layer of pattern){
+        if((layer.steps as readonly number[]).includes(step))drums.hit(scene===39 ? 32 : scene,layer.voice,Math.max(at,now));
       }
     }
   }

@@ -42,40 +42,15 @@ function buildLine(line: string) {
 type Props = {
   scene: 53 | 62;
   clock: AudioContext;
-  output: GainNode | null;
   analyser: { current: AnalyserNode | null };
   attack: { current: { count: number; velocity: number; frequency: number } };
   beginsAt: number;
   paused: boolean;
 };
 
-export function TypeProjection({scene, clock, output, analyser, attack, beginsAt, paused}: Props) {
+export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const quiet = scene === 53;
-  useEffect(() => {
-    if (!quiet || !output) return;
-    const envelope = clock.createGain();
-    const now = clock.currentTime;
-    envelope.gain.setValueAtTime(0, now);
-    envelope.gain.linearRampToValueAtTime(.026, now + 1.8);
-    envelope.connect(output);
-    const voices = [111, 166.5].map(frequency => {
-      const osc = clock.createOscillator();
-      osc.frequency.value = frequency;
-      osc.connect(envelope);
-      osc.start();
-      return osc;
-    });
-    return () => {
-      const stopAt = clock.currentTime + .12;
-      envelope.gain.cancelAndHoldAtTime(clock.currentTime);
-      envelope.gain.linearRampToValueAtTime(0, stopAt);
-      for (const osc of voices) {
-        osc.onended = () => { osc.disconnect(); envelope.disconnect(); };
-        osc.stop(stopAt);
-      }
-    };
-  }, [clock, output, quiet]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -142,7 +117,7 @@ export function TypeProjection({scene, clock, output, analyser, attack, beginsAt
       const cellY = Math.min(h*(quiet ? .46 : .66)/20,cellX*1.85);
       const beatSize = 1+travel*(quiet ? .027 : .11)*low;
       const local = time%dwell;
-      const fade = Math.min(1,(local+.15)/(quiet ? 1.15 : .3),(dwell-local)/(quiet ? 1 : .3));
+      const fade = quiet ? 1 : Math.min(1,(local+.15)/.3,(dwell-local)/.3);
       ink.globalAlpha = .18+.82*Math.max(0,fade);
       lines.forEach((line,index) => {
         const wave = Math.sin(phase+index*1.3);

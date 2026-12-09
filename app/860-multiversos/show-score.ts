@@ -33,7 +33,7 @@ export const SHOW_CONTINUATION = { cross: 8, sphere: 10, noise: 12, return: 7, b
 export const SHOW_NOTES = { ten: 9, eleven: 9, twelve: 13, thirteen: 16, fourteen: 22 } as const;
 
 export const SHOW_INTERLUDES = {
-  40: "Pulso residual", 41: "Contraluz", 43: "Eco de letras", 44: "Órbita",
+  40: "Pulso residual", 41: "Polirritmia geométrica", 43: "Eco de letras", 44: "Órbita",
   46: "Despliegue", 47: "Desfase", 48: "Espejo", 49: "Convergencia",
   50: "Umbral", 51: "Grano", 52: "Trama", 53: "Deriva", 54: "Interferencia",
   55: "Campo", 56: "Latido", 57: "Oleaje", 58: "Foco", 59: "Ascenso",

@@ -592,6 +592,20 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
       const pattern=plan && (plan.scene===32 || plan.scene===39)
         ? playPatternTake(input,base-4*beat,beat,4+takeBars*meter,plan.scene) : null;
+      const previewTimers:number[]=[];
+      const previewKey="860-layer-count";
+      const previewInput=routing.current;
+      if(plan && hasScoredTake(plan.scene) && !pattern && previewInput){
+        for(let pulse=0;pulse<4;pulse++){
+          const startAt=base-(4-pulse)*beat;
+          const stopAt=startAt+Math.min(.18,beat*.45);
+          previewTimers.push(window.setTimeout(()=>{
+            if(ctx.currentTime<stopAt)previewInput.computerNote(previewKey,48,true);
+          },Math.max(0,(startAt-ctx.currentTime)*1000)));
+          previewTimers.push(window.setTimeout(()=>previewInput.computerNote(previewKey,48,false),
+            Math.max(0,(stopAt-ctx.currentTime)*1000)));
+        }
+      }
       const replaced=currentClips.current.find(c=>c.slot===slot);
       const volume=latestBankVolumes.current.get(slot) ?? replaced?.volume ?? DEFAULT_SAMPLE_VOLUME;
       const weight=currentClips.current.reduce((sum,c)=>sum+(c.slot!==slot && !c.stopped && !c.muted?(c.volume/100)**2:0), (volume/100)**2);
@@ -621,6 +635,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         if(indicator)setAutoTake(null);
         gestures.cancel();
         click?.();pattern?.();
+        previewTimers.forEach(id=>window.clearTimeout(id));
+        if(previewTimers.length)previewInput?.computerNote(previewKey,48,false);
         releaseSlot();
         if(captureWindow && percussionCapture.current===captureWindow)percussionCapture.current=null;
         if(manualTake.current?.finish===finish)manualTake.current=null;

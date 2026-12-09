@@ -24,8 +24,8 @@ export function isManualLayer(scene:number|null): scene is number {return scene!
 export function hasScoredTake(scene:number|null): scene is number { return isLayer(scene); }
 export function takeSlot(scene:number) { return scene>=32 ? scene-32 : (scene-19+9)%9; }
 export function takeName(scene:number) { return scene>=32 ? LAYERS[scene-32].name : ritualLayer(scene)?.name ?? (scene===18 ? "Cubos · 111 Hz" : TIMBRE_NAMES[scene as TimbreScene] ?? "El timbre"); }
-export function nextTakeBeat(elapsed:number) {
-  return 4 * Math.ceil((elapsed + 4) / 4);
+export function nextTakeBeat(elapsed:number,cycleBeats=16) {
+  return cycleBeats * Math.ceil((elapsed + 4) / cycleBeats);
 }
 export type LayerPlan = {scene:number;slot:number;startBeat:number;base:number;beat:number;meter:number;bars:number};
 

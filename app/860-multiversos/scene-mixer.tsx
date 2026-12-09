@@ -17,6 +17,7 @@ import { BANK_ACTIONS, SETTINGS_PREFIX, type BankAssignment as Assignment } from
 import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
 import { MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment } from "./midi-reassignment";
+import { ThoughtScore } from "./thought-score";
 import { LiveSetProjection } from "./live-set-projection";
 import { LAYERS, isEntryTake, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
 import { SCENE_INSTRUMENT_NAMES } from "./scene-instrument";
@@ -590,12 +591,12 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
       const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
-      const pattern=plan && (plan.scene===32 || plan.scene===39)
+      const pattern=plan && plan.scene===39
         ? playPatternTake(input,base-4*beat,beat,4+takeBars*meter,plan.scene) : null;
       const previewTimers:number[]=[];
       const previewKey="860-layer-count";
       const previewInput=routing.current;
-      if(plan && hasScoredTake(plan.scene) && !pattern && previewInput){
+      if(plan && hasScoredTake(plan.scene) && plan.scene!==32 && !pattern && previewInput){
         for(let pulse=0;pulse<4;pulse++){
           const startAt=base-(4-pulse)*beat;
           const stopAt=startAt+Math.min(.18,beat*.45);
@@ -1139,6 +1140,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         exit={takeScene===NUMBER_STUDY_CUE && rubikExit?.cue===cue ? rubikExit : null}
         onEnd={()=>setRubikEnded(cue)}/>}
     {children}
+    {cue && takeScene!==null && takeScene>=31 && takeScene<=40 && <ThoughtScore scene={takeScene} cue={cue} bpm={bpm} seconds={seconds} paused={paused}/>}
     {isClosingStudy(takeScene) && takeScene!==null && cue && studyOutput && <ClosingStudy key={takeScene+":"+cue.beginsAt}
       scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={studyOutput} paused={paused} audible={studyMetronome}/>}
     {isDiagonalStudy(takeScene) && cue && studyOutput && narrationOutput && <DiagonalStudy narrationOutput={narrationOutput} key={takeScene + ":" + cue.beginsAt} inverse={takeScene===SEVEN_STUDY_CUE}
@@ -1148,11 +1150,14 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
     {takeScene===15 && cue && <output style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none"}}>{`S1 · ${HOUSE_TAKE_BEATS} tiempos · ${bpm} BPM · ${takeStatus}`}</output>}
-    {automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
+    {automatic && currentTake && <output style={{position:"absolute",bottom:"5%",left:"4%",zIndex:7,color:"#282b35",background:"#f7f2e6cf",padding:"4px 9px",borderRadius:4,font:"500 clamp(11px,1.3vw,18px) system-ui",pointerEvents:"none"}}>
+      S{currentTake.slot+1} · {LAYERS[currentTake.slot]?.name} · {takeStatus} {activeCount ?? (takeStatus==="Grabando" ? position%4+1 : "")}
+    </output>}
+    {!automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
       {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
     </output>}
-    {liveSet && liveSet!==41 && liveSet!==53 && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
+    {liveSet && liveSet>40 && liveSet!==41 && liveSet!==53 && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
         clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
         paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
       analyser={analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
@@ -1203,7 +1208,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </div>
       <label title="Sumar el micrófono predeterminado"><input type="checkbox" checked={room} disabled={requesting||state!=="idle"} onChange={e=>void chooseSource("room",e.target.checked)}/> Sala</label>
       <details><summary>Grabación {bpm} BPM · {automatic ? `${takeBeats} golpes` : `${bars} × ${meter}`}</summary>
-      {isPlayedPercussionScene(takeScene) && <span>{takeScene===32 || takeScene===15 ? "Patrón automático al BPM general" : takeScene===72 ? "Un golpe por pulsación" : "Mantener tecla · patrón al BPM general"}</span>}
+      {takeScene!==32 && isPlayedPercussionScene(takeScene) && <span>{takeScene===15 ? "Patrón automático al BPM general" : takeScene===72 ? "Un golpe por pulsación" : "Mantener tecla · patrón al BPM general"}</span>}
       <button disabled={!canPlayNote} title="Mantené P o este botón para escuchar una nota del instrumento de la escena. Soltá para cortarla." aria-label="Probar el instrumento de la escena con P" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); play(); }}
         onPointerUp={stopTone} onLostPointerCapture={stopTone} onKeyDown={e => { if (e.key === " " || e.key === "Enter") play(); }}
         onKeyUp={stopTone}>Probar nota · P</button>

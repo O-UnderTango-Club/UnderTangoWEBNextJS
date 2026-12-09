@@ -47,6 +47,7 @@ import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import { DEFAULT_KICK_VOLUME } from "./electronic-kick";
 import {ritualLayer} from "./ritual-patterns";
 import { SCORED_TAKE_BEATS, isEntryTake, hasScoredTake, isManualLayer } from "./layer-take";
+import { PulseGeometry } from "./pulse-geometry";
 import { midiBpm, useTempo, TempoProvider } from "./tempo";
 import { TempoControl, type TempoMidi } from "./tempo-control";
 import { prepareMirrorMembranes } from "./mirror-membrane";
@@ -1469,7 +1470,7 @@ function ModuleZero({
   const sceneIndex = NUMBERED_CONTROLS.findIndex(control => control.mode === numberedMode);
   const sceneNumber = sceneIndex >= 0 ? ACTIVE_SCORE[sceneIndex].number : null;
   const tempoScene = sceneNumber ?? (stage==="ready" ? recoveryScene : null);
-  const {settings:tempoSettings,generalBpm,changeTempo,locked:tempoLocked}=useTempo(tempoScene);
+  const {settings:tempoSettings,generalClock,generalBpm,changeTempo,locked:tempoLocked}=useTempo(tempoScene);
   const tempoMidi:TempoMidi={bindings:faderBindings,learning:learningFader,learn:learnFader};
   useLayoutEffect(()=>{tempoSceneRef.current=tempoScene;},[tempoScene,tempoSceneRef]);
   const extendedPlaying = isPlayableExtendedScene(extendedScene);
@@ -1547,7 +1548,7 @@ function ModuleZero({
     return resolveShowDurations(previousSceneDurations());
   });
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
-    isEntryTake(scene) ? (scene===15 ? HOUSE_TAKE_BEATS : sharedTakeBeats)*60/tempoSettings.general : hasScoredTake(scene) ? Math.round((4+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats,sharedTakeBeats]);
+    scene===41 ? Math.max(seconds,80*60/generalBpm) : isEntryTake(scene) ? (scene===15 ? HOUSE_TAKE_BEATS : sharedTakeBeats)*60/tempoSettings.general : hasScoredTake(scene) ? Math.round((4+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats,sharedTakeBeats,generalBpm]);
   const takeBoundary=useRef<{cue:SceneZeroCue;at:number}|null>(null);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
@@ -1640,9 +1641,7 @@ function ModuleZero({
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
   },[liveAttack]);
-  const [earlyFade,setEarlyFade]=useState<{cue:SceneZeroCue;seconds:number}|null>(null);
-  const fadeSeconds=extendedScene===LOOP_FADE_CUE ? Math.min(extendedSeconds[LOOP_FADE_CUE],
-    earlyFade && earlyFade.cue===cue ? earlyFade.seconds : Infinity) : 0;
+  const fadeSeconds=extendedScene===LOOP_FADE_CUE ? extendedSeconds[LOOP_FADE_CUE] : 0;
   useLayoutEffect(()=>{
     const monitor=audioMix.current?.monitor;
     if(!monitor || !cue)return;
@@ -2153,11 +2152,6 @@ function ModuleZero({
     return durations.map(seconds => { const cue = start; start += seconds; return cue; });
   }, [durations]);
   const playMode = (mode: ModuleZeroScene, asPreview: boolean, startPaused = false, direct = false) => {
-    if (extendedScene===LOOP_FADE_CUE && mode===FUTURIST_PRELUDE_CUE && cue && !paused) {
-      const seconds=Math.max(0,cue.context.currentTime-cue.beginsAt)+LOOP_FADE_SECONDS+LOOP_SILENCE_SECONDS;
-      setEarlyFade(previous=>previous?.cue===cue ? previous : {cue,seconds});
-      return;
-    }
     if ((typeof mode === "number" || isNoteScene(mode)) && (breathing || noteScene || extendedScene) && cue) {
       enterNumberedScene(mode, cue.context, asPreview, cue.context.currentTime, direct);
       return;
@@ -2699,7 +2693,8 @@ function ModuleZero({
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
-      {!liveSet && !coda && cue && hasReferenceVisual(sceneNumber) &&
+      {!liveSet && !coda && cue && sceneNumber===41 && <PulseGeometry cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
+      {!liveSet && !coda && cue && sceneNumber!==41 && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual capture={percussionCapture} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}
          aria-label={recoveryLabel ?? "Iniciar la secuencia desde el módulo cero"} />}

@@ -1092,7 +1092,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
     const handoff=takeScene===18 && Math.abs(elapsedBeats/meter-Math.round(elapsedBeats/meter))*meter*beat<.05;
-    const base=origin+(handoff ? meter*Math.round(elapsedBeats/meter) : entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(Math.abs(now-cue.beginsAt)<.04 ? (cue.beginsAt-origin)/beat-1e-7 : elapsedBeats))*beat;
+    const base=origin+(handoff ? meter*Math.round(elapsedBeats/meter) : entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(Math.abs(now-cue.beginsAt)<.04 ? (cue.beginsAt-origin)/beat-1e-7 : elapsedBeats,beatsPerCycle))*beat;
     const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
     for (const [mode,take] of pending.current) {
@@ -1156,7 +1156,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
         paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
       analyser={analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
-      position={activeCount===null ? position : activeCount-1} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
+      position={position} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
       slot={currentTake?.slot ?? null} takeStatus={takeStatus}
       room={false}/>}
   </div>

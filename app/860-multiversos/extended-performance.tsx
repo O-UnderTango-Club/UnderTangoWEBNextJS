@@ -95,7 +95,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const auditionRack = useRef<ReturnType<typeof createTimbreRack> | null>(null);
   const attack = useRef({ count: 0, frequency: 0, velocity: 0 });
   const {bpm,clock:beatOrigin}=useTempo(scene);
-  const study = scene !== null && scene >= 16 && scene <= 31;
+  const study = scene !== null && scene >= 16 && scene <= 30;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
   const tonalFace = useRef<number | null>(null);
   tonalFace.current = scene === TONAL_FIRST_CUE ? 0 : scene === TONAL_FIRST_CUE + 1 ? 18 : null;
@@ -109,7 +109,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   transport.current={bpm,beatOrigin};
   const player = useRef<{ strike: (id: string, track: CubeTrack, index: number, velocity: number) => void; release: (id: string) => void } | null>(null);
   const timbre = isTimbreScene(scene) ? scene : null;
-  const loopScene = scene!==null && scene>=32 && scene<=40 ? null : study ? 20 : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
+  const loopScene = scene!==null && scene>=31 && scene<=40 ? null : study ? 20 : percussion ? null : timbre ? 20 : scene === 15 || scene === 18 ? scene : null;
   const loopCue = useMemo(() => clock && loopScene ? { context: clock, beginsAt: clock.currentTime } : null, [clock, loopScene]);
   const three = loopScene === 15 || scene === 18;
   const keys = useMemo(() => getCubeKeys(!numeric, a4, firstMidi), [a4, numeric, firstMidi]);
@@ -132,11 +132,11 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         drum.close();
       };
     }
-    if(!usesSceneKeyboard(scene))return;
+    if(scene!==31 && !usesSceneKeyboard(scene))return;
     const onAttack=(frequency:number,velocity:number)=>{
       attack.current={count:attack.current.count+1,frequency,velocity};
     };
-    const synth=scene===32 ? noiseKeyboard(bus,firstMidi,onAttack) : percussionCursor && isPlayedPercussionScene(scene)
+    const synth=scene===31 ? noiseKeyboard(bus,firstMidi,onAttack) : percussionCursor && isPlayedPercussionScene(scene)
       ? createPlayedPercussion(scene,bus,percussionCursor,onAttack,()=>({bpm:transport.current.bpm,origin:transport.current.beatOrigin(bus.context)}))
       : createSceneInstrument(scene,bus,a4,()=>{
         const guide = leadInClock.current;

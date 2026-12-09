@@ -7,7 +7,7 @@ import { SHOW_INTERLUDES, TONAL_FIRST_CUE } from "./show-score";
 export const SCENE_INSTRUMENT_NAMES = {
   ...SHOW_INTERLUDES,
   15: "Pulso House", 16: "Armónicos de 111 Hz", 19: "Timbre al tacto",
-  32: "Ritmo Jersey Club",
+  32: "Piano",
   33: "Sierra · sustain bajo",
   34: "Sierra · compresión multibanda",
   35: "Sierra · válvula y pasa bajos",
@@ -41,6 +41,7 @@ function kit(note: number): Color {
 }
 function orchestration(scene: InstrumentScene, note: number): Patch {
   switch (scene) {
+    case 32: return {color:"piano"};
     case 40: return {color:"pad"};
     case 41: return {color:"pad"};
     case 43: return {color:"hollow"};

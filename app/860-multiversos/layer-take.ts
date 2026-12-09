@@ -7,7 +7,7 @@ export const SCORED_TAKE_BARS = 4;
 export const SCORED_TAKE_BEATS = SCORED_TAKE_BARS * 4;
 
 export const LAYERS = [
-  {name:"Ritmo de ruidos",gesture:"golpe",color:"#ffb679",pitch:160,wave:"triangle"},
+  {name:"Piano",gesture:"golpe",color:"#ffb679",pitch:160,wave:"triangle"},
   {name:"Sierra · sustain bajo",gesture:"pulso",color:"#91dbc2",pitch:110,wave:"sine"},
   {name:"Sierra · compresión multibanda",gesture:"halo",color:"#b4b1ff",pitch:220,wave:"sine"},
   {name:"Sierra · válvula y pasa bajos",gesture:"escalera",color:"#a2d7ff",pitch:330,wave:"triangle"},

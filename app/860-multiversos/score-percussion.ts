@@ -18,7 +18,7 @@ export function isPercussionScene(scene:number|null):scene is PercussionScene {
 }
 // The electronic battery take layers its voices against the score clock.
 export function isPlayedPercussionScene(scene:number|null):scene is PercussionScene {
-  return isPercussionScene(scene);
+  return scene!==32 && isPercussionScene(scene);
 }
 
 type PercussionSequence = {context:BaseAudioContext; start:number; end:number; stepSeconds:number; points:readonly number[]};

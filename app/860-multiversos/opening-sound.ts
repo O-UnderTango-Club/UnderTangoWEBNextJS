@@ -96,7 +96,7 @@ export function whiteOverture(output: GainNode, start: number, seconds: number) 
 }
 
 // An early reflection on each side gives the struck skin a room without a long wash over the next attack.
-export function strikeMembrane(bus: GainNode, note: number, velocity: number, universal = false, now = bus.context.currentTime) {
+export function strikeMembrane(bus: GainNode, note: number, velocity: number, universal = false, now = bus.context.currentTime, withNoiseAttack = true) {
   const ctx = bus.context;
   const pitch = universal ? 55.5 : 54 * 2 ** ((note % 19) / 20);
   const depth = Math.max(.045, Math.min(1, velocity));
@@ -132,17 +132,19 @@ export function strikeMembrane(bus: GainNode, note: number, velocity: number, un
     sub.start(now); sub.stop(now + 1.34);
     nodes.push(subLevel); sources.push(sub);
   }
-  const white = ctx.createBufferSource(), band = ctx.createBiquadFilter(), skin = ctx.createGain();
-  white.buffer = sceneNoiseBuffers(ctx)[0].buffer;
-  band.type = "bandpass";
-  band.frequency.value = 1000 + 3300 * depth;
-  band.Q.value = .76;
-  skin.gain.setValueAtTime(.001, now);
-  skin.gain.exponentialRampToValueAtTime((universal ? .32 : .6) * depth, now + .004);
-  skin.gain.exponentialRampToValueAtTime(.001, now + .10);
-  white.connect(band).connect(skin).connect(shell);
-  white.start(now, Math.random() * .4); white.stop(now + .12);
-  nodes.push(band, skin); sources.push(white);
+  if (withNoiseAttack) {
+    const white = ctx.createBufferSource(), band = ctx.createBiquadFilter(), skin = ctx.createGain();
+    white.buffer = sceneNoiseBuffers(ctx)[0].buffer;
+    band.type = "bandpass";
+    band.frequency.value = 1000 + 3300 * depth;
+    band.Q.value = .76;
+    skin.gain.setValueAtTime(.001, now);
+    skin.gain.exponentialRampToValueAtTime((universal ? .32 : .6) * depth, now + .004);
+    skin.gain.exponentialRampToValueAtTime(.001, now + .10);
+    white.connect(band).connect(skin).connect(shell);
+    white.start(now, Math.random() * .4); white.stop(now + .12);
+    nodes.push(band, skin); sources.push(white);
+  }
   const modes = universal
     ? [[2, .20, 1.12], [3, .11, .75], [4 + (note % 12) / 24, .055, .48], [7.02, .035, .32]]
     : [[1, .40, 1.02], [1.55, .105, .53], [2.39, .067, .31], [3.83, .035, .16]];

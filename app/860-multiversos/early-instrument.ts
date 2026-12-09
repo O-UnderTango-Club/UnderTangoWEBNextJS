@@ -26,8 +26,6 @@ export function earlyInstrument(scene: EarlyScene, output: GainNode, beginsAt: n
   bus.connect(output);
   const held = new Map<string, (immediate: boolean) => void>();
   const noise = scene === "opening" || scene === "noise" || scene === "return" ? sceneNoiseBuffers(ctx) : null;
-  // A direct jump to the opening drum must not generate the noise spectra on the first key.
-  if (scene === "beacon" || scene === "line") sceneNoiseBuffers(ctx);
   const tails: ReturnType<typeof strikeMembrane>[] = [];
   const balance = () => bus.gain.setTargetAtTime(1 / Math.sqrt(Math.max(1, held.size)), ctx.currentTime, 0.012);
 
@@ -40,7 +38,7 @@ export function earlyInstrument(scene: EarlyScene, output: GainNode, beginsAt: n
     if (scene === "beacon" || scene === "line") {
       if (scene === "beacon") tails[tails.length - 1]?.releaseSub();
       if (tails.length >= 12) tails.shift()!.close();
-      const hit = strikeMembrane(bus, note, strength, scene === "beacon");
+      const hit = strikeMembrane(bus, note, strength, scene === "beacon", now, false);
       tails.push(hit);
       onHit?.(hit);
       return;

@@ -90,10 +90,16 @@ export function createMasterFilters(input: GainNode, output: GainNode, initial: 
   const reverb=parallel(echo.sum,room);
   reverb.sum.connect(output);
 
+  const targets = new WeakMap<AudioParam, number>();
   function apply(values:FilterValues,smooth=true) {
     const now=context.currentTime;
     const set=(parameter:AudioParam,value:number)=>{
-      if(smooth) parameter.setTargetAtTime(value,now,.025);
+      if(targets.get(parameter)===value)return;
+      targets.set(parameter,value);
+      if(smooth) {
+        parameter.cancelAndHoldAtTime(now);
+        parameter.setTargetAtTime(value,now,.025);
+      }
       else parameter.value=value;
     };
     const blend=(branch:ReturnType<typeof parallel>,value:number)=>{

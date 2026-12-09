@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { BLACKOUT_CUE, LOOP_FADE_CUE, LOOP_FADE_SECONDS, LOOP_SILENCE_SECONDS, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1643,27 +1643,7 @@ function ModuleZero({
   const noteStrike = useCallback((frequency:number, time:number, velocity=.85) => {
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
   },[liveAttack]);
-  const fadeSeconds=extendedScene===LOOP_FADE_CUE ? extendedSeconds[LOOP_FADE_CUE] : 0;
-  useLayoutEffect(()=>{
-    const monitor=audioMix.current?.monitor;
-    if(!monitor || !cue)return;
-    const gain=monitor.gain, now=monitor.context.currentTime;
-    if(extendedScene===LOOP_FADE_CUE){
-      const quietAt=cue.beginsAt+fadeSeconds-LOOP_SILENCE_SECONDS;
-      gain.cancelScheduledValues(now);
-      // Also silence tails and other live sources for the final two seconds.
-      const remaining=Math.max(0,quietAt-now);
-      gain.setValueAtTime(Math.min(1,remaining/LOOP_FADE_SECONDS),now);
-      if(remaining>0){
-        if(remaining>LOOP_FADE_SECONDS)gain.setValueAtTime(1,quietAt-LOOP_FADE_SECONDS);
-        gain.linearRampToValueAtTime(0,quietAt);
-      }
-    } else {
-      gain.cancelAndHoldAtTime(now);
-      gain.linearRampToValueAtTime(1,now+.025);
-    }
-  },[cue,extendedScene,fadeSeconds]);
-  const directionSeconds = fadeSeconds || ( blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0);
+  const directionSeconds = ( blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0);
   useExtendedArtAudio(extendedScene === 88 || extendedScene === 89 || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
@@ -1689,7 +1669,7 @@ function ModuleZero({
   const nextTimedScene = extendedScene ? EXTENDED_SCENES[EXTENDED_SCENES.indexOf(extendedScene) + 1]
     : noteScene === "fourteen" ? EXTENDED_SCENES[0] : noteScene ? NOTE_SCENES[noteScene].next
       : stage === "breath-hold" ? "ten" : null;
-  const nextAfterSeconds = extendedScene===41 && cue ? geometryStart(cue.beginsAt,generalClock(cue.context),60/generalBpm)-cue.beginsAt+BUILD_BEATS*60/generalBpm : fadeSeconds || (extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest);
+  const nextAfterSeconds = extendedScene===41 && cue ? geometryStart(cue.beginsAt,generalClock(cue.context),60/generalBpm)-cue.beginsAt+BUILD_BEATS*60/generalBpm : (extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest);
 
   useEffect(() => {
     if (noteScene !== "eleven") return;
@@ -2717,9 +2697,9 @@ function ModuleZero({
       {noteScene === "fourteen" && <LiveChordTimeline histories={[noteInput.history]} live={noteInput.sounding} />}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
       {coda && cue && <CodaProjection ballot={ballot} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
-      {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} output={outputRef.current} analyser={spiralAnalyser} attack={extended.attack} />}
+      {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} analyser={spiralAnalyser} attack={extended.attack} />}
       {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
-        ? <TypeProjection scene={extendedScene} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} output={outputRef.current} analyser={spiralAnalyser} attack={extended.attack} />
+        ? <TypeProjection scene={extendedScene} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} analyser={spiralAnalyser} attack={extended.attack} />
         : extendedScene === 60
         ? <PrimeraVoluntad key={cue.beginsAt} clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
             press={(id, index) => extended.press(id, extended.selected, index)} release={extended.release} />

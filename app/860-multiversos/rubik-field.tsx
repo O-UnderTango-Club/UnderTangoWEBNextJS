@@ -35,7 +35,7 @@ for(let i=0;i<moves.length;i++)stages.push(turn(stages[i],i,1));
 const project=(p:V)=>[(p[0]-p[2])*.866,(p[0]+p[2])*.5-p[1]];
 export type RubikNotes = {keys:CubeKey[][][]; live:number[][]};
 export type RubikExit = {cue:{context:AudioContext;beginsAt:number}; at:number; duration:number};
-export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=false}:RubikNotes & {paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; crystal?:boolean; onEnd:()=>void}){
+export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=false,enchanted=false}:RubikNotes & {paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; crystal?:boolean; enchanted?:boolean; onEnd:()=>void}){
   const ref=useRef<HTMLCanvasElement>(null);
   const elapsedTime=useRef(0);
   const current=useRef({keys,live,paused,exit,onEnd}); current.current={keys,live,paused,exit,onEnd};
@@ -49,6 +49,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
       if(!crystal)return palette;
       return ["#5894b7","#858fb5","#69acb8","#68849d","#aa9aba","#78a997"].map(tint=>{
         const sheen=pen.createLinearGradient(45,25,147,183);
+        if(enchanted){sheen.addColorStop(0,"#0a1220");sheen.addColorStop(.32,"#243346");sheen.addColorStop(.42,tint);sheen.addColorStop(.45,"#edfaff");sheen.addColorStop(.49,"#344156");sheen.addColorStop(.8,"#152136");sheen.addColorStop(1,tint);return sheen;}
         sheen.addColorStop(0,"#273748");sheen.addColorStop(.37,tint);
         sheen.addColorStop(.49,"#e2f6ff");sheen.addColorStop(.55,tint);sheen.addColorStop(1,"#334454");
         return sheen;
@@ -56,6 +57,8 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
     });
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true;
+    let sounding=new Set<number>();
+    const sparks:{x:number;y:number;at:number;hue:number}[]=[];
     const resize=()=>{
       dirty=true;
       const box=canvas.getBoundingClientRect();
@@ -96,7 +99,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
           const active=notes.includes(frequency);
           pen.beginPath();t.corners.forEach((p,i)=>{const [x,y]=project(p);if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);});pen.closePath();
           if(active){const [x,y]=project(t.center);lit[track].push({hz:frequency,x,y});}
-          pen.fillStyle=active?(crystal?"#edffff":"#ffffdb"):finishes[track][(t.color+track*2)%6];pen.fill();
+          pen.fillStyle=active?(enchanted?`hsl(${(frequency*.7+elapsedTime.current*62)%360} 96% 84%)`:crystal?"#edffff":"#ffffdb"):finishes[track][(t.color+track*2)%6];pen.fill();
           if(notes.length && !active){pen.fillStyle=crystal?"rgba(196,245,255,.17)":"rgba(255,237,172,.22)";pen.fill();}
           pen.strokeStyle=crystal?(active?"#c7ffff":"#90b0c2"):(active?"#ffd34d":"#11141a");pen.lineWidth=active?.11:.07;pen.stroke();
         }
@@ -125,6 +128,23 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
         }
         ctx.restore();
       }
+      if(enchanted){
+        const t=elapsedTime.current;
+        for(const [hz,p] of anchors)if(!sounding.has(hz))sparks.push({x:p.x/w,y:p.y/h,at:t,hue:hz*.7});
+        sounding=new Set(anchors.keys());
+        while(sparks.length && (t-sparks[0].at>.8 || sparks.length>32))sparks.shift();
+        ctx.save();ctx.globalCompositeOperation="lighter";
+        for(const spark of sparks){
+          const age=t-spark.at,life=1-age/.8;
+          for(let k=0;k<(reduced.matches?1:12);k++){
+            const angle=k*2.4+spark.hue,rad=reduced.matches?0:unit*(.035+age*(.15+(k%4)*.075));
+            const x=spark.x*w+Math.cos(angle)*rad,y=spark.y*h+Math.sin(angle)*rad-age*unit*.12;
+            ctx.fillStyle=`hsla(${spark.hue+k*24+age*80} 100% 80% / ${life})`;
+            const radius=(1+k%3)*life;ctx.fillRect(x-radius,y,radius*2,1.4);ctx.fillRect(x,y-radius,1.4,radius*2);
+          }
+        }
+        ctx.restore();
+      }
       const chord=[...anchors].sort(([a],[b])=>a-b);
       ctx.save();ctx.strokeStyle=crystal?"#d9ffff":"rgba(255,231,153,.92)";ctx.shadowColor=crystal?"#6de4ff":"#ffc04a";ctx.shadowBlur=6;ctx.lineWidth=2;
       for(let i=1;i<chord.length;i++){
@@ -136,6 +156,6 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=fa
     };
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();};
-  },[clock,crystal]);
+  },[clock,crystal,enchanted]);
   return <canvas ref={ref} role="img" aria-label="Mosaico de cubos de Rubik que se arman y responden a las notas" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:exiting?4:0}}/>;
 }

@@ -2205,6 +2205,7 @@ function ModuleZero({
       .zero-stage > .reference-visual[data-reference-scene="15"] {z-index:3;}
       .extended-instrument[data-extended-scene="15"] .extended-track:nth-child(2) .extended-cube-space {opacity:.34;}
       .zero-stage > .reference-visual[data-reference-scene="62"] {z-index:1;}
+      .zero-stage > .reference-visual[data-reference-scene="55"] {z-index:1;}
       .zero-stage:has(>.reference-visual) .extended-instrument:is([data-extended-scene="31"],[data-extended-scene="45"]) .extended-generative {width:53%;}
       .live-set:has(>.reference-visual) > .live-set-drawing {opacity:.24;}
       .live-set:has(>.reference-visual[data-reference-scene="54"]) > canvas[data-resonant-scene] {opacity:.33;}

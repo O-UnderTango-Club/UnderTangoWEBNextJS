@@ -12,6 +12,7 @@ export const REFERENCE_VISUALS = {
   45:"Espiral óptica de discos",
   51:"Retícula de calor",
   52:"Disco de tramas desplazadas",
+  55:"Mosaico de espirales",
   54:"Muaré de dos discos rayados",
   58:"Primeras brasas",
   59:"Ascenso del fuego",
@@ -315,6 +316,47 @@ function drawTower(g:Drawing,f:Frame,r:number,color:Color) {
   circle(g,0,0,.022+.012*f.hit);g.fillStyle=color;g.fill();
 }
 
+// Render each mosaic once. During the performance only two cached frames are blended.
+function spiralMosaic(stage:number){
+  const tile=document.createElement("canvas");
+  const size=640;
+  tile.width=tile.height=size;
+  const g=tile.getContext("2d")!;
+  const armColors=["#192741","#28446a","#49729b","#87b2d4","#e4f2fa"];
+  const centers=[[0,0]];
+  for(let i=0;i<5;i++){
+    const angle=turn*i/5-.5*Math.PI;
+    centers.push([.57*Math.cos(angle),.57*Math.sin(angle)]);
+  }
+  const spacing=stage===0 ? 12 : 8;
+  const row=spacing*Math.sqrt(3);
+  for(let j=-1;j<=size/(1.5*spacing)+1;j++){
+    for(let i=-1;i<=size/row+1;i++){
+      const x=row*(i+(j&1)*.5),y=j*spacing*1.5;
+      const u=(x-size/2)/(size*.44),v=(y-size/2)/(size*.44);
+      let dx=u,dy=v,radius=Math.hypot(u,v);
+      for(const [cx,cy] of centers.slice(1,1+stage)){
+        const distance=Math.hypot(u-cx,v-cy);
+        if(distance<radius){radius=distance;dx=u-cx;dy=v-cy;}
+      }
+      const phase=Math.atan2(dy,dx)*(stage===0 ? 5 : 1)+radius*(5+stage*8);
+      const band=(Math.cos(phase)+1)*.5;
+      const outside=Math.hypot(u,v)>1.03;
+      for(let face=0;face<3;face++){
+        const tone=Math.max(0,Math.min(4,Math.floor(band*4.4)+(face===0?1:face===2?-1:0)));
+        g.fillStyle=outside ? ["#131c2a","#101722","#0b111c"][face] : armColors[tone];
+        g.beginPath();g.moveTo(x,y);
+        for(let corner=0;corner<3;corner++){
+          const a=(face*2+corner)*Math.PI/3-Math.PI/2;
+          g.lineTo(x+spacing*Math.cos(a),y+spacing*Math.sin(a));
+        }
+        g.closePath();g.fill();g.strokeStyle="#111a2b";g.lineWidth=.75;g.stroke();
+      }
+    }
+  }
+  return tile;
+}
+
 export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice,capture}:{
   capture?:PercussionCapture;scene:ReferenceScene;clock:AudioContext;beginsAt:number;duration:number;paused:boolean;choice?:Choice;
 }) {
@@ -332,6 +374,12 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice,cap
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let pending=0, previous=-Infinity;
     const played=isPlayedPercussionScene(scene);
+    const mosaics=new Map<number,HTMLCanvasElement>();
+    function mosaic(stage:number){
+      let canvas=mosaics.get(stage);
+      if(!canvas){canvas=spiralMosaic(stage);mosaics.set(stage,canvas);}
+      return canvas;
+    }
     function paint(timestamp:number) {
       if(!paused || played)pending=requestAnimationFrame(paint);
       if(timestamp-previous<(reduced ? 80 : 28))return;
@@ -361,6 +409,15 @@ export function ReferenceVisual({scene,clock,beginsAt,duration,paused,choice,cap
       if(isPercussionScene(scene))drawRhythm(context,scene,f,r);
       else if(scene===31||scene===45||scene===52||scene===54)drawOptics(context,scene,f,r);
       else if(scene===51||scene===58||scene===59||scene===60)drawFire(context,scene,f,w,h*.98);
+      else if(scene===55){
+        const position=p*5.6, stage=Math.min(5,Math.floor(position));
+        const span=Math.min(w,h);
+        context.drawImage(mosaic(stage),-span/2,-span/2,span,span);
+        if(stage<5){
+          context.globalAlpha=rise((position-stage-.48)/.52);
+          if(context.globalAlpha>0)context.drawImage(mosaic(stage+1),-span/2,-span/2,span,span);
+        }
+      }
       else if(scene===41)drawContraluz(context,f,r);
       else if(scene===62)drawText(context,f,w,h);
       else if(scene===89){

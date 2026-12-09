@@ -1,4 +1,4 @@
-import { LOOP_FADE_CUE, LOOP_FADE_SECONDS, LOOP_SILENCE_SECONDS, FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
+import { FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
@@ -949,25 +949,11 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       finish(run);
       run=fading.current=null;
     }
-    if ((takeScene!==LOOP_FADE_CUE && takeScene!==FUTURIST_PRELUDE_CUE) || !master || start===undefined) return;
+    if (takeScene!==FUTURIST_PRELUDE_CUE || !master || start===undefined) return;
     const active=run ?? {scene:takeScene,bus:master,study:studyOutput,start,done:false};
     fading.current=active;
     if (active.done) return;
-    const ctx=master.context, now=ctx.currentTime;
-    if(takeScene===FUTURIST_PRELUDE_CUE){finish(active);return;}
-    const duration=takeScene===LOOP_FADE_CUE ? LOOP_FADE_SECONDS : Math.max(.01,seconds);
-    const end=start+Math.max(duration,seconds-(takeScene===LOOP_FADE_CUE ? LOOP_SILENCE_SECONDS : 0));
-    if (now>=end) {finish(active);return;}
-    for (const bus of [active.bus,active.study]) {
-      if (!bus) continue;
-      bus.gain.cancelScheduledValues(now);
-      bus.gain.setValueAtTime(Math.min(1,(end-now)/duration),Math.max(end-duration,now));
-      bus.gain.linearRampToValueAtTime(0,end);
-    }
-    const timer=window.setInterval(()=>{
-      if(ctx.currentTime>=end){window.clearInterval(timer);finish(active);}
-    },25);
-    return ()=>window.clearInterval(timer);
+    finish(active);
   },[takeScene,master,studyOutput,cue?.beginsAt,seconds]);
   function clearBank(button:string) {
     const previousPress=clearPress.current;

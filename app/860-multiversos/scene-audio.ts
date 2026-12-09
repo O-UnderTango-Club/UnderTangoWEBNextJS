@@ -6,7 +6,7 @@ import {
 
 type SceneTiming = Omit<TimedScene, "startsAt">;
 type NoiseMix = Partial<Record<NoiseColor, number>>;
-type NoiseFrame = { at: number; mix: NoiseMix };
+type NoiseFrame = { at: number; mix: NoiseMix; whiteGain: number };
 
 function inverseTransform(real: Float64Array, imaginary: Float64Array) {
   const size = real.length;
@@ -121,7 +121,7 @@ export function scheduleContinuationAudio(output: GainNode, timing: SceneTiming[
   scenes.forEach(({ scene, startsAt, seconds }, index) => {
     const time = (progress: number) => startsAt + seconds * progress;
     const last = index === scenes.length - 1;
-    const noise = (progress: number, mix: NoiseMix) => noiseFrames.push({ at: time(progress), mix });
+    const noise = (progress: number, mix: NoiseMix) => noiseFrames.push({ at: time(progress), mix, whiteGain: scene === "noise" || (scene === "sphere" && scenes[index + 1]?.scene === "noise") ? Math.SQRT1_2 : 1 });
 
     if (scene === "cross") {
       const releaseAt = last ? time(0.95) : time(1) + scenes[index + 1].seconds * SPHERE_CUE.gather;
@@ -187,10 +187,10 @@ export function scheduleContinuationAudio(output: GainNode, timing: SceneTiming[
       source.buffer = buffer;
       source.loop = true;
       gain.gain.setValueAtTime(0, startsAt);
-      const level = (mix: NoiseMix) => 0.46 * (mix[id] ?? 0);
-      const initialLevel = level(noiseFrames[0].mix);
+      const level = ({mix, whiteGain}: NoiseFrame) => 0.46 * (mix[id] ?? 0) * (id === "white" ? whiteGain : 1);
+      const initialLevel = level(noiseFrames[0]);
       if (initialLevel) gain.gain.linearRampToValueAtTime(initialLevel, startsAt + 0.03);
-      for (const frame of noiseFrames.slice(1)) gain.gain.linearRampToValueAtTime(level(frame.mix), frame.at);
+      for (const frame of noiseFrames.slice(1)) gain.gain.linearRampToValueAtTime(level(frame), frame.at);
       source.connect(gain).connect(output);
       source.onended = () => { source.disconnect(); gain.disconnect(); };
       source.start(startsAt);

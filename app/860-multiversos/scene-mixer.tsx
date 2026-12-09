@@ -590,7 +590,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         (sources[0] === recordingMonitor || sources[0] === recordingDj);
       const protectedTake = singleTap ? gate : protectPeaks(gate,RECORDING_CEILING);
       protectedTake.connect(node);
-      const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan && !isEntryTake(plan.scene) ? countLayer(ctx,score ?? master,plan) : null;
+      const click=plan?.scene===15 ? playHouseTake(input,base,beat) : plan ? countLayer(ctx,score ?? master,plan) : null;
       const pattern=plan && plan.scene===39
         ? playPatternTake(input,base-4*beat,beat,4+takeBars*meter,plan.scene) : null;
       const previewTimers:number[]=[];
@@ -1078,8 +1078,9 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const now=Math.max(cue.beginsAt,cue.context.currentTime);
     // Start the count on the shared downbeat so successive layers have the same beat one.
     const elapsedBeats=(now-origin)/beat;
-    const handoff=takeScene===19 && Math.abs(elapsedBeats/meter-Math.round(elapsedBeats/meter))*meter*beat<.05;
-    const base=origin+(handoff ? meter*Math.round(elapsedBeats/meter) : entry ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(Math.abs(now-cue.beginsAt)<.04 ? (cue.beginsAt-origin)/beat-1e-7 : elapsedBeats,beatsPerCycle))*beat;
+    const entryBeat=Math.abs(now-cue.beginsAt)<.04 ? (cue.beginsAt-origin)/beat-1e-7 : elapsedBeats;
+    const startOnGrid=takeScene===15 ? meter*Math.ceil((elapsedBeats+.025/beat)/meter) : nextTakeBeat(entryBeat,beatsPerCycle);
+    const base=origin+startOnGrid*beat;
     const startBeat=(base-origin)/beat;
     // The scored layer owns its matrix take and its slot, even when the bank is full.
     for (const [mode,take] of pending.current) {
@@ -1135,12 +1136,12 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       bpm={playbackBpm} clock={loopClock} output={studyOutput} audible={studyMetronome} paused={paused}/>}
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
-    {takeScene===15 && cue && <output style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none"}}>{`S1 · ${HOUSE_TAKE_BEATS} tiempos · ${bpm} BPM · ${takeStatus}`}</output>}
+    {takeScene===15 && cue && <output style={{position:"absolute",bottom:"5%",left:"4%",zIndex:7,pointerEvents:"none"}}>{`S1 · ${HOUSE_TAKE_BEATS} tiempos · ${bpm} BPM · ${takeStatus}`}</output>}
     {automatic && currentTake && <output style={{position:"absolute",bottom:"5%",left:"4%",zIndex:7,color:"#282b35",background:"#f7f2e6cf",padding:"4px 9px",borderRadius:4,font:"500 clamp(11px,1.3vw,18px) system-ui",pointerEvents:"none"}}>
       S{currentTake.slot+1} · {LAYERS[currentTake.slot]?.name} · {takeStatus} {activeCount ?? (takeStatus==="Grabando" ? position%4+1 : "")}
     </output>}
     {!automatic && !liveSet && currentTake && <output data-take-status={takeStatus} style={{position:"absolute",top:"9%",right:"3%",zIndex:6,pointerEvents:"none",background:"#211c36",color:"#fff",padding:".4em .7em",borderRadius:6,textAlign:"center"}}>
-      {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(36px,7vw,96px)"}}>{activeCount}</strong>}
+      {activeCount!==null && <strong style={{display:"block",fontSize:"clamp(22px,3vw,44px)"}}>{activeCount}</strong>}
       S{currentTake.slot+1} · {takeStatus}
     </output>}
     {liveSet && liveSet>40 && liveSet!==41 && liveSet!==53 && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}

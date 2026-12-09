@@ -82,7 +82,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
   const [live, setLive] = useState<TrackNotes>(EMPTY_TRACKS);
   const heldVisualNotes = useRef<TrackNotes>(EMPTY_TRACKS);
-  const showKeyVisuals = scene === null || scene < 23 || scene > 30;
+  const showKeyVisuals = scene === null || scene <= 23 || scene > 30;
   const keyVisualsEnabled = useRef(showKeyVisuals);
   keyVisualsEnabled.current = showKeyVisuals;
   useEffect(() => {

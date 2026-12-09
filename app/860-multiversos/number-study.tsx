@@ -86,6 +86,9 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
       .number-study { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
         color:#fff2d7; background:radial-gradient(ellipse at center,#241a2e,#100d19 72%);
         font:400 min(8cqw,19cqh)/1 Georgia,serif; font-variant-numeric:lining-nums tabular-nums; }
+      .number-study[data-mirror=true] { z-index:1; background:transparent; text-shadow:0 1px 5px #071420; }
+      .number-study[data-mirror=true] .study-line { background:#0c1a2bd9; border-radius:.12em; }
+      .number-study[data-mirror=true] .study-direction { background:#0c1a2be6; }
       .study-line { display:grid; grid-template-columns:repeat(8,1fr) 1.05em; width:88%; align-items:center; text-align:center; position:relative; }
       .study-track { grid-column:1/9; position:relative; height:1em; overflow:clip; overflow-clip-margin:.045em; padding-top:.65em; margin-top:-.65em; box-sizing:content-box; }
       .study-digit { position:absolute; left:0; bottom:0; width:12.5%; transition:transform .15s ease-out; }

@@ -35,7 +35,7 @@ for(let i=0;i<moves.length;i++)stages.push(turn(stages[i],i,1));
 const project=(p:V)=>[(p[0]-p[2])*.866,(p[0]+p[2])*.5-p[1]];
 export type RubikNotes = {keys:CubeKey[][][]; live:number[][]};
 export type RubikExit = {cue:{context:AudioContext;beginsAt:number}; at:number; duration:number};
-export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNotes & {paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; onEnd:()=>void}){
+export function RubikField({keys,live,paused,clock,exit,onEnd,exiting,crystal=false}:RubikNotes & {paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; crystal?:boolean; onEnd:()=>void}){
   const ref=useRef<HTMLCanvasElement>(null);
   const elapsedTime=useRef(0);
   const current=useRef({keys,live,paused,exit,onEnd}); current.current={keys,live,paused,exit,onEnd};
@@ -45,6 +45,15 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
     const sheets=Array.from({length:3},()=>document.createElement("canvas"));
     for(const sheet of sheets){sheet.width=192;sheet.height=208;}
     const pens=sheets.map(s=>s.getContext("2d")!);
+    const finishes=pens.map(pen=>{
+      if(!crystal)return palette;
+      return ["#5894b7","#858fb5","#69acb8","#68849d","#aa9aba","#78a997"].map(tint=>{
+        const sheen=pen.createLinearGradient(45,25,147,183);
+        sheen.addColorStop(0,"#273748");sheen.addColorStop(.37,tint);
+        sheen.addColorStop(.49,"#e2f6ff");sheen.addColorStop(.55,tint);sheen.addColorStop(1,"#334454");
+        return sheen;
+      });
+    });
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true;
     const resize=()=>{
@@ -87,9 +96,9 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
           const active=notes.includes(frequency);
           pen.beginPath();t.corners.forEach((p,i)=>{const [x,y]=project(p);if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);});pen.closePath();
           if(active){const [x,y]=project(t.center);lit[track].push({hz:frequency,x,y});}
-          pen.fillStyle=active?"#ffffdb":palette[(t.color+track*2)%6];pen.fill();
-          if(notes.length && !active){pen.fillStyle="rgba(255,237,172,.22)";pen.fill();}
-          pen.strokeStyle=active?"#ffd34d":"#11141a";pen.lineWidth=active?.11:.07;pen.stroke();
+          pen.fillStyle=active?(crystal?"#edffff":"#ffffdb"):finishes[track][(t.color+track*2)%6];pen.fill();
+          if(notes.length && !active){pen.fillStyle=crystal?"rgba(196,245,255,.17)":"rgba(255,237,172,.22)";pen.fill();}
+          pen.strokeStyle=crystal?(active?"#c7ffff":"#90b0c2"):(active?"#ffd34d":"#11141a");pen.lineWidth=active?.11:.07;pen.stroke();
         }
       }
       const w=canvas.width,h=canvas.height, unit=Math.max(w/7,h/5);
@@ -117,7 +126,7 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
         ctx.restore();
       }
       const chord=[...anchors].sort(([a],[b])=>a-b);
-      ctx.save();ctx.strokeStyle="rgba(255,231,153,.92)";ctx.shadowColor="#ffc04a";ctx.shadowBlur=6;ctx.lineWidth=2;
+      ctx.save();ctx.strokeStyle=crystal?"#d9ffff":"rgba(255,231,153,.92)";ctx.shadowColor=crystal?"#6de4ff":"#ffc04a";ctx.shadowBlur=6;ctx.lineWidth=2;
       for(let i=1;i<chord.length;i++){
         const a=chord[i-1][1],b=chord[i][1],dx=b.x-a.x,dy=b.y-a.y;
         ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+dx*.39-dy*.055,a.y+dy*.39+dx*.055);
@@ -127,6 +136,6 @@ export function RubikField({keys,live,paused,clock,exit,onEnd,exiting}:RubikNote
     };
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();};
-  },[clock]);
+  },[clock,crystal]);
   return <canvas ref={ref} role="img" aria-label="Mosaico de cubos de Rubik que se arman y responden a las notas" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:exiting?4:0}}/>;
 }

@@ -1122,8 +1122,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   return <>
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
-    {cue && takeScene !== null && takeScene >= 18 && takeScene <= NUMBER_STUDY_CUE && rubikEnded !== cue &&
-      <RubikField {...rubikNotes} clock={cue.context} paused={paused} exiting={takeScene===NUMBER_STUDY_CUE}
+    {cue && takeScene !== null && takeScene >= 18 && takeScene <= MIRROR_STUDY_CUE && rubikEnded !== cue &&
+      <RubikField key={takeScene===MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene===MIRROR_STUDY_CUE} {...rubikNotes} clock={cue.context} paused={paused} exiting={takeScene===NUMBER_STUDY_CUE}
         exit={takeScene===NUMBER_STUDY_CUE && rubikExit?.cue===cue ? rubikExit : null}
         onEnd={()=>setRubikEnded(cue)}/>}
     {children}

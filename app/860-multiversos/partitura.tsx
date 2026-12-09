@@ -2736,7 +2736,7 @@ function ModuleZero({
         notes={noteScene ? noteInput.sounding : undefined} tuning={extended.a4}
         resting={breathing} interactiveObject={showObject} camera={cameraSignal} />}
       {(sceneNumber !== null || showStopwatch) && <div className="zero-scene-heading">
-        {sceneNumber !== null && <div className="zero-scene-number" role="status" aria-label={`Escena ${displaySceneNumber(sceneNumber)}`}>{displaySceneNumber(sceneNumber)}</div>}
+        {sceneNumber !== null && <div className="zero-scene-number" style={sceneNumber===18 ? {color:"#fff"} : undefined} role="status" aria-label={`Escena ${displaySceneNumber(sceneNumber)}`}>{displaySceneNumber(sceneNumber)}</div>}
         {showStopwatch && <ScoreStopwatch clock={sceneNumber === null ? null : audioRef.current}
           beginsAt={cue?.beginsAt ?? 0} offset={sceneNumber===null ? 0 : cueStarts[sceneNumber]} total={totalSeconds} paused={paused} />}
       </div>}

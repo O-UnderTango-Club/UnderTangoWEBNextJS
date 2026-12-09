@@ -26,6 +26,53 @@ export function isPlayableExtendedScene(scene: ExtendedScene | null) {
   return scene === 15 || scene === 18 || isTimbreScene(scene);
 }
 
+// Each MIDI pitch class selects one one-shot, across the entire keyboard.
+const octaveDrums = [
+  ["sine", 135, 45, .32],       // C: kick
+  ["triangle", 1370, 820, .045], // C#: rim
+  ["noise", 1700, 920, .16],    // D: snare
+  ["clap", 1600, 1080, .19],    // D#: clap
+  ["sine", 215, 98, .29],       // E: low tom
+  ["sine", 325, 171, .23],      // F: high tom
+  ["noise", 8400, 6300, .052],  // F#: closed hat
+  ["triangle", 660, 360, .10],  // G: woodblock
+  ["noise", 7500, 4100, .38],   // G#: open hat
+  ["sine", 480, 225, .14],      // A: bongo
+  ["square", 580, 546, .12],    // A#: cowbell
+  ["metal", 1850, 1760, .62],   // B: triangle
+] as const;
+const kitNoise=new WeakMap<BaseAudioContext,AudioBuffer>();
+function strikeOctaveDrum(bus:GainNode,note:number,velocity:number){
+  const [kind,from,to,tail]=octaveDrums[(note%12+12)%12];
+  const ctx=bus.context,now=ctx.currentTime,end=now+tail;
+  const env=ctx.createGain(), peak=(kind==="square"?.10:.32)*Math.max(.03,Math.min(1,velocity));
+  env.connect(bus);
+  env.gain.setValueAtTime(.00001,now);
+  env.gain.exponentialRampToValueAtTime(peak,now+.003);
+  if(kind==="clap") for(const offset of [.013,.027]){
+    env.gain.exponentialRampToValueAtTime(peak*.12,now+offset);
+    env.gain.exponentialRampToValueAtTime(peak,now+offset+.003);
+  }
+  env.gain.exponentialRampToValueAtTime(.00001,end);
+  if(kind==="noise" || kind==="clap"){
+    let buffer=kitNoise.get(ctx);
+    if(!buffer){buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+      kitNoise.set(ctx,buffer);}
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+    src.buffer=buffer;filter.type="bandpass";filter.Q.value=.75;
+    filter.frequency.setValueAtTime(from,now);filter.frequency.exponentialRampToValueAtTime(to,end);
+    src.connect(filter).connect(env);src.onended=()=>{src.disconnect();filter.disconnect();env.disconnect();};
+    src.start(now,Math.random()*.45);src.stop(end);
+  }else{
+    const ratios=kind==="metal"?[1,1.48,2.16]:kind==="square"?[1,1.47]:[1];
+    let remaining=ratios.length;
+    for(const ratio of ratios){const src=ctx.createOscillator();src.type=kind==="metal"?"sine":kind;
+      src.frequency.setValueAtTime(from*ratio,now);src.frequency.exponentialRampToValueAtTime(to*ratio,now+tail*.7);
+      src.connect(env);src.onended=()=>{src.disconnect();if(--remaining===0)env.disconnect();};src.start(now);src.stop(end);}
+  }
+}
+
 export function useExtendedPerformance(scene: ExtendedScene | null, clock: AudioContext | null, output: OutputRef,
   routing: { current: PerformanceInput | null }, manualOutput: GainNode | null, firstMidi: number,
   percussionCursor: PercussionCursor | null, percussionCapture: PercussionCapture, weaveGesture: WeaveGesture, loopGestures: LoopGestureSource,
@@ -215,6 +262,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
     const strike = (id: string, track: CubeTrack, index: number, velocity: number) => {
       if (velocity <= 0) { release(id); return; }
       if (bus.context.state !== "running" || index < 0 || index >= CUBE_SIZE) return;
+      if (studyColor.current===29) { strikeOctaveDrum(bus,firstMidi+track*CUBE_SIZE+index,velocity); return; }
       if ((tonalFace.current !== null || melodicScene.current) && melodic) {
         playMelody(id,keys[track][Math.floor(index/9)][index%9].frequency,velocity);
         return;
@@ -237,6 +285,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       midiNote: (id, channel, note, velocity) => {
         const identity = `${midiPrefix(id)}${channel}:${note}`;
         if (velocity <= 0) { release(identity); return; }
+        if (studyColor.current===29) { if(bus.context.state==="running")strikeOctaveDrum(bus,note,velocity); return; }
         if ((tonalFace.current !== null || melodicScene.current) && melodic) { playMelody(identity,a4*2**((note-69)/12),velocity); return; }
         const index = cubeIndexForMidi(note, firstMidi);
         if (index < 0 || index >= CUBE_TRACKS.length * CUBE_SIZE) return;
@@ -247,7 +296,10 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         const prefix = midiPrefix(id) + (channel === undefined ? "" : `${channel}:`);
         for (const key of held.keys()) if (key.startsWith(prefix)) release(key);
       },
-      computerNote: (key, note, pressed) => strike(`piano:${key}`, selectedRef.current, note - 60, pressed ? 0.85 : 0),
+      computerNote: (key, note, pressed) => {
+        if(studyColor.current===29){if(pressed && bus.context.state==="running")strikeOctaveDrum(bus,note,.85);return;}
+        strike(`piano:${key}`,selectedRef.current,note-60,pressed?.85:0);
+      },
       releaseAll,
     };
     const keyDown = (event: KeyboardEvent) => {

@@ -65,11 +65,14 @@ export function NumberStudy({mirror, cue, output, clickOutput, audible, bpm, clo
         if (offset < wood.duration) tone.start(Math.max(start, now), offset);
         else tone.disconnect();
       }
+      for (const tail of tails) if (now - tail.time > 1.5) tails.delete(tail);
+      if (mirror && (first + pulse) % 16 === 0) {
+        tails.add(strikeMembrane(output, 42, 1, true, onset));
+      }
       if (reverseReady) return;
       const position = (pulse + (mirror ? 13 : 0)) % 16 + 1;
       const strong = position === 1 || position === 9;
       if (!strong && position !== 5 && position !== 13) return;
-      for (const tail of tails) if (now - tail.time > 1.5) tails.delete(tail);
       tails.add(strikeMembrane(output, 42, strong ? 1 : .16, true, onset));
     }
     tick();

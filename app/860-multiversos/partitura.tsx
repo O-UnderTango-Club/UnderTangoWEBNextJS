@@ -47,7 +47,7 @@ import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import { DEFAULT_KICK_VOLUME } from "./electronic-kick";
 import {ritualLayer} from "./ritual-patterns";
 import { SCORED_TAKE_BEATS, isEntryTake, hasScoredTake, isManualLayer } from "./layer-take";
-import { PulseGeometry } from "./pulse-geometry";
+import { PulseGeometry, BUILD_BEATS, FAN_BEATS, geometryStart } from "./pulse-geometry";
 import { midiBpm, useTempo, TempoProvider } from "./tempo";
 import { TempoControl, type TempoMidi } from "./tempo-control";
 import { prepareMirrorMembranes } from "./mirror-membrane";
@@ -1548,7 +1548,7 @@ function ModuleZero({
     return resolveShowDurations(previousSceneDurations());
   });
   const durations = useMemo(() => resolveShowDurations(savedSeconds).map((seconds,scene) =>
-    scene===41 ? Math.max(seconds,80*60/generalBpm) : isEntryTake(scene) ? (scene===15 ? HOUSE_TAKE_BEATS : sharedTakeBeats)*60/tempoSettings.general : hasScoredTake(scene) ? Math.round((4+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats,sharedTakeBeats,generalBpm]);
+    scene===41 ? BUILD_BEATS*60/generalBpm : scene===42 ? FAN_BEATS*60/generalBpm : isEntryTake(scene) ? (scene===15 ? HOUSE_TAKE_BEATS : sharedTakeBeats)*60/tempoSettings.general : hasScoredTake(scene) ? Math.round((4+takeBeats)*60/tempoSettings.general) : seconds), [savedSeconds,tempoSettings,takeBeats,sharedTakeBeats,generalBpm]);
   const takeBoundary=useRef<{cue:SceneZeroCue;at:number}|null>(null);
   const [finishedTake,setFinishedTake] = useState<SceneZeroCue|null>(null);
   const limits = useMemo(() => durations.map((_,i) => durationBounds(i,durations)), [durations]);
@@ -1687,7 +1687,7 @@ function ModuleZero({
   const nextTimedScene = extendedScene ? EXTENDED_SCENES[EXTENDED_SCENES.indexOf(extendedScene) + 1]
     : noteScene === "fourteen" ? EXTENDED_SCENES[0] : noteScene ? NOTE_SCENES[noteScene].next
       : stage === "breath-hold" ? "ten" : null;
-  const nextAfterSeconds = fadeSeconds || (extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest);
+  const nextAfterSeconds = extendedScene===41 && cue ? geometryStart(cue.beginsAt,generalClock(cue.context),60/generalBpm)-cue.beginsAt+BUILD_BEATS*60/generalBpm : fadeSeconds || (extendedScene ? extendedSeconds[extendedScene] : noteScene ? noteSeconds[noteScene] : activeDurationMs / 1000 + scheduledRest);
 
   useEffect(() => {
     if (noteScene !== "eleven") return;
@@ -2693,7 +2693,7 @@ function ModuleZero({
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
-      {cue && sceneNumber===41 && <PulseGeometry cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
+      {cue && (sceneNumber===41 || sceneNumber===42) && <PulseGeometry fan={sceneNumber===42} cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
       {!liveSet && !coda && cue && sceneNumber!==41 && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual capture={percussionCapture} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}
@@ -2715,7 +2715,8 @@ function ModuleZero({
       {noteScene === "fourteen" && <LiveChordTimeline histories={[noteInput.history]} live={noteInput.sounding} />}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
       {coda && cue && <CodaProjection ballot={ballot} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
-      {extendedScene && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 42 || extendedScene === 62
+      {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} output={outputRef.current} analyser={spiralAnalyser} attack={extended.attack} />}
+      {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
         ? <TypeProjection scene={extendedScene} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} output={outputRef.current} analyser={spiralAnalyser} attack={extended.attack} />
         : extendedScene === 60
         ? <PrimeraVoluntad key={cue.beginsAt} clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
@@ -2769,7 +2770,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {score.number===15 ? <span>S1 · {HOUSE_TAKE_BEATS} tiempos al tempo general</span> : isEntryTake(score.number) ? <span><BeatCount value={sharedTakeBeats} label="Golpes por toma · escenas 16 a 29" onChange={setSharedTakeBeats}/> · desde el tiempo 1</span> : score.number===89 ? <span>Avance por notas</span> : score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><BeatCount value={studyLength(score.number)} label={number===30 ? "Duración de la escena 30 en golpes" : "Duración compartida de las escenas 21 a 29 en golpes"} onChange={beats=>setStudyLengths(current=>({...current,[number===30 ? 31 : 22]:beats}))}/> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}<label>Pulsos por toma 31–39 <select value={takeBeats} onChange={e=>setTakeBeats(Number(e.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {score.number===41 || score.number===42 ? <span>{score.number===41 ? BUILD_BEATS : FAN_BEATS} pulsos del reloj general</span> : score.number===15 ? <span>S1 · {HOUSE_TAKE_BEATS} tiempos al tempo general</span> : isEntryTake(score.number) ? <span><BeatCount value={sharedTakeBeats} label="Golpes por toma · escenas 16 a 29" onChange={setSharedTakeBeats}/> · desde el tiempo 1</span> : score.number===89 ? <span>Avance por notas</span> : score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><BeatCount value={studyLength(score.number)} label={number===30 ? "Duración de la escena 30 en golpes" : "Duración compartida de las escenas 21 a 29 en golpes"} onChange={beats=>setStudyLengths(current=>({...current,[number===30 ? 31 : 22]:beats}))}/> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}<label>Pulsos por toma 31–39 <select value={takeBeats} onChange={e=>setTakeBeats(Number(e.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {
@@ -2797,7 +2798,7 @@ function ModuleZero({
             {(mode===88 || mode===89) && <label>Notas hasta romper el vidrio <input type="number" aria-label="Notas hasta romper el vidrio" min={1} max={512} key={rainNotes} defaultValue={rainNotes} onBlur={event=>{const n=event.currentTarget.valueAsNumber;if(Number.isFinite(n))setRainNotes(Math.max(1,Math.min(512,Math.round(n))));else event.currentTarget.value=String(rainNotes);}} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}} /></label>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}
               onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
-            {!isEntryTake(score.number) && score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
+            {score.number!==41 && score.number!==42 && !isEntryTake(score.number) && score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
               aria-label={`Ajustar duración de la escena ${number}`} aria-valuetext={`${seconds} segundos`}
               onChange={event => editSeconds(score.number,event.currentTarget.valueAsNumber)} />}
             {mode === "opening" && <>

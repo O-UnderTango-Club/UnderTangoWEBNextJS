@@ -40,7 +40,7 @@ function buildLine(line: string) {
 }
 
 type Props = {
-  scene: 42 | 62;
+  scene: 53 | 62;
   clock: AudioContext;
   output: GainNode | null;
   analyser: { current: AnalyserNode | null };
@@ -51,7 +51,7 @@ type Props = {
 
 export function TypeProjection({scene, clock, output, analyser, attack, beginsAt, paused}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const quiet = scene === 42;
+  const quiet = scene === 53;
   useEffect(() => {
     if (!quiet || !output) return;
     const envelope = clock.createGain();

@@ -326,6 +326,42 @@ export function playMelodicStudy(output:GainNode,hz:number,velocity:number,ended
   return {release,mute:()=>release(ctx.currentTime)};
 }
 
+export function playOpeningStrings(output:GainNode,hz:number,velocity:number,ended:()=>void):Sound {
+  const ctx=output.context, now=ctx.currentTime;
+  const body=ctx.createBiquadFilter(), envelope=ctx.createGain();
+  body.type="lowpass"; body.Q.value=.65;
+  const ceiling=Math.min(7200,ctx.sampleRate*.42);
+  body.frequency.setValueAtTime(Math.min(ceiling,900+hz*1.8),now);
+  body.frequency.setTargetAtTime(Math.min(ceiling,1900+hz*2.4+velocity*1400),now,.22);
+  body.connect(envelope).connect(output);
+  const peak=.20*(.3+.7*velocity);
+  envelope.gain.setValueAtTime(0,now);
+  envelope.gain.linearRampToValueAtTime(peak*.65,now+.036);
+  envelope.gain.linearRampToValueAtTime(peak,now+.19);
+  const bow=ctx.createOscillator(), depth=ctx.createGain();
+  bow.frequency.value=4.3+.45*velocity;depth.gain.setValueAtTime(0,now);
+  depth.gain.setTargetAtTime(4,now+.10,.22);bow.connect(depth);bow.start(now);
+  // Two detuned string sections flank the fundamental; a quiet octave supplies weight.
+  const parts=[[0,-7,-.66,.32],[0,7,.66,.32],[0,0,0,.24],[-12,0,0,.23]] as const;
+  let remaining=parts.length;
+  const voices=parts.map(([octave,cents,pan,level])=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain(),seat=ctx.createStereoPanner();
+    osc.type=octave<0?"triangle":"sawtooth";osc.frequency.value=hz*2**(octave/12);
+    osc.detune.value=cents;depth.connect(osc.detune);gain.gain.value=level;seat.pan.value=pan;
+    osc.connect(gain).connect(seat).connect(body);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();seat.disconnect();
+      if(--remaining===0){bow.disconnect();depth.disconnect();body.disconnect();envelope.disconnect();ended();}};
+    osc.start(now);return osc;
+  });
+  let stopAt=Infinity;
+  function fade(at:number,tail:number){
+    const end=at+tail;if(end>=stopAt)return;stopAt=end;
+    envelope.gain.cancelAndHoldAtTime(at);envelope.gain.linearRampToValueAtTime(0,end);
+    bow.stop(end);voices.forEach(voice=>voice.stop(end));
+  }
+  return {release:at=>fade(at,.42),mute:()=>fade(ctx.currentTime,.018)};
+}
+
 export function playStudyFace(output:GainNode,frequency:number,velocity:number,ended:()=>void,index:number,scene:number) {
   const step = scene === 16 ? 0 : scene - 17;
   const presence = scene === 24 || scene === 26 ? 1.24 : 1.12;

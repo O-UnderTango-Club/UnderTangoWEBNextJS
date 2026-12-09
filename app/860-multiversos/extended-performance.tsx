@@ -8,7 +8,7 @@ import { cubeIndexForMidi, CUBE_FIRST_MIDI, CUBE_SIZE, CUBE_TRACK_NAMES, CUBE_TR
   type CubeTrack, type ExtendedScene, type TimbreScene } from "./extended-scenes";
 import { createPerformanceNotes, type NoteFrequency, type PerformanceInput } from "./performance-notes";
 import { createTimbreRack } from "./timbre-rack";
-import { playMelodicStudy, playStudyFace, createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
+import { playOpeningStrings, playMelodicStudy, playStudyFace, createSceneInstrument, usesSceneKeyboard } from "./scene-instrument";
 import {createRitualInstrument} from "./ritual-percussion";
 import {ritualLayer} from "./ritual-patterns";
 import {noiseKeyboard} from "./noise-keyboard";
@@ -247,7 +247,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         }));
       }
     }, undefined, .22, true, true, (gain,hz,velocity,ended)=>
-      tonalFace.current === null
+      tonalFace.current === 0 ? playOpeningStrings(gain,hz,velocity,ended) : tonalFace.current === null
         ? playMelodicStudy(gain,hz,velocity,ended,melodicScene.current)
         : playStudyFace(gain,hz,velocity,ended,tonalFace.current,studyColor.current)) : null;
     const held = new Map<string, CubeTrack | 'melodic'>();

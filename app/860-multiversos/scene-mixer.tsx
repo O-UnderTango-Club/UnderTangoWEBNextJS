@@ -1172,6 +1172,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     {isNumberStudy(takeScene) && !isVerticalStudy(takeScene) && !isDiagonalStudy(takeScene) && !isClosingStudy(takeScene) && cue && studyOutput && studyKick && <NumberStudy onFirstBeat={onStudyDownbeat} mirror={takeScene === MIRROR_STUDY_CUE} key={takeScene + ":" + cue.beginsAt} cue={cue} output={studyKick} clickOutput={studyOutput} audible={studyMetronome} bpm={bpm} clock={clock} cycle={beatsPerCycle} paused={paused}/>}
     {automatic && takeBeats*beat>180 && <output role="status">La toma supera los 3 minutos. Reducí los golpes o subí el BPM general.</output>}
     {takeScene===15 && cue && <output style={{position:"absolute",bottom:"5%",left:"4%",zIndex:7,pointerEvents:"none"}}>{`S1 · ${HOUSE_TAKE_BEATS} tiempos · ${bpm} BPM · ${takeStatus}`}</output>}
+    {cue && takeScene===29 && <span style={{position:"absolute",right:"3%",bottom:"4%",zIndex:6,pointerEvents:"none",color:"#f1ebe6",background:"rgba(19,17,26,.72)",padding:".18em .5em",borderRadius:4,font:"500 clamp(12px,1.5cqw,20px)/1.25 system-ui"}}>+ percusión</span>}
     {automatic && currentTake && <output style={{position:"absolute",bottom:"5%",left:"4%",zIndex:7,color:"#282b35",background:"#f7f2e6cf",padding:"4px 9px",borderRadius:4,font:"500 clamp(11px,1.3vw,18px) system-ui",pointerEvents:"none"}}>
       S{currentTake.slot+1} · {LAYERS[currentTake.slot]?.name} · {takeStatus} {activeCount ?? (takeStatus==="Grabando" ? position%4+1 : "")}
     </output>}

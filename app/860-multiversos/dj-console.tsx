@@ -5,7 +5,7 @@ import {DJ_CONTROL, DJ_MIDI, DJ_MIDI_NAMES, DJ_PADS, isDjPad, isInpulse200,
   type DeckSide, type DjCommand, type DjMidiMap, type DjMidiMessage, type DjMidiTarget, type DjPad} from "./dj-midi";
 import {MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment} from "./midi-reassignment";
 import { localMediaFiles, type LibraryFile } from "./media-library";
-import { ACTIVE_SCORE, displaySceneNumber, FUTURIST_PRELUDE_CUE, PRELUDE_FADE_IN_SECONDS, type ShowScene } from "./show-score";
+import { ACTIVE_SCORE, displaySceneNumber, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, PRELUDE_FADE_IN_SECONDS, type ShowScene } from "./show-score";
 import { useSavedSetting } from "./saved-setting";
 import type { MidiDevice } from "./midi-inputs";
 import { DjPadWaveform, djTime as time } from "./dj-pad-waveform";
@@ -17,7 +17,7 @@ type Track = { id:string; name:string; url:string; bpm?:number; fadeIn?:number; 
 type AudioBus = GainNode | null;
 type ScoreCue = { context: AudioContext; beginsAt: number };
 type Launch = { trackId: string; startAt: number; fadeIn?:number };
-type PadPreset = { trackId: string; cueAt?: number; autoScene?: ShowScene };
+type PadPreset = { trackId: string; cueAt?: number; autoScene?: ShowScene; preludeCueSelected?: boolean };
 type ScheduledPad = { pad: DjPad; trackId: string; side: DeckSide };
 type DeckStarters = { current: Partial<Record<DeckSide,{ trackId: string; start: (at: number, fadeIn?:number) => void }>> };
 type SceneEntry = { cue: ScoreCue; scene: ShowScene; pads: ScheduledPad[]; started: Set<DeckSide> };
@@ -69,9 +69,12 @@ const padDeck = (pad: DjPad): DeckSide => DECK_PADS.A.includes(pad) ? "A" : "B";
 
 function padScene(pad: DjPad, preset: PadPreset): ShowScene {
   if (!preset.trackId) return 0;
-  // Primera voluntad is visible scene 59 (stable score ID 60).
-  return preset.autoScene ?? (pad === "pad1" && preset.trackId === unEstiloDificil.id ? 60
-    : pad === "padA3" && preset.trackId === futuristPrelude.id ? FUTURIST_PRELUDE_CUE : 0);
+  if (pad === "padA3" && preset.trackId === futuristPrelude.id &&
+      (preset.autoScene === undefined || (!preset.preludeCueSelected && preset.autoScene === FUTURIST_FILM_CUE))) {
+    // Older profiles attached the music to the cue that still owns the film.
+    return FUTURIST_PRELUDE_CUE;
+  }
+  return preset.autoScene ?? (pad === "pad1" && preset.trackId === unEstiloDificil.id ? 60 : 0);
 }
 const defaultPads: Record<DjPad, PadPreset> = {
   pad1: {trackId: unEstiloDificil.id},
@@ -244,9 +247,15 @@ function Deck({side,pad,track,output,crossGain,launch,defaultStart,onBusy,onLaun
   }
   useEffect(() => {
     if (!launch || launch===consumedLaunch.current || launch.trackId!==track?.id) return;
-    consumedLaunch.current=launch;
-    void play(launch.startAt,launch.fadeIn);
-    onLaunch(side);
+    // Wait for the current mount to settle before consuming this one-shot cue.
+    let active=true;
+    queueMicrotask(()=>{
+      if (!active || launch===consumedLaunch.current) return;
+      consumedLaunch.current=launch;
+      void play(launch.startAt,launch.fadeIn);
+      onLaunch(side);
+    });
+    return ()=>{active=false;};
   });
   useLayoutEffect(() => {
     if (!track) return;
@@ -648,7 +657,8 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
                       disabled={!preset.trackId} title="Escena de arranque · 0 = manual"
                       onChange={event=>{
                         const autoScene=Number(event.currentTarget.value) as ShowScene;
-                        setPresets(current=>({...current,[pad]:{...current[pad],autoScene}}));
+                        setPresets(current=>({...current,[pad]:{...current[pad],autoScene,
+          preludeCueSelected: pad === "padA3" && current[pad].trackId === futuristPrelude.id || undefined}}));
                       }}>
                       <option value={0}>0</option>
                       {AUTO_SCENES.map(({number,title})=>{

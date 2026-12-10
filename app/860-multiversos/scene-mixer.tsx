@@ -1,9 +1,10 @@
-import { FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE } from "./show-score";
+import { FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE, TONAL_FIRST_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
 import { metalLoop, ThreeStudy } from "./three-study";
 import { RubikField, type RubikNotes } from "./rubik-field";
+import { showsRubikField } from "./rubik-connections";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
 import { gestureAt, loopPosition, loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
@@ -263,6 +264,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   }
   const waveCursors = useRef(new Map<number, HTMLSpanElement>());
   const launchContext=useRef(new WeakMap<AudioBuffer,BaseAudioContext>());
+  const captureStarts=useRef(new WeakMap<BaseAudioContext,WeakMap<AudioBuffer,number>>());
   const serial = useRef(0);
   const occupied=useRef(new Set<number>());
   const stopGeneration=useRef(0);
@@ -429,7 +431,10 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   function replayCubeNotes(now:number) {
     const active=new Set<number>();
     if(paused || loopVolume<=0)return active;
+    const cutoff=takeScene===TONAL_FIRST_CUE ? cue : null;
+    const starts=cutoff ? captureStarts.current.get(cutoff.context) : undefined;
     for(const clip of currentClips.current){
+      if(cutoff && (starts?.get(clip.buffer) ?? -Infinity)<cutoff.beginsAt)continue;
       const voice=voices.current.get(clip.id);
       if(!voice || now<voice.phaseTime || clip.stopped || clip.muted || clip.volume<=0)continue;
       const at=loopPosition(voice,now);
@@ -567,7 +572,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     record(take);
   }
   function record({kind,slot,batch,order,autoStart,beatsRequested=16}:Recording,plan?:LayerPlan) {
-    if(takeScene===18 || !scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
+    if(!scene || !input || !master || pending.current.has(kind) || reservedSlots.current.has(slot))return;
     if(paused || requesting)return;
     const ctx=input.context as AudioContext;
     const beat = plan?.beat ?? 60/bpm;
@@ -587,8 +592,11 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       const base = autoStart ? nextCaptureTime(start,origin,beat,
         autoStart === "cycle" ? beatsPerCycle : 1) : plan?.base ?? (origin+startBeat*beat);
       const isolated=!autoStart && manualLayer && !plan && cue!==null;
-      const end=isolated ? Math.min(cue.beginsAt+seconds,base+180) : base+captureCycle;
-      const takeBars=plan ? plan.bars : autoStart ? beatsRequested/meter : isolated ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
+      // Scene 17 layers repeat on the bank grid instead of filling the remaining cue.
+      const fixedCycle=isolated && takeScene===TONAL_FIRST_CUE;
+      const end=isolated ? Math.min(cue.beginsAt+seconds,base+(fixedCycle ? captureCycle : 180)) : base+captureCycle;
+      const takeBars=plan ? plan.bars : autoStart ? beatsRequested/meter :
+        isolated && !fixedCycle ? Math.max(bars,Math.ceil((end-base)/(meter*beat))) : bars;
       const takeCycle=autoStart ? captureCycle : takeBars*meter*beat;
       if(end<=start){
         reservedSlots.current.delete(slot);
@@ -735,6 +743,10 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
         const lag = alignStudy ? studyTakeLag(channels,ctx.sampleRate,beat,base-origin) : 0;
         const phaseBeat = (base - lag - offset / ctx.sampleRate - playbackOrigin) * referenceBpm / 60;
         const id=++serial.current;
+        // Keep the original capture time when a take is replayed or restored.
+        let starts=captureStarts.current.get(ctx);
+        if(!starts)captureStarts.current.set(ctx,starts=new WeakMap());
+        starts.set(buffer,Math.max(start,base));
         launchContext.current.set(buffer,ctx);
         const stopped=stopAtStart!==stopGeneration.current;
         if(bridge){if(stopped)bridge.stop();else firstPasses.current.set(id,bridge);}
@@ -1172,8 +1184,9 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   return <>
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
-    {cue && takeScene !== null && takeScene >= 18 && takeScene <= 27 &&
-      <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene>=MIRROR_STUDY_CUE+1} {...rubikNotes} clock={cue.context} paused={paused} playback={replayCubeNotes} exiting={false} exit={null} onEnd={()=>{}}/>}
+    {cue && showsRubikField(takeScene) &&
+      <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene>=MIRROR_STUDY_CUE+1}
+        {...rubikNotes} cueNumber={takeScene} clock={cue.context} paused={paused} playback={replayCubeNotes} exiting={false} exit={null} onEnd={()=>{}}/>}
     {children}
     {cue && takeScene!==null && takeScene>=31 && takeScene<=40 && <ThoughtScore scene={takeScene} cue={cue} bpm={bpm} seconds={seconds} paused={paused}/>}
     {isClosingStudy(takeScene) && takeScene!==null && cue && studyOutput && <ClosingStudy key={takeScene+":"+cue.beginsAt}
@@ -1215,7 +1228,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </>}
     </div>}
     <div className="scene-mixer-tools" style={{columnGap:4}}>
-      <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} title={manualLayer ? "Iniciar o terminar la grabación de esta capa" : "Grabar con los modos seleccionados"} disabled={takeScene===18||paused||requesting||(!manualLayer && !matrix && !live)}
+      <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} title={manualLayer ? "Iniciar o terminar la grabación de esta capa" : "Grabar con los modos seleccionados"} disabled={paused||requesting||(!manualLayer && !matrix && !live)}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);pressRecord();}}
         onPointerUp={releaseLive} onPointerCancel={releaseLive} onLostPointerCapture={releaseLive}
         onKeyDown={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)pressRecord();}}}

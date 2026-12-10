@@ -96,6 +96,8 @@
     "seconds": 30,
     "audio": null,
     "syncDeckTrack": "860-preludio-futurista",
+    "syncFromSceneStart": true,
+    "dateCard": { "text": "12/12", "start": 9.7, "end": 18.62 },
     "image": "Teselaciones arquimedianas, cubos y títulos del videoclip final de Posadas.",
     "uses": [
       {
@@ -103,7 +105,7 @@
         "loop": true,
         "opacity": 0.8,
         "fit": "contain",
-        "reason": "El videoclip amplía el dibujo reactivo de Eco de letras y sigue el reloj de Preludio Futurista en el deck A."
+        "reason": "El videoclip amplía el dibujo reactivo de Eco de letras y sigue el reloj de Preludio Futurista en la consola DJ."
       }
     ]
   }

@@ -1,5 +1,7 @@
 import {useEffect,useRef} from "react";
 import {MATRIX_ORDER,type CubeKey} from "./extended-scenes";
+import {useProjectionSignals} from "./projection-signals";
+import {cubeConnections,cubeNoteHue,drawCubeConnections,rememberCubeAnchor,type CubeAnchors} from "./rubik-connections";
 
 type V = [number,number,number];
 type Tile = {center:V; corners:V[]; normal:V; address:number; color:number};
@@ -33,12 +35,15 @@ function turn(tiles:Tile[],index:number,amount:number) {
 const stages=[solved()];
 for(let i=0;i<moves.length;i++)stages.push(turn(stages[i],i,1));
 const project=(p:V)=>[(p[0]-p[2])*.866,(p[0]+p[2])*.5-p[1]];
-export type RubikNotes = {keys:CubeKey[][][]; live:number[][]};
+export type RubikNotes = {keys:CubeKey[][][]; live:{current:number[][]}};
 export type RubikExit = {cue:{context:AudioContext;beginsAt:number}; at:number; duration:number};
-export function RubikField({keys,live,playback,paused,clock,exit,onEnd,exiting,crystal=false,enchanted=false}:RubikNotes & {playback:(now:number)=>Set<number>;paused:boolean;clock:AudioContext; exit:RubikExit|null; exiting:boolean; crystal?:boolean; enchanted?:boolean; onEnd:()=>void}){
+export function RubikField({keys,live,playback,paused,clock,cueNumber,exit,onEnd,exiting,crystal=false,enchanted=false}:RubikNotes & {playback:(now:number)=>Set<number>;paused:boolean;clock:AudioContext;cueNumber:number; exit:RubikExit|null; exiting:boolean; crystal?:boolean; enchanted?:boolean; onEnd:()=>void}){
   const ref=useRef<HTMLCanvasElement>(null);
   const elapsedTime=useRef(0);
-  const current=useRef({keys,live,playback,paused,exit,onEnd}); current.current={keys,live,playback,paused,exit,onEnd};
+  const {current:audio}=useProjectionSignals();
+  const look=cubeConnections(cueNumber);
+  const current=useRef({keys,live,playback,paused,exit,onEnd,look});
+  current.current={keys,live,playback,paused,exit,onEnd,look};
   useEffect(()=>{
     const canvas=ref.current,ctx=canvas?.getContext("2d",{alpha:false});
     if(!canvas||!ctx)return;
@@ -67,20 +72,24 @@ export function RubikField({keys,live,playback,paused,clock,exit,onEnd,exiting,c
     };
     const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
     let frame=0,last=-100,previous=clock.currentTime;
-    let lastNotes:typeof live | undefined, lastKeys:typeof keys | undefined;
+    let lastNotes:RubikNotes["live"]["current"]|undefined, lastKeys:typeof keys|undefined, lastLook:typeof look;
+    let lastPaused=false, energy=0;
     const draw=(stamp:number)=>{
       frame=requestAnimationFrame(draw);
       if(document.hidden || stamp-last<1000/26)return;
       last=stamp;
       const now=clock.currentTime;
-      const fade=current.current.exit;
+      const {keys,live,look,playback,paused,exit:fade,onEnd}=current.current;
+      const played=live.current;
       const opacity=fade ? Math.max(0,Math.min(1,1-(now-fade.at)/fade.duration)) : 1;
       canvas.style.opacity=String(opacity);
-      if(opacity===0){cancelAnimationFrame(frame);current.current.onEnd();return;}
-      if(!current.current.paused)elapsedTime.current+=Math.max(0,now-previous);
+      if(opacity===0){cancelAnimationFrame(frame);onEnd();return;}
+      if(!paused)elapsedTime.current+=Math.max(0,now-previous);
       previous=now;
-      if ((current.current.paused) && !dirty && lastNotes===current.current.live && lastKeys===current.current.keys) return;
-      dirty=false;lastNotes=current.current.live;lastKeys=current.current.keys;
+      if(paused && lastPaused && !dirty && lastNotes===played && lastKeys===keys && lastLook===look)return;
+      dirty=false;lastNotes=played;lastKeys=keys;lastLook=look;lastPaused=paused;
+      const sound=look?.power && !paused ? Math.min(1,audio.rms*4.8+audio.attack*.42) : 0;
+      energy+=(sound-energy)*.31;
       const phase=reduced.matches?0:(elapsedTime.current%5.4)/5.4;
       // Start scattered, settle in unison, then unwind into the next cycle.
       const spread=phase<.48?(1+Math.cos(Math.PI*phase/.48))/2:
@@ -89,25 +98,35 @@ export function RubikField({keys,live,playback,paused,clock,exit,onEnd,exiting,c
       const tiles=turn(stages[stage],stage,progress-stage).filter(t=>
         t.normal[0]+t.normal[1]+t.normal[2]>.001).sort((a,b)=>
         a.center[0]+a.center[1]+a.center[2]-b.center[0]-b.center[1]-b.center[2]);
-      const replay=current.current.playback(now);
+      const replay=playback(now);
+      const spectral=look?.palette==="spectrum";
+      const colorPitch=spectral ? played.flat().at(-1) ?? replay.values().next().value : undefined;
+      const tint=colorPitch===undefined ? null : `hsl(${cubeNoteHue(colorPitch)} 95% 67% / ${.1+.2*energy})`;
       const lit: {hz:number;x:number;y:number}[][]=[[],[],[]];
       for(let track=0;track<3;track++){
-        const pen=pens[track], notes=current.current.live[track];
+        const pen=pens[track], notes=played[track];
         pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,192,208);
         pen.setTransform(29,0,0,29,96,104);pen.lineJoin="round";
         for(const t of tiles){
-          const frequency=current.current.keys[track][Math.floor(t.address/9)][t.address%9].frequency;
+          const frequency=keys[track][Math.floor(t.address/9)][t.address%9].frequency;
           const active=notes.includes(frequency) || replay.has(frequency);
           pen.beginPath();t.corners.forEach((p,i)=>{const [x,y]=project(p);if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);});pen.closePath();
-          if(active){const [x,y]=project(t.center);lit[track].push({hz:frequency,x,y});}
-          pen.fillStyle=active?(enchanted?`hsl(${(frequency*.7+elapsedTime.current*62)%360} 96% 84%)`:crystal?"#edffff":"#ffffdb"):finishes[track][(t.color+track*2)%6];pen.fill();
-          if(notes.length && !active){pen.fillStyle=crystal?"rgba(196,245,255,.17)":"rgba(255,237,172,.22)";pen.fill();}
+          if(active && (look || enchanted)){const [x,y]=project(t.center);lit[track].push({hz:frequency,x,y});}
+          if(active){
+            pen.fillStyle=spectral ? `hsl(${cubeNoteHue(frequency)} 100% ${71+energy*15}%)` :
+              enchanted ? `hsl(${(frequency*.7+elapsedTime.current*62)%360} 96% 84%)` : crystal ? "#edffff" : "#ffffdb";
+          } else pen.fillStyle=finishes[track][(t.color+track*2)%6];
+          pen.fill();
+          if(!active && (tint || notes.length)){
+            pen.fillStyle=tint ?? (crystal?"rgba(196,245,255,.17)":"rgba(255,237,172,.22)");pen.fill();
+          }
           pen.strokeStyle=crystal?(active?"#c7ffff":"#90b0c2"):(active?"#ffd34d":"#11141a");pen.lineWidth=active?.11:.07;pen.stroke();
         }
       }
       const w=canvas.width,h=canvas.height, unit=Math.max(w/7,h/5);
       ctx.fillStyle="#14151c";ctx.fillRect(0,0,w,h);
-      const anchors=new Map<number,{x:number;y:number;distance:number}>();
+      const anchors:CubeAnchors=new Map();
+      const sparkAnchors=new Map<number,{x:number;y:number;distance:number}>();
       for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++){
         const track=((col+row)%3+3)%3;
         const x=w/2+(col+(Math.abs(row)%2)*.5)*unit;
@@ -123,16 +142,19 @@ export function RubikField({keys,live,playback,paused,clock,exit,onEnd,exiting,c
             const px=tile.x*29*width/192, py=tile.y*29*width/192;
             const sx=matrix.a*px+matrix.c*py+matrix.e, sy=matrix.b*px+matrix.d*py+matrix.f;
             if(sx<0 || sy<0 || sx>w || sy>h)continue;
-            const distance=(sx-w/2)**2+(sy-h/2)**2;
-            if(distance<(anchors.get(tile.hz)?.distance??Infinity))anchors.set(tile.hz,{x:sx,y:sy,distance});
+            if(look)rememberCubeAnchor(anchors,tile.hz,(row+3)*9+col+4,sx,sy,w,h);
+            if(enchanted){
+              const distance=(sx-w/2)**2+(sy-h/2)**2;
+              if(distance<(sparkAnchors.get(tile.hz)?.distance??Infinity))sparkAnchors.set(tile.hz,{x:sx,y:sy,distance});
+            }
           }
         }
         ctx.restore();
       }
       if(enchanted){
         const t=elapsedTime.current;
-        for(const [hz,p] of anchors)if(!sounding.has(hz))sparks.push({x:p.x/w,y:p.y/h,at:t,hue:hz*.7});
-        sounding=new Set(anchors.keys());
+        for(const [hz,p] of sparkAnchors)if(!sounding.has(hz))sparks.push({x:p.x/w,y:p.y/h,at:t,hue:hz*.7});
+        sounding=new Set(sparkAnchors.keys());
         while(sparks.length && (t-sparks[0].at>.8 || sparks.length>32))sparks.shift();
         ctx.save();ctx.globalCompositeOperation="lighter";
         for(const spark of sparks){
@@ -146,17 +168,10 @@ export function RubikField({keys,live,playback,paused,clock,exit,onEnd,exiting,c
         }
         ctx.restore();
       }
-      const chord=[...anchors].sort(([a],[b])=>a-b);
-      ctx.save();ctx.strokeStyle=crystal?"#d9ffff":"rgba(255,231,153,.92)";ctx.shadowColor=crystal?"#6de4ff":"#ffc04a";ctx.shadowBlur=6;ctx.lineWidth=2;
-      for(let i=1;i<chord.length;i++){
-        const a=chord[i-1][1],b=chord[i][1],dx=b.x-a.x,dy=b.y-a.y;
-        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+dx*.39-dy*.055,a.y+dy*.39+dx*.055);
-        ctx.lineTo(a.x+dx*.62+dy*.045,a.y+dy*.62-dx*.045);ctx.lineTo(b.x,b.y);ctx.stroke();
-      }
-      ctx.restore();
+      if(look)drawCubeConnections(ctx,look,anchors,elapsedTime.current,energy,reduced.matches);
     };
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();};
-  },[clock,crystal,enchanted]);
+  },[audio,clock,crystal,enchanted]);
   return <canvas ref={ref} role="img" aria-label="Mosaico de cubos de Rubik que se arman y responden a las notas" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:exiting?4:0}}/>;
 }

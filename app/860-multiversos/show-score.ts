@@ -18,13 +18,13 @@ export const NUMEROLOGY_PROLOGUE_CUE = 21;
 export const TONAL_FIRST_CUE = 18; // Visible scene 17 begins equal temperament.
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
-export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 43.
+export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 44.
 export const LOOP_FADE_SECONDS = 5;
 export const LOOP_SILENCE_SECONDS = 2;
 export const PRELUDE_FADE_IN_SECONDS = 2;
-export const FUTURIST_PRELUDE_CUE = 43; // Eco de letras · escena 42 visible.
-// 206 s at Eco de letras + 114 s of following cues leave the 317.48 s
-// recording intact before the original Hardstyle 28 s lead-in.
+export const FUTURIST_PRELUDE_CUE = 46; // Inicio de la música en Despliegue · escena 42 visible.
+export const FUTURIST_FILM_CUE = 43; // Eco de letras y su videoclip · escena 43 visible.
+// The music starts one cue before the film and spans the reordered block.
 export const PIANO_NOTATION_FIRST_CUE = 88;
 
 export const SHOW_TRANSITIONS = { pointHold: 2.5, lineHold: 4, trailTurn: 3 } as const;
@@ -77,8 +77,8 @@ const cues = [
   [35, "Cuerda pulsada", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
   [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "Abanico polirrítmico", 18],
-  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 206], [53, SHOW_INTERLUDES[53], 18], [45, "Espiral expansiva", 18],
-  [46, SHOW_INTERLUDES[46], 8], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],
+  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 8], [FUTURIST_FILM_CUE, SHOW_INTERLUDES[FUTURIST_FILM_CUE], 206],
+  [53, SHOW_INTERLUDES[53], 18], [45, "Espiral expansiva", 18], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],
   [49, SHOW_INTERLUDES[49], 8], [50, SHOW_INTERLUDES[50], 8], [51, SHOW_INTERLUDES[51], 8],
   [52, SHOW_INTERLUDES[52], 8], [44, SHOW_INTERLUDES[44], 8], [54, SHOW_INTERLUDES[54], 8],
   [55, SHOW_INTERLUDES[55], 8], [56, SHOW_INTERLUDES[56], 8], [57, SHOW_INTERLUDES[57], 8],
@@ -119,7 +119,8 @@ export const SHOW_SCORE = [...performanceOrder].sort((a,b)=>a.number-b.number);
 export const ACTIVE_SCORE = performanceOrder.filter(cue=>cue.number!==RETIRED_SCENE);
 export const SHOW_SCENE_COUNT = ACTIVE_SCORE.length-1;
 // Cue IDs remain stable for saved timings, DJ assignments, media and voting.
-export const displaySceneNumber = (id:number) => id===44 ? 52 : id===53 ? 43 : id===16 ? 15 : id===15 ? 16 : id>RETIRED_SCENE ? id-1 : id;
+const visibleNumbers = new Map<number, number>(ACTIVE_SCORE.map(({number}, position) => [number, position]));
+export const displaySceneNumber = (id:number) => visibleNumbers.get(id) ?? (id>RETIRED_SCENE ? id-1 : id);
 export const activeCueId = (id:ShowScene):ShowScene => id===RETIRED_SCENE ? 18 : id;
 export const SHOW_TOTAL_SECONDS = SHOW_SCORE[SHOW_SCORE.length - 1].end;
 export const SHOW_EXTENDED_SECONDS: Record<number, number> = Object.fromEntries(

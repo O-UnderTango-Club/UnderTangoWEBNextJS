@@ -1,4 +1,5 @@
 import type { LoopGestureSource } from "./loop-gestures";
+import { showsRubikField } from "./rubik-connections";
 import { useSavedSetting } from "./saved-setting";
 import { TOP_KEYS } from "./control-map";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -82,6 +83,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
   const [live, setLive] = useState<TrackNotes>(EMPTY_TRACKS);
   const heldVisualNotes = useRef<TrackNotes>(EMPTY_TRACKS);
+  const cubeFieldActive = useRef(false);
+  cubeFieldActive.current = showsRubikField(scene);
   const showKeyVisuals = scene === null || scene <= 24 || scene > 30;
   const keyVisualsEnabled = useRef(showKeyVisuals);
   keyVisualsEnabled.current = showKeyVisuals;
@@ -239,7 +242,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         return playStudyFace(gain,hz,velocity,ended,index,studyColor.current);
       } : undefined));
     const melodic = study ? createPerformanceNotes(bus, notes => {
-      if (!keyVisualsEnabled.current) return;
+      if (!keyVisualsEnabled.current && !cubeFieldActive.current) return;
       for (const track of CUBE_TRACKS) {
         publishNotes(track,notes.filter(hz=>{
           const key=Math.round(69+12*Math.log2(hz/a4))-firstMidi;
@@ -255,6 +258,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       const track = held.get(id);
       if (track === undefined) return;
       held.delete(id);
+      loopGestures.release(bus.context,id);
       if (track==='melodic') melodic?.release(id);
       else players[track].release(id);
     };
@@ -264,21 +268,24 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       if (bus.context.state !== "running" || index < 0 || index >= CUBE_SIZE) return;
       if (studyColor.current===29) { strikeOctaveDrum(bus,firstMidi+track*CUBE_SIZE+index,velocity); return; }
       if ((tonalFace.current !== null || melodicScene.current) && melodic) {
-        playMelody(id,keys[track][Math.floor(index/9)][index%9].frequency,velocity);
+        const key=keys[track][Math.floor(index/9)][index%9];
+        playMelody(id,key.midi,key.frequency,velocity);
         return;
       }
       if (held.has(id) && held.get(id) !== track) release(id);
       held.set(id, track);
-      const frequency = keys[track][Math.floor(index / 9)][index % 9].frequency;
+      const {midi,frequency} = keys[track][Math.floor(index / 9)][index % 9];
       attack.current = {count: attack.current.count + 1, frequency, velocity};
       players[track].press(id, frequency, velocity);
+      if (cubeFieldActive.current) loopGestures.press(bus.context,id,midi,frequency,velocity);
     };
-    function playMelody(id:string,hz:number,velocity:number) {
+    function playMelody(id:string,pitch:number,hz:number,velocity:number) {
       if (!melodic || bus?.context.state!=="running") return;
       if (held.has(id) && held.get(id)!=="melodic") release(id);
       held.set(id,"melodic");
       attack.current={count:attack.current.count+1,frequency:hz,velocity};
       melodic.press(id,hz,velocity);
+      if (cubeFieldActive.current) loopGestures.press(bus.context,id,pitch,hz,velocity);
     }
     const midiPrefix = (id: string) => `midi:${JSON.stringify(id)}:`;
     const destination: PerformanceInput = {
@@ -286,7 +293,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         const identity = `${midiPrefix(id)}${channel}:${note}`;
         if (velocity <= 0) { release(identity); return; }
         if (studyColor.current===29) { if(bus.context.state==="running")strikeOctaveDrum(bus,note,velocity); return; }
-        if ((tonalFace.current !== null || melodicScene.current) && melodic) { playMelody(identity,a4*2**((note-69)/12),velocity); return; }
+        if ((tonalFace.current !== null || melodicScene.current) && melodic) { playMelody(identity,note,a4*2**((note-69)/12),velocity); return; }
         const index = cubeIndexForMidi(note, firstMidi);
         if (index < 0 || index >= CUBE_TRACKS.length * CUBE_SIZE) return;
         const track = CUBE_TRACKS[Math.floor(index / CUBE_SIZE)];
@@ -329,10 +336,10 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur", releaseAll);
       document.removeEventListener("visibilitychange", hide);
     };
-  }, [study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, a4, numeric, firstMidi]);
+  }, [study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, a4, numeric, firstMidi, loopGestures]);
 
   return {
-    attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, strength, histories,
+    attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, cubeNotes:heldVisualNotes, strength, histories,
     select: (track: CubeTrack) => { selectedRef.current = track; setSelected(track); },
     setStrength: (amount: number) => { if (timbre) setAmounts((current) => ({ ...current, [timbre]: amount })); },
     press: (id: string, track: CubeTrack, index: number) => player.current?.strike(id, track, index, 0.85),

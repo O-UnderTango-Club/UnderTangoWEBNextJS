@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { lightingRequest, type LightingLink, type LightingState } from "./lighting-relay";
 
 import type { ProjectionSignals } from "./projection-signals";
+import { ACTIVE_SCORE, BLACKOUT_CUE } from "./show-score";
 
 export function LightingSender({ scene, signals, paused, durations, onArmedChange }: { onArmedChange: (value: boolean) => void; durations: number[]; scene: number | null; signals: ProjectionSignals; paused: boolean }) {
   const [room, setRoom] = useState<LightingLink | null>(null);
@@ -18,7 +19,7 @@ export function LightingSender({ scene, signals, paused, durations, onArmedChang
     try {
       const link = await lightingRequest<LightingLink>({ action: "create" });
       const target = new URL("/860-multiversos/respaldo.html", window.location.origin);
-      target.hash = new URLSearchParams({ session: link.session, key: link.receiver, times: durations.filter((_, i) => i !== 17).join(',') }).toString();
+      target.hash = new URLSearchParams({ session: link.session, key: link.receiver, times: ACTIVE_SCORE.filter(({number})=>number!==BLACKOUT_CUE).map(({number})=>durations[number]).join(',') }).toString();
       sequence.current = 0;
       setRoom(link);
       setHref(target.href);

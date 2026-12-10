@@ -138,7 +138,7 @@ export default function Luces860() {
   }
 
   const scene = received?.scene ?? null;
-  const next = scene === null ? undefined : [...looks.keys()].sort((a, b) => a - b).find(number => number > scene);
+  const next = scene === null ? undefined : [...score.keys()].find(number => number > scene && looks.has(originalQlcScene(number)));
 
   return <main className={styles.panel}>
     <header><h1>Luces de 860 Multiversos</h1><span data-on={automatic}>{automatic ? "Automático" : "Manual"}</span></header>
@@ -147,7 +147,7 @@ export default function Luces860() {
       <strong>{scene === null ? "Esperando a 860" : sceneName(scene)}</strong>
       {received?.sentAt && <p>Última señal · {new Date(received.sentAt).toLocaleTimeString("es-AR")}</p>}
       {next !== undefined && <p>Siguiente luz programada · {sceneName(next)}</p>}
-      {scene !== null && looks.size > 0 && !looks.has(scene) && <p>Esta escena conserva el estado de luz anterior.</p>}
+      {scene !== null && looks.size > 0 && !looks.has(originalQlcScene(scene)) && <p>Esta escena conserva el estado de luz anterior.</p>}
     </div>
     <div className={styles.link} role="region" aria-label="Conexiones">
       <p role="status">{network}</p><p role="status">{qlc}</p>

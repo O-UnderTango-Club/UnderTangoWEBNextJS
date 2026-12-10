@@ -18,13 +18,15 @@ export const NUMEROLOGY_PROLOGUE_CUE = 21;
 export const TONAL_FIRST_CUE = 18; // Visible scene 17 begins equal temperament.
 export const TEMPERAMENT_SCENE = 31;
 export const RETIRED_SCENE = 17;
-export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 44.
+export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 45.
 export const LOOP_FADE_SECONDS = 5;
 export const LOOP_SILENCE_SECONDS = 2;
 export const PRELUDE_FADE_IN_SECONDS = 2;
 export const FUTURIST_PRELUDE_CUE = 46; // Inicio de la música en Esfera 3D · escena 42 visible.
-export const FUTURIST_FILM_CUE = 43; // Eco de letras y su videoclip · escena 43 visible.
-// The music starts one cue before the film and spans the reordered block.
+export const FUTURIST_CONTACT_CUE = 47; // Esfera en contacto · escena 43 visible.
+export const FUTURIST_CONTACT_MIN_SECONDS = 10;
+export const FUTURIST_TRANSITION_SECONDS = 5;
+export const FUTURIST_FILM_CUE = 43; // Eco de letras y su videoclip · escena 44 visible.
 export const PIANO_NOTATION_FIRST_CUE = 88;
 
 export const SHOW_TRANSITIONS = { pointHold: 2.5, lineHold: 4, trailTurn: 3 } as const;
@@ -34,7 +36,7 @@ export const SHOW_NOTES = { ten: 9, eleven: 9, twelve: 13, thirteen: 16, fourtee
 
 export const SHOW_INTERLUDES = {
   40: "Pulso residual", 41: "Polirritmia geométrica", 43: "Eco de letras", 44: "Órbita",
-  46: "Esfera 3D", 47: "Desfase", 48: "Espejo", 49: "Convergencia",
+  46: "Esfera 3D", 47: "Esfera en contacto", 48: "Espejo", 49: "Convergencia",
   50: "Umbral", 51: "Grano", 52: "Trama", 53: "El punto pensado", 54: "Interferencia",
   55: "Campo", 56: "Latido", 57: "Oleaje", 58: "Foco", 59: "Ascenso",
 } as const;
@@ -77,8 +79,10 @@ const cues = [
   [35, "Cuerda pulsada", 18], [36, "Acordes cortos", 16], [37, "Bajo ácido", 20],
   [38, "Melodía de sierra", 20], [39, "Ensamble temperado · Un estilo difícil", 27],
   [40, SHOW_INTERLUDES[40], 8], [41, SHOW_INTERLUDES[41], 8], [42, "Abanico polirrítmico", 18],
-  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 8], [FUTURIST_FILM_CUE, SHOW_INTERLUDES[FUTURIST_FILM_CUE], 206],
-  [53, SHOW_INTERLUDES[53], 18], [45, "Espiral expansiva", 18], [47, SHOW_INTERLUDES[47], 8], [48, SHOW_INTERLUDES[48], 8],
+  [FUTURIST_PRELUDE_CUE, SHOW_INTERLUDES[FUTURIST_PRELUDE_CUE], 8],
+  [FUTURIST_CONTACT_CUE, SHOW_INTERLUDES[FUTURIST_CONTACT_CUE], FUTURIST_CONTACT_MIN_SECONDS],
+  [FUTURIST_FILM_CUE, SHOW_INTERLUDES[FUTURIST_FILM_CUE], 206],
+  [53, SHOW_INTERLUDES[53], 18], [45, "Espiral expansiva", 18], [48, SHOW_INTERLUDES[48], 8],
   [49, SHOW_INTERLUDES[49], 8], [50, SHOW_INTERLUDES[50], 8], [51, SHOW_INTERLUDES[51], 8],
   [52, SHOW_INTERLUDES[52], 8], [44, SHOW_INTERLUDES[44], 8], [54, SHOW_INTERLUDES[54], 8],
   [55, SHOW_INTERLUDES[55], 8], [56, SHOW_INTERLUDES[56], 8], [57, SHOW_INTERLUDES[57], 8],

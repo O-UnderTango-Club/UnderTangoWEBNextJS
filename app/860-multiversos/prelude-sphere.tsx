@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { BUILD_BEATS, GEOMETRY_ENTRIES, geometryHue, geometryPoint, playGeometryHit } from "./pulse-geometry";
+import { FUTURIST_TRANSITION_SECONDS } from "./show-score";
 
 type Cue = { context: AudioContext; beginsAt: number };
 type Point = { x: number; y: number; depth: number };
@@ -7,6 +8,7 @@ type Layer = { number: number; reveal: number; entry: number };
 type Hit = { layer: number; detail: boolean };
 
 const turn = 2 * Math.PI;
+const contactRadius = .35;
 const contours = GEOMETRY_ENTRIES.map((_, i) =>
   Array.from({ length: i + 1 }, (_, corner) => geometryPoint(i + 1, corner)));
 const edgeScale = .89 / Math.max(...contours.flat().map(([x, y]) => Math.hypot(x - .5, y)));
@@ -44,9 +46,20 @@ function dot(ctx: CanvasRenderingContext2D, point: Point, radius: number, color:
   ctx.fill();
 }
 
+function fitPlane(layer: number, edge: number, contact: number) {
+  const apothem = .5 / Math.tan(Math.PI / (layer + 1));
+  const scale = edge + (contactRadius / apothem - edge) * contact;
+  // Move the plane's incenter onto the sphere's center. At full contact every side is tangent.
+  return contours[layer].map(([x, y]) => ({
+    radial: -y * scale - contactRadius * contact,
+    axial: (.5 - x) * scale,
+  }));
+}
+
 function drawSphere(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed: number, seconds: number,
-  pulse: number, beat: number, first: number, layers: Layer[], reduced: boolean) {
+  pulse: number, beat: number, first: number, layers: Layer[], reduced: boolean, contact: number) {
   const radius = Math.min(w * .39, h * .365), cx = w / 2, cy = h * .49;
+  const shell = 1 + (contactRadius - 1) * contact;
   const pitch = -.24, axisTilt = -.19;
   const cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
   const cosTilt = Math.cos(axisTilt), sinTilt = Math.sin(axisTilt);
@@ -69,8 +82,8 @@ function drawSphere(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.ellipse(cx, cy, radius * 1.03, radius * 1.11, axisTilt, 0, turn);
-  ctx.fillStyle = "rgba(97,153,233,.055)";
+  ctx.ellipse(cx, cy, radius * shell * 1.03, radius * shell * 1.11, axisTilt, 0, turn);
+  ctx.fillStyle = "rgba(97,153,233," + (.055 + .24 * contact) + ")";
   ctx.fill();
   ctx.lineWidth = 1.2;
   ctx.strokeStyle = "#6396d2a0";
@@ -79,7 +92,7 @@ function drawSphere(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed
     const r = Math.sqrt(1 - y * y);
     const ring = Array.from({ length: 49 }, (_, i) => {
       const angle = i * turn / 48;
-      return project(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      return project(Math.cos(angle) * r * shell, y * shell, Math.sin(angle) * r * shell);
     });
     path(ctx, ring);
     ctx.lineWidth = 1;
@@ -102,15 +115,18 @@ function drawSphere(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed
     if (elapsed < layer.reveal) continue;
     const angle = rotation + (layer.number - 2) * Math.PI / (contours.length - 2);
     const cos = Math.cos(angle), sin = Math.sin(angle);
-    const vertices = contours[layer.number].map(([x, y]) => {
-      const radial = -y * edge;
-      return project(radial * cos, (.5 - x) * edge, radial * sin);
-    });
-    faces.push({ layer, vertices, depth: vertices.reduce((sum, point) => sum + point.depth, 0) / vertices.length });
+    const plane = fitPlane(layer.number, edge, contact);
+    const vertices = plane.map(({ radial, axial }) => project(radial * cos, axial, radial * sin));
+    const touches = contact === 1 ? plane.map(({ radial, axial }, i) => {
+      const next = plane[(i + 1) % plane.length];
+      const middle = (radial + next.radial) / 2;
+      return project(middle * cos, (axial + next.axial) / 2, middle * sin);
+    }) : null;
+    faces.push({ layer, vertices, touches, depth: vertices.reduce((sum, point) => sum + point.depth, 0) / vertices.length });
   }
 
   let triangleTip: Point | undefined;
-  for (const { layer, vertices } of faces.sort((a, b) => a.depth - b.depth)) {
+  for (const { layer, vertices, touches } of faces.sort((a, b) => a.depth - b.depth)) {
     const hue = geometryHue(layer.number);
     const reveal = .45 + .55 * smooth((elapsed - layer.reveal) / .2);
     const active = hitLayers.has(layer.number);
@@ -123,32 +139,41 @@ function drawSphere(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed
     ctx.stroke();
 
     if (layer.number === 2) triangleTip = vertices[2];
+    if (touches) for (const touch of touches) dot(ctx, touch, 2.1, touch.depth > 0 ? "#d0edffb3" : "#a9c4eb50");
     if (step >= layer.entry) {
       const phase = (step - layer.entry) % vertices.length;
       const from = vertices[phase], to = vertices[(phase + 1) % vertices.length];
       const f = reduced ? 0 : remainder;
-      dot(ctx, { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, depth: from.depth },
-        2.3 + 2.3 * ringing, "hsla(" + hue + ",90%,80%," + (.8 + .2 * ringing) + ")");
+      const marker = touches?.[phase] ?? { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, depth: from.depth };
+      dot(ctx, marker, 2.3 + 2.3 * ringing, "hsla(" + hue + ",90%,80%," + (.8 + .2 * ringing) + ")");
     }
   }
 
   if (elapsed >= layers[1].reveal) {
     // Extend the common edge along its axis so both opposite directions remain legible.
     ctx.setLineDash([5, 6]);
-    path(ctx, [project(0, 1, 0), project(0, -1, 0)]);
+    path(ctx, [project(0, shell, 0), project(0, -shell, 0)]);
     ctx.lineWidth = 1.2;
     ctx.strokeStyle = "#a5c4f393";
     ctx.stroke();
     ctx.setLineDash([]);
-    path(ctx, [anchor, opposite]);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#fff0b8";
-    ctx.stroke();
-    dot(ctx, opposite, 4.3, "#d6e8ff");
+    if (contact < 1) {
+      ctx.globalAlpha = 1 - contact;
+      path(ctx, [anchor, opposite]);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#fff0b8";
+      ctx.stroke();
+      dot(ctx, opposite, 4.3, "#d6e8ff");
+      ctx.globalAlpha = 1;
+    }
   }
 
-  const pulseGlow = step >= 0 ? Math.exp(-remainder * beat * 8) : 0;
-  dot(ctx, anchor, 5 + 1.6 * pulseGlow, "#fff0b8");
+  if (contact < 1) {
+    const pulseGlow = step >= 0 ? Math.exp(-remainder * beat * 8) : 0;
+    ctx.globalAlpha = 1 - contact;
+    dot(ctx, anchor, 5 + 1.6 * pulseGlow, "#fff0b8");
+    ctx.globalAlpha = 1;
+  }
   if (faces.length <= 3) {
     ctx.font = "600 " + Math.max(13, radius * .051) + "px system-ui";
     ctx.fillStyle = "#fff0b8";
@@ -165,8 +190,8 @@ function drawSphere(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed
   }
 }
 
-export function PreludeSphere({ cue: { context, beginsAt }, seconds, paused, bpm, clock, output }: {
-  cue: Cue; seconds: number; paused: boolean; bpm: number;
+export function PreludeSphere({ cue: { context, beginsAt }, seconds, paused, bpm, clock, output, previousSeconds }: {
+  cue: Cue; seconds: number; paused: boolean; bpm: number; previousSeconds: number;
   clock: (context: AudioContext) => number; output: AudioNode | null;
 }) {
   const surface = useRef<HTMLCanvasElement>(null);
@@ -176,10 +201,14 @@ export function PreludeSphere({ cue: { context, beginsAt }, seconds, paused, bpm
     if (!canvas || !ctx || seconds <= 0) return;
 
     const beat = 60 / bpm, origin = clock(context);
-    const firstBeat = origin + Math.ceil((beginsAt - origin) / beat - .000001) * beat;
-    const first = firstBeat - beginsAt;
+    const start = beginsAt - previousSeconds;
+    const buildup = previousSeconds || seconds;
+    const contraction = previousSeconds > 0;
+    const approachSeconds = Math.min(3.2, (seconds - FUTURIST_TRANSITION_SECONDS) * .64);
+    const firstBeat = origin + Math.ceil((start - origin) / beat - .000001) * beat;
+    const first = firstBeat - start;
     const layers = GEOMETRY_ENTRIES.map((entry, number) => {
-      const reveal = (entry - 1) / BUILD_BEATS * seconds * .72;
+      const reveal = (entry - 1) / BUILD_BEATS * buildup * .72;
       return { number, reveal, entry: Math.max(0, Math.ceil((reveal - first) / beat - .000001)) };
     });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -189,7 +218,9 @@ export function PreludeSphere({ cue: { context, beginsAt }, seconds, paused, bpm
     const paint = () => {
       if (width <= 0 || height <= 0) return;
       const elapsed = Math.min(seconds, Math.max(0, (paused ? held : context.currentTime) - beginsAt));
-      drawSphere(ctx, width, height, elapsed, seconds, (elapsed - first) / beat, beat, first, layers, reduced.matches);
+      const scoreTime = previousSeconds + elapsed;
+      const contact = contraction ? smooth(elapsed / approachSeconds) : 0;
+      drawSphere(ctx, width, height, scoreTime, buildup, (scoreTime - first) / beat, beat, first, layers, reduced.matches, contact);
     };
     const resize = () => {
       width = canvas.clientWidth;
@@ -215,15 +246,22 @@ export function PreludeSphere({ cue: { context, beginsAt }, seconds, paused, bpm
     if (!paused && output?.context === context) {
       const rhythm = context.createGain();
       rhythm.gain.value = .72;
+      if (contraction) {
+        const end = beginsAt + seconds, now = context.currentTime;
+        const fadeAt = end - FUTURIST_TRANSITION_SECONDS;
+        rhythm.gain.setValueAtTime(.72 * clamp((end - now) / FUTURIST_TRANSITION_SECONDS), now);
+        if (now < fadeAt) rhythm.gain.setValueAtTime(.72, fadeAt);
+        if (now < end) rhythm.gain.linearRampToValueAtTime(0, end);
+      }
       rhythm.connect(output);
       bus = rhythm;
-      let next = 0;
+      let next = Math.max(0, Math.ceil((beginsAt - firstBeat) / beat - .000001));
       const schedule = () => {
         const now = context.currentTime;
         next = Math.max(next, Math.ceil((now - firstBeat - .018) / beat));
         while (firstBeat + next * beat < Math.min(beginsAt + seconds, now + .11)) {
           const at = firstBeat + next * beat;
-          const progress = clamp((at - beginsAt) / seconds);
+          const progress = clamp((at - start) / buildup);
           const hits = strikes(next, layers, progress >= .44);
           const weight = .9 / Math.sqrt(Math.max(1, hits.filter(hit => !hit.detail).length));
           for (const hit of hits) {
@@ -243,8 +281,9 @@ export function PreludeSphere({ cue: { context, beginsAt }, seconds, paused, bpm
       if (timer !== undefined) window.clearInterval(timer);
       bus?.disconnect();
     };
-  }, [beginsAt, bpm, clock, context, output, paused, seconds]);
+  }, [beginsAt, bpm, clock, context, output, paused, previousSeconds, seconds]);
 
   return <canvas ref={surface} className="live-set-drawing" role="img"
-    aria-label="Esfera 3D con las figuras planas del 1 al 11 alrededor de un eje común" />;
+    aria-label={previousSeconds > 0 ? "Esfera en contacto con los lados de las figuras giratorias"
+      : "Esfera 3D con las figuras planas del 1 al 11 alrededor de un eje común"} />;
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { drawAsciiCamera } from "./ascii-camera";
+import { drawHachiCamera } from "./camera-visuals";
+import { drawWindCamera } from "./camera-wind";
 import { drawVideoFrame, projectionLight, sampleStageVideo, soundDisplacement, type ReadCameraEnvironment } from "./camera-interaction";
 import { useProjectionSignals } from "./projection-signals";
 
@@ -7,7 +9,7 @@ export type CameraStatus = "off" | "opening" | "live" | "permission" | "unavaila
 export type CameraTreatment = "contour" | "ascii" | "square";
 
 type Props = {
-  treatment: CameraTreatment;
+  treatment: CameraTreatment | "hachi" | "wind";
   interaction: number;
   live: boolean;
   onStatus: (status: CameraStatus) => void;
@@ -69,6 +71,8 @@ export function AudienceProjection({ interaction, live, onStatus, treatment }: P
       audio:signals.current,
       image:strength.current>0 ? readStage(time,width,height) : null,
     });
+    if (treatment === "hachi") return drawHachiCamera(video, surface, readEnvironment);
+    if (treatment === "wind") return drawWindCamera(video, surface, readEnvironment);
     if (treatment !== "contour") return drawAsciiCamera(video, surface, readEnvironment, treatment === "square");
     const sampler = document.createElement("canvas");
     sampler.width = columns; sampler.height = rows;

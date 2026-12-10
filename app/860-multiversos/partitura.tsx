@@ -1510,7 +1510,10 @@ function ModuleZero({
   const showCamera = cameraStatus === "opening" || cameraStatus === "live";
   const [cameraMode,setCameraMode] = useSavedSetting<"auto"|"auto-square"|CameraTreatment>("cameraMode","auto");
   const [cameraAmount,setCameraAmount] = useSavedSetting("cameraInteraction",60);
-  const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" || cameraMode === "square" ? cameraMode : cameraMode === "auto-square" && sceneNumber !== null && [68,88,89].includes(sceneNumber) ? "square" : sceneNumber === 68 ? "ascii" : "contour";
+  const sceneTreatment = sceneNumber === 82 ? "hachi" : sceneNumber === 84 ? "wind" : null; // Marcato (81) y Milonga (83).
+  const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" || cameraMode === "square" ? cameraMode
+    : sceneTreatment ?? (cameraMode === "auto-square" && sceneNumber !== null && [68,88,89].includes(sceneNumber) ? "square"
+      : sceneNumber === 68 ? "ascii" : "contour");
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
   const [notesOverride,setNotesOverride] = useState<boolean|null>(null);
   const [slotsOverride,setSlotsOverride] = useState<boolean|null>(null);

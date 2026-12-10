@@ -37,9 +37,13 @@ export const EXTENDED_STYLE = `
   .audience-projection { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; opacity:0; }
   .audience-projection[data-live=true] { opacity:.36; animation:cameraFade .45s ease both; }
   .audience-projection[data-interacting=true] { mix-blend-mode:screen; }
-  .audience-projection[data-treatment=square][data-live=true] { opacity:1; mix-blend-mode:normal; }
-  .audience-projection[data-treatment=square] video { opacity:0; }
-  .audience-projection[data-treatment=square] canvas { mix-blend-mode:normal; }
+  .audience-projection:is([data-treatment=square],[data-treatment=hachi],[data-treatment=wind])[data-live=true] { opacity:1; mix-blend-mode:normal; }
+  .audience-projection:is([data-treatment=square],[data-treatment=hachi],[data-treatment=wind]) video { opacity:0; }
+  .audience-projection:is([data-treatment=square],[data-treatment=hachi],[data-treatment=wind]) canvas { mix-blend-mode:normal; }
+  .zero-stage:has(.audience-projection:is([data-treatment=hachi],[data-treatment=wind])[data-live=true]) .live-set-heading {
+    top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);font-size:clamp(.86rem,1.55cqw,1.45rem);
+    text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;
+  }
   @keyframes cameraFade { from { opacity:0; } }
   .audience-projection video,.audience-projection canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .audience-projection canvas { mix-blend-mode:screen; }

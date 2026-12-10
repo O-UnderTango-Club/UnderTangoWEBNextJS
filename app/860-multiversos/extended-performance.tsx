@@ -3,7 +3,8 @@ import { showsRubikField } from "./rubik-connections";
 import { useSavedSetting } from "./saved-setting";
 import { TOP_KEYS } from "./control-map";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { SpiralProjection } from "./spiral";
+import { InterlockedSpirals, SpiralProjection } from "./spiral";
+import type { ProjectionMidiSource } from "./midi-projection";
 import { appendVisualNotes, createVisualHistory, LiveChordTimeline } from "./chord-loop-view";
 import { cubeIndexForMidi, CUBE_FIRST_MIDI, CUBE_SIZE, CUBE_TRACK_NAMES, CUBE_TRACKS, DEFAULT_A4, FACE_NAMES, getCubeKeys, isTimbreScene, MATRIX_ORDER, TIMBRE_NAMES,
   type CubeTrack, type ExtendedScene, type TimbreScene } from "./extended-scenes";
@@ -350,8 +351,9 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
 type Performance = ReturnType<typeof useExtendedPerformance>;
 const hz = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1, useGrouping: false });
 
-export function ExtendedPerformanceProjection({ analyser, performance, clock, paused, scene }: {
-  analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; paused: boolean; scene: ExtendedScene;
+export function ExtendedPerformanceProjection({ analyser, performance, clock, beginsAt, paused, scene, midi }: {
+  analyser:{current:AnalyserNode|null}; performance: Performance; clock: AudioContext; beginsAt: number; paused: boolean; scene: ExtendedScene;
+  midi: ProjectionMidiSource;
 }) {
   const { selected, keys, live, histories, three, select, press, release } = performance;
   const pulseId = useRef(0);
@@ -413,7 +415,8 @@ export function ExtendedPerformanceProjection({ analyser, performance, clock, pa
     </details>
   </>;
   return <div className="extended-instrument" data-extended-scene={scene}>
-    {(scene === 31 || scene === 45) && <SpiralProjection analyser={analyser} attack={performance.attack} scene={scene} clock={clock} notes={liveNotes} />}
+    {scene === 31 && <SpiralProjection analyser={analyser} attack={performance.attack} clock={clock} notes={liveNotes} />}
+    {scene === 45 && <InterlockedSpirals clock={clock} beginsAt={beginsAt} paused={paused} midi={midi} />}
     {cubes}
     {performance.timbre && scene !== NUMEROLOGY_PROLOGUE_CUE && <>
       <div className="extended-manual-strip">

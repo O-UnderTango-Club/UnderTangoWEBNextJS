@@ -43,6 +43,7 @@ import { ExtendedArt, useExtendedArtAudio } from "./extended-art";
 import { FilterControls } from "./filter-controls";
 import { filterForFader, type FilterValues, type MasterFilter } from "./master-filters";
 import { createLoopGestureSource } from "./loop-gestures";
+import { cubeConnections } from "./rubik-connections";
 import { createPerformanceMix, DEFAULT_LOOP_VOLUME } from "./performance-mix";
 import { DEFAULT_KICK_VOLUME } from "./electronic-kick";
 import {ritualLayer} from "./ritual-patterns";
@@ -2121,6 +2122,7 @@ function ModuleZero({
     : null;
   const audiovisualActive = sceneNumber !== null && audiovisuals.enabled &&
     audiovisuals.films.some(film=>sceneNumber>=film.scene && film.opacity>0);
+  const poweredCubes = (cubeConnections(extendedScene)?.power ?? 0)>0;
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
     percussionCursor, lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null,
     studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
@@ -2664,12 +2666,12 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.live}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.cubeNotes}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={null} cue={finished ? null : cue} seconds={directionSeconds}
         tempoScene={tempoScene} percussionCapture={percussionCapture}
-        takeScene={extendedScene} onTakeComplete={(done,at)=>{takeBoundary.current=at===undefined ? null : {cue:done,at};setFinishedTake(done);}} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
+        takeScene={extendedScene} onTakeComplete={(done,at)=>{takeBoundary.current=at===undefined ? null : {cue:done,at};setFinishedTake(done);}} countingTake={countingTake} roomAnalyser={roomAnalyser} analyser={lightsArmed || showCamera || audiovisualActive || liveSet || coda || poweredCubes || ritualLayer(extendedScene) || extendedScene === 31 || extendedScene === 42 || extendedScene === 45 || extendedScene === 60 || extendedScene === 61 || extendedScene === 62 ? spiralAnalyser : undefined} monitor={audioMix.current?.monitor ?? null}
         loopGestures={loopGestures} loopOrbits={loopOrbits} loopVolume={loopVolume}
         recordingMonitor={audioMix.current?.recording ?? null} recordingDj={audioMix.current?.recordingDj ?? null}
         djOutput={audioMix.current?.dj ?? null} score={audioMix.current?.score ?? null}

@@ -1,4 +1,5 @@
 import type { LoopGestureSource } from "./loop-gestures";
+import { showsRubikField } from "./rubik-connections";
 import { useSavedSetting } from "./saved-setting";
 import { TOP_KEYS } from "./control-map";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -82,6 +83,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const [amounts, setAmounts] = useSavedSetting<Partial<Record<TimbreScene, number>>>("amounts", {});
   const [live, setLive] = useState<TrackNotes>(EMPTY_TRACKS);
   const heldVisualNotes = useRef<TrackNotes>(EMPTY_TRACKS);
+  const cubeFieldActive = useRef(false);
+  cubeFieldActive.current = showsRubikField(scene);
   const showKeyVisuals = scene === null || scene <= 24 || scene > 30;
   const keyVisualsEnabled = useRef(showKeyVisuals);
   keyVisualsEnabled.current = showKeyVisuals;
@@ -98,9 +101,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const study = scene !== null && scene >= 16 && scene <= 30;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
   const tonalFace = useRef<number | null>(null);
-  const firstTonalCue = useRef(false);
-  firstTonalCue.current = scene === TONAL_FIRST_CUE;
-  tonalFace.current = firstTonalCue.current ? 18 : scene === TONAL_FIRST_CUE + 1 ? 0 : null;
+  tonalFace.current = scene === TONAL_FIRST_CUE ? 18 : scene === TONAL_FIRST_CUE + 1 ? 0 : null;
   const melodicScene = useRef(0);
   melodicScene.current = scene !== null && scene >= 22 && scene <= 30 ? scene-1 : 0;
   const studyColor = useRef(16);
@@ -241,7 +242,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         return playStudyFace(gain,hz,velocity,ended,index,studyColor.current);
       } : undefined));
     const melodic = study ? createPerformanceNotes(bus, notes => {
-      if (!keyVisualsEnabled.current) return;
+      if (!keyVisualsEnabled.current && !cubeFieldActive.current) return;
       for (const track of CUBE_TRACKS) {
         publishNotes(track,notes.filter(hz=>{
           const key=Math.round(69+12*Math.log2(hz/a4))-firstMidi;
@@ -273,9 +274,10 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       }
       if (held.has(id) && held.get(id) !== track) release(id);
       held.set(id, track);
-      const frequency = keys[track][Math.floor(index / 9)][index % 9].frequency;
+      const {midi,frequency} = keys[track][Math.floor(index / 9)][index % 9];
       attack.current = {count: attack.current.count + 1, frequency, velocity};
       players[track].press(id, frequency, velocity);
+      if (cubeFieldActive.current) loopGestures.press(bus.context,id,midi,frequency,velocity);
     };
     function playMelody(id:string,pitch:number,hz:number,velocity:number) {
       if (!melodic || bus?.context.state!=="running") return;
@@ -283,7 +285,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       held.set(id,"melodic");
       attack.current={count:attack.current.count+1,frequency:hz,velocity};
       melodic.press(id,hz,velocity);
-      if (firstTonalCue.current) loopGestures.press(bus.context,id,pitch,hz,velocity);
+      if (cubeFieldActive.current) loopGestures.press(bus.context,id,pitch,hz,velocity);
     }
     const midiPrefix = (id: string) => `midi:${JSON.stringify(id)}:`;
     const destination: PerformanceInput = {
@@ -337,7 +339,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   }, [study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, a4, numeric, firstMidi, loopGestures]);
 
   return {
-    attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, strength, histories,
+    attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, cubeNotes:heldVisualNotes, strength, histories,
     select: (track: CubeTrack) => { selectedRef.current = track; setSelected(track); },
     setStrength: (amount: number) => { if (timbre) setAmounts((current) => ({ ...current, [timbre]: amount })); },
     press: (id: string, track: CubeTrack, index: number) => player.current?.strike(id, track, index, 0.85),

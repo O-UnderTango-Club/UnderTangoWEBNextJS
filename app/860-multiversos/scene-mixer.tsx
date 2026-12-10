@@ -4,6 +4,7 @@ import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
 import { metalLoop, ThreeStudy } from "./three-study";
 import { RubikField, type RubikNotes } from "./rubik-field";
+import { showsRubikField } from "./rubik-connections";
 import { NumberStudy } from "./number-study";
 import { LoopOrbits } from "./loop-orbits";
 import { gestureAt, loopPosition, loopWave, type LoopGesture, type LoopGestureSource } from "./loop-gestures";
@@ -1183,8 +1184,9 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
   return <>
   <div className="zero-stage" role="group" aria-label="Proyección del módulo cero" data-extended-dark={extendedDark || undefined}
     data-piano-notation={showPianoNotation || undefined} style={{background:stageBackground}}>
-    {cue && takeScene !== null && takeScene >= 18 && takeScene <= 27 &&
-      <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene>=MIRROR_STUDY_CUE+1} {...rubikNotes} clock={cue.context} paused={paused} playback={replayCubeNotes} exiting={false} exit={null} onEnd={()=>{}}/>}
+    {cue && showsRubikField(takeScene) &&
+      <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene>=MIRROR_STUDY_CUE+1}
+        {...rubikNotes} cueNumber={takeScene} clock={cue.context} paused={paused} playback={replayCubeNotes} exiting={false} exit={null} onEnd={()=>{}}/>}
     {children}
     {cue && takeScene!==null && takeScene>=31 && takeScene<=40 && <ThoughtScore scene={takeScene} cue={cue} bpm={bpm} seconds={seconds} paused={paused}/>}
     {isClosingStudy(takeScene) && takeScene!==null && cue && studyOutput && <ClosingStudy key={takeScene+":"+cue.beginsAt}

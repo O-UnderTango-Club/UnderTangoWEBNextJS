@@ -98,7 +98,9 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
   const study = scene !== null && scene >= 16 && scene <= 30;
   // The performer may hold a chord across these cues. Only new attacks read the new color.
   const tonalFace = useRef<number | null>(null);
-  tonalFace.current = scene === TONAL_FIRST_CUE ? 18 : scene === TONAL_FIRST_CUE + 1 ? 0 : null;
+  const firstTonalCue = useRef(false);
+  firstTonalCue.current = scene === TONAL_FIRST_CUE;
+  tonalFace.current = firstTonalCue.current ? 18 : scene === TONAL_FIRST_CUE + 1 ? 0 : null;
   const melodicScene = useRef(0);
   melodicScene.current = scene !== null && scene >= 22 && scene <= 30 ? scene-1 : 0;
   const studyColor = useRef(16);
@@ -255,6 +257,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       const track = held.get(id);
       if (track === undefined) return;
       held.delete(id);
+      loopGestures.release(bus.context,id);
       if (track==='melodic') melodic?.release(id);
       else players[track].release(id);
     };
@@ -264,7 +267,8 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       if (bus.context.state !== "running" || index < 0 || index >= CUBE_SIZE) return;
       if (studyColor.current===29) { strikeOctaveDrum(bus,firstMidi+track*CUBE_SIZE+index,velocity); return; }
       if ((tonalFace.current !== null || melodicScene.current) && melodic) {
-        playMelody(id,keys[track][Math.floor(index/9)][index%9].frequency,velocity);
+        const key=keys[track][Math.floor(index/9)][index%9];
+        playMelody(id,key.midi,key.frequency,velocity);
         return;
       }
       if (held.has(id) && held.get(id) !== track) release(id);
@@ -273,12 +277,13 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       attack.current = {count: attack.current.count + 1, frequency, velocity};
       players[track].press(id, frequency, velocity);
     };
-    function playMelody(id:string,hz:number,velocity:number) {
+    function playMelody(id:string,pitch:number,hz:number,velocity:number) {
       if (!melodic || bus?.context.state!=="running") return;
       if (held.has(id) && held.get(id)!=="melodic") release(id);
       held.set(id,"melodic");
       attack.current={count:attack.current.count+1,frequency:hz,velocity};
       melodic.press(id,hz,velocity);
+      if (firstTonalCue.current) loopGestures.press(bus.context,id,pitch,hz,velocity);
     }
     const midiPrefix = (id: string) => `midi:${JSON.stringify(id)}:`;
     const destination: PerformanceInput = {
@@ -286,7 +291,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
         const identity = `${midiPrefix(id)}${channel}:${note}`;
         if (velocity <= 0) { release(identity); return; }
         if (studyColor.current===29) { if(bus.context.state==="running")strikeOctaveDrum(bus,note,velocity); return; }
-        if ((tonalFace.current !== null || melodicScene.current) && melodic) { playMelody(identity,a4*2**((note-69)/12),velocity); return; }
+        if ((tonalFace.current !== null || melodicScene.current) && melodic) { playMelody(identity,note,a4*2**((note-69)/12),velocity); return; }
         const index = cubeIndexForMidi(note, firstMidi);
         if (index < 0 || index >= CUBE_TRACKS.length * CUBE_SIZE) return;
         const track = CUBE_TRACKS[Math.floor(index / CUBE_SIZE)];
@@ -329,7 +334,7 @@ export function useExtendedPerformance(scene: ExtendedScene | null, clock: Audio
       window.removeEventListener("blur", releaseAll);
       document.removeEventListener("visibilitychange", hide);
     };
-  }, [study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, a4, numeric, firstMidi]);
+  }, [study, histories, keys, loopCue, loopScene, manualOutput, auditionOutput, routing, a4, numeric, firstMidi, loopGestures]);
 
   return {
     attack, keys, three, timbre, selected, a4, setA4, firstMidi, live, strength, histories,

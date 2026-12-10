@@ -1209,7 +1209,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     {liveSet && liveSet>40 && liveSet!==41 && liveSet!==53 && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
         clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
         paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
-      analyser={analyser} paused={paused} meter={meter} bars={bars} bpm={bpm}
+      analyser={analyser} studyOutput={studyOutput} pulseClock={clock} paused={paused} meter={meter} bars={bars} bpm={bpm}
       position={position} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
       slot={currentTake?.slot ?? null} takeStatus={takeStatus}
       room={false}/>}

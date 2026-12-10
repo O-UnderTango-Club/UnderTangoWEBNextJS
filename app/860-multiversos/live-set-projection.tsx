@@ -34,6 +34,8 @@ type LiveSetProps = {
   scene: number;
   title: string;
   analyser: MeterRef;
+  studyOutput: AudioNode | null;
+  pulseClock: (context: AudioContext) => number;
   paused: boolean;
   meter: number;
   bars: number;
@@ -556,7 +558,8 @@ export function LiveSetProjection(props: LiveSetProps) {
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}
-    {sphereCue ? <PreludeSphere cue={sphereCue} seconds={props.seconds} paused={paused} />
+    {sphereCue ? <PreludeSphere cue={sphereCue} seconds={props.seconds} paused={paused} bpm={bpm}
+        clock={props.pulseClock} output={props.studyOutput} />
       : weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
       : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />

@@ -22,7 +22,7 @@ export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 44.
 export const LOOP_FADE_SECONDS = 5;
 export const LOOP_SILENCE_SECONDS = 2;
 export const PRELUDE_FADE_IN_SECONDS = 2;
-export const FUTURIST_PRELUDE_CUE = 46; // Inicio de la música en Despliegue · escena 42 visible.
+export const FUTURIST_PRELUDE_CUE = 46; // Inicio de la música en Esfera 3D · escena 42 visible.
 export const FUTURIST_FILM_CUE = 43; // Eco de letras y su videoclip · escena 43 visible.
 // The music starts one cue before the film and spans the reordered block.
 export const PIANO_NOTATION_FIRST_CUE = 88;
@@ -34,7 +34,7 @@ export const SHOW_NOTES = { ten: 9, eleven: 9, twelve: 13, thirteen: 16, fourtee
 
 export const SHOW_INTERLUDES = {
   40: "Pulso residual", 41: "Polirritmia geométrica", 43: "Eco de letras", 44: "Órbita",
-  46: "Despliegue", 47: "Desfase", 48: "Espejo", 49: "Convergencia",
+  46: "Esfera 3D", 47: "Desfase", 48: "Espejo", 49: "Convergencia",
   50: "Umbral", 51: "Grano", 52: "Trama", 53: "El punto pensado", 54: "Interferencia",
   55: "Campo", 56: "Latido", 57: "Oleaje", 58: "Foco", 59: "Ascenso",
 } as const;

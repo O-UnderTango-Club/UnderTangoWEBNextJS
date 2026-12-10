@@ -91,33 +91,36 @@ function drawRhythm(g:Drawing,scene:PercussionScene,f:Frame,r:number) {
   circle(g,0,0,3.2);g.fillStyle="#ecfff9";g.fill();
 }
 
+export function drawOpticBands(g:Drawing, f:Pick<Frame,"t"|"p"|"low"|"high"|"reduced">, r:number, spiral:boolean) {
+  for(let band=0;band<6;band++){
+    const base=r*(.21+band*.135)*(1+f.low*.13);
+    const count=12+band*5;
+    const spin=(f.reduced ? .14 : 1)*f.t*(band%2 ? -.24 : .24)/(1+band*.16);
+    if(!spiral){
+      circle(g,0,0,base);g.strokeStyle="#81c9c875";g.lineWidth=1;g.stroke();
+    }
+    for(let j=0;j<count;j++){
+      const a=j/count*turn+spin+band*.35;
+      const offset=spiral ? Math.sin(a*2+band*.9-f.t*.65)*r*.042 : 0;
+      const dot=(.025+band*.004)*r;
+      const x=Math.cos(a)*(base+offset),y=Math.sin(a)*(base+offset);
+      g.save();
+      g.translate(x,y);
+      g.rotate(a+Math.PI/2);
+      g.fillStyle=ink[(j+band)%ink.length];
+      g.globalAlpha=(.44+.46*f.high)*rise(f.p*6+.25-band*.07);
+      g.beginPath();
+      g.ellipse(0,0,dot*(spiral?2.05:1.15),dot*.61,0,0,turn);
+      g.fill();
+      g.restore();
+    }
+  }
+  circle(g,0,0,r*.06);g.fillStyle="#edf8f0";g.fill();
+}
+
 function drawOptics(g:Drawing,scene:31|45|52|54,f:Frame,r:number) {
   if(scene===31||scene===45){
-    const spiral=scene===45;
-    for(let band=0;band<6;band++){
-      const base=r*(.21+band*.135)*(1+f.low*.13);
-      const count=12+band*5;
-      const spin=(f.reduced ? .14 : 1)*f.t*(band%2 ? -.24 : .24)/(1+band*.16);
-      if(!spiral){
-        circle(g,0,0,base);g.strokeStyle="#81c9c875";g.lineWidth=1;g.stroke();
-      }
-      for(let j=0;j<count;j++){
-        const a=j/count*turn+spin+band*.35;
-        const offset=spiral ? Math.sin(a*2+band*.9-f.t*.65)*r*.042 : 0;
-        const dot=(.025+band*.004)*r;
-        const x=Math.cos(a)*(base+offset),y=Math.sin(a)*(base+offset);
-        g.save();
-        g.translate(x,y);
-        g.rotate(a+Math.PI/2);
-        g.fillStyle=ink[(j+band)%ink.length];
-        g.globalAlpha=(.44+.46*f.high)*rise(f.p*6+.25-band*.07);
-        g.beginPath();
-        g.ellipse(0,0,dot*(spiral?2.05:1.15),dot*.61,0,0,turn);
-        g.fill();
-        g.restore();
-      }
-    }
-    circle(g,0,0,r*.06);g.fillStyle="#edf8f0";g.fill();
+    drawOpticBands(g,f,r,scene===45);
     return;
   }
   const moire=scene===54;

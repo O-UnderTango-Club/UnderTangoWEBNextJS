@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { recentMidiStrikes, type ProjectionMidiSource } from "./midi-projection";
+import { drawThoughtField } from "./thought-field";
 
 // Pablo Cieslik, Ø - Ensayo sobre las 10 dimensiones de la consciencia, §§10, 11 y 14.
 const passages = [
@@ -46,13 +48,14 @@ type Props = {
   attack: { current: { count: number; velocity: number; frequency: number } };
   beginsAt: number;
   paused: boolean;
+  midi?: ProjectionMidiSource;
 };
 
-export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused}: Props) {
+export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused, midi}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const quiet = scene === 53;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = canvas.current;
     const ink = el?.getContext("2d", {alpha:false});
     if (!el || !ink) return;
@@ -63,14 +66,21 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
     const travel = reduced ? .13 : 1;
     const dwell = quiet ? 14 : 5.5;
     let frame = 0, previous = -1, previousPlate = -1, low = 0, high = 0, onset = 0, pitch = 0;
-    let seen = attack.current.count;
+    let seen = attack.current.count, hadNotes = false;
     const draw = () => {
+      if (!paused || quiet) frame = requestAnimationFrame(draw);
+      const now = performance.now() / 1000;
+      const notes = quiet ? recentMidiStrikes(midi, 53, clock, beginsAt, now, 1.38) : [];
       const time = Math.max(0, clock.currentTime - beginsAt);
       const dt = Math.min(.1, Math.max(0, time - previous));
       previous = time;
       const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
       const dpr = Math.min(devicePixelRatio, 1.7);
-      if (el.width !== Math.round(w*dpr) || el.height !== Math.round(h*dpr)) {
+      const resized = el.width !== Math.round(w*dpr) || el.height !== Math.round(h*dpr);
+      if (paused && previousPlate !== -1 && !resized && !notes.length && !hadNotes) return;
+      hadNotes = notes.length > 0;
+      if (resized) {
         el.width = Math.round(w*dpr); el.height = Math.round(h*dpr);
       }
       ink.setTransform(dpr,0,0,dpr,0,0);
@@ -90,22 +100,27 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
       const force = Math.min(1, low + high*.45 + onset*.7);
       const hue = quiet ? 172 + high*34 + onset*14 : 204 + 103*high + 36*onset + 11*pitch;
       const phase = time*(quiet ? .42 : 1.7);
-      const spacing = Math.max(6,Math.min(16,w/95));
-      const n = Math.max(1,Math.ceil(h/spacing));
-      for(let j=0; j<=n; j++) {
-        const depth = j/n;
-        const y = h*(.58*depth+.42*depth*depth);
-        const step = spacing*(.68+.64*depth);
-        const ripple = Math.sin(depth*10-phase);
-        const shift = travel*ripple*(quiet ? 1.5+low*3 : 4+force*13);
-        const dot = Math.max(1,step*(.12+.055*depth+.05*force));
-        ink.fillStyle = `hsl(${hue} ${12+force*40}% ${22+depth*16+9*ripple+high*17}%)`;
-        ink.beginPath();
-        for(let x=w/2-Math.ceil(w/(2*step)+2)*step; x<w+step; x+=step) {
-          const crest = Math.sin((x-w/2)/Math.max(1,w)*9+phase-depth*5);
-          ink.rect(x+shift,y+travel*crest*step*(quiet ? .06+low*.14 : .15+force*.65),dot,dot);
+      if (quiet) {
+        el.style.opacity = String(Math.min(1, time / 5));
+        drawThoughtField(ink, w, h, time, now, reduced, notes);
+      } else {
+        const spacing = Math.max(6,Math.min(16,w/95));
+        const n = Math.max(1,Math.ceil(h/spacing));
+        for(let j=0; j<=n; j++) {
+          const depth = j/n;
+          const y = h*(.58*depth+.42*depth*depth);
+          const step = spacing*(.68+.64*depth);
+          const ripple = Math.sin(depth*10-phase);
+          const shift = travel*ripple*(4+force*13);
+          const dot = Math.max(1,step*(.12+.055*depth+.05*force));
+          ink.fillStyle = `hsl(${hue} ${12+force*40}% ${22+depth*16+9*ripple+high*17}%)`;
+          ink.beginPath();
+          for(let x=w/2-Math.ceil(w/(2*step)+2)*step; x<w+step; x+=step) {
+            const crest = Math.sin((x-w/2)/Math.max(1,w)*9+phase-depth*5);
+            ink.rect(x+shift,y+travel*crest*step*(.15+force*.65),dot,dot);
+          }
+          ink.fill();
         }
-        ink.fill();
       }
       const plateIndex = Math.floor(time/dwell)%plates.length;
       const lines = plates[plateIndex];
@@ -134,10 +149,10 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
         ink.restore();
       });
       ink.globalAlpha = 1;
-      if (!paused) frame=requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [analyser, attack, beginsAt, clock, paused, quiet]);
-  return <canvas className="type-projection" ref={canvas} role="img" aria-label={(quiet ? passages[0] : refrain).join(" ")} />;
+  }, [analyser, attack, beginsAt, clock, midi, paused, quiet]);
+  return <canvas className="type-projection" data-midi-field={quiet || undefined} style={quiet ? { opacity: 0 } : undefined}
+    ref={canvas} role="img" aria-label={(quiet ? passages[0] : refrain).join(" ")} />;
 }

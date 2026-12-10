@@ -1,15 +1,11 @@
 import { harmonicFrequencyAt } from "./frequency-tuning";
-import { SHOW_EXTENDED_SECONDS } from "./show-score";
+import { ACTIVE_SCORE, RETIRED_SCENE, SHOW_EXTENDED_SECONDS, type ShowScene } from "./show-score";
 
 export const LIVE_SET_SCENES = [32,33,34,35,36,37,38,39,40,41,43,44,46,47,48,49,50,51,52,53,54,55,56,57,58,59,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89] as const;
 export type LiveSetScene = typeof LIVE_SET_SCENES[number];
-export const EXTENDED_SCENES = [
-  16,15,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,
-  41,42,43,53,45,46,47,48,49,50,51,52,44,54,55,56,57,58,59,60,61,62,63,64,65,66,
-  67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,
-  93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,
-] as const;
-export type ExtendedScene = typeof EXTENDED_SCENES[number];
+export type ExtendedScene = Exclude<ShowScene, 0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|typeof RETIRED_SCENE>;
+export const EXTENDED_SCENES: readonly ExtendedScene[] = ACTIVE_SCORE.map(({number})=>number)
+  .filter((number): number is ExtendedScene => number>=15 && number!==RETIRED_SCENE);
 export function isLiveSetScene(scene: ExtendedScene | null): scene is LiveSetScene {
   return (LIVE_SET_SCENES as readonly (number|null)[]).includes(scene);
 }

@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import {hasReferenceVisual, ReferenceVisual} from "./reference-visuals";
 import { useTempo } from "./tempo";
 import { InterludeWeave } from "./interlude-weave";
 import { PreludeSphere } from "./prelude-sphere";
-import { FUTURIST_PRELUDE_CUE } from "./show-score";
+import { FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, FUTURIST_TRANSITION_SECONDS } from "./show-score";
 import { ResonantVisuals } from "./resonant-visuals";
 import { BlueLightThreads } from "./blue-light-threads";
 import { useProjectionSignals } from "./projection-signals";
@@ -35,6 +35,7 @@ type LiveSetProps = {
   title: string;
   analyser: MeterRef;
   studyOutput: AudioNode | null;
+  preludeSeconds: number;
   pulseClock: (context: AudioContext) => number;
   paused: boolean;
   meter: number;
@@ -511,6 +512,7 @@ const style = `
 .sample-bank[data-layers=true] small{flex-basis:100%;font:500 .71rem system-ui;color:#d5e7da;}
 .sample-bank[data-layers=true] [data-take=true]{box-shadow:inset 0 0 0 2px #8cdec3;background:#1b332f;}
 .zero-stage:has(>.live-set) {background:#080a11 !important;}
+.zero-stage:has(>.live-set[data-projection-fade]) {background:#000 !important;}
 .zero-stage:has(>.live-set) .zero-scene-number {color:#e6e7e9;}
 .live-set {position:relative;grid-row:1;width:100%;height:100%;min-height:0;overflow:hidden;isolation:isolate;container-type:size;color:#e3eceb;background:radial-gradient(ellipse at 58% 67%,#142025 0,#0b1116 52%,#06080b 95%);font-family:inherit;}
 .live-set[data-tunnel-active] > .interlude-weave {visibility:hidden;}
@@ -545,8 +547,33 @@ export function LiveSetProjection(props: LiveSetProps) {
   const {setBpm,locked} = useTempo(scene);
   const playedPercussion=isPlayedPercussionScene(scene);
   const signals=useProjectionSignals();
-  const sphereCue = scene === FUTURIST_PRELUDE_CUE ? props.cue : null;
-  const weaveActive=scene !== FUTURIST_PRELUDE_CUE && signals.weave !== null;
+  const contact = scene === FUTURIST_CONTACT_CUE;
+  const sphere = scene === FUTURIST_PRELUDE_CUE || contact;
+  const sphereCue = sphere ? props.cue : null;
+  const weaveActive = !sphere && signals.weave !== null;
+  const fade = contact ? "out" : scene === FUTURIST_FILM_CUE ? "in" : null;
+  const projection = useRef<HTMLDivElement>(null);
+  const context = props.cue?.context, beginsAt = props.cue?.beginsAt, seconds = props.seconds;
+  useLayoutEffect(() => {
+    const layer = projection.current;
+    if (!layer) return;
+    if (!fade || !context || beginsAt === undefined) {
+      layer.style.removeProperty("opacity");
+      return;
+    }
+
+    let frame = 0;
+    const paint = () => {
+      const elapsed = Math.max(0, context.currentTime - beginsAt);
+      const remaining = fade === "out" ? seconds - elapsed : elapsed;
+      const opacity = Math.max(0, Math.min(1, remaining / FUTURIST_TRANSITION_SECONDS));
+      layer.style.opacity = String(opacity);
+      const finished = fade === "out" ? opacity === 0 : opacity === 1;
+      if (!paused && !finished) frame = requestAnimationFrame(paint);
+    };
+    paint();
+    return () => cancelAnimationFrame(frame);
+  }, [beginsAt, context, fade, paused, seconds]);
   const tunnel=scene===54 && props.tunnel;
   const study = studyForScene(scene);
   const resonant=!weaveActive && (scene===44 || scene===54 || scene===78);
@@ -554,12 +581,12 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
-  return <div className="live-set" data-scene={scene} data-sphere={!!sphereCue || undefined} data-family={family} data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
+  return <div ref={projection} className="live-set" data-scene={scene} data-projection-fade={fade ?? undefined} data-sphere={!!sphereCue || undefined} data-family={family} data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}
     {sphereCue ? <PreludeSphere cue={sphereCue} seconds={props.seconds} paused={paused} bpm={bpm}
-        clock={props.pulseClock} output={props.studyOutput} />
+        clock={props.pulseClock} output={props.studyOutput} previousSeconds={contact ? props.preludeSeconds : 0} />
       : weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
       : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />

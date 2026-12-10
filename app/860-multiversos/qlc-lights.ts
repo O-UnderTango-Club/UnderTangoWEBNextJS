@@ -3,6 +3,9 @@ export type QlcLooks = Map<number, QlcLook>;
 export const QLC_ADDRESS = "ws://127.0.0.1:9999/qlcplusWS";
 export const QLC_FUNCTIONS = "QLC+API|getFunctionsList";
 
+const originalLooks: Partial<Record<number, number>> = {42:45,43:46,44:42,45:43,46:44};
+export const originalQlcScene = (visible: number) => originalLooks[visible] ?? visible;
+
 export function readQlcLooks(message: unknown): QlcLooks | null {
   if (typeof message !== "string") return null;
   const [protocol, command, ...pairs] = message.split("|");

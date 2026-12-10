@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isLightingKey, lightingRequest, LightingRelayError, type LightingState } from "../lighting-relay";
 import { ACTIVE_SCORE, displaySceneNumber } from "../show-score";
-import { activateQlcLook, QLC_ADDRESS, QLC_FUNCTIONS, readQlcLooks, type QlcLooks } from "../qlc-lights";
+import { activateQlcLook, originalQlcScene, QLC_ADDRESS, QLC_FUNCTIONS, readQlcLooks, type QlcLooks } from "../qlc-lights";
 import styles from "./lighting.module.css";
 
 const score = new Map(ACTIVE_SCORE.map(cue => [displaySceneNumber(cue.number), cue.title]));
@@ -64,7 +64,8 @@ export default function Luces860() {
           seen.current = state.sequence;
           const check = generation.current;
           try {
-            const current = map.current.get(state.scene);
+            const preset = originalQlcScene(state.scene);
+            const current = map.current.get(preset);
             const tag = current?.name.match(/ F(\d+)$/);
             if (current && tag) {
               const slider = Number(tag[1]);
@@ -73,7 +74,7 @@ export default function Luces860() {
               activeFader.current = slider;
               setApplied(current.name + " · nivel enviado " + (state.level ?? 200));
             } else {
-            const look = await activateQlcLook(connection, map.current, state.scene,
+            const look = await activateQlcLook(connection, map.current, preset,
               () => arm.current && generation.current === check && socket.current === connection);
             if (look) setApplied(look.name);
             }
@@ -137,7 +138,7 @@ export default function Luces860() {
   }
 
   const scene = received?.scene ?? null;
-  const next = scene === null ? undefined : [...looks.keys()].sort((a, b) => a - b).find(number => number > scene);
+  const next = scene === null ? undefined : [...score.keys()].find(number => number > scene && looks.has(originalQlcScene(number)));
 
   return <main className={styles.panel}>
     <header><h1>Luces de 860 Multiversos</h1><span data-on={automatic}>{automatic ? "Automático" : "Manual"}</span></header>
@@ -146,7 +147,7 @@ export default function Luces860() {
       <strong>{scene === null ? "Esperando a 860" : sceneName(scene)}</strong>
       {received?.sentAt && <p>Última señal · {new Date(received.sentAt).toLocaleTimeString("es-AR")}</p>}
       {next !== undefined && <p>Siguiente luz programada · {sceneName(next)}</p>}
-      {scene !== null && looks.size > 0 && !looks.has(scene) && <p>Esta escena conserva el estado de luz anterior.</p>}
+      {scene !== null && looks.size > 0 && !looks.has(originalQlcScene(scene)) && <p>Esta escena conserva el estado de luz anterior.</p>}
     </div>
     <div className={styles.link} role="region" aria-label="Conexiones">
       <p role="status">{network}</p><p role="status">{qlc}</p>

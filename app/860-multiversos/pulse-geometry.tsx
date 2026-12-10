@@ -1,10 +1,50 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-const entries = [1, 3, 7, 9, 10, 13, 14, 17, 18, 19, 20];
+export const GEOMETRY_ENTRIES = [1, 3, 7, 9, 10, 13, 14, 17, 18, 19, 20] as const;
 const pitches = [310, 580, 790, 135, 1170, 395, 980, 180, 660, 880, 1480];
 
-export const BUILD_BEATS = entries[entries.length - 1];
+export const BUILD_BEATS = GEOMETRY_ENTRIES[GEOMETRY_ENTRIES.length - 1];
+export const geometryHue = (layer: number) => (36 + layer * 37) % 360;
+
+export function geometryPoint(sides: number, vertex: number, side = 1): [number, number] {
+  if (sides === 1 || vertex === 0 || vertex === sides) return [0, 0];
+  const half = Math.PI / sides;
+  const radius = side / (2 * Math.sin(half));
+  const angle = (2 * vertex - 1) * half;
+  return [radius * (Math.sin(angle) + Math.sin(half)), radius * (Math.cos(angle) - Math.cos(half))];
+}
+
+function strike(ctx: AudioContext, output: AudioNode, type: OscillatorType, frequency: number,
+  end: number, peak: number, at: number, tail: number) {
+  const voice = ctx.createOscillator(), env = ctx.createGain();
+  voice.type = type;
+  voice.frequency.setValueAtTime(frequency, at);
+  voice.frequency.exponentialRampToValueAtTime(end, at + tail);
+  env.gain.setValueAtTime(.0001, at);
+  env.gain.exponentialRampToValueAtTime(peak, at + .004);
+  env.gain.exponentialRampToValueAtTime(.0001, at + tail);
+  voice.connect(env);
+  env.connect(output);
+  voice.onended = () => { voice.disconnect(); env.disconnect(); };
+  voice.start(at);
+  voice.stop(at + tail + .01);
+}
+
+export function playGeometryHit(ctx: AudioContext, output: AudioNode, layer: number, at: number,
+  strength = 1, resonance = 0) {
+  const pitch = pitches[layer], kick = layer === 3;
+  const peak = kick ? .36 : layer === 0 ? .09 : .125;
+  strike(ctx, output, layer % 3 === 1 ? "triangle" : "sine", pitch,
+    kick ? 47 : pitch * .76, peak * strength, at, kick ? .25 : .09 + layer * .006);
+
+  if (resonance < .025) return;
+  const body = kick ? 79 : pitch * 1.42;
+  const ring = kick ? 147 : pitch * 2.08;
+  const color = strength * resonance;
+  strike(ctx, output, "sine", body, body * .93, .061 * color, at, .16 + .065 * resonance);
+  strike(ctx, output, "sine", ring, ring * .86, .031 * color, at, .062 + .039 * resonance);
+}
 export const FAN_BEATS = 32;
 export function geometryStart(at: number, origin: number, beat: number) {
   return origin + Math.ceil((at-origin)/(16*beat)-0.00001)*16*beat;
@@ -28,20 +68,10 @@ export function PulseGeometry({cue, bpm, clock, output, paused, fan}: {
       next = Math.max(next, Math.ceil((ctx.currentTime-start-.04)/beat));
       while ((fan || next<BUILD_BEATS) && start+next*beat < ctx.currentTime+.12) {
         const when = Math.max(ctx.currentTime,start+next*beat);
-        entries.forEach((entry,i) => {
+        GEOMETRY_ENTRIES.forEach((entry,i) => {
           const age = next+1-entry;
           if (age<0 || age%(i+1)!==0) return;
-          const voice = ctx.createOscillator(), env = ctx.createGain();
-          const kick = i===3, tail = kick ? .25 : .09+i*.006;
-          voice.type = i%3===1 ? "triangle" : "sine";
-          voice.frequency.setValueAtTime(pitches[i],when);
-          voice.frequency.exponentialRampToValueAtTime(kick ? 47 : pitches[i]*.76,when+tail);
-          env.gain.setValueAtTime(.0001,when);
-          env.gain.exponentialRampToValueAtTime(kick ? .36 : i===0 ? .09 : .125,when+.004);
-          env.gain.exponentialRampToValueAtTime(.0001,when+tail);
-          voice.connect(env); env.connect(bus);
-          voice.onended=()=>{voice.disconnect();env.disconnect();};
-          voice.start(when); voice.stop(when+tail+.01);
+          playGeometryHit(ctx, bus, i, when);
         });
         next++;
       }
@@ -59,18 +89,14 @@ export function PulseGeometry({cue, bpm, clock, output, paused, fan}: {
       pen.globalAlpha=1; pen.shadowBlur=0; pen.lineJoin="round"; pen.lineCap="round";
       pen.fillStyle="#080b14"; pen.fillRect(-w/2,-h/2,w,h);
       const t=(ctx.currentTime-start)/beat+1, side=Math.min(w,h)*.126;
-      entries.forEach((entry,i)=>{
+      GEOMETRY_ENTRIES.forEach((entry,i)=>{
         const age=t-entry, n=i+1;
         if(age<0)return;
         const phase=age%n, flash=Math.exp(-phase*beat*8);
-        const color=i===0 ? "#fff7d1" : "hsl("+((36+i*37)%360)+" 84% 68%)";
+        const color=i===0 ? "#fff7d1" : "hsl("+geometryHue(i)+" 84% 68%)";
         pen.strokeStyle=color; pen.fillStyle=color;
         const point=(j:number)=>{
-          if (n===1 || j===0 || j===n) return [0,0];
-          const half=Math.PI/n;
-          const radius=side/(2*Math.sin(half));
-          const x=radius*(Math.sin((2*j-1)*half)+Math.sin(half));
-          const y=radius*(Math.cos((2*j-1)*half)-Math.cos(half));
+          const [x,y]=geometryPoint(n,j,side);
           const open=fan ? (1-Math.cos(2*Math.PI*(t-1-BUILD_BEATS)/FAN_BEATS))/2 : 0;
           const angle=(i-1)*2*Math.PI/10*open;
           return [x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)];

@@ -17,8 +17,9 @@ export function ThoughtScore({scene,cue,bpm,seconds,paused}:{scene:number;cue:{c
       if(!canvas||!g)return;
       const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio||1,2);
       if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
-      const panel=scene===34 && w < (canvas.parentElement?.clientWidth ?? w)*.95;
-      const unit=panel ? Math.min(w/640,h/410) : Math.min(w/1000,h/600);
+      const panel=scene>=34 && w < (canvas.parentElement?.clientWidth ?? w)*.95;
+      const panelWidth=scene===35 ? 910 : 640;
+      const unit=panel ? Math.min(w/panelWidth,h/410) : Math.min(w/1000,h/600);
       g.setTransform(d,0,0,d,0,0);g.fillStyle=paper;g.fillRect(0,0,w,h);
       g.translate(w/2,h/2);g.scale(unit,unit);
       const t=Math.max(0,cue.context.currentTime-cue.beginsAt),beat=t*bpm/60;
@@ -62,15 +63,27 @@ export function ThoughtScore({scene,cue,bpm,seconds,paused}:{scene:number;cue:{c
           const active=(Math.floor(beat/2)+i*5)%9<4;
           path(Array.from({length:49},(_,k)=>[x-25+k*1.9,y+(active?Math.sin(k*.4+t+i)*Math.cos(k*.17)*20:0)]),active?accent:ink,3);}
       }else if(scene===37){
-        label("Condiciones iniciales",0,-178,44);label("−",-335,-22,52);label("+",335,-22,52);
-        path([[-285,-22],[285,-22]],ink,3);const x=-280+560*((beat/4)%1);circle(x,-22,12,accent);label("e⁻",x,-55,22);
+        const pole=panel ? 272 : 335, rail=pole-50;
+        label("Condiciones iniciales",0,-178,44);label("−",-pole,-22,52);label("+",pole,-22,52);
+        path([[-rail,-22],[rail,-22]],ink,3);const x=(rail-5)*(2*((beat/4)%1)-1);circle(x,-22,12,accent);label("e⁻",x,-55,22);
         label("0     1     0     0     1     1     0     1",0,52,27);
-        ["Electricidad","Electrónica","Programación","Inteligencia"].forEach((s,i)=>label(s,(i-1.5)*218,153,26,Math.floor(beat/2)%4===i?accent:ink));
+        ["Electricidad","Electrónica","Programación","Inteligencia"].forEach((s,i)=>label(s,(i-1.5)*(panel?150:218),153,panel?21:26,Math.floor(beat/2)%4===i?accent:ink));
       }else if(scene===38){
-        captions.forEach((c,i)=>{const x=-490+i*197;tile(i+1,x,-104,190,184);label(c,x+95,112,17);});
+        captions.forEach((caption,i)=>{
+          if (panel) {
+            const center=i<3 ? (i-1)*198 : (i-3.5)*198;
+            const top=i<3 ? -167 : 15;
+            tile(i+1,center-88,top,176,137);
+            label(caption,center,top+156,17);
+          } else {
+            const x=-490+i*197;
+            tile(i+1,x,-104,190,184);
+            label(caption,x+95,112,17);
+          }
+        });
       }else{
         const gathering=scene===40?progress:0;
-        for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2,rad=190*(1-gathering);
+        for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2,rad=(panel?148:190)*(1-gathering);
           const x=Math.cos(a)*rad*1.55,y=Math.sin(a)*rad;path([[0,0],[x,y]],"#b99d78",2);
           const size=68*(1-gathering);if(size>2)tile(i+1,x-size,y-size*.75,size*2,size*1.5);}
         circle(0,0,9+11*pulse,accent);
@@ -78,7 +91,7 @@ export function ThoughtScore({scene,cue,bpm,seconds,paused}:{scene:number;cue:{c
       if(!paused)frame=requestAnimationFrame(paint);
     }
     atlas.onload=()=>{if(paused)paint();};paint();
-    const resize = paused && scene===34 ? new ResizeObserver(paint) : null;
+    const resize = paused && scene>=34 ? new ResizeObserver(paint) : null;
     resize?.observe(canvas);
     return ()=>{cancelAnimationFrame(frame);resize?.disconnect();atlas.onload=null;};
   },[scene,cue,bpm,seconds,paused]);

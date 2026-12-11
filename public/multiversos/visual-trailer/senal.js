@@ -39,7 +39,9 @@ export class Senal860 {
   noteOn(note,velocity=1,at=this.clock(),id=null) {
     if(!Number.isFinite(note)||note<0||note>127)return null;
     const strength=velocity>1?velocity/127:velocity;
-    return this.pulse({source:'teclado',kind:families[bandOf(440*2**((note-69)/12))],strength,at,id});
+    const hit=this.pulse({source:'teclado',kind:families[bandOf(440*2**((note-69)/12))],strength,at,id});
+    if(hit)hit.note=note;
+    return hit;
   }
   loopAttack({strength=.8,hz=120,kind=null,at=this.clock(),id=null}={}) {
     return this.pulse({source:'lupera',kind:kind??families[bandOf(hz)],strength,at,id});

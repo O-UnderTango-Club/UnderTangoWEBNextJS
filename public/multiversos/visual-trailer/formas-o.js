@@ -1,4 +1,5 @@
 import { smooth } from './geometria.js';
+import { THOUGHT_FORMS } from './formas-pensamiento.js';
 
 function sheets(columns, rows, layers) {
   return Array.from({ length: columns * rows * layers }, (_, index) => {
@@ -22,18 +23,18 @@ function doorways(frames, segments) {
 
 function pads(tile, frame, local, out) {
   const { u, v, layer } = tile;
-  const { progress, time, breath, pressure, sheen, fold, motion } = frame;
+  const { progress, time, breath, pressure, sheen, fold, loop, motion } = frame;
   const tier = layer - 1;
-  const spread = .26 + .66 * smooth(.04, .87, progress) + breath * .31;
-  const phase = u * 2.9 + tier * .50 + time * .54 * motion;
+  const spread = .26 + .66 * smooth(.04, .87, progress) + breath * .21 + loop * .34;
+  const phase = u * (2.9 + .58 * loop) + tier * .50 + time * .54 * motion;
   const curl = Math.sin(phase);
   out.x = u * (1.57 + spread * .54) + v * .15 * tier;
-  out.y = tier * (.42 + spread * .41) + v * .21 + curl * (.12 + spread * .30);
+  out.y = tier * (.42 + spread * .41) + v * .21 + curl * (.12 + spread * .30 + .15 * loop);
   out.z = v * (.41 + spread * .42) + tier * .27 + Math.cos(phase) * .25 + local * .35 * motion;
   out.hx = .103 + spread * .013;
   out.hy = .052 + .012 * pressure;
   out.hz = .042 + .035 * sheen;
-  out.pitch = .68 + .25 * curl + fold * .16;
+  out.pitch = .68 + (.25 + loop * .16) * curl + fold * .16;
   out.yaw = -.22 + u * (.30 + .38 * spread);
   out.roll = Math.cos(phase) * (.11 + spread * .25);
   out.hot = .13 + layer * .11;
@@ -86,6 +87,7 @@ function ensamble(tile, frame, local, out) {
 }
 
 export const FORMAS = {
+  ...THOUGHT_FORMS,
   pads: {
     tiles: () => sheets(21, 7, 3), paint: pads, tint: [.74, 1.05, 1.25],
     pose: ({ progress, time, motion }) => [

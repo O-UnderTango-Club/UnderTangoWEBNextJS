@@ -38,6 +38,7 @@ import { activeAudiovisuals, AudiovisualControls, AudiovisualLayers, useAudiovis
 import { createPianoNotation, KeyLights, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
 import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
+import { TrailerVisual } from "./trailer-visual";
 import { HOUSE_TAKE_BEATS, isPlayedPercussionScene, type PercussionCapture, type PercussionCursor } from "./score-percussion";
 import { isWeaveCue, useWeaveGesture } from "./interlude-gesture";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
@@ -2213,21 +2214,21 @@ function ModuleZero({
         container: scene-display / size;
       }
       .thought-score {position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;}
-      .zero-stage > .trailer-visual[data-variant="pads"] {
+      .zero-stage > .trailer-visual[data-variant] {
         position:absolute;inset:0 0 0 auto;width:64%;height:100%;z-index:1;pointer-events:none;
         mask-image:linear-gradient(90deg,transparent,#000 16%);
       }
       .zero-stage > .trailer-visual[data-ready=false] {visibility:hidden;}
-      .zero-stage:has(> .trailer-visual[data-variant="pads"][data-ready=true]) {background:#08090e !important;}
-      .zero-stage:has(> .trailer-visual[data-variant="pads"][data-ready=true]) > .thought-score {
+      .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) {background:#08090e !important;}
+      .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) > .thought-score {
         inset:27% auto auto 3%;width:43%;height:46%;border:1px solid #a1a4b7;border-radius:4px;
       }
-      .zero-stage:has(> .trailer-visual[data-variant="pads"][data-ready=true]) .zero-scene-number {color:#efeff9;}
+      .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) .zero-scene-number {color:#efeff9;}
       @container scene-display (max-width:620px) {
-        .zero-stage > .trailer-visual[data-variant="pads"] {
+        .zero-stage > .trailer-visual[data-variant] {
           bottom:auto;width:100%;height:60%;mask-image:linear-gradient(#000 79%,transparent);
         }
-        .zero-stage:has(> .trailer-visual[data-variant="pads"][data-ready=true]) > .thought-score {
+        .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) > .thought-score {
           inset:58% auto auto 17%;width:66%;height:34%;
         }
       }
@@ -2761,8 +2762,12 @@ function ModuleZero({
       {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
         ? <TypeProjection scene={extendedScene} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} analyser={spiralAnalyser} attack={extended.attack} />
         : extendedScene === 60
-        ? <PrimeraVoluntad key={cue.beginsAt} clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
-            press={(id, index) => extended.press(id, extended.selected, index)} release={extended.release} />
+        ? <div className="voluntad-sequence" key={cue.beginsAt}>
+            <TrailerVisual cue={cue} seconds={directionSeconds} leadSeconds={Math.min(6, directionSeconds * .35)}
+              paused={paused} mix={spiralAnalyser} sampleOutput={audioMix.current?.sampleMonitor ?? null}
+              fallback={<PrimeraVoluntad clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
+                press={(id, index) => extended.press(id, extended.selected, index)} release={extended.release} />} />
+          </div>
         : extendedPlaying
         ? <ExtendedPerformanceProjection analyser={spiralAnalyser} performance={extended} scene={extendedScene}
             clock={cue.context} beginsAt={cue.beginsAt} paused={paused} midi={projectionMidi} />

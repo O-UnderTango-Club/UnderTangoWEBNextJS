@@ -19,7 +19,7 @@ export async function crearEscena860(canvas,options={}){
  let gpu=new Optica860(gl,data,options);
  let frameId=0,running=false,lost=false,disposed=false,previous=null,age=0,phase=0,position=0,target=null;
  const maxPixels=options.maxPixels??1350000,pixelRatio=options.pixelRatio??Math.min(devicePixelRatio||1,1.5);
- function render(time=clock()){
+ function render(time=clock(),loopBands){
   if(disposed||lost||gl.isContextLost())return;
   if(!Number.isFinite(time))throw new Error('El reloj debe entregar segundos monotónicos');
   const dt=previous==null?0:clip(time-previous,0,.12);previous=time;age+=dt;
@@ -34,7 +34,7 @@ export async function crearEscena860(canvas,options={}){
   const ratio=Math.min(pixelRatio,Math.sqrt(maxPixels/(width*height)));
   const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
   if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
-  forms.update(position,age,time,input);gpu.frame(forms,position,age,w,h);
+  forms.update(position,age,time,input,loopBands);gpu.frame(forms,position,age,w,h);
  }
  function tick(){if(!running||disposed)return;render();if(running)frameId=requestAnimationFrame(tick);}
  function start(){if(disposed||running)return;running=true;previous=null;frameId=requestAnimationFrame(tick);}
@@ -52,6 +52,9 @@ export async function crearEscena860(canvas,options={}){
   canvas.removeEventListener('webglcontextlost',onLost);canvas.removeEventListener('webglcontextrestored',onRestored);
   if(!gl.isContextLost())gpu.dispose();
  }
- const api={input,render,start,pause,setProgress,dispose,get progress(){return position;}};
+ function setTreatment(name,time=clock()){
+  if(forms instanceof FormasTratamiento)forms.setTreatment(name,time);
+ }
+ const api={input,render,start,pause,setProgress,setTreatment,dispose,get progress(){return position;}};
  if(options.autoStart!==false)start();return api;
 }

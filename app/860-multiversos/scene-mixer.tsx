@@ -19,6 +19,7 @@ import { useTempo } from "./tempo";
 import { TransportMidiButton, type TransportMidi } from "./transport-midi";
 import { MIDI_REASSIGNMENT, reassignMidi, sameMidiSignal, type MidiReassignment } from "./midi-reassignment";
 import { ThoughtScore } from "./thought-score";
+import { PADS_TREATMENT_CUE, TrailerVisual } from "./trailer-visual";
 import { LiveSetProjection } from "./live-set-projection";
 import { LAYERS, isEntryTake, hasScoredTake, isManualLayer, takeSlot, takeName, nextTakeBeat, countLayer, firstRepeat, type LayerPlan } from "./layer-take";
 import { SCENE_INSTRUMENT_NAMES } from "./scene-instrument";
@@ -1218,6 +1219,8 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       <RubikField key={takeScene>=MIRROR_STUDY_CUE ? "crystal" : "classic"} crystal={takeScene>=MIRROR_STUDY_CUE} enchanted={takeScene>=MIRROR_STUDY_CUE+1}
         {...rubikNotes} cueNumber={takeScene} clock={cue.context} paused={paused} playback={replayCubeNotes} exiting={false} exit={null} onEnd={()=>{}}/>}
     {children}
+    {cue && takeScene===PADS_TREATMENT_CUE && analyser && <TrailerVisual key={cue.beginsAt} treatment="pads"
+      cue={cue} seconds={seconds} paused={paused} mix={analyser} sampleOutput={trailerSampleOutput} />}
     {cue && takeScene!==null && takeScene>=31 && takeScene<=40 && <ThoughtScore scene={takeScene} cue={cue} bpm={bpm} seconds={seconds} paused={paused}/>}
     {isClosingStudy(takeScene) && takeScene!==null && cue && studyOutput && <ClosingStudy key={takeScene+":"+cue.beginsAt}
       scene={takeScene} cue={cue} startBeat={threeEntry?.cue===cue ? threeEntry.beat : null} bpm={playbackBpm} clock={loopClock} output={studyOutput} paused={paused} audible={studyMetronome}/>}

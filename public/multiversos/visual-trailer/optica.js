@@ -35,11 +35,11 @@ export async function cargarRecursos(base=new URL('./recursos/',import.meta.url)
 }
 const slots={in_pos:0,in_nor:1,in_petal:0,power:1,temp:2,rad:1};
 export class Optica860 {
- constructor(gl,data,{shadowSize=1024}={}){
+ constructor(gl,data,{shadowSize=1024,variante}={}){
   this.gl=gl;this.data=data;this.fixed=[];this.targets=[];this.programs={};this.shadowSize=shadowSize;
   this.hdr=!!gl.getExtension('EXT_color_buffer_float');
   this.keep=(type,obj,group=this.fixed)=>{group.push([type,obj]);return obj;};
-  try{this.create();}catch(err){this.dispose();throw err;}
+  try{this.create(!variante);}catch(err){this.dispose();throw err;}
  }
  shader(type,source){
   const g=this.gl,s=g.createShader(type);g.shaderSource(s,source);g.compileShader(s);
@@ -75,25 +75,27 @@ export class Optica860 {
   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,repeat?g.REPEAT:g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,repeat?g.REPEAT:g.CLAMP_TO_EDGE);
   if(mipmap)g.generateMipmap(g.TEXTURE_2D);return t;
  }
- create(){
+ create(withPetals){
   const g=this.gl,d=this.data;g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.disable(g.CULL_FACE);
   const lit={studio:1,shadowMap:2};
   this.program('bg',m.quad,m.bgfrag,{field:3});
   this.program('box',preamble+m.block_core,m.block_frag,{corners:0,...lit});
   this.program('boxD',preamble+'#define DEPTH\n'+m.block_core,m.depth_frag,{corners:0});
-  this.program('pet',preamble+hojasVert,m.pet_frag,lit);
-  this.program('petD',preamble+'#define DEPTH\n'+hojasVert,m.depth_frag);
   this.program('line',m.line_v,m.line_f);this.program('dust',m.dust_v,m.dust_f);
   this.program('ext',m.quad,m.extract,{inputTex:0});this.program('blur',m.quad,m.blur,{inputTex:0});
   this.program('post',m.quad,finalFrag,{inputTex:0,bloomTex:1,grainTex:5});
   this.empty=this.keep('VertexArray',g.createVertexArray());
   this.box=this.mesh(d.box,[[0,3,0],[1,3,3]],6,d.boxIndex);
-  let pv=[],ix=[];
-  for(let p=0;p<20;p++)for(let u=0;u<42;u++)for(let v=0;v<32;v++){
-    pv.push(.001+.998*u/41,-1+2*v/31,p);
-    if(u<41&&v<31){const a=p*42*32+u*32+v;ix.push(a,a+32,a+33,a,a+33,a+1);}
+  if(withPetals){
+    this.program('pet',preamble+hojasVert,m.pet_frag,lit);
+    this.program('petD',preamble+'#define DEPTH\n'+hojasVert,m.depth_frag);
+    let pv=[],ix=[];
+    for(let p=0;p<20;p++)for(let u=0;u<42;u++)for(let v=0;v<32;v++){
+      pv.push(.001+.998*u/41,-1+2*v/31,p);
+      if(u<41&&v<31){const a=p*42*32+u*32+v;ix.push(a,a+32,a+33,a,a+33,a+1);}
+    }
+    this.pet=this.mesh(new Float32Array(pv),[[0,3,0]],3,new Uint16Array(ix));
   }
-  this.pet=this.mesh(new Float32Array(pv),[[0,3,0]],3,new Uint16Array(ix));
   this.lines=this.mesh(70000*4,[[0,3,0],[1,1,3],[2,1,4]],5,null,g.DYNAMIC_DRAW);
   this.dust=this.mesh(d.dust,[[0,3,0],[1,1,3],[2,1,4]],5);
   this.corners=this.tex(9,860,g.RGBA32F,g.RGBA,g.FLOAT,null,{filter:g.NEAREST});
@@ -138,20 +140,21 @@ export class Optica860 {
  shape(mesh,instances=1){const g=this.gl;g.bindVertexArray(mesh.vao);g.drawElementsInstanced(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0,instances);}
  frame(geo,p,t,w,h){
   const g=this.gl;this.resize(w,h);
-  const pose=camera(p),dist=pose[3]*Math.max(1,.8/(w/h)),eye=[0,0,dist],center=pose.slice(4);
+  const cellCount=geo.count??860;
+  const pose=geo.pose??camera(p),dist=pose[3]*Math.max(1,.8/(w/h)),eye=[0,0,dist],center=pose.slice(4);
   const model=modelOf(...pose.slice(0,3)),f=1/Math.tan(39*Math.PI/360),near=.09,far=55;
   const proj=new Float32Array([f/(w/h),0,0,0,0,f,0,0,-center[0],-center[1],(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]);
-  const vp=mult(proj,view(eye)),base={model,lightVP:lvp,clock:t,grid:geo.grid,floral:geo.flower,folio:geo.folio,word:0,eye};
+  const vp=mult(proj,view(eye)),base={model,lightVP:lvp,clock:t,grid:geo.grid,floral:geo.flower,folio:geo.folio,word:0,eye,treatmentTint:geo.tint??[1,1,1]};
   const pet={petWidth:geo.petals,petArtic:geo.art,petPhi:this.data.phi,petSeed:this.data.seed};
-  this.bind(0,this.corners);if(geo.drawCells)g.texSubImage2D(g.TEXTURE_2D,0,0,0,9,860,g.RGBA,g.FLOAT,geo.pack);
+  this.bind(0,this.corners);if(geo.drawCells)g.texSubImage2D(g.TEXTURE_2D,0,0,0,9,cellCount,g.RGBA,g.FLOAT,geo.pack);
   g.bindFramebuffer(g.FRAMEBUFFER,this.shadowF);g.viewport(0,0,this.shadowSize,this.shadowSize);
   g.enable(g.DEPTH_TEST);g.depthMask(true);g.disable(g.BLEND);g.clearDepth(1);g.clear(g.DEPTH_BUFFER_BIT);
-  if(geo.drawCells){this.use('boxD',{vp:lvp,model});this.shape(this.box,860);}
+  if(geo.drawCells){this.use('boxD',{vp:lvp,model});this.shape(this.box,cellCount);}
   if(geo.petals>.002){this.use('petD',{...pet,model,vp:lvp,clock:t});this.shape(this.pet);}
   g.bindFramebuffer(g.FRAMEBUFFER,this.scene.f);g.viewport(0,0,w,h);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
   g.disable(g.DEPTH_TEST);this.bind(3,this.field);this.full('bg',{clock:t,center,floral:geo.flower,ending:0});
   g.enable(g.DEPTH_TEST);this.bind(0,this.corners);this.bind(1,this.studio,g.TEXTURE_CUBE_MAP);this.bind(2,this.shadow);
-  if(geo.drawCells){this.use('box',{...base,vp});this.shape(this.box,860);}
+  if(geo.drawCells){this.use('box',{...base,vp});this.shape(this.box,cellCount);}
   if(geo.petals>.002){this.use('pet',{...base,...pet,vp});this.shape(this.pet);}
   g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE);
   if(geo.lineCount){this.use('line',{vp,model});g.bindVertexArray(this.lines.vao);g.bindBuffer(g.ARRAY_BUFFER,this.lines.buffer);g.bufferSubData(g.ARRAY_BUFFER,0,geo.lines,0,geo.lineCount*5);g.drawArrays(g.LINES,0,geo.lineCount);}

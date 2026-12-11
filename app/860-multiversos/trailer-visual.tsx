@@ -4,6 +4,19 @@ import type { ProjectionMidiStrike } from "./midi-projection";
 
 export const TRAILER_VISUAL_CUE = 70; // Bombo psy, escena visible 69.
 
+export const PADS_TREATMENT_CUE = 34; // Pads abiertos, escena visible 33.
+const visualTreatments = { 50: "umbral", 87: "ensamble" } as const;
+type Treatment = "pads" | typeof visualTreatments[keyof typeof visualTreatments];
+export function treatmentForScene(scene: number): Treatment | undefined {
+  return visualTreatments[scene as keyof typeof visualTreatments];
+}
+
+const visualLabels: Record<Treatment, string> = {
+  pads: "Velos de vidrio que se abren con los acordes",
+  umbral: "Corredor cristalino de marcos que se abren al tocar",
+  ensamble: "Fuelle de láminas de cobre que respira con la música",
+};
+
 type LoopHit = {
   at: number;
   strength: number;
@@ -32,6 +45,8 @@ type EngineModule = {
     maxPixels: number;
     pixelRatio: number;
     shadowSize: number;
+    variante?: Treatment;
+    movimientoReducido?: boolean;
   }) => Promise<TrailerEngine>;
   Senal860: new (clock: () => number) => LoopDetector;
 };
@@ -41,12 +56,13 @@ type Props = {
   paused: boolean;
   mix: ProjectionMeter;
   sampleOutput: AudioNode | null;
-  fallback: ReactNode;
+  fallback?: ReactNode;
+  treatment?: Treatment;
 };
 
 const engineEntry = "/multiversos/visual-trailer/indice.js";
 
-export function TrailerVisual({ cue, seconds, paused, mix, sampleOutput, fallback }: Props) {
+export function TrailerVisual({ cue, seconds, paused, mix, sampleOutput, fallback, treatment }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { midi } = useProjectionSignals();
   const [ready, setReady] = useState(false);
@@ -139,7 +155,8 @@ export function TrailerVisual({ cue, seconds, paused, mix, sampleOutput, fallbac
         const engine = await import(/* webpackIgnore: true */ engineEntry) as EngineModule;
         if (!canLoad()) return;
         const created = await engine.crearEscena860(surface!, {
-          clock, autoStart: false, maxPixels: 200000, pixelRatio: 1, shadowSize: 256,
+          clock, autoStart: false, maxPixels: treatment ? 245000 : 200000, pixelRatio: 1, shadowSize: 256,
+          variante: treatment, movimientoReducido: reduced,
         });
         if (!canLoad()) { created.dispose(); return; }
         visual = created;
@@ -166,11 +183,11 @@ export function TrailerVisual({ cue, seconds, paused, mix, sampleOutput, fallbac
       control.current = null;
       dispose();
     };
-  }, [cue, midi, mix, sampleOutput]);
+  }, [cue, midi, mix, sampleOutput, treatment]);
 
   return <>
     {!ready && fallback}
-    <canvas ref={canvas} className="live-set-drawing trailer-visual" data-ready={ready} aria-hidden={!ready}
-      role="img" aria-label="Escultura de cristal que responde a la música, al teclado y a la lupera" />
+    <canvas ref={canvas} className="live-set-drawing trailer-visual" data-ready={ready} data-variant={treatment} aria-hidden={!ready}
+      role="img" aria-label={treatment ? visualLabels[treatment] : "Escultura de cristal que responde a la música, al teclado y a la lupera"} />
   </>;
 }

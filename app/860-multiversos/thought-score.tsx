@@ -17,7 +17,8 @@ export function ThoughtScore({scene,cue,bpm,seconds,paused}:{scene:number;cue:{c
       if(!canvas||!g)return;
       const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio||1,2);
       if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
-      const unit=Math.min(w/1000,h/600);
+      const panel=scene===34 && w < (canvas.parentElement?.clientWidth ?? w)*.95;
+      const unit=panel ? Math.min(w/640,h/410) : Math.min(w/1000,h/600);
       g.setTransform(d,0,0,d,0,0);g.fillStyle=paper;g.fillRect(0,0,w,h);
       g.translate(w/2,h/2);g.scale(unit,unit);
       const t=Math.max(0,cue.context.currentTime-cue.beginsAt),beat=t*bpm/60;
@@ -77,7 +78,9 @@ export function ThoughtScore({scene,cue,bpm,seconds,paused}:{scene:number;cue:{c
       if(!paused)frame=requestAnimationFrame(paint);
     }
     atlas.onload=()=>{if(paused)paint();};paint();
-    return ()=>{cancelAnimationFrame(frame);atlas.onload=null;};
+    const resize = paused && scene===34 ? new ResizeObserver(paint) : null;
+    resize?.observe(canvas);
+    return ()=>{cancelAnimationFrame(frame);resize?.disconnect();atlas.onload=null;};
   },[scene,cue,bpm,seconds,paused]);
-  return <canvas ref={ref} role="img" aria-label={names[scene-31]} style={{position:"absolute",inset:0,width:"100%",height:"100%",zIndex:3,pointerEvents:"none"}}/>;
+  return <canvas ref={ref} className="thought-score" role="img" aria-label={names[scene-31]}/>;
 }

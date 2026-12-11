@@ -4,7 +4,7 @@ import { useTempo } from "./tempo";
 import { InterludeWeave } from "./interlude-weave";
 import { PreludeSphere } from "./prelude-sphere";
 import { FilmCubeGrid } from "./film-cube-grid";
-import { TrailerVisual, TRAILER_VISUAL_CUE } from "./trailer-visual";
+import { TrailerVisual, TRAILER_VISUAL_CUE, treatmentForScene } from "./trailer-visual";
 import { keyboardGesture } from "./midi-projection";
 import { FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, FUTURIST_TRANSITION_SECONDS, isAnimationOnlyCue } from "./show-score";
 import { ResonantVisuals } from "./resonant-visuals";
@@ -607,6 +607,10 @@ export function LiveSetProjection(props: LiveSetProps) {
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
   const drawing = <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair}
     fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />;
+  const treatment = treatmentForScene(scene);
+  const weave = weaveActive && props.cue
+    ? <InterludeWeave scene={scene} cue={props.cue} seconds={seconds} paused={paused} />
+    : null;
   return <div ref={projection} className="live-set" data-scene={scene} data-projection-fade={fade ?? undefined} data-sphere={!!sphereCue || undefined} data-family={family} data-cobalt={scene===COBALT_SCENE || undefined} data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
@@ -614,7 +618,10 @@ export function LiveSetProjection(props: LiveSetProps) {
     {sphereCue ? <PreludeSphere cue={sphereCue} seconds={props.seconds} paused={paused} bpm={bpm}
         clock={props.pulseClock} output={contact ? props.studyOutput : null} previousSeconds={contact ? props.preludeSeconds : 0} />
       : film && props.cue ? <FilmCubeGrid key={props.cue.beginsAt} paused={paused} />
-      : weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
+      : treatment && props.cue ? <TrailerVisual key={scene + ':' + beginsAt} treatment={treatment}
+        cue={props.cue} seconds={seconds} paused={paused} mix={analyser} sampleOutput={props.trailerSampleOutput}
+        fallback={weave ?? drawing} />
+      : weave ? weave
       : scene===74 && props.folds ? <FoldProjection key={beginsAt} paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
       : study ? <ReactiveStudy key={study} study={study} paused={paused} />

@@ -1,5 +1,6 @@
 import { Geometria860,clip } from './geometria.js';
 import { Senal860 } from './senal.js';
+import { FormasTratamiento } from './tratamiento-o.js';
 import { Optica860,cargarRecursos } from './optica.js';
 export { Senal860 };
 const pool=new Map();
@@ -13,7 +14,8 @@ export async function crearEscena860(canvas,options={}){
  const data=await recursos(base);
  const gl=canvas.getContext('webgl2',{alpha:false,depth:true,antialias:true,powerPreference:'high-performance'});
  if(!gl)throw new Error('La escena necesita un canvas WebGL2 propio');
- const forms=new Geometria860(data),input=new Senal860(clock);
+ const forms=options.variante ? new FormasTratamiento(options.variante,options.movimientoReducido) : new Geometria860(data);
+ const input=new Senal860(clock);
  let gpu=new Optica860(gl,data,options);
  let frameId=0,running=false,lost=false,disposed=false,previous=null,age=0,phase=0,position=0,target=null;
  const maxPixels=options.maxPixels??1350000,pixelRatio=options.pixelRatio??Math.min(devicePixelRatio||1,1.5);

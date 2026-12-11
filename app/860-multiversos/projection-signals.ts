@@ -3,12 +3,16 @@ import type {WeaveGesture} from "./interlude-gesture";
 import {ORIGINAL_NOTES} from "./frequency-tuning";
 import {useTempo} from "./tempo";
 import type {PercussionCursor} from "./score-percussion";
+import type {ProjectionMidiSource} from "./midi-projection";
+
+const SPECTRUM_BANDS = 12;
+const spectrumEdge = (i:number) => 35 * (12000 / 35) ** (i / SPECTRUM_BANDS);
 
 function emptyFrame() {
   return {noteCount:0,low:0, mid:0, high:0, rms:0, attack:0, frequency:0, time:0, beat:0, beats:0, gesture:0,
-    bpm:0, hasAudio:false, sampleRms:0, harmonics:new Float32Array(ORIGINAL_NOTES.length), wave:new Uint8Array(1024).fill(128)};
+    bpm:0, hasAudio:false, sampleRms:0, spectrum:new Float32Array(SPECTRUM_BANDS), harmonics:new Float32Array(ORIGINAL_NOTES.length), wave:new Uint8Array(1024).fill(128)};
 }
-export type ProjectionSignals = {current:ReturnType<typeof emptyFrame>;percussion:PercussionCursor|null;weave:WeaveGesture|null};
+export type ProjectionSignals = {current:ReturnType<typeof emptyFrame>;percussion:PercussionCursor|null;weave:WeaveGesture|null;midi:ProjectionMidiSource};
 export type ProjectionMeter = {current:AnalyserNode|null};
 export type ProjectionAttack = {current:{count:number; frequency:number; velocity:number}};
 export const ProjectionSignalContext = createContext<ProjectionSignals|null>(null);
@@ -20,17 +24,21 @@ export function useProjectionSignals(): ProjectionSignals {
 
 function bandLevel(bins:Uint8Array, widthHz:number, fromHz:number, toHz:number) {
   const first=Math.max(1,Math.ceil(fromHz/widthHz)), end=Math.min(bins.length,Math.ceil(toHz/widthHz));
+  if (end<=first) {
+    const nearest=Math.round(Math.sqrt(fromHz*toHz)/widthHz);
+    return (bins[Math.max(1,Math.min(bins.length-1,nearest))] ?? 0)/255;
+  }
   let peak=0, sum=0;
   for(let i=first;i<end;i++) {peak=Math.max(peak,bins[i]);sum+=bins[i]*bins[i];}
-  return end>first ? (.55*peak + .45*Math.sqrt(sum/(end-first)))/255 : 0;
+  return (.55*peak + .45*Math.sqrt(sum/(end-first)))/255;
 }
 
 export function useSceneSignals(scene:number|null, context:AudioContext|null, beginsAt:number,
     paused:boolean, mix:ProjectionMeter, room:ProjectionMeter, strikes:ProjectionAttack,
-    percussion:PercussionCursor|null, captureBands=false, weave:WeaveGesture|null=null, sampleOutput:AudioNode|null=null):ProjectionSignals {
+    percussion:PercussionCursor|null, midi:ProjectionMidiSource, captureBands=false, weave:WeaveGesture|null=null, sampleOutput:AudioNode|null=null):ProjectionSignals {
   const state = useRef<ReturnType<typeof emptyFrame>|null>(null);
   const frame=state.current ?? (state.current=emptyFrame());
-  const signals=useMemo(()=>({current:frame,percussion,weave}),[frame,percussion,weave]);
+  const signals=useMemo(()=>({current:frame,percussion,weave,midi}),[frame,percussion,weave,midi]);
   const {bpm,clock}=useTempo(scene);
   const transport=useRef({bpm,clock});
   useEffect(()=>{transport.current={bpm,clock};},[bpm,clock]);
@@ -43,6 +51,7 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
     let bins=new Uint8Array(0);
     frame.wave.fill(128);
     frame.harmonics.fill(0);
+    frame.spectrum.fill(0);
     frame.low=frame.mid=frame.high=frame.rms=frame.attack=frame.frequency=frame.gesture=0;
     frame.hasAudio=false;
     frame.sampleRms=0;
@@ -97,10 +106,14 @@ export function useSceneSignals(scene:number|null, context:AudioContext|null, be
           frame.low=bandLevel(bins,widthHz,20,250);
           frame.mid=bandLevel(bins,widthHz,250,2400);
           frame.high=bandLevel(bins,widthHz,2400,16000);
+          if (captureBands) for (let i=0;i<frame.spectrum.length;i++) {
+            frame.spectrum[i]=bandLevel(bins,widthHz,spectrumEdge(i),spectrumEdge(i+1));
+          }
         }
       } else {
         if (frame.rms>0) frame.wave.fill(128);
         frame.harmonics.fill(0);
+        frame.spectrum.fill(0);
         frame.low=frame.mid=frame.high=frame.rms=0;
       }
     }

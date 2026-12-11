@@ -94,17 +94,20 @@ export function drawHachiCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
     g.textAlign = "center";
     g.textBaseline = "middle";
     const air = environment.audio.high * environment.strength;
+    const key = environment.key.strength * environment.strength;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         const i = row * cols + col;
         const v = light[i], movement = motion[i];
         const knit = col / cols, weft = row / rows;
         const rim = Math.min(1, Math.min(knit, 1 - knit, weft, 1 - weft) * 13);
-        const wake = calmer ? 0 : movement * Math.sin(time * 1.65 + weft * 8 + knit * 6);
-        const hue = 160 + v * 217 + movement * 53 + knit * 27 + air * 18;
+        const wave = Math.sin(time * 1.65 + weft * 8 + knit * 6);
+        const wake = calmer ? 0 : (movement + key * .72) * wave;
+        const hue = 160 + v * 217 + movement * 53 + knit * 27 + air * 18 + key * (environment.key.note % 12) * 10;
         const luma = 55 + 28 * v + 13 * movement;
         const density = Math.floor(unit(v + movement * .28 + ((col + row) % 3) * .045) * (signs.length - .001));
-        const glyph = density >= 2 && (col + 2 * row) % 5 < 2 ? "八" : signs[density];
+        const glyph = density >= 2 && (col + 2 * row) % 5 < 2 ? "八"
+          : (col + row) % 4 === 0 ? ".:+#%"[density] : signs[density];
         g.fillStyle = "hsla(" + hue + ",89%," + luma + "%," + (rim * unit(.32 + .55 * v + .25 * movement)) + ")";
         g.fillText(glyph, (col + .5) * dx + dx * .45 * wake, (row + .57) * dy - dy * .28 * wake);
       }

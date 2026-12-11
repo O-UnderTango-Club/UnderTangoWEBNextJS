@@ -1,10 +1,10 @@
 import {useEffect,useState,type CSSProperties,type ReactNode} from "react";
-import {atmosphereLabel, INKS, isRound, questionFor, remainingSeconds, ROUNDS, winnerLabel} from "./coda-ballot";
+import {atmosphereLabel, DEFAULT_ATMOSPHERE, INKS, isRound, questionFor, remainingSeconds, ROUNDS, winnerLabel} from "./coda-ballot";
 import type {useHostedBallot} from "./coda-host";
 import {StimulusBar} from "./stimulus-bar";
 import {hasReferenceVisual, ReferenceVisual} from "./reference-visuals";
 import {useCodaInstrument} from "./coda-audio";
-import {SHOW_SCORE} from "./show-score";
+import {CODA_ENTRY_CUE, SHOW_SCORE} from "./show-score";
 import type {PerformanceInput} from "./performance-notes";
 
 const credits:Record<number,[string,string]> = {
@@ -32,10 +32,32 @@ const style = `
 .coda-qr{display:block;width:min(100%,65cqh,34vw);background:white;justify-self:center;line-height:0;border:5px solid white;border-radius:3px;}
 .coda-qr img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;}
 .coda-finish{color:#aaa7a2;}
+.coda-visual-lead{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;
+  animation:coda-lead-in 3.2s .7s both ease-in-out;}
+.coda-visual-lead>div{position:absolute;inset:0;}
+.coda-visual-lead h2{position:absolute;right:5%;bottom:13%;margin:0;color:#f3e7df;
+  font:400 clamp(1.15rem,4cqw,3.4rem)/1.1 Georgia,serif;text-shadow:0 2px 13px #010710;}
+@keyframes coda-lead-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.coda-wave{animation:none;opacity:.3;transform:translate(-50%,-50%) scale(.85)}}
 @container(max-width:430px){.coda-invite{inset:17% 5% 6%;gap:3%;grid-template-columns:1fr 1fr;}.coda-stage h2{font-size:clamp(1.4rem,7cqw,2.1rem)}.coda-qr{width:min(100%,48cqh);}}
 `;
 const motionSeconds={movido:5.2,tranquilo:13,romantico:9.3} as const;
+
+function CodaField({ period, paused }:{period:number;paused:boolean}) {
+  return <div className="coda-field" aria-hidden="true">{Array.from({length:5},(_,i)=>
+    <i key={i} className="coda-wave" style={{animationDelay:(-i*period/5)+"s",animationPlayState:paused?"paused":"running"}}/>)}</div>;
+}
+
+export function CodaVisualLead({ paused }:{paused:boolean}) {
+  const period = motionSeconds[DEFAULT_ATMOSPHERE.groove];
+  return <div className="coda-visual-lead" data-coda-lead={CODA_ENTRY_CUE}
+    style={{"--coda-color":INKS[DEFAULT_ATMOSPHERE.color],"--coda-period":period+"s","--coda-light":.58,
+      animationPlayState:paused?"paused":"running"} as CSSProperties}>
+    <style>{style}</style>
+    <CodaField period={period} paused={paused}/>
+    <h2>{SHOW_SCORE[CODA_ENTRY_CUE].title}</h2>
+  </div>;
+}
 type Props={ballot:ReturnType<typeof useHostedBallot>;scene:number;clock:AudioContext;beginsAt:number;duration:number;output:GainNode|null;scoreOutput:GainNode|null;paused:boolean;routing:{current:PerformanceInput|null};filmLayer:ReactNode};
 export function CodaProjection(props:Props) {
   const {scene,paused}=props;
@@ -70,7 +92,7 @@ export function CodaProjection(props:Props) {
       open:vote && state.open, total:state.total,
       choice:state.open ? null : label,
     } : null} />
-    <div className="coda-field" aria-hidden="true">{Array.from({length:5},(_,i)=><i key={i} className="coda-wave" style={{animationDelay:(-i*period/5)+"s",animationPlayState:paused?"paused":"running"}}/>)}</div>
+    <CodaField period={period} paused={paused}/>
     {invite?<div className="coda-invite" data-has-qr={!!join}>
       <div className="coda-ballot-copy">
         <small className="coda-meta">{isRound(scene)?`Votación ${ROUNDS.indexOf(scene)+1} de ${ROUNDS.length}`:"La elección del público"}</small>

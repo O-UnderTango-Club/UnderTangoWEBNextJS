@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { localMediaFiles, type LibraryFile } from "./media-library";
 import { useProjectionSignals } from "./projection-signals";
 import { useSavedSetting } from "./saved-setting";
-import { ACTIVE_SCORE, displaySceneNumber, type ShowScene } from "./show-score";
+import { ACTIVE_SCORE, allowsCameraAndAudiovisuals, displaySceneNumber, type ShowScene } from "./show-score";
 
 type Film = { id:string; title:string; url:string; scene:ShowScene; opacity:number };
 type FilmSettings = Pick<Film, "scene" | "opacity">;
@@ -101,6 +101,12 @@ export function AudiovisualControls({audiovisuals}: {audiovisuals:Audiovisuals})
   </>;
 }
 
+export function activeAudiovisuals(audiovisuals:Audiovisuals, scene:ShowScene|null) {
+  if (scene===null || !audiovisuals.enabled || !allowsCameraAndAudiovisuals(scene)) return [];
+  const position = displaySceneNumber(scene);
+  return audiovisuals.films.filter(film => film.opacity > 0 && position >= displaySceneNumber(film.scene));
+}
+
 function FilmLayer({film,paused,onError}: {film:Film; paused:boolean; onError:(message:string)=>void}) {
   const video=useRef<HTMLVideoElement>(null);
   const signals=useProjectionSignals();
@@ -142,8 +148,7 @@ function FilmLayer({film,paused,onError}: {film:Film; paused:boolean; onError:(m
 export function AudiovisualLayers({audiovisuals,scene,paused}: {
   audiovisuals:Audiovisuals; scene:ShowScene|null; paused:boolean;
 }) {
-  if (scene===null || !audiovisuals.enabled) return null;
-  return <>{audiovisuals.films.filter(film=>scene>=film.scene && film.opacity>0).map(film=>
+  return <>{activeAudiovisuals(audiovisuals, scene).map(film=>
     <FilmLayer key={film.id} film={film} paused={paused} onError={audiovisuals.setNotice} />
   )}</>;
 }

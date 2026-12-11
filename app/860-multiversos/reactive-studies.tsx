@@ -13,7 +13,7 @@ export function studyForScene(scene: number | null): Study | undefined {
   return scenes[scene as keyof typeof scenes];
 }
 
-type Motion = { hit: number; pitch: number; impulse: number; loop: number; mix: number; travel: number; notes: number[]; calm: boolean };
+type Motion = { hit: number; pitch: number; impulse: number; loop: number; mix: number; travel: number; notes: number[]; spectrum:Float32Array; calm: boolean };
 type Painter = (g: CanvasRenderingContext2D, w: number, h: number, motion: Motion) => void;
 const TAU = Math.PI * 2;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -34,95 +34,75 @@ function path(g: CanvasRenderingContext2D, points: readonly (readonly [number, n
 
 const glass = ["#1c123d","#4c1969","#77236f","#ad2f7d","#df548e","#ec744d","#f59e45","#ffc370","#40a69d","#216380"];
 
-const paintMosaicTiles: Painter = (g,w,h,f) => {
-  const x0=w*.5,y0=h*.5;
-  atmosphere(g,w,h,x0,y0,"#3c1448","#0c081b");
-  const nx=17;
-  const stepX=w*.026,stepY=h*.037;
-  const deform = f.calm ? .35 : 1;
+// Keep the filigree in a small atlas so each tile can move independently on stage.
+let glassTiles: HTMLCanvasElement[] | undefined;
+function glassTileAtlas() {
+  return glassTiles ??= glass.map((color, index) => {
+    const tile = document.createElement("canvas");
+    tile.width = 72;
+    tile.height = 84;
+    const g = tile.getContext("2d")!;
+    g.beginPath(); g.roundRect(2, 2, 68, 80, 11);
+    g.fillStyle = color; g.fill();
+    g.strokeStyle = "#100a24"; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = index % 3 === 0 ? "#ffdfa793" : "#efd4ff73";
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(16,63);
+    g.quadraticCurveTo(16,21,42,19); g.quadraticCurveTo(64,23,40,58);
+    g.quadraticCurveTo(30,72,25,42); g.stroke();
+    g.fillStyle = "#ffd68a";
+    g.beginPath(); g.arc(53,32,2.5,0,TAU); g.fill();
+    return tile;
+  });
+}
+
+const mosaic: Painter = (g,w,h,f) => {
+  const cx=w*.5, cy=h*.5;
+  atmosphere(g,w,h,cx,cy,"#44174f","#0b081b");
+  const tiles = glassTileAtlas();
+  const nx=15, lastRow=10;
+  const dx=w*.030, dy=h*.044;
+  const deform=f.calm ? .34 : 1;
   const flow=f.travel*2.4;
-  for(const mirror of [-1,1]){
-    for(let r=-12;r<=12;r++){
-      const v=r/12;
-      const bend=.17+.84*Math.pow(Math.abs(v),.72);
-      for(let c=0;c<nx;c++){
-        const u=(c+.7)/nx;
-        const lateral=stepX*c*(.34+.72*bend)+stepX*(1.7*bend+u*2.24);
-        const flare=(Math.sin(2.35*v+3.42*u)*4+2.2*Math.cos(3.8*u-3*v));
-        const fold=deform*Math.sin(flow+u*4.2-v*2.4)*(f.loop*.046+f.mix*.012);
-        const tilt=Math.sin((f.pitch-.5)*Math.PI)*f.impulse*deform;
-        const x=x0+mirror*(lateral+fold*w*(.2+.75*u))+tilt*w*.036;
-        const y=y0+r*stepY+Math.sin(u*3+v*2.64)*h*.037*(1+mirror*tilt);
-        const jewel=Math.sin(c*.71+Math.abs(r)*.34-.62)+Math.cos(c*.34-r*.52);
-        const ember=clamp(.47+jewel*.18+Math.sin(u*7-v*6+flow*.43)*f.loop*.16+flare*.024);
-        const color=(c+Math.abs(r)*3)%17===0 ? glass[8+(c%2)] : glass[Math.floor(ember*7.9)];
-        const stretch=1+f.impulse*.25*Math.exp(-4.6*Math.abs(u-f.pitch));
-        const sx=stepX*(.60+.45*bend)*stretch,sy=stepY*(.76-.12*u);
-        g.save();
-        g.translate(x,y);
-        g.rotate(mirror*v*(.33+u*.44)+tilt*.28);
-        g.beginPath();g.roundRect(-sx/2,-sy/2,sx,sy,Math.max(1,sx*.19));
-        g.fillStyle=color;g.fill();
-        g.lineWidth=Math.max(1,sx*.08);g.strokeStyle="#100a21";g.stroke();
-        g.globalAlpha=.20+.22*ember;
-        g.strokeStyle=c%3===0?"#ffdfa7":"#fad3e6";
-        g.lineWidth=Math.max(.55,sx*.046);
-        g.beginPath();
-        g.moveTo(-sx*.32,sy*.21);
-        g.quadraticCurveTo(-sx*.26,-sy*.38,sx*.10,-sy*.27);
-        g.quadraticCurveTo(sx*.37,-sy*.11,sx*.12,sy*.23);
-        g.quadraticCurveTo(-sx*.06,sy*.31,-sx*.07,-sy*.04);
-        g.stroke();
-        if((r+c)%3===0){
-          g.fillStyle="#ffd477";
-          g.beginPath();g.arc(sx*.26,-sy*.16,Math.max(.7,sx*.073),0,TAU);g.fill();
+  for (const side of [-1,1]) {
+    for (let row=-lastRow;row<=lastRow;row++) {
+      const v=row/lastRow;
+      const bend=.21+.78*Math.abs(v)**.74;
+      for (let col=0;col<nx;col++) {
+        const u=(col+.7)/nx;
+        const band=f.spectrum[(col*5+(row+lastRow)*3+(side===1 ? 1 : 0))%f.spectrum.length];
+        const response=clamp(f.mix*.26+band*.76);
+        const fit=(.30+.70*bend);
+        const glow=Math.exp(-Math.abs(u-f.pitch)*6)*f.impulse;
+        const drift=deform*Math.sin(flow+u*4-v*2.4)*(f.loop*.93+response*.33);
+        const x=cx+side*dx*(col*fit+2*bend+u*2.7+drift+response*.62*Math.sin(v*4+u*6));
+        const y=cy+row*dy+Math.sin(u*3+v*2.2)*h*.033+dy*deform*response*.37*Math.cos(u*12+v*6);
+        const facet=Math.sin(col*.72+Math.abs(row)*.39-.65)+Math.cos(col*.36-row*.57);
+        const heat=clamp(.45+facet*.19+response*.23+glow*.21);
+        const index=(row+col)%14===0 ? 8+(col%2) : Math.floor(heat*7.99);
+        const sx=dx*(.56+.48*bend)*(1+.23*response+.21*glow);
+        const sy=dy*(.79-.11*u)*(1+.13*response);
+        g.save(); g.translate(x,y);
+        g.rotate(side*v*(.30+u*.49)+deform*.24*Math.sin(u*7+v*5)*response);
+        g.drawImage(tiles[index],-sx*.5,-sy*.5,sx,sy);
+        if (response+glow>.15) {
+          g.beginPath(); g.roundRect(-sx*.43,-sy*.44,sx*.86,sy*.88,Math.max(1,sx*.15));
+          g.lineWidth=Math.max(.75,sx*.075);
+          g.strokeStyle="rgba(255,221,173," + clamp(response*.71+glow*.44) + ")";
+          g.stroke();
         }
         g.restore();
       }
     }
   }
-  g.save();
-  const center=Math.min(w,h)*(.038+.023*f.impulse);
-  for(let i=6;i>0;i--){
-    g.beginPath();g.ellipse(x0,y0,center*(.36+i*.22),center*(.85+i*.36),0,0,TAU);
-    g.strokeStyle=i%2===0?"#fac177":"#dcb8e7";g.globalAlpha=.17+.055*(6-i);g.lineWidth=.8;g.stroke();
-  }
-  g.restore();
-};
-
-const mosaicTiles = new WeakMap<CanvasRenderingContext2D, HTMLCanvasElement>();
-const mosaic: Painter = (g,w,h,f) => {
-  // Filigree is painted once; only the perspective of the bands moves with sound.
-  let tiles = mosaicTiles.get(g);
-  const width = Math.max(2,Math.round(w*1.25)), height = Math.max(2,Math.round(h*1.25));
-  if (!tiles || tiles.width !== width || tiles.height !== height) {
-    tiles = document.createElement("canvas");
-    tiles.width = width; tiles.height = height;
-    const ink = tiles.getContext("2d", {alpha:false});
-    if (!ink) return;
-    paintMosaicTiles(ink,width,height,{...f,pitch:.5,impulse:0,loop:0,mix:0,travel:0});
-    mosaicTiles.set(g,tiles);
-  }
-  const strips=33, sensitivity=f.calm ? .32 : 1;
-  g.fillStyle="#180d28";g.fillRect(0,0,w,h);
-  for(let row=0;row<strips;row++){
-    const position=(row+.5)/strips, distance=2*position-1;
-    const swing=Math.sin(f.travel*3.9+distance*5.8)*f.loop;
-    const contour=Math.exp(-5.3*Math.abs(position-(.3+.4*f.pitch)));
-    const spread=sensitivity*(swing*.078+f.impulse*.115*contour+f.mix*.013);
-    const sway=sensitivity*f.impulse*distance*(f.pitch-.5)*w*.075;
-    g.drawImage(tiles,0,row*height/strips,width,height/strips,
-      sway-spread*w/2,row*h/strips,w*(1+spread),h/strips+.55);
-  }
-  if(f.mix>.015){
-    const light=g.createRadialGradient(w/2,h/2,1,w/2,h/2,h*.27);
-    light.addColorStop(0,`rgba(242,137,95,${f.mix*.14})`);
-    light.addColorStop(1,"#f2895f00");
-    g.fillStyle=light;g.fillRect(0,0,w,h);
+  const center = Math.min(w,h)*(.037+.022*f.mix+.019*f.impulse);
+  for (let ring=5;ring>0;ring--) {
+    g.beginPath(); g.ellipse(cx,cy,center*(.36+ring*.22),center*(.85+ring*.36),0,0,TAU);
+    g.strokeStyle=ring%2 ? "#e6aade55" : "#ffc38f61";
+    g.lineWidth=.8+f.mix*1.1; g.stroke();
   }
 };
 
-const words = ["El pulso guarda la forma", "Lo tocado vuelve distinto", "La sala escribe en el aire"];
 const syllables = ["pul·so", "forma", "trazo", "aire", "vuelve", "sala", "eco", "oído", "tiempo"];
 
 const textInPerspective: Painter = (g,w,h,f) => {
@@ -162,13 +142,7 @@ const textInPerspective: Painter = (g,w,h,f) => {
       }
     }
   }
-  const sheetW=w*(.37+f.impulse*.04), sheetH=h*.275;
-  g.fillStyle="#dce2dfd4";g.strokeStyle="#eef0e5";g.lineWidth=1;
-  g.fillRect(x-sheetW/2,y-sheetH/2,sheetW,sheetH);
-  g.strokeRect(x-sheetW/2+5,y-sheetH/2+5,sheetW-10,sheetH-10);
-  g.textAlign="center";g.textBaseline="middle";g.fillStyle="#263d50";
-  g.font=`${Math.max(12,Math.min(w*.029,h*.056))}px Georgia,serif`;
-  for(const [line,text] of words.entries())g.fillText(text,x,y+(line-1)*sheetH*.24,sheetW*.91);
+
   g.restore();
 };
 
@@ -257,7 +231,7 @@ export function ReactiveStudy({ study, paused }: { study: Study; paused: boolean
   useEffect(() => {
     const bitmap = canvas.current, context = bitmap?.getContext("2d",{alpha:false});
     if(!bitmap || !context) return;
-    const motion: Motion = {hit:signals.current.noteCount,pitch:.5,impulse:0,loop:0,mix:0,travel:0,notes:[],
+    const motion: Motion = {hit:signals.current.noteCount,pitch:.5,impulse:0,loop:0,mix:0,travel:0,notes:[],spectrum:signals.current.spectrum,
       calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches};
     let previous = performance.now() - 100, request = 0;
     let pitch = motion.pitch;

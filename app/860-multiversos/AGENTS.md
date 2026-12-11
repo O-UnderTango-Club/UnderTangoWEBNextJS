@@ -54,9 +54,9 @@ Los pads 1 y 2 pertenecen al deck A y los pads 3 y 4 al B. En **Temas guardados*
 
 La cámara empieza apagada al abrir 860 y se activa al entrar en la escena visible 60. **Mostrar cámara** controla la señal durante toda la función. Probá que siga al avanzar de escena y que apagarla libere la webcam.
 
-En **Ajustes de cámara** podés elegir **Color** o **ASCII (caracteres)**. **Automático** aplica ASCII en Techno y Color en el resto de la partitura. **Interacción con la proyección** ajusta cuánto se combinan la imagen de la cámara, las capas de video y las ondas del sonido. Probá cambiar de modo con la cámara en uso y ajustar la interacción a 0% y 100%.
+En **Ajustes de cámara** podés elegir **Color**, **ASCII (caracteres)** o **Código H**. En **Automático**, la cámara pasa de barrido a trenza entre las escenas visibles 60 y 66. El teclado deforma los caracteres y la música mueve las distintas bandas de imagen. **Interacción con la proyección** ajusta cuánto se combinan la imagen de la cámara, las capas de video y las ondas del sonido. Probá cambiar de modo con la cámara en uso y ajustar la interacción a 0% y 100%.
 
-**Activar audiovisuales** muestra clips mudos como capas sobre la proyección. Cada clip guarda su escena visible de inicio y su opacidad. La pieza de Ø Tango Rave entra después de la escena 60 y reacciona al sonido de la sala. Las grabaciones musicales siguen entrando por los pads de la consola DJ.
+**Activar audiovisuales** muestra clips mudos como capas sobre la proyección. Cada clip guarda su escena visible de inicio y su opacidad. La pieza de Ø Tango Rave entra después de la escena 60 y reacciona al sonido de la sala. Las escenas visibles 78, 79, 80 y 82 dejan la proyección a su animación. La mezcla y las notas MIDI producen gestos distintos. Las grabaciones musicales siguen entrando por los pads de la consola DJ.
 
 **Mostrar notas del piano** se enciende a partir de **El último café**, escena visible 87. Tocá un acorde con un bajo separado y comprobá que las notas aparezcan en cifrado americano, con el bajo al pie. Probá que se retiren al soltar las teclas o al levantar el pedal de sustain. **Activar pizarra** permite dibujar con el mouse sobre la proyección. **Borrar pizarra** limpia el dibujo.
 
@@ -70,7 +70,7 @@ El proyecto de ensayo trae dos intensidades para el dimmer virtual de las escena
 
 ## Votación de la sala
 
-El QR abre una página por función. Al entrar a las escenas de votación visibles 91, 95 y 99, esa misma página presenta una pregunta de pulso, timbre o color. El resultado de cada ronda se suma a los anteriores y se aplica al instrumento, al fraseo y a la proyección de la coda. Después de la tercera ronda la página muestra el cierre. Probá las tres rondas en una sola pestaña del público, el voto único por ronda y el avance manual de la partitura.
+«La sala respira» se anticipa visualmente durante «El último café» (88 visible). El QR entra con la coda y abre una página por función. Al entrar a las escenas de votación visibles 91, 95 y 99, esa misma página presenta una pregunta de pulso, timbre o color. El resultado de cada ronda se suma a los anteriores y se aplica al instrumento, al fraseo y a la proyección de la coda. Después de la tercera ronda la página muestra el cierre. Probá las tres rondas en una sola pestaña del público, el voto único por ronda y el avance manual de la partitura.
 
 ## Videos del piloto local
 

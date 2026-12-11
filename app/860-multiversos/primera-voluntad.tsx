@@ -50,8 +50,10 @@ export function PrimeraVoluntad({ clock, analyser, attack, paused, press, releas
       }}
       onLostPointerCapture={event => release("poster:" + event.pointerId)}
       onClick={event => { if (event.detail === 0) { press("poster:key", 12); window.setTimeout(() => release("poster:key"), 180); } }}>
-      <img src="/multiversos/primera-voluntad.png" alt="Multiversos 2026. Ø Primera voluntad. Pablo Cieslik y UnderTango Club. 2 de diciembre en La Cabaña de los Muñecos." draggable={false} />
-      <img className="voluntad-resonance" src="/multiversos/primera-voluntad.png" alt="" draggable={false} />
+      <span className="voluntad-art">
+        <img src="/multiversos/primera-voluntad.png" alt="Multiversos 2026 · Ø Primera voluntad" draggable={false} />
+        <img className="voluntad-resonance" src="/multiversos/primera-voluntad.png" alt="" draggable={false} />
+      </span>
     </button>
 
   </div>;

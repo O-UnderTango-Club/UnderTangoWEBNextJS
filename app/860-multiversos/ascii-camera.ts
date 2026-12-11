@@ -32,7 +32,7 @@ export function drawAsciiCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
     if (sampler.width !== cols || sampler.height !== rows) {sampler.width = cols; sampler.height = rows;}
     drawVideoFrame(pixels,video,width,height,cols,rows);
     const rgba = pixels.getImageData(0, 0, cols, rows).data;
-    const { strength, audio, image }=readEnvironment(now,width,height);
+    const { strength, audio, image, key }=readEnvironment(now,width,height);
     const bass=audio.low*strength, air=audio.high*strength, tint=(image?.tint ?? 0)*strength;
     ink.clearRect(0, 0, width, height);
     if (square) {
@@ -51,8 +51,9 @@ export function drawAsciiCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
         const density = Math.min(1, Math.max(0, (luma-.45)*(1+bass*.45)+.45+overlay*.34));
         line += glyphs[Math.round(density*(glyphs.length-1))];
       }
-      const offset=reduceMotion ? 0 : soundDisplacement(audio.wave,y/rows)*strength*font*.6;
-      ink.fillStyle = square ? "#f8f8f8" : `hsl(${163 + 36*y/rows + air*110 + tint},76%,${68+bass*13}%)`;
+      const accent=key.strength*strength;
+      const offset=reduceMotion ? 0 : (soundDisplacement(audio.wave,y/rows)*.6+Math.sin(y*.74-now*.004)*accent*1.5)*strength*font;
+      ink.fillStyle = `hsl(${163 + 155*y/rows + air*110 + tint + (key.note%12)*accent*8},83%,${66+bass*13}%)`;
       ink.fillText(line, offset, y*font);
     }
     if (panelInk) {

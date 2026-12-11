@@ -4,6 +4,7 @@ const tile = 8;
 const width = columns * tile;
 const height = rows * tile;
 const turn = 2 * Math.PI;
+type Note = { note:number; strength:number };
 const blues = ["#171989", "#2022a5", "#2c34c7", "#2945d3", "#21349d", "#2747ad", "#2b3db5", "#10286c"];
 
 function seed(index: number) {
@@ -119,9 +120,9 @@ export function createCobaltProjection() {
   layBoard(board);
   horizontal.imageSmoothingEnabled = vertical.imageSmoothingEnabled = false;
 
-  return (g: CanvasRenderingContext2D, w: number, h: number, beats: number, reduced: boolean) => {
-    const phase = reduced ? 0 : (beats % 32) / 32 * turn;
-    const spread = (.5 - .5 * Math.cos(phase)) ** 1.23;
+  return (g: CanvasRenderingContext2D, w: number, h: number, beats: number, energy: number, key: Note, reduced: boolean) => {
+    const phase = (beats % 32) / 32 * turn;
+    const spread = (reduced ? .12 : (.5 - .5 * Math.cos(phase)) ** 1.23) * (.23 + .53 * energy) + energy * .46;
     const sheet = spread < .0001 ? board.canvas : vertical.canvas;
     if (sheet === vertical.canvas) {
       // Two cyclic shears displace the same raster, with the finer bands moving furthest.
@@ -156,6 +157,31 @@ export function createCobaltProjection() {
     const side = width * scale, depth = height * scale;
     const left = (w - side) * .5, top = (h - depth) * .43;
     g.drawImage(sheet, left, top, side, depth);
+    if (key.strength > .012) {
+      const circuit = circuits[key.note % circuits.length].path;
+      const route = key.note % 12 / 11;
+      const hue = 182 + route * 57;
+      g.save();
+      g.translate(left,top);
+      g.scale(scale,scale);
+      g.beginPath();
+      for (const [i,[x,y]] of circuit.entries()) {
+        if (i === 0) g.moveTo(x*tile,y*tile);
+        else g.lineTo(x*tile,y*tile);
+      }
+      g.strokeStyle = "hsla(" + hue + ",100%,66%," + key.strength * .68 + ")";
+      g.lineWidth = tile * (2.4 + key.strength * 2.2); g.stroke();
+      g.strokeStyle = "hsla(" + hue + ",100%,91%," + key.strength + ")";
+      g.lineWidth = tile * .70; g.stroke();
+      const i = Math.min(circuit.length - 2, Math.floor(route * (circuit.length - 1)));
+      const [x,y] = circuit[i], [tx,ty] = circuit[i+1];
+      const p = reduced ? .5 : 1-key.strength;
+      const a = (x+(tx-x)*p)*tile, b = (y+(ty-y)*p)*tile;
+      g.fillStyle = "hsla(" + hue + ",100%,88%," + key.strength + ")";
+      const size = tile * (2 + key.strength * 4);
+      g.fillRect(a-size/2,b-size/2,size,size);
+      g.restore();
+    }
     const falloff = g.createLinearGradient(0, top, 0, top + depth);
     falloff.addColorStop(0, "rgba(4,7,28,.34)");
     falloff.addColorStop(.13, "rgba(4,7,28,0)");

@@ -36,6 +36,7 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
     const { light, motion } = sample(stage.width, stage.height, cols, rows, dt);
     const rgba = glow.data;
     const pulse = environment.audio.low * environment.strength;
+    const strike = environment.key.strength * environment.strength;
     const phase = reduced ? 0 : time * .64;
     for (let row = 0; row < rows; row++) {
       const height = (row + .5) / rows;
@@ -102,6 +103,20 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
     g.imageSmoothingEnabled = true;
     g.globalCompositeOperation = "screen";
     g.drawImage(energyLayer, 0, 0, stage.width, stage.height);
+    const dx = stage.width / cols, dy = stage.height / rows;
+    g.font = Math.max(9, dx * 2.7) + "px ui-monospace, monospace";
+    g.textAlign = "center";
+    for (let row = 3; row < rows - 3; row += 3) {
+      for (let col = 3; col < cols - 3; col += 3) {
+        const i = row * cols + col;
+        const density = unit(light[i] * .73 + motion[i] * .55);
+        if (density < .25) continue;
+        const hue = hues[(Math.floor(col / 18) + Math.floor(row / 12)) % hues.length] + strike * 46;
+        const shift = reduced ? 0 : Math.sin(row * .47 - phase + col * .15) * (1.3 + strike * 3);
+        g.fillStyle = "hsla(" + hue + ",86%,74%," + (.21 + density * .49) + ")";
+        g.fillText(".:+*#%"[Math.floor(density * 5.99)], (col + shift) * dx, row * dy);
+      }
+    }
     g.restore();
   });
 }

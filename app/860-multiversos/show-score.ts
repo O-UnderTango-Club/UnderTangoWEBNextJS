@@ -28,6 +28,17 @@ export const FUTURIST_CONTACT_MIN_SECONDS = 10;
 export const FUTURIST_TRANSITION_SECONDS = 5;
 export const FUTURIST_FILM_CUE = 43; // Eco de letras y su videoclip · escena 44 visible.
 export const PIANO_NOTATION_FIRST_CUE = 88;
+export const LAST_COFFEE_CUE = 89;
+export const CODA_ENTRY_CUE = 90;
+const ANIMATION_ONLY_CUES = new Set<number>([79, 80, 81, 83]); // 78, 79, 80 y 82 visibles.
+
+export function isAnimationOnlyCue(scene: number | null) {
+  return scene !== null && ANIMATION_ONLY_CUES.has(scene);
+}
+
+export function allowsCameraAndAudiovisuals(scene: number | null) {
+  return scene !== FUTURIST_FILM_CUE && scene !== 60 && !isAnimationOnlyCue(scene);
+}
 
 export const SHOW_TRANSITIONS = { pointHold: 2.5, lineHold: 4, trailTurn: 3 } as const;
 export const SHOW_OPENING = { opening: 5, beacon: 12.5, line: 12, harmonics: 14, space: 9, time: 9, rest: 4 } as const;
@@ -91,17 +102,17 @@ const cues = [
   [62, "Letras de pie", 20], [63, "Dub", 13], [64, "House", 13], [65, "Garage", 13],
   [66, "Breakbeat", 13], [67, "Electro", 13], [68, "Techno · Cámara ASCII", 18], [69, "Trance", 18],
   [70, "Bombo psy", 22], [71, "Bajo rodante", 32], [72, "Contratiempo", 20],
-  [73, "Ácido", 24], [74, "Solista Goa", 26], [75, "Percusión metálica", 18],
+  [73, "Ácido", 24], [75, "Percusión metálica", 18], [74, "Solista Goa", 26],
   [76, "Atmósfera", 20], [77, "Resonancia", 20], [78, "Lead en octavas", 26], [79, "Ensamble psy", 34],
   [80, "Contrabajo", 22], [81, "Bandoneón", 24], [82, "Marcato", 19], [83, "Cuerdas", 20],
   [84, "Milonga", 22], [85, "Arrastre", 18], [86, "Bordoneo", 20], [87, "Ensamble de tango", 26],
-  [PIANO_NOTATION_FIRST_CUE, "Antesala", 18], [89, "El último café", 180],
-  [90, "La sala respira", 10], [91, "La sala elige", 20], [92, "Primera votación", 28],
+  [PIANO_NOTATION_FIRST_CUE, "Antesala", 18], [LAST_COFFEE_CUE, "El último café", 180],
+  [CODA_ENTRY_CUE, "La sala respira", 10], [91, "La sala elige", 20], [92, "Primera votación", 28],
   [93, "Primer eco", 12], [94, "Estela", 8], [95, "Penumbra", 9],
   [96, "Segunda votación", 28], [97, "Segundo eco", 12], [98, "Resonancia", 8],
   [99, "Remanso", 9], [100, "Última votación", 28], [101, "Último eco", 12],
   [102, "Distancia", 8], [103, "Decantación", 8], [104, "Memoria", 8],
-  [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "La Cabaña de los Muñecos", 11],
+  [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "Silicon Misiones / Festival Multiversos", 11],
   [108, "Al público", 10], [109, "Última luz", 8], [110, "Reposo", 8], [111, "Fin", 7], [BLACKOUT_CUE, "Pantalla negra", 0],
 ] as const;
 

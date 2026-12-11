@@ -1,7 +1,7 @@
 const hues=[49,69,108,156,206,252];
 type Point=[number,number];
 
-export function drawPaper(g:CanvasRenderingContext2D,w:number,h:number,elapsed:number,level:number,reduced:boolean){
+export function drawPaper(g:CanvasRenderingContext2D,w:number,h:number,elapsed:number,level:number,key:{note:number;strength:number},reduced:boolean){
   const time=reduced?2:elapsed;
   g.fillStyle="#18191c";g.fillRect(0,0,w,h);
   const scale=Math.min(w*.68,h*.96);
@@ -16,8 +16,10 @@ export function drawPaper(g:CanvasRenderingContext2D,w:number,h:number,elapsed:n
   for(let col=0;col<hues.length;col++){
     const x=-.39+.143*col;
     const breath=(1+Math.sin(time*.75-col*.83))*.5;
-    const lift=.016+.028*breath+.034*level;
-    const pitch=.046+.007*breath+.003*level;
+    const selected = key.note % hues.length;
+    const accent = key.strength * Math.exp(-Math.abs(selected-col)*1.65);
+    const lift=.016+.024*breath+.052*level+(reduced ? .017 : .059)*accent;
+    const pitch=.046+.006*breath+.007*level;
     const top=-pitch*5.5+.018*Math.sin(col*1.6);
     const width=.084+.008*Math.cos(col);
     const lip=(row:number):Point=>{
@@ -37,15 +39,18 @@ export function drawPaper(g:CanvasRenderingContext2D,w:number,h:number,elapsed:n
       const [ax,ay]=lip(row),[bx,by]=lip(row+1);
       const lit=row%2===0;
       const face=g.createLinearGradient(ax,ay,bx+width*.24,by);
-      const l=lit?60+breath*6:30+breath*4;
-      face.addColorStop(0,`hsl(${hues[col]+row*.6},54%,${l+9}%)`);
-      face.addColorStop(.78,`hsl(${hues[col]},62%,${l}%)`);
-      face.addColorStop(1,`hsl(${hues[col]+(lit?0:-8)},49%,${l+(lit?4:-5)}%)`);
+      const l=(lit?60+breath*6:30+breath*4)+23*accent;
+      const hue=hues[col]+accent*(17+(key.note%12)*4);
+      face.addColorStop(0,`hsl(${hue+row*.6},54%,${l+9}%)`);
+      face.addColorStop(.78,`hsl(${hue},62%,${l}%)`);
+      face.addColorStop(1,`hsl(${hue+(lit?0:-8)},49%,${l+(lit?4:-5)}%)`);
       g.beginPath();g.moveTo(ax,ay);g.lineTo(ax+width,ay+.012);
       g.lineTo(bx+width,by+.012);g.lineTo(bx,by);g.closePath();g.fillStyle=face;g.fill();
       g.beginPath();g.moveTo(ax,ay);g.lineTo(ax+width,ay+.012);
       g.strokeStyle=lit?"rgba(71,39,44,.35)":"rgba(255,243,208,.59)";
-      g.lineWidth=.0018;g.stroke();
+      g.lineWidth=.0018+accent*.003;
+      if (accent>.10 && (row+key.note)%3===0) g.strokeStyle=`rgba(255,247,210,${.59+accent*.37})`;
+      g.stroke();
     }
   }
   g.restore();

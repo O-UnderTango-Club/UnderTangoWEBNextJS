@@ -5,6 +5,7 @@ const height = 16;
 type ProjectionImage = { pixels:Uint8ClampedArray; tint:number };
 export type CameraEnvironment = {
   strength:number;
+  key: { note:number; strength:number };
   audio:ProjectionSignals["current"];
   image:ProjectionImage|null;
 };

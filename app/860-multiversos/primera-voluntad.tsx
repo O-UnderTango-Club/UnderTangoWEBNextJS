@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 type Props = {
   clock: AudioContext;
@@ -12,6 +12,16 @@ type Props = {
 
 export function PrimeraVoluntad({ clock, analyser, attack, paused, press, release }: Props) {
   const frame = useRef<HTMLButtonElement>(null);
+  const fingers = useRef(new Set<string>());
+  const unlock = useRef(release);
+  useLayoutEffect(() => { unlock.current = release; }, [release]);
+  useLayoutEffect(() => {
+    const held = fingers.current;
+    return () => {
+      held.forEach(id => unlock.current(id));
+      held.clear();
+    };
+  }, []);
   useEffect(() => {
     const el = frame.current;
     if (!el || paused) return;
@@ -46,12 +56,19 @@ export function PrimeraVoluntad({ clock, analyser, attack, paused, press, releas
         event.currentTarget.setPointerCapture(event.pointerId);
         const rect = event.currentTarget.getBoundingClientRect();
         const fraction = (event.clientX - rect.left) / rect.width;
-        press("poster:" + event.pointerId, Math.max(0, Math.min(26, Math.floor(fraction * 27))));
+        const id = "poster:" + event.pointerId;
+        fingers.current.add(id);
+        press(id, Math.max(0, Math.min(26, Math.floor(fraction * 27))));
       }}
-      onLostPointerCapture={event => release("poster:" + event.pointerId)}
+      onLostPointerCapture={event => {
+        const id = "poster:" + event.pointerId;
+        if (fingers.current.delete(id)) release(id);
+      }}
       onClick={event => { if (event.detail === 0) { press("poster:key", 12); window.setTimeout(() => release("poster:key"), 180); } }}>
-      <img src="/multiversos/primera-voluntad.png" alt="Multiversos 2026. Ø Primera voluntad. Pablo Cieslik y UnderTango Club. 2 de diciembre en La Cabaña de los Muñecos." draggable={false} />
-      <img className="voluntad-resonance" src="/multiversos/primera-voluntad.png" alt="" draggable={false} />
+      <span className="voluntad-art">
+        <img src="/multiversos/primera-voluntad.png" alt="Multiversos 2026 · Ø Primera voluntad" draggable={false} />
+        <img className="voluntad-resonance" src="/multiversos/primera-voluntad.png" alt="" draggable={false} />
+      </span>
     </button>
 
   </div>;

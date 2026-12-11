@@ -57,13 +57,14 @@ function puff(g: CanvasRenderingContext2D, x: number, y: number, length: number,
   g.restore();
 }
 
-export function drawFlower(g: CanvasRenderingContext2D, w: number, h: number, elapsed: number, energy: number, reduced: boolean) {
+export function drawFlower(g: CanvasRenderingContext2D, w: number, h: number, elapsed: number, energy: number, key: {note:number;strength:number}, reduced: boolean) {
   const progress = reduced ? .02 : (elapsed % loopSeconds) / loopSeconds;
   const phase = turn * progress;
   const fold = (.5 - .5 * Math.cos(phase)) ** 1.35;
   const sway = Math.sin(phase);
   const tilt = .59 + .18 * fold + .05 * sway;
-  const breath = reduced ? 0 : energy * .045;
+  const breath = energy * (reduced ? .026 : .11);
+  const cadence = key.note % 11;
   const span = Math.min(w * .36, h * .397);
   const cx = w * .5 + span * .10 * sway;
   const cy = h * .40 - span * (.045 * fold + breath);
@@ -104,20 +105,23 @@ export function drawFlower(g: CanvasRenderingContext2D, w: number, h: number, el
     const angle = turn * index / 11 + sweep;
     const facing = Math.sin(angle);
     const softWave = .5 + .5 * Math.sin(angle * 2 - phase + .6);
-    const reach = .575 - .195 * fold + .038 * softWave + breath;
+    const distance = Math.abs(index - cadence);
+    const accent = key.strength * Math.exp(-1.25 * Math.min(distance, 11-distance));
+    const reach = .575 - .195 * fold + .038 * softWave + breath + accent * (reduced ? .05 : .22);
     const blush = mix(rose, guava, Math.max(0, facing * .5 + softWave * .16));
     const wash = mix(iris, mix(mint, cream, .26), softWave ** 1.8);
-    return { angle, facing, reach, pigment: mix(blush, wash, fold * (.67 + .33 * softWave)) };
+    const pigment = mix(mix(blush,wash,fold*(.67+.33*softWave)),mix(cream,key.note%2 ? mint : lilac,.44),accent*.88);
+    return { angle, facing, reach, pigment, accent };
   }).sort((a, b) => a.facing - b.facing);
 
   function crown(front: boolean) {
-    for (const { angle, facing, reach, pigment } of puffs) {
+    for (const { angle, facing, reach, pigment, accent } of puffs) {
       if ((facing > .04) !== front) continue;
       const depth = .5 + facing * .5;
       const skew = Math.atan2(Math.sin(angle) * tilt, Math.cos(angle));
       const fullness = .93 + depth * .13;
       puff(g, reach * Math.cos(angle), reach * facing * tilt,
-        (.35 + fold * .067 + breath * .35) * fullness, (.283 + fold * .034) * fullness,
+        (.35 + fold * .067 + breath * .35 + accent * .05) * fullness, (.283 + fold * .034 + accent * .04) * fullness,
         skew + .24 * fold, pigment, 1 - depth, 1);
     }
   }

@@ -20,12 +20,13 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { BLACKOUT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, CODA_ENTRY_CUE, LAST_COFFEE_CUE, allowsCameraAndAudiovisuals, isAnimationOnlyCue, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
-import { CodaProjection } from "./coda-projection";
+import { CodaProjection, CodaVisualLead } from "./coda-projection";
 import { useHostedBallot } from "./coda-host";
+import { isTarotId } from "./tarot-links";
 import { studyForScene } from "./reactive-studies";
 import { LightingSender } from "./lighting-sender";
 import { atmosphereLabel } from "./coda-ballot";
@@ -33,10 +34,11 @@ import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableE
 import { TypeProjection } from "./type-projection";
 import { collectProjectionNote, type ProjectionMidiSource, type ProjectionMidiTake } from "./midi-projection";
 import { AudienceProjection, type CameraStatus, type CameraTreatment } from "./audience-projection";
-import { AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
+import { activeAudiovisuals, AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
 import { createPianoNotation, KeyLights, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
 import { ProjectionWhiteboard } from "./projection-whiteboard";
 import { PrimeraVoluntad } from "./primera-voluntad";
+import { TrailerVisual } from "./trailer-visual";
 import { HOUSE_TAKE_BEATS, isPlayedPercussionScene, type PercussionCapture, type PercussionCursor } from "./score-percussion";
 import { isWeaveCue, useWeaveGesture } from "./interlude-gesture";
 import { hasReferenceVisual, ReferenceVisual } from "./reference-visuals";
@@ -1407,6 +1409,7 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
 }
 
 const CAMERA_FIRST_SCENE = 60;
+const TAROT_DECK_STORAGE = "860:tarot:stage-session";
 const CAMERA_MESSAGES: Record<CameraStatus,string> = {
   off:"", live:"", opening:"Activando cámara…",
   permission:"Habilitá el permiso de cámara y volvé a activarla.",
@@ -1472,6 +1475,9 @@ function ModuleZero({
   const numberedMode = numberedSceneMode(activeScene);
   const sceneIndex = NUMBERED_CONTROLS.findIndex(control => control.mode === numberedMode);
   const sceneNumber = sceneIndex >= 0 ? ACTIVE_SCORE[sceneIndex].number : null;
+  const visibleScene = sceneNumber === null ? null : displaySceneNumber(sceneNumber);
+  const animationOnly = isAnimationOnlyCue(sceneNumber);
+  const projectionOverlays = allowsCameraAndAudiovisuals(sceneNumber);
   const tempoScene = sceneNumber ?? (stage==="ready" ? recoveryScene : null);
   const {settings:tempoSettings,generalClock,generalBpm,changeTempo,locked:tempoLocked}=useTempo(tempoScene);
   const tempoMidi:TempoMidi={bindings:faderBindings,learning:learningFader,learn:learnFader};
@@ -1493,6 +1499,7 @@ function ModuleZero({
   const sharedTakeBeats=sharedTakeSelection===32 ? 32 : 16;
   const studyLength=(scene:number)=>scene===31 ? Math.max(16,studyLengths[31] ?? 64) : sharedTakeBeats;
   const [rainNotes,setRainNotes]=useSavedSetting("rainNotes",32);
+  const [tarotSession,setTarotSession]=useState<string|null>(null);
   const [savedTakeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeatsV2", () => {
     try {
       const previous = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "scoredTakeBeats") ?? "null");
@@ -1513,7 +1520,7 @@ function ModuleZero({
   const sceneTreatment = sceneNumber === 82 ? "hachi" : sceneNumber === 84 ? "wind" : null; // Marcato (81) y Milonga (83).
   const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" || cameraMode === "square" ? cameraMode
     : sceneTreatment ?? (cameraMode === "auto-square" && sceneNumber !== null && [68,88,89].includes(sceneNumber) ? "square"
-      : sceneNumber === 68 ? "ascii" : "contour");
+      : "sequence");
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
   const [notesOverride,setNotesOverride] = useState<boolean|null>(null);
   const [slotsOverride,setSlotsOverride] = useState<boolean|null>(null);
@@ -1636,13 +1643,12 @@ function ModuleZero({
     return true;
   }, []);
   const scoreClock = cue?.context ?? null;
-  const projectedScene = extendedScene === 45 || extendedScene === 53 ? extendedScene : null;
   useLayoutEffect(() => {
-    const take: ProjectionMidiTake | null = cue && projectedScene !== null
-      ? { scene: projectedScene, cue, notes: [] } : null;
+    const take: ProjectionMidiTake | null = cue && sceneNumber !== null
+      ? { scene: sceneNumber, cue, notes: [] } : null;
     projectionMidi.current = take;
     return () => { if (projectionMidi.current === take) projectionMidi.current = null; };
-  }, [cue, projectedScene, projectionMidi]);
+  }, [cue, sceneNumber, projectionMidi]);
   const audition = usePausedSceneOutput(paused ? scoreClock : null, masterVolume, synthVolume, filters);
   const manualOutput = (activeScene || finished) && cue ? (paused ? audition : synthOutputRef.current) : null;
   const closingSynth = finished || blackout || extendedScene === 111;
@@ -1710,6 +1716,8 @@ function ModuleZero({
 
   const reset = useCallback(() => {
     stop();
+    setTarotSession(null);
+    try { sessionStorage.removeItem(TAROT_DECK_STORAGE); } catch { /* Storage can be blocked. */ }
     stopArmed.current = false;
     autoCameraStarted.current = false;
     setCameraStatus("off");
@@ -2033,14 +2041,13 @@ function ModuleZero({
   const continuation = activeScene && isContinuationScene(activeScene) ? activeScene : null;
   const splitLabel = MIDI_PITCH_NAMES[splitNote % 12] + (Math.floor(splitNote / 12) - 1);
   const restLabel = `${restSeconds} s`;
-  const audienceScene = sceneNumber !== null && displaySceneNumber(sceneNumber) === CAMERA_FIRST_SCENE;
+  const audienceScene = visibleScene === CAMERA_FIRST_SCENE;
   useEffect(() => {
     if (blackout) { setCameraStatus("off"); return; }
-    if (!cue || paused || autoCameraStarted.current || sceneNumber === null ||
-        displaySceneNumber(sceneNumber) < CAMERA_FIRST_SCENE) return;
+    if (!cue || paused || autoCameraStarted.current || animationOnly || visibleScene === null || visibleScene < CAMERA_FIRST_SCENE) return;
     autoCameraStarted.current = true;
     setCameraStatus(current => current === "live" ? current : "opening");
-  }, [cue, paused, sceneNumber, blackout]);
+  }, [cue, paused, visibleScene, animationOnly, blackout]);
   const cameraSignal = cameraStatus === "opening" ? "waiting" : cameraStatus === "live" ? "live" : "off";
   const recoveryIndex = ready && recoveryScene !== null
     ? ACTIVE_SCORE.findIndex(({number}) => number === recoveryScene) : -1;
@@ -2128,20 +2135,32 @@ function ModuleZero({
       setOpeningRun({cue, output: outputRef.current});
     }
   }, [openingActive, cue]);
-  const film = sceneNumber === null || (weaveActive && sceneNumber!==FUTURIST_FILM_CUE) ? undefined : sceneFilms.get(sceneNumber);
+  const film = sceneNumber === null || animationOnly || (weaveActive && sceneNumber!==FUTURIST_FILM_CUE) ? undefined : sceneFilms.get(sceneNumber);
   const filmLayer = sceneNumber !== 1 && film && cue && outputRef.current
     ? <SceneVideo key={sceneNumber} film={film} cue={cue} paused={paused} output={outputRef.current} controls={filmControls} />
     : null;
-  const audiovisualActive = sceneNumber !== null && audiovisuals.enabled &&
-    audiovisuals.films.some(film=>sceneNumber>=film.scene && film.opacity>0);
+  const audiovisualActive = activeAudiovisuals(audiovisuals, sceneNumber).length > 0;
   const poweredCubes = (cubeConnections(extendedScene)?.power ?? 0)>0;
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
-    percussionCursor, lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || showCamera, weaveActive ? weaveGesture : null,
+    percussionCursor, projectionMidi,
+    lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || (showCamera && projectionOverlays) ||
+    animationOnly || sceneNumber === 74 || Boolean(studyForScene(sceneNumber)), weaveActive ? weaveGesture : null,
     studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
-  const coda = finished ? 111 : extendedScene !== null && extendedScene >= 90 && !blackout ? extendedScene as CodaScene : null;
-  const ballot=useHostedBallot({scene:coda??0,clock:cue?.context??null,beginsAt:cue?.beginsAt??0,duration:coda ? extendedSeconds[coda] : 0});
+  const coda = finished ? 111 : extendedScene !== null && extendedScene >= CODA_ENTRY_CUE && !blackout ? extendedScene as CodaScene : null;
+  const tarotCue = sceneNumber === LAST_COFFEE_CUE || coda === CODA_ENTRY_CUE;
+  const ballot=useHostedBallot({scene:coda??(tarotCue ? LAST_COFFEE_CUE : 0),clock:cue?.context??null,
+    beginsAt:cue?.beginsAt??0,duration:coda ? extendedSeconds[coda] : 0});
+  useEffect(() => {
+    if (!tarotCue || tarotSession) return;
+    let previous: string | null = null;
+    try { previous = sessionStorage.getItem(TAROT_DECK_STORAGE); } catch { /* Storage can be blocked. */ }
+    const deck = isTarotId(previous) ? previous : ballot.session;
+    if (!deck) return;
+    setTarotSession(deck);
+    try { sessionStorage.setItem(TAROT_DECK_STORAGE, deck); } catch { /* Storage can be blocked. */ }
+  }, [tarotCue, tarotSession, ballot.session]);
   const extendedDark = coda !== null || extendedScene === 16 || isTimbreScene(extendedScene) || liveSet !== null;
   const totalSeconds = durations.reduce((sum, seconds) => sum + seconds, 0);
   const cueStarts = useMemo(() => {
@@ -2193,6 +2212,25 @@ function ModuleZero({
         grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
         width: 100%; height: 100%; padding: 0; border: 0; overflow: hidden; isolation: isolate;
         container: scene-display / size;
+      }
+      .thought-score {position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;}
+      .zero-stage > .trailer-visual[data-variant] {
+        position:absolute;inset:0 0 0 auto;width:64%;height:100%;z-index:1;pointer-events:none;
+        mask-image:linear-gradient(90deg,transparent,#000 16%);
+      }
+      .zero-stage > .trailer-visual[data-ready=false] {visibility:hidden;}
+      .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) {background:#08090e !important;}
+      .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) > .thought-score {
+        inset:27% auto auto 3%;width:43%;height:46%;border:1px solid #a1a4b7;border-radius:4px;
+      }
+      .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) .zero-scene-number {color:#efeff9;}
+      @container scene-display (max-width:620px) {
+        .zero-stage > .trailer-visual[data-variant] {
+          bottom:auto;width:100%;height:60%;mask-image:linear-gradient(#000 79%,transparent);
+        }
+        .zero-stage:has(> .trailer-visual[data-variant][data-ready=true]) > .thought-score {
+          inset:58% auto auto 17%;width:66%;height:34%;
+        }
       }
       .scene-mixer { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; background:#15151d; color:white; font: .76rem system-ui; }
       .scene-film { position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none; }
@@ -2683,7 +2721,8 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.cubeNotes}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.cubeNotes}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studySamples={audioMix.current?.studySamples ?? null}
+        sampleEnvelope={audioMix.current?.sampleEnvelope ?? null} trailerSampleOutput={audioMix.current?.sampleMonitor ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={null} cue={finished ? null : cue} seconds={directionSeconds} preludeSeconds={durations[FUTURIST_PRELUDE_CUE]}
@@ -2697,7 +2736,7 @@ function ModuleZero({
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
       {cue && (sceneNumber===41 || sceneNumber===42) && <PulseGeometry fan={sceneNumber===42} cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
-      {!liveSet && !coda && cue && sceneNumber!==41 && sceneNumber!==45 && hasReferenceVisual(sceneNumber) &&
+      {!liveSet && !coda && cue && sceneNumber!==41 && sceneNumber!==45 && sceneNumber!==60 && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual capture={percussionCapture} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}
          aria-label={recoveryLabel ?? "Iniciar la secuencia desde el módulo cero"} />}
@@ -2717,23 +2756,30 @@ function ModuleZero({
         beginsAt={cue?.beginsAt ?? 0} />}
       {noteScene === "fourteen" && <LiveChordTimeline histories={[noteInput.history]} live={noteInput.sounding} />}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
-      {coda && cue && <CodaProjection ballot={ballot} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
+      {coda && cue && <CodaProjection ballot={ballot} tarotSession={tarotSession} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
       {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context}
         paused={paused} analyser={spiralAnalyser} attack={extended.attack} midi={projectionMidi} />}
       {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
         ? <TypeProjection scene={extendedScene} beginsAt={cue.beginsAt} clock={cue.context} paused={paused} analyser={spiralAnalyser} attack={extended.attack} />
         : extendedScene === 60
-        ? <PrimeraVoluntad key={cue.beginsAt} clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
-            press={(id, index) => extended.press(id, extended.selected, index)} release={extended.release} />
+        ? <div className="voluntad-sequence" key={cue.beginsAt}>
+            <TrailerVisual cue={cue} seconds={directionSeconds} leadSeconds={Math.min(6, directionSeconds * .35)}
+              paused={paused} mix={spiralAnalyser} sampleOutput={audioMix.current?.sampleMonitor ?? null}
+              fallback={<PrimeraVoluntad clock={cue.context} analyser={spiralAnalyser} attack={extended.attack} paused={paused}
+                press={(id, index) => extended.press(id, extended.selected, index)} release={extended.release} />} />
+          </div>
         : extendedPlaying
         ? <ExtendedPerformanceProjection analyser={spiralAnalyser} performance={extended} scene={extendedScene}
             clock={cue.context} beginsAt={cue.beginsAt} paused={paused} midi={projectionMidi} />
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
       <AudiovisualLayers audiovisuals={audiovisuals} scene={cue ? sceneNumber : null} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
-        interaction={cameraInteraction} onStatus={setCameraStatus} />}
+        visible={projectionOverlays} scene={visibleScene} interaction={cameraInteraction} onStatus={setCameraStatus} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
-      {cue && sceneNumber===89 && <GlassRain key={cue.beginsAt} target={rainNotes} paused={paused} onComplete={()=>advanceStudy(cue.context.currentTime)} />}
+      {cue && sceneNumber===LAST_COFFEE_CUE && <>
+        <CodaVisualLead key={"lead:"+cue.beginsAt} paused={paused} tarotSession={tarotSession} />
+        <GlassRain key={cue.beginsAt} target={rainNotes} paused={paused} onComplete={()=>advanceStudy(cue.context.currentTime)} />
+      </>}
       {cue && sceneNumber===88 && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} target={rainNotes} paused={paused} />}
       {cue && sceneNumber===54 && <KeyLights source={pianoNotes} />}
       {cue && showSlots && <PianoVoiceSlots source={pianoNotes} />}
@@ -2767,7 +2813,8 @@ function ModuleZero({
           const score = ACTIVE_SCORE[index], seconds = durations[score.number];
           const recovered = score.number === recoveryCue?.number;
           const number=displaySceneNumber(score.number), percussion=score.number >= 16 && score.number <= 31 ? undefined : ritualLayer(score.number);
-          const sceneFilm = weaveEnabled && isWeaveCue(score.number) && score.number!==FUTURIST_FILM_CUE ? undefined : sceneFilms.get(score.number);
+          const sceneFilm = isAnimationOnlyCue(score.number) || (weaveEnabled && isWeaveCue(score.number) && score.number!==FUTURIST_FILM_CUE)
+            ? undefined : sceneFilms.get(score.number);
           const {min,max} = limits[score.number];
           const takeSeconds=takeBeats*60/tempoSettings.general;
           const layerType=isManualLayer(score.number) && score.number<TEMPERAMENT_SCENE ? (percussion ? "Percusión" : "Sonido") : null;
@@ -2964,6 +3011,7 @@ function ModuleZero({
             <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
               onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
             {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}
+            <AudiovisualControls audiovisuals={audiovisuals} />
             <label className="zero-subtitle-toggle">
               Activar subtítulos
               <input type="checkbox" role="switch" checked={showSubtitles}
@@ -3027,7 +3075,6 @@ function ModuleZero({
                   onChange={event=>setCameraAmount(event.currentTarget.valueAsNumber)} />
               </label>
             </details>
-            <AudiovisualControls audiovisuals={audiovisuals} />
             <LightingSender onArmedChange={setLightsArmed} durations={durations} signals={signals} paused={paused} scene={cue && sceneNumber !== null ? displaySceneNumber(sceneNumber) : null} />
             <label className="zero-subtitle-toggle">Mostrar cuatro voces
               <input type="checkbox" checked={showSlots} onChange={event=>setSlotsOverride(event.currentTarget.checked)} />
@@ -3277,6 +3324,7 @@ function Partitura860() {
       const key=event.code || event.key;
       pianoNotes.computerNote(key,note,true);
       pianoRouting.current?.computerNote(key,note,true);
+      collectProjectionNote(projectionMidi.current, note, .82);
     };
     const up = (event: KeyboardEvent) => {
       const note = computerPianoKeys[event.key.toLowerCase()];

@@ -3,7 +3,10 @@ import {hasReferenceVisual, ReferenceVisual} from "./reference-visuals";
 import { useTempo } from "./tempo";
 import { InterludeWeave } from "./interlude-weave";
 import { PreludeSphere } from "./prelude-sphere";
-import { FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, FUTURIST_TRANSITION_SECONDS } from "./show-score";
+import { FilmCubeGrid } from "./film-cube-grid";
+import { TrailerVisual, TRAILER_VISUAL_CUE, treatmentForScene } from "./trailer-visual";
+import { keyboardGesture } from "./midi-projection";
+import { FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, FUTURIST_TRANSITION_SECONDS, isAnimationOnlyCue } from "./show-score";
 import { ResonantVisuals } from "./resonant-visuals";
 import { BlueLightThreads } from "./blue-light-threads";
 import { useProjectionSignals } from "./projection-signals";
@@ -29,6 +32,7 @@ type LiveSetProps = {
   starPair?:boolean;
   fourPoles?:boolean;
   filmLayer: ReactNode;
+  trailerSampleOutput: AudioNode | null;
   loopDrawing: ReactNode;
   cue: {context:AudioContext;beginsAt:number}|null;
   seconds: number;
@@ -52,7 +56,7 @@ type LiveSetProps = {
 };
 
 const COBALT_SCENE = 79; // Ensamble psy, escena 78 visible.
-const METAL_RELIEF_SCENE = 75; // Escena 74 visible: la numeración pública omite la cue 17.
+const METAL_RELIEF_SCENE = 75; // Percusión metálica, escena 73 visible.
 const reliefTurn = 2*Math.PI;
 type ReliefFrame = {time:number; rms:number; attack:number; frequency:number};
 
@@ -210,12 +214,14 @@ function drawPrismDisc(
 
 const CRYSTAL_BASS_SCENE = 80; // Escena 79 visible · Contrabajo.
 const crystalAngles = Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)] as const);
+const crystalCells = [-2,-1,0,1,2].flatMap(q => [-2,-1,0,1,2]
+  .filter(r => Math.abs(q+r)<=2).map(r => [q,r] as const));
 const crystalPalette = ["#2852b5","#326cc4","#3f9fd8","#84cffa","#4b7cdb","#2d427c"];
 const crystalEdges = ["#687cf0","#69ceff","#a0eaed","#a6adfb","#7c53df","#3d68c5"];
 type CrystalFrame = ReliefFrame & {low:number;mid:number;high:number};
 
 function drawCrystalBass(
-  ctx:CanvasRenderingContext2D,w:number,h:number,f:CrystalFrame,bass:number,hit:number,reduced:boolean,
+  ctx:CanvasRenderingContext2D,w:number,h:number,f:CrystalFrame,bass:number,key:{note:number;strength:number},reduced:boolean,
 ) {
   const size=Math.min(w,h), unit=size*(.119+.013*bass);
   const t=reduced ? 0 : f.time;
@@ -227,41 +233,41 @@ function drawCrystalBass(
   light.addColorStop(1,"rgba(3,6,18,.96)");
   ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
   ctx.translate(cx,cy);ctx.rotate(-.14+Math.sin(t*.35)*.19);
-  for(let q=-2;q<=2;q++){
-    for(let r=-2;r<=2;r++){
-      const ring=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
-      if(ring>2)continue;
-      const x=unit*1.53*q,y=unit*Math.sqrt(3)*(r+q*.5);
-      const sweep=.5+.5*Math.cos(t*1.2-ring*.88+q*.1);
-      const spread=reduced ? .64+bass*.14 : .36+sweep*.46+bass*.16+hit*.13;
-      const rad=unit*(.96+.045*Math.sin(t*.64+ring)+bass*.07);
-      const peak=(.70-ring*.10)*(.76+.21*sweep+.22*hit);
-      const shape=crystalAngles.map(([u,v])=>[x+u*rad,y+v*rad] as const);
-      const inner=crystalAngles.map(([u,v])=>[x+u*rad*.21,y+v*rad*.21] as const);
-      ctx.beginPath();
-      shape.forEach(([px,py],i)=>i ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
-      ctx.closePath();ctx.globalAlpha=.40+peak*.25;
-      ctx.lineWidth=Math.max(.65,size*.00145);ctx.strokeStyle="#5499d1";ctx.stroke();
-      for(let face=0;face<6;face++){
-        const a=shape[face],b=shape[(face+1)%6],start=inner[face],end=inner[(face+1)%6];
-        const ox=(a[0]+b[0])*.5,oy=(a[1]+b[1])*.5;
-        const tipX=x+(ox-x)*spread,tipY=y+(oy-y)*spread;
-        const tint=(face*(ring%2 ? 5 : 1)+3+ring)%6;
-        ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(tipX,tipY);ctx.lineTo(...end);ctx.closePath();
-        ctx.globalAlpha=peak*.72;ctx.fillStyle=crystalPalette[tint];ctx.fill();
-        ctx.beginPath();ctx.moveTo(...b);ctx.lineTo(tipX,tipY);ctx.lineTo(...start);ctx.closePath();
-        ctx.globalAlpha=peak*.46;ctx.fillStyle=crystalPalette[(tint+2)%6];ctx.fill();
-        ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(tipX,tipY);ctx.lineTo(...b);
-        ctx.globalAlpha=peak*(.56+f.mid*.30);
-        ctx.lineWidth=Math.max(.7,size*.002);ctx.strokeStyle=crystalEdges[tint];ctx.stroke();
-        // A narrow spectral seam, not a flash across the projection.
-        const seam=(face+ring+12+q-r)%6;
-        ctx.beginPath();ctx.moveTo(tipX,tipY);
-        ctx.lineTo(a[0]+(b[0]-a[0])*.29,a[1]+(b[1]-a[1])*.29);
-        ctx.globalAlpha=(.21+f.high*.32+hit*.14)*peak;
-        ctx.lineWidth=Math.max(.55,size*.0014);
-        ctx.strokeStyle=["#a37aff","#e89ab8","#f6c58c","#7ff6d8","#73bcff","#9281ff"][seam];ctx.stroke();
-      }
+  const [qx,rx]=crystalCells[key.note%crystalCells.length];
+  for(const [q,r] of crystalCells){
+    const ring=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
+    const response=key.strength*Math.exp(-1.24*Math.hypot(q-qx,r-rx));
+    const x=unit*1.53*q,y=unit*Math.sqrt(3)*(r+q*.5);
+    const sweep=.5+.5*Math.cos(t*1.2-ring*.88+q*.1);
+    const spread=reduced ? .64+bass*.14 : .36+sweep*.46+bass*.16+response*.13;
+    const rad=unit*(.96+.045*Math.sin(t*.64+ring)+bass*.07);
+    const peak=(.70-ring*.10)*(.76+.21*sweep+ .22*response);
+    const shape=crystalAngles.map(([u,v])=>[x+u*rad,y+v*rad] as const);
+    const inner=crystalAngles.map(([u,v])=>[x+u*rad*.21,y+v*rad*.21] as const);
+    ctx.beginPath();
+    shape.forEach(([px,py],i)=>i ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
+    ctx.closePath();ctx.globalAlpha=.40+peak*.25;
+    ctx.lineWidth=Math.max(.65,size*.00145);ctx.strokeStyle="#5499d1";ctx.stroke();
+    for(let face=0;face<6;face++){
+      const a=shape[face],b=shape[(face+1)%6],start=inner[face],end=inner[(face+1)%6];
+      const ox=(a[0]+b[0])*.5,oy=(a[1]+b[1])*.5;
+      const noteEdge=(face+key.note)%6===0 ? response : 0;
+      const tipX=x+(ox-x)*spread,tipY=y+(oy-y)*spread-size*noteEdge*.08;
+      const tint=(face*(ring%2 ? 5 : 1)+3+ring)%6;
+      ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(tipX,tipY);ctx.lineTo(...end);ctx.closePath();
+      ctx.globalAlpha=peak*.72;ctx.fillStyle=crystalPalette[tint];ctx.fill();
+      ctx.beginPath();ctx.moveTo(...b);ctx.lineTo(tipX,tipY);ctx.lineTo(...start);ctx.closePath();
+      ctx.globalAlpha=peak*.46;ctx.fillStyle=crystalPalette[(tint+2)%6];ctx.fill();
+      ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(tipX,tipY);ctx.lineTo(...b);
+      ctx.globalAlpha=peak*(.56+f.mid*.30);
+      ctx.lineWidth=Math.max(.7,size*(.002+.004*noteEdge));ctx.strokeStyle=noteEdge>.14 ? "#ddfbff" : crystalEdges[tint];ctx.stroke();
+      // A narrow spectral seam, not a flash across the projection.
+      const seam=(face+ring+12+q-r)%6;
+      ctx.beginPath();ctx.moveTo(tipX,tipY);
+      ctx.lineTo(a[0]+(b[0]-a[0])*.29,a[1]+(b[1]-a[1])*.29);
+      ctx.globalAlpha=(.21+f.high*.32+response*.14)*peak;
+      ctx.lineWidth=Math.max(.55,size*.0014);
+      ctx.strokeStyle=["#a37aff","#e89ab8","#f6c58c","#7ff6d8","#73bcff","#9281ff"][seam];ctx.stroke();
     }
   }
   ctx.restore();
@@ -339,7 +345,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
     wave.fill(128);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, previous = -100, low = 0;
-    let breath=0, prismImpulse=0, crystalHit=0;
+    let breath=0, prismImpulse=0;
     let trailTime=-10, trailStrike=0, trailKey=3;
     const openings=[0,0,0,0];
     const cobalt = scene===COBALT_SCENE ? createCobaltProjection() : null;
@@ -355,7 +361,10 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
       if (canvas.width !== pixelsW || canvas.height !== pixelsH) {canvas.width = pixelsW; canvas.height = pixelsH;}
       ctx.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
       if (cobalt) {
-        cobalt(ctx,w,h,signals.current.beats,reduceMotion);
+        const f=signals.current;
+        const target=Math.min(1,f.rms*4.1+f.low*.64+f.mid*.2);
+        breath+=(target-breath)*(1-Math.exp(-dt*6));
+        cobalt(ctx,w,h,f.beats,breath,keyboardGesture(signals.midi,now,2.8),reduceMotion);
         return;
       }
       if (scene===TRAIL_NETWORK_SCENE) {
@@ -374,8 +383,7 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
         const f=signals.current;
         const target=Math.min(1,Math.max(0,f.low*.76+f.rms*2));
         breath+=(target-breath)*(1-Math.exp(-dt*5));
-        crystalHit+=(f.attack-crystalHit)*(1-Math.exp(-dt*(f.attack>crystalHit ? 15 : 5)));
-        drawCrystalBass(ctx,w,h,f,breath,crystalHit,reduceMotion);
+        drawCrystalBass(ctx,w,h,f,breath,keyboardGesture(signals.midi,now,3.5),reduceMotion);
         return;
       }
       if (scene===PRISM_DISC_SCENE) {
@@ -403,11 +411,14 @@ function SoundDrawing({scene, analyser, paused, bpm, fourPoles, starPair, flower
       if (paper && scene===81) {
         const target=Math.min(1,signals.current.rms*6);
         breath+=(target-breath)*(1-Math.exp(-dt*3));
-        drawPaper(ctx,w,h,signals.current.time,breath,reduceMotion);
+        drawPaper(ctx,w,h,signals.current.time,breath,keyboardGesture(signals.midi,now,3),reduceMotion);
         return;
       }
       if (flower && scene===83) {
-        drawFlower(ctx,w,h,signals.current.time,Math.min(1,signals.current.rms*4),reduceMotion);
+        const f=signals.current;
+        const target=Math.min(1,f.rms*4.1+f.low*.46);
+        breath+=(target-breath)*(1-Math.exp(-dt*4));
+        drawFlower(ctx,w,h,f.time,breath,keyboardGesture(signals.midi,now,3),reduceMotion);
         return;
       }
       if (starPair && scene===65) {
@@ -533,6 +544,8 @@ const style = `
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
 .live-set:is([data-sphere],[data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief],[data-prism-disc],[data-crystal-bass],[data-trail-network],[data-cobalt]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.trailer-visual[data-ready=false] {visibility:hidden;}
+.live-set:has(>.trailer-visual[data-ready=true]) .live-set-heading {top:auto;bottom:3%;left:3%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 6px #000;}
 .live-set[data-flower] .live-set-heading {color:#243452;text-shadow:0 1px 4px #dce2f6;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
@@ -559,7 +572,9 @@ export function LiveSetProjection(props: LiveSetProps) {
   const contact = scene === FUTURIST_CONTACT_CUE;
   const sphere = scene === FUTURIST_PRELUDE_CUE || contact;
   const sphereCue = sphere ? props.cue : null;
-  const weaveActive = !sphere && signals.weave !== null;
+  const film = scene === FUTURIST_FILM_CUE;
+  const animationOnly = isAnimationOnlyCue(scene);
+  const weaveActive = !sphere && !film && signals.weave !== null;
   const fade = contact ? "out" : scene === FUTURIST_FILM_CUE ? "in" : null;
   const projection = useRef<HTMLDivElement>(null);
   const context = props.cue?.context, beginsAt = props.cue?.beginsAt, seconds = props.seconds;
@@ -590,23 +605,34 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
+  const drawing = <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair}
+    fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />;
+  const treatment = treatmentForScene(scene);
+  const weave = weaveActive && props.cue
+    ? <InterludeWeave scene={scene} cue={props.cue} seconds={seconds} paused={paused} />
+    : null;
   return <div ref={projection} className="live-set" data-scene={scene} data-projection-fade={fade ?? undefined} data-sphere={!!sphereCue || undefined} data-family={family} data-cobalt={scene===COBALT_SCENE || undefined} data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
     {tunnel && <ResonantVisuals scene={54} signals={signals} paused={paused} tunnelSeconds={props.seconds} />}
     {sphereCue ? <PreludeSphere cue={sphereCue} seconds={props.seconds} paused={paused} bpm={bpm}
-        clock={props.pulseClock} output={props.studyOutput} previousSeconds={contact ? props.preludeSeconds : 0} />
-      : weaveActive && props.cue ? <InterludeWeave scene={scene} cue={props.cue} seconds={props.seconds} paused={paused} />
-      : scene===74 && props.folds ? <FoldProjection paused={paused} meter={meter} />
+        clock={props.pulseClock} output={contact ? props.studyOutput : null} previousSeconds={contact ? props.preludeSeconds : 0} />
+      : film && props.cue ? <FilmCubeGrid key={props.cue.beginsAt} paused={paused} />
+      : treatment && props.cue ? <TrailerVisual key={scene + ':' + beginsAt} treatment={treatment}
+        cue={props.cue} seconds={seconds} paused={paused} mix={analyser} sampleOutput={props.trailerSampleOutput}
+        fallback={weave ?? drawing} />
+      : weave ? weave
+      : scene===74 && props.folds ? <FoldProjection key={beginsAt} paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
       : study ? <ReactiveStudy key={study} study={study} paused={paused} />
-      : <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+      : scene === TRAILER_VISUAL_CUE && props.cue ? <TrailerVisual key={beginsAt} cue={props.cue} seconds={seconds} paused={paused}
+        mix={analyser} sampleOutput={props.trailerSampleOutput} fallback={drawing} /> : drawing}
     {scene===44 && <BlueLightThreads paused={paused} />}
     {layers && props.loopDrawing}
     {!sphereCue && !tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&
       <ReferenceVisual scene={scene} clock={props.cue.context} beginsAt={props.cue.beginsAt} duration={props.seconds} paused={paused}/>}
-    {scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}
-    <div className="live-set-heading">{scene===88 ? "Antesala" : scene===89 ? "El último café" : title}</div>
+    {!animationOnly && scene!==68 && <StimulusBar scene={scene} weave={weaveActive} paused={paused} room={scene===89 && props.room} />}
+    {!animationOnly && <div className="live-set-heading">{scene===88 ? "Antesala" : scene===89 ? "El último café" : title}</div>}
     {layers && <div className="live-set-center" data-take-status={props.takeStatus} data-slot={props.slot===null?undefined:props.slot+1}>
       {props.takeStatus==="Próximo compás" && props.slot!==null
         ? <strong aria-label={"Preparar sample "+(props.slot+1)}>S{props.slot+1}</strong>

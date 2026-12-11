@@ -1,0 +1,66 @@
+.page {
+  box-sizing: border-box;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 3.5rem);
+  color: #f7efe4;
+  background: radial-gradient(ellipse at 33% 35%, #262c36, #0e1620 56%, #080c14);
+  font-family: Georgia, serif;
+}
+
+.reading {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: clamp(1.2rem, 4vw, 5rem);
+  width: min(100%, 64rem);
+}
+
+.art {
+  position: relative;
+  width: min(100%, 19rem, 38svh);
+  aspect-ratio: 7 / 11;
+  filter: drop-shadow(0 .8rem 1.6rem #0008);
+}
+
+.art img { object-fit: contain; }
+
+.text { text-align: center; max-width: 32rem; }
+
+.text h1, .status h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 6vw, 3.3rem);
+  font-weight: 500;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.text p, .status p {
+  margin: .9rem 0 0;
+  color: #e4d4c0;
+  font-size: clamp(1.12rem, 3.5vw, 1.61rem);
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.status { text-align: center; }
+
+.status button {
+  margin-top: 1.25rem;
+  padding: .65rem 1.2rem;
+  border: 1px solid #c5a37b;
+  border-radius: .28rem;
+  background: #242a33;
+  color: #fff1dd;
+  font: 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.status button:focus-visible { outline: 2px solid #f9cb9d; outline-offset: 4px; }
+
+@media (min-width: 760px) {
+  .reading { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .art { width: min(100%, 21rem, 50svh); }
+  .text { text-align: left; justify-self: start; }
+}

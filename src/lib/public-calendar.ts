@@ -37,11 +37,11 @@ const PUBLIC_EVENTS: readonly PublicCalendarEvent[] = [
   {
     id: "primera-voluntad-posadas-2026",
     date: "2026-12-12",
-    time: "Horario por confirmar",
+    time: "19:30",
     title: "Ø Primera voluntad",
     place: "Silicon Misiones · Posadas",
     category: "shows",
-    allDay: true,
+    allDay: false,
     festival: "Multiversos 2026",
     description: "Pablo Cieslik lleva la performance de arte generativo audiovisual a Silicon Misiones.",
     flyer: {

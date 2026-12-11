@@ -153,13 +153,14 @@ function phaseInCycle(time:number, cycle:number) {
   return phase<1e-9 || cycle-phase<1e-9 ? 0 : phase;
 }
 
-export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studySamples, sampleEnvelope, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds, preludeSeconds}: {
+export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studySamples, sampleEnvelope, studyDuration, takeBeats, onStudyComplete, studyMetronome, trailerSampleOutput, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds, preludeSeconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number}, downbeat?:number)=>void;
   filmLayer: ReactNode;
   narrationOutput: GainNode|null;
   rubikNotes: RubikNotes;
   studyDuration:number; takeBeats:number; onStudyComplete:(at:number)=>void;
+  trailerSampleOutput: AudioNode | null;
   studyMetronome: boolean; studyOutput: GainNode | null; studySamples: GainNode | null; sampleEnvelope: GainNode | null; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number; preludeSeconds: number;
   roomAnalyser: {current:AnalyserNode|null};
@@ -1238,7 +1239,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     {liveSet && liveSet>40 && liveSet!==41 && liveSet!==53 && analyser && <LiveSetProjection hand={hand} loopDrawing={automatic && cue && loopOrbits ? <LoopOrbits context={cue.context}
         clips={currentClips} voices={voices} notes={loopGestures} slot={takeSlot(takeScene)}
         paused={paused} audible={loopVolume > 0} /> : null} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={filmLayer} cue={cue} seconds={seconds} scene={liveSet} title={SCENE_INSTRUMENT_NAMES[liveSet]}
-      analyser={analyser} studyOutput={studyOutput} pulseClock={clock} preludeSeconds={preludeSeconds} paused={paused} meter={meter} bars={bars} bpm={bpm}
+      analyser={analyser} trailerSampleOutput={trailerSampleOutput} studyOutput={studyOutput} pulseClock={clock} preludeSeconds={preludeSeconds} paused={paused} meter={meter} bars={bars} bpm={bpm}
       position={position} recording={state==="recording" && !waiting} waiting={waiting} countIn={activeCount}
       slot={currentTake?.slot ?? null} takeStatus={takeStatus}
       room={false}/>}

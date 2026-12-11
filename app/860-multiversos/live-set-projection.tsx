@@ -4,6 +4,7 @@ import { useTempo } from "./tempo";
 import { InterludeWeave } from "./interlude-weave";
 import { PreludeSphere } from "./prelude-sphere";
 import { FilmCubeGrid } from "./film-cube-grid";
+import { TrailerVisual, TRAILER_VISUAL_CUE } from "./trailer-visual";
 import { keyboardGesture } from "./midi-projection";
 import { FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, FUTURIST_TRANSITION_SECONDS, isAnimationOnlyCue } from "./show-score";
 import { ResonantVisuals } from "./resonant-visuals";
@@ -31,6 +32,7 @@ type LiveSetProps = {
   starPair?:boolean;
   fourPoles?:boolean;
   filmLayer: ReactNode;
+  trailerSampleOutput: AudioNode | null;
   loopDrawing: ReactNode;
   cue: {context:AudioContext;beginsAt:number}|null;
   seconds: number;
@@ -542,6 +544,8 @@ const style = `
 .live-set-heading {position:absolute;left:clamp(1.5rem,7%,7rem);top:clamp(2.6rem,12%,6.5rem);max-width:85%;color:inherit;font-size:clamp(1.7rem,5.6cqw,5.4rem);line-height:1.02;letter-spacing:-.035em;}
 .live-set[data-scene="68"] .live-set-heading {top:auto;bottom:4%;font-size:clamp(1rem,2.4cqw,2rem);background:#070b10d9;padding:.18em .35em;}
 .live-set:is([data-sphere],[data-resonant],[data-weave],[data-four-poles],[data-star-pair],[data-folds],[data-flower],[data-paper],[data-study],[data-metal-relief],[data-prism-disc],[data-crystal-bass],[data-trail-network],[data-cobalt]) .live-set-heading {top:auto;bottom:clamp(.7rem,3%,2rem);left:clamp(.7rem,3%,2rem);max-width:52%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 5px #000,0 1px 12px #000;pointer-events:none;}
+.trailer-visual[data-ready=false] {visibility:hidden;}
+.live-set:has(>.trailer-visual[data-ready=true]) .live-set-heading {top:auto;bottom:3%;left:3%;font-size:clamp(.86rem,1.55cqw,1.45rem);text-shadow:0 1px 6px #000;}
 .live-set[data-flower] .live-set-heading {color:#243452;text-shadow:0 1px 4px #dce2f6;}
 .live-set-center {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(.2rem,1.25cqh,1rem);text-align:center;pointer-events:none;}
 .live-set-center strong {font-family:system-ui,sans-serif;font-size:clamp(3rem,min(30cqh,24cqw),12rem);line-height:.94;letter-spacing:-.06em;font-weight:650;font-variant-numeric:tabular-nums;color:#eefff9;}
@@ -601,6 +605,8 @@ export function LiveSetProjection(props: LiveSetProps) {
   const layers = scene >= 32 && scene <= 39;
   const family = scene >= 88 ? "cierre" : scene >= 80 ? "tango" : scene >= 70 ? "psy" : layers ? "capas" : "estilos";
   const pulse = position%meter+1, bar = Math.floor(position/meter)+1;
+  const drawing = <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair}
+    fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />;
   return <div ref={projection} className="live-set" data-scene={scene} data-projection-fade={fade ?? undefined} data-sphere={!!sphereCue || undefined} data-family={family} data-cobalt={scene===COBALT_SCENE || undefined} data-trail-network={scene===TRAIL_NETWORK_SCENE || undefined} data-crystal-bass={scene===CRYSTAL_BASS_SCENE || undefined} data-prism-disc={scene===PRISM_DISC_SCENE || undefined} data-metal-relief={scene===METAL_RELIEF_SCENE || undefined} data-study={study} data-hand={scene===86 && props.hand || undefined} data-paper={scene===81 && props.paper || undefined} data-flower={scene===83 && props.flower || undefined} data-tunnel-active={tunnel || undefined} data-folds={scene===74 && props.folds || undefined} data-star-pair={scene===65 && props.starPair || undefined} data-four-poles={scene===76 && props.fourPoles || undefined} data-weave={weaveActive || undefined} data-resonant={resonant || undefined} role="group" aria-label={title}>
     <style>{style}</style>
     {props.filmLayer}
@@ -612,7 +618,8 @@ export function LiveSetProjection(props: LiveSetProps) {
       : scene===74 && props.folds ? <FoldProjection key={beginsAt} paused={paused} meter={meter} />
       : tunnel ? null : resonant ? <ResonantVisuals scene={scene} signals={signals} paused={paused} />
       : study ? <ReactiveStudy key={study} study={study} paused={paused} />
-      : <SoundDrawing hand={props.hand} paper={props.paper} flower={props.flower} starPair={props.starPair} fourPoles={props.fourPoles} scene={scene} analyser={analyser} paused={paused} bpm={bpm} />}
+      : scene === TRAILER_VISUAL_CUE && props.cue ? <TrailerVisual key={beginsAt} cue={props.cue} seconds={seconds} paused={paused}
+        mix={analyser} sampleOutput={props.trailerSampleOutput} fallback={drawing} /> : drawing}
     {scene===44 && <BlueLightThreads paused={paused} />}
     {layers && props.loopDrawing}
     {!sphereCue && !tunnel && !weaveActive && props.cue && hasReferenceVisual(scene) &&

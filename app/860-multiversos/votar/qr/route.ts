@@ -1,4 +1,6 @@
 import makeQR from "qrcode-generator";
+import {TAROT_ROUTE} from "../../tarot-links";
+import {publicShowOrigin} from "../../public-show-origin";
 
 export function GET(request: Request) {
   const url = new URL(request.url);
@@ -6,7 +8,8 @@ export function GET(request: Request) {
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(session)) {
     return new Response("La sesión no es válida.", { status: 400 });
   }
-  const join = new URL("/860-multiversos/votar", url.origin);
+  const destination = url.searchParams.get("kind") === "tarot" ? TAROT_ROUTE : "/860-multiversos/votar";
+  const join = new URL(destination, publicShowOrigin(request));
   join.searchParams.set("s", session);
   const code = makeQR(0, "M");
   code.addData(join.href);

@@ -112,7 +112,7 @@ const cues = [
   [96, "Segunda votación", 28], [97, "Segundo eco", 12], [98, "Resonancia", 8],
   [99, "Remanso", 9], [100, "Última votación", 28], [101, "Último eco", 12],
   [102, "Distancia", 8], [103, "Decantación", 8], [104, "Memoria", 8],
-  [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "La Cabaña de los Muñecos", 11],
+  [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "Silicon Misiones / Festival Multiversos", 11],
   [108, "Al público", 10], [109, "Última luz", 8], [110, "Reposo", 8], [111, "Fin", 7], [BLACKOUT_CUE, "Pantalla negra", 0],
 ] as const;
 

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {encodeVote, isRound} from "../../860-multiversos/coda-ballot";
+import { publicShowOrigin } from "../../860-multiversos/public-show-origin";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({error:"Origen inválido."},{status:403});
+  if (origin && origin !== publicShowOrigin(request)) return NextResponse.json({error:"Origen inválido."},{status:403});
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return NextResponse.json({error:"Se requiere JSON."},{status:415});
   if (Number(request.headers.get("content-length"))>2048) return NextResponse.json({error:"Solicitud demasiado grande."},{status:413});
   try {

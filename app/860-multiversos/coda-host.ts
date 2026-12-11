@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {applyWinner, ballotRequest, DEFAULT_ATMOSPHERE, isRound, type Ballot, type Host} from "./coda-ballot";
+import {LAST_COFFEE_CUE} from "./show-score";
 
 type Cue = {scene:number; beginsAt:number; duration:number; clock:AudioContext|null};
 
@@ -46,7 +47,7 @@ export function useHostedBallot(cue:Cue) {
       try {
         const {scene,beginsAt,duration}=desired.current;
         if(!location.protocol.startsWith("http")){setIssue(true);return;}
-        if(!created && scene>=90 && scene<=100){
+        if(!created && scene>=LAST_COFFEE_CUE && scene<=100){
           credentials??={session:crypto.randomUUID(),hostToken:crypto.randomUUID()};
           const result=await ballotRequest<Host>(credentials.session,{action:"create",hostToken:credentials.hostToken},abort.signal);
           credentials=result;created=true;

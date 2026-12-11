@@ -26,6 +26,7 @@ import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "
 import { previousSceneDurations } from "./previous-durations";
 import { CodaProjection, CodaVisualLead } from "./coda-projection";
 import { useHostedBallot } from "./coda-host";
+import { isTarotId } from "./tarot-links";
 import { studyForScene } from "./reactive-studies";
 import { LightingSender } from "./lighting-sender";
 import { atmosphereLabel } from "./coda-ballot";
@@ -1407,6 +1408,7 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
 }
 
 const CAMERA_FIRST_SCENE = 60;
+const TAROT_DECK_STORAGE = "860:tarot:stage-session";
 const CAMERA_MESSAGES: Record<CameraStatus,string> = {
   off:"", live:"", opening:"Activando cámara…",
   permission:"Habilitá el permiso de cámara y volvé a activarla.",
@@ -1496,6 +1498,7 @@ function ModuleZero({
   const sharedTakeBeats=sharedTakeSelection===32 ? 32 : 16;
   const studyLength=(scene:number)=>scene===31 ? Math.max(16,studyLengths[31] ?? 64) : sharedTakeBeats;
   const [rainNotes,setRainNotes]=useSavedSetting("rainNotes",32);
+  const [tarotSession,setTarotSession]=useState<string|null>(null);
   const [savedTakeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeatsV2", () => {
     try {
       const previous = JSON.parse(localStorage.getItem(SETTINGS_PREFIX + "scoredTakeBeats") ?? "null");
@@ -1712,6 +1715,8 @@ function ModuleZero({
 
   const reset = useCallback(() => {
     stop();
+    setTarotSession(null);
+    try { sessionStorage.removeItem(TAROT_DECK_STORAGE); } catch { /* Storage can be blocked. */ }
     stopArmed.current = false;
     autoCameraStarted.current = false;
     setCameraStatus("off");
@@ -2143,7 +2148,18 @@ function ModuleZero({
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
   const coda = finished ? 111 : extendedScene !== null && extendedScene >= CODA_ENTRY_CUE && !blackout ? extendedScene as CodaScene : null;
-  const ballot=useHostedBallot({scene:coda??0,clock:cue?.context??null,beginsAt:cue?.beginsAt??0,duration:coda ? extendedSeconds[coda] : 0});
+  const tarotCue = sceneNumber === LAST_COFFEE_CUE || coda === CODA_ENTRY_CUE;
+  const ballot=useHostedBallot({scene:coda??(tarotCue ? LAST_COFFEE_CUE : 0),clock:cue?.context??null,
+    beginsAt:cue?.beginsAt??0,duration:coda ? extendedSeconds[coda] : 0});
+  useEffect(() => {
+    if (!tarotCue || tarotSession) return;
+    let previous: string | null = null;
+    try { previous = sessionStorage.getItem(TAROT_DECK_STORAGE); } catch { /* Storage can be blocked. */ }
+    const deck = isTarotId(previous) ? previous : ballot.session;
+    if (!deck) return;
+    setTarotSession(deck);
+    try { sessionStorage.setItem(TAROT_DECK_STORAGE, deck); } catch { /* Storage can be blocked. */ }
+  }, [tarotCue, tarotSession, ballot.session]);
   const extendedDark = coda !== null || extendedScene === 16 || isTimbreScene(extendedScene) || liveSet !== null;
   const totalSeconds = durations.reduce((sum, seconds) => sum + seconds, 0);
   const cueStarts = useMemo(() => {
@@ -2720,7 +2736,7 @@ function ModuleZero({
         beginsAt={cue?.beginsAt ?? 0} />}
       {noteScene === "fourteen" && <LiveChordTimeline histories={[noteInput.history]} live={noteInput.sounding} />}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
-      {coda && cue && <CodaProjection ballot={ballot} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
+      {coda && cue && <CodaProjection ballot={ballot} tarotSession={tarotSession} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
       {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context}
         paused={paused} analyser={spiralAnalyser} attack={extended.attack} midi={projectionMidi} />}
       {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
@@ -2737,7 +2753,7 @@ function ModuleZero({
         visible={projectionOverlays} scene={visibleScene} interaction={cameraInteraction} onStatus={setCameraStatus} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
       {cue && sceneNumber===LAST_COFFEE_CUE && <>
-        <CodaVisualLead key={"lead:"+cue.beginsAt} paused={paused} />
+        <CodaVisualLead key={"lead:"+cue.beginsAt} paused={paused} tarotSession={tarotSession} />
         <GlassRain key={cue.beginsAt} target={rainNotes} paused={paused} onComplete={()=>advanceStudy(cue.context.currentTime)} />
       </>}
       {cue && sceneNumber===88 && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} target={rainNotes} paused={paused} />}

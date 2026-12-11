@@ -1,0 +1,224 @@
+[
+  {
+    "id": "arcanos-00-el-loco",
+    "nombre": "El Loco",
+    "imagen": "arcanos/00-el-loco.webp",
+    "frase": "Salí con el bolsillo liviano. El mapa termina donde empieza lo que todavía no sabés dibujar."
+  },
+  {
+    "id": "arcanos-1-el-asador-maestro",
+    "nombre": "El Asador Maestro",
+    "imagen": "arcanos/1-el-asador-maestro.webp",
+    "frase": "El fuego me enseñó a leer los tiempos. Aunque todo pida otra actualización, hay ideas que crecen mejor al calor de una conversación."
+  },
+  {
+    "id": "arcanos-2-la-sacerdotisa",
+    "nombre": "La Sacerdotisa",
+    "imagen": "arcanos/2-la-sacerdotisa.webp",
+    "frase": "Custodio lo que queda entre dos señales. Antes de pedirle una respuesta a la pantalla, escuchá la pregunta que todavía no tiene nombre."
+  },
+  {
+    "id": "arcanos-3-la-emperatriz",
+    "nombre": "La Emperatriz",
+    "imagen": "arcanos/3-la-emperatriz.webp",
+    "frase": "Dejo crecer lo que llega sin etiquetas. Regá esa idea que todavía no encontró en qué idioma florecer."
+  },
+  {
+    "id": "arcanos-4-el-emperador",
+    "nombre": "El Emperador",
+    "imagen": "arcanos/4-el-emperador.webp",
+    "frase": "Levanto la estructura para que algo pueda moverse. Dejale una puerta al plan que te dio estabilidad."
+  },
+  {
+    "id": "arcanos-5-el-hierofante",
+    "nombre": "El Hierofante",
+    "imagen": "arcanos/5-el-hierofante.webp",
+    "frase": "Guardo saberes que pasaron de mano en mano. Probá lo que heredaste con una pregunta nueva."
+  },
+  {
+    "id": "arcanos-6-los-enamorados",
+    "nombre": "Los Enamorados",
+    "imagen": "arcanos/6-los-enamorados.webp",
+    "frase": "Dos voces pueden crear un tercer idioma. Elegí la conversación que te deja seguir cambiando."
+  },
+  {
+    "id": "arcanos-7-el-carro",
+    "nombre": "El Carro",
+    "imagen": "arcanos/7-el-carro.webp",
+    "frase": "Avanzo con fuerzas que tiran distinto. Hay caminos que recién aparecen cuando soltás un poco el volante."
+  },
+  {
+    "id": "arcanos-8-la-justicia",
+    "nombre": "La Justicia",
+    "imagen": "arcanos/8-la-justicia.webp",
+    "frase": "Pongo la imagen de un lado y lo que deja afuera del otro. Mirá qué pesa en tu próxima decisión."
+  },
+  {
+    "id": "arcanos-9-el-ermitanio",
+    "nombre": "El Ermitaño",
+    "imagen": "arcanos/9-el-ermitanio.webp",
+    "frase": "Mi luz alcanza para un paso. Bajá un rato el ruido y seguí la parte de la pregunta que aún brilla."
+  },
+  {
+    "id": "arcanos-10-la-rueda-de-la-fortuna",
+    "nombre": "La Rueda de la Fortuna",
+    "imagen": "arcanos/10-la-rueda-de-la-fortuna.webp",
+    "frase": "Doy otra vuelta con los mismos materiales. Si el dibujo vuelve, probá cambiar el punto desde el que lo mirás."
+  },
+  {
+    "id": "arcanos-11-la-fuerza",
+    "nombre": "La Fuerza",
+    "imagen": "arcanos/11-la-fuerza.webp",
+    "frase": "El puma escucha mi calma. Antes de subir el volumen, probá qué se mueve cuando aflojás la mano."
+  },
+  {
+    "id": "arcanos-12-el-colgado",
+    "nombre": "El Colgado",
+    "imagen": "arcanos/12-el-colgado.webp",
+    "frase": "Desde acá, el cielo parece otro soporte. Dejá la imagen dada vuelta un rato y mirá qué empieza a leerse."
+  },
+  {
+    "id": "arcanos-13-la-mort",
+    "nombre": "La Muerte",
+    "imagen": "arcanos/13-la-mort.jpg",
+    "frase": "Cargo una bandera rota. A veces alcanza con rescatar un hilo para empezar a tejer otra cosa."
+  },
+  {
+    "id": "arcanos-14-la-templanza",
+    "nombre": "La Templanza",
+    "imagen": "arcanos/14-la-templanza.webp",
+    "frase": "Paso la misma agua entre dos recipientes. Mezclá una herramienta nueva con un gesto que tus manos ya conocen."
+  },
+  {
+    "id": "arcanos-15-thedev",
+    "nombre": "El Diablo",
+    "imagen": "arcanos/15-thedev.webp",
+    "frase": "Sé cuánto atrae una pantalla encendida. Interrumpí el bucle un instante y fijate qué más te llama por tu nombre."
+  },
+  {
+    "id": "arcanos-16-la-torre",
+    "nombre": "La Torre",
+    "imagen": "arcanos/16-la-torre.webp",
+    "frase": "Mi grieta llegó antes que el plano nuevo. Asomate por donde falló la estructura y tomá nota de lo que ves."
+  },
+  {
+    "id": "arcanos-17-la-estrella",
+    "nombre": "La Estrella",
+    "imagen": "arcanos/17-la-estrella.webp",
+    "frase": "Brillo lejos, lo suficiente para orientar la marcha. Volvé a esa señal chica que había quedado fuera del encuadre."
+  },
+  {
+    "id": "arcanos-18-la-luna",
+    "nombre": "La Luna",
+    "imagen": "arcanos/18-la-luna.webp",
+    "frase": "Trabajo con reflejos y sombras. Si una forma cambia cuando te acercás, quedate a ver qué aparece."
+  },
+  {
+    "id": "arcanos-19-el-sol",
+    "nombre": "El Sol",
+    "imagen": "arcanos/19-el-sol.webp",
+    "frase": "Alumbro las manos que hicieron la imagen. Compartí lo que descubriste y dejá que alguien le encuentre otro uso."
+  },
+  {
+    "id": "arcanos-20-el-juicio",
+    "nombre": "El Juicio",
+    "imagen": "arcanos/20-el-juicio.webp",
+    "frase": "Hago sonar lo que quedó en el archivo. Abrí una versión vieja con los oídos de hoy."
+  },
+  {
+    "id": "arcanos-21-el-mundo",
+    "nombre": "El Mundo",
+    "imagen": "arcanos/21-el-mundo.webp",
+    "frase": "Cuando termina mi vuelta, el borde se vuelve entrada. Llevá algo de este recorrido al próximo."
+  },
+  {
+    "id": "copas-01-copas-malbec",
+    "nombre": "As de Copas",
+    "imagen": "copas/01-copas-malbec.webp",
+    "frase": "En esta copa empieza a respirar algo nuevo. Dejá espacio para el sabor que todavía no sabés explicar."
+  },
+  {
+    "id": "copas-2-de-copas-cabernet-sauvignon",
+    "nombre": "2 de Copas",
+    "imagen": "copas/2-de-copas-cabernet-sauvignon.webp",
+    "frase": "Pongo dos copas en la misma mesa. Preguntale al otro qué color tiene eso que vos siempre llamaste por un número."
+  },
+  {
+    "id": "copas-3-de-copas-vino-dulce",
+    "nombre": "3 de Copas",
+    "imagen": "copas/3-de-copas-vino-dulce.webp",
+    "frase": "El vino dulce se entiende mejor entre varias voces. Invitá a alguien a seguir el dibujo donde vos lo dejaste abierto."
+  },
+  {
+    "id": "copas-4-de-copas-cabernet-franc",
+    "nombre": "4 de Copas",
+    "imagen": "copas/4-de-copas-cabernet-franc.webp",
+    "frase": "La copa quieta también cambia con la luz. Girala apenas y mirá qué te habías acostumbrado a pasar por alto."
+  },
+  {
+    "id": "copas-5-de-copas-syrah",
+    "nombre": "5 de Copas",
+    "imagen": "copas/5-de-copas-syrah.webp",
+    "frase": "Queda vino en el borde de lo perdido. Antes de vaciar el archivo, fijate qué se puede transformar con ese resto."
+  },
+  {
+    "id": "copas-6-de-copas-inocencia-con-bonarda",
+    "nombre": "6 de Copas",
+    "imagen": "copas/6-de-copas-inocencia-con-bonarda.webp",
+    "frase": "Traigo un sabor que conociste antes de ponerle nombre. Volvé a jugar con la herramienta como si recién te la prestaran."
+  },
+  {
+    "id": "copas-7-de-copas-torrontes",
+    "nombre": "7 de Copas",
+    "imagen": "copas/7-de-copas-torrontes.webp",
+    "frase": "Tengo varias copas y ninguna se ve igual desde lejos. Probá un sorbo de una idea antes de coleccionarlas todas."
+  },
+  {
+    "id": "copas-8-de-copas-tempranillo",
+    "nombre": "8 de Copas",
+    "imagen": "copas/8-de-copas-tempranillo.webp",
+    "frase": "Dejo una copa a medio terminar para escuchar lo que pasa afuera. Hay búsquedas que empiezan cuando cerrás una ventana."
+  },
+  {
+    "id": "copas-9-de-copas-champagne",
+    "nombre": "9 de Copas",
+    "imagen": "copas/9-de-copas-champagne.webp",
+    "frase": "Mis burbujas duran poco. Festejá el hallazgo y guardá una pregunta para cuando baje la espuma."
+  },
+  {
+    "id": "copas-10-de-copas-bendiciones-sangria",
+    "nombre": "10 de Copas",
+    "imagen": "copas/10-de-copas-bendiciones-sangria.webp",
+    "frase": "Una jarra reúne sabores que solos no se parecían. Llevá tu parte a la mesa y mirá qué receta cambia."
+  },
+  {
+    "id": "copas-11-de-copas-sommelier",
+    "nombre": "Sota de Copas (Sommelier)",
+    "imagen": "copas/11-de-copas-sommelier.webp",
+    "frase": "Huelo primero, pongo nombre después. Dale a lo que encontraste tiempo para sorprenderte antes de clasificarlo."
+  },
+  {
+    "id": "copas-12-de-copas-blend",
+    "nombre": "Caballo de Copas (Blend)",
+    "imagen": "copas/12-de-copas-blend.webp",
+    "frase": "Viajo con una mezcla que cambia en el camino. Probá unir dos cosas que en el menú figuraban separadas."
+  },
+  {
+    "id": "bastos-1-de-bastos",
+    "nombre": "As de Bastos",
+    "imagen": "bastos/1-de-bastos.webp",
+    "frase": "Tengo la energía de una rama recién cortada. Hacé la primera marca, aunque todavía no sepas qué va a sostener."
+  },
+  {
+    "id": "bastos-2-de-bastos",
+    "nombre": "2 de Bastos (El Ombú)",
+    "imagen": "bastos/2-de-bastos.webp",
+    "frase": "Desde el ombú se ven dos caminos. Llevá tu idea hasta donde empieza el sendero que menos conocés."
+  },
+  {
+    "id": "bastos-3-de-bastos",
+    "nombre": "3 de Bastos",
+    "imagen": "bastos/3-de-bastos.webp",
+    "frase": "Alzo tres ramas hacia lo abierto. Mandá tu boceto un poco más lejos y escuchá qué vuelve con otro viento."
+  }
+]

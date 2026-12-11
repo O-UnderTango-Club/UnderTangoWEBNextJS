@@ -6,11 +6,12 @@ import {hasReferenceVisual, ReferenceVisual} from "./reference-visuals";
 import {useCodaInstrument} from "./coda-audio";
 import {CODA_ENTRY_CUE, SHOW_SCORE} from "./show-score";
 import type {PerformanceInput} from "./performance-notes";
+import {TAROT_ROUTE} from "./tarot-links";
 
 const credits:Record<number,[string,string]> = {
   105:["Dirección e interpretación","Pablo Cieslik"],
   106:["Producción","Ø UnderTango Club"],
-  107:["Gracias por recibirnos","La Cabaña de los Muñecos"],
+  107:["Gracias por recibirnos","Silicon Misiones / Festival Multiversos"],
   108:["A quienes escucharon y eligieron","Gracias"],
 };
 const style = `
@@ -37,6 +38,7 @@ const style = `
 .coda-visual-lead>div{position:absolute;inset:0;}
 .coda-visual-lead h2{position:absolute;right:5%;bottom:13%;margin:0;color:#f3e7df;
   font:400 clamp(1.15rem,4cqw,3.4rem)/1.1 Georgia,serif;text-shadow:0 2px 13px #010710;}
+.coda-visual-lead .coda-qr{position:absolute;right:5%;bottom:23%;width:min(28cqw,36cqh,17rem);pointer-events:auto;}
 @keyframes coda-lead-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.coda-wave{animation:none;opacity:.3;transform:translate(-50%,-50%) scale(.85)}}
 @container(max-width:430px){.coda-invite{inset:17% 5% 6%;gap:3%;grid-template-columns:1fr 1fr;}.coda-stage h2{font-size:clamp(1.4rem,7cqw,2.1rem)}.coda-qr{width:min(100%,48cqh);}}
@@ -48,7 +50,18 @@ function CodaField({ period, paused }:{period:number;paused:boolean}) {
     <i key={i} className="coda-wave" style={{animationDelay:(-i*period/5)+"s",animationPlayState:paused?"paused":"running"}}/>)}</div>;
 }
 
-export function CodaVisualLead({ paused }:{paused:boolean}) {
+function CodaQr({session, mode}:{session:string; mode:"tarot"|"vote"}) {
+  const tarot = mode === "tarot";
+  const query = "?s=" + encodeURIComponent(session);
+  const href = (tarot ? TAROT_ROUTE : "/860-multiversos/votar") + query;
+  return <a className="coda-qr" data-qr-kind={mode} href={href} target="_blank" rel="noreferrer"
+    aria-label={tarot ? "Sacar una carta del Tarot Argentino" : "Abrir votación del público"}>
+    <img src={"/860-multiversos/votar/qr" + query + (tarot ? "&kind=tarot" : "")}
+      alt={tarot ? "QR del Tarot Argentino" : "QR de votación de esta función"} width={330} height={330} />
+  </a>;
+}
+
+export function CodaVisualLead({ paused, tarotSession }:{paused:boolean;tarotSession:string|null}) {
   const period = motionSeconds[DEFAULT_ATMOSPHERE.groove];
   return <div className="coda-visual-lead" data-coda-lead={CODA_ENTRY_CUE}
     style={{"--coda-color":INKS[DEFAULT_ATMOSPHERE.color],"--coda-period":period+"s","--coda-light":.58,
@@ -56,9 +69,10 @@ export function CodaVisualLead({ paused }:{paused:boolean}) {
     <style>{style}</style>
     <CodaField period={period} paused={paused}/>
     <h2>{SHOW_SCORE[CODA_ENTRY_CUE].title}</h2>
+    {tarotSession && <CodaQr mode="tarot" session={tarotSession} />}
   </div>;
 }
-type Props={ballot:ReturnType<typeof useHostedBallot>;scene:number;clock:AudioContext;beginsAt:number;duration:number;output:GainNode|null;scoreOutput:GainNode|null;paused:boolean;routing:{current:PerformanceInput|null};filmLayer:ReactNode};
+type Props={ballot:ReturnType<typeof useHostedBallot>;tarotSession:string|null;scene:number;clock:AudioContext;beginsAt:number;duration:number;output:GainNode|null;scoreOutput:GainNode|null;paused:boolean;routing:{current:PerformanceInput|null};filmLayer:ReactNode};
 export function CodaProjection(props:Props) {
   const {scene,paused}=props;
   const {session,state,atmosphere,issue,clockOffset}=props.ballot;
@@ -80,7 +94,7 @@ export function CodaProjection(props:Props) {
   const result=state?.winner && winnerLabel(state.scene,state.winner);
   const label=atmosphereLabel(atmosphere);
   const credit=credits[scene];
-  const join=session && scene<=ROUNDS[0]?"/860-multiversos/votar?s="+session:null;
+  const voteSession = scene > CODA_ENTRY_CUE && scene <= ROUNDS[0] ? session : undefined;
   return <div className="coda-stage" data-reference-ballot={isRound(scene) || undefined} data-scene={scene} data-color={atmosphere.color} data-sound={atmosphere.sound} data-groove={atmosphere.groove}
     style={{"--coda-color":INKS[atmosphere.color],"--coda-period":period+"s","--coda-light":.06+.68*((111-scene)/21)} as CSSProperties}>
     <style>{style}</style>
@@ -93,17 +107,21 @@ export function CodaProjection(props:Props) {
       choice:state.open ? null : label,
     } : null} />
     <CodaField period={period} paused={paused}/>
-    {invite?<div className="coda-invite" data-has-qr={!!join}>
+    {scene === CODA_ENTRY_CUE ? <div className="coda-invite" data-has-qr={!!props.tarotSession}>
+      <div className="coda-ballot-copy">
+        <h2>{title}</h2>
+        <p>{props.tarotSession ? "Escaneá para sacar una carta del Tarot Argentino." : "Preparando el mazo…"}</p>
+      </div>
+      {props.tarotSession && <CodaQr mode="tarot" session={props.tarotSession} />}
+    </div>:invite?<div className="coda-invite" data-has-qr={!!voteSession}>
       <div className="coda-ballot-copy">
         <small className="coda-meta">{isRound(scene)?`Votación ${ROUNDS.indexOf(scene)+1} de ${ROUNDS.length}`:"La elección del público"}</small>
         <h2>{question?.title??title}</h2>
         <p>{issue?"La votación está sin conexión. Reintentando…":!session?"Preparando la votación…":
-          vote&&seconds>0?`${join?"Escaneá una vez y votá":"Votá en la misma página"} · ${seconds} s`:vote?"Ronda cerrada":question?"Abriendo la ronda…":"Escaneá una vez y dejá la página abierta."}</p>
+          vote&&seconds>0?`${voteSession?"Escaneá una vez y votá":"Votá en la misma página"} · ${seconds} s`:vote?"Ronda cerrada":question?"Abriendo la ronda…":"Escaneá una vez y dejá la página abierta."}</p>
         {vote && state && <small>{state.total} {state.total===1?"voto":"votos"}</small>}
       </div>
-      {join && <a className="coda-qr" href={join} target="_blank" rel="noreferrer" aria-label="Abrir votación del público">
-        <img src={"/860-multiversos/votar/qr?s="+session} alt="QR de votación de esta función" width={330} height={330}/>
-      </a>}
+      {voteSession && <CodaQr mode="vote" session={voteSession} />}
     </div>:<div className={"coda-copy"+(scene>=109?" coda-finish":"")}>
       {credit && <small className="coda-meta">{credit[0]}</small>}
       <h2>{credit?credit[1]:title}</h2>

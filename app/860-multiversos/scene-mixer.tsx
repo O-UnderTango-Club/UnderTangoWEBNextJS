@@ -1,4 +1,4 @@
-import { FUTURIST_PRELUDE_CUE, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE, TONAL_FIRST_CUE } from "./show-score";
+import { FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, LOOP_FADE_SECONDS, isNumberStudy, isClosingStudy, FOUR_STUDY_CUE, FIVE_STUDY_CUE, isVerticalStudy, isDiagonalStudy, SEVEN_STUDY_CUE, NUMBER_STUDY_CUE, MIRROR_STUDY_CUE, SIX_STUDY_CUE, TONAL_FIRST_CUE } from "./show-score";
 import { makeStudyLoops } from "./mirror-membrane";
 import { ClosingStudy, pulseLoop } from "./closing-study";
 import { DiagonalStudy, guiroLoop } from "./diagonal-study";
@@ -153,14 +153,14 @@ function phaseInCycle(time:number, cycle:number) {
   return phase<1e-9 || cycle-phase<1e-9 ? 0 : phase;
 }
 
-export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds, preludeSeconds}: {
+export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, studyOutput, studySamples, sampleEnvelope, studyDuration, takeBeats, onStudyComplete, studyMetronome, hand, paper, flower, tunnel, folds, starPair, fourPoles, filmLayer, stageBackground, extendedDark, showPianoNotation, canPlayNote,connectMidi,transportMidi,playGeneral,pauseScene,stopScene,toggleKick,advanceDestination,analyser,roomAnalyser,monitor, recordingMonitor, recordingDj, score, djOutput, loopGestures, loopOrbits, loopVolume, scene, tempoScene, percussionCapture, routing, takeScene, onTakeComplete, liveSet, codaScene, countingTake, input, master, paused, startScene, ready, voiceScene, cue, seconds, preludeSeconds}: {
   loopGestures: LoopGestureSource; loopOrbits: boolean; loopVolume: number;
   takeScene: number|null; onTakeComplete: (cue:{context:AudioContext;beginsAt:number}, downbeat?:number)=>void;
   filmLayer: ReactNode;
   narrationOutput: GainNode|null;
   rubikNotes: RubikNotes;
   studyDuration:number; takeBeats:number; onStudyComplete:(at:number)=>void;
-  studyMetronome: boolean; studyOutput: GainNode | null; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
+  studyMetronome: boolean; studyOutput: GainNode | null; studySamples: GainNode | null; sampleEnvelope: GainNode | null; studyKick: GainNode | null; children: ReactNode; stageBackground: string; extendedDark: boolean; showPianoNotation: boolean;
   voiceScene: VoiceScene | null; cue: {context: AudioContext; beginsAt: number} | null; seconds: number; preludeSeconds: number;
   roomAnalyser: {current:AnalyserNode|null};
   codaScene: number | null;
@@ -854,7 +854,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     const normalize=(clips:Clip[])=>1/Math.sqrt(Math.max(1,clips.reduce((sum,c)=>sum+(c.stopped||c.muted?0:(c.volume/100)**2),0)));
     const userGain=normalize(clips), studyGain=normalize(studyClips);
     for (const clip of [...clips,...studyClips]) {
-      const destination=clip.studySlot===undefined ? master : studyOutput;
+      const destination=clip.studySlot===undefined ? master : studySamples;
       if (!destination) continue;
       const mixGain=clip.studySlot===undefined ? userGain : studyGain;
       if(clip.stopped)continue;
@@ -917,7 +917,7 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       if(voice.previous && now<voice.phaseTime){voice.previous.fadeDepth.gain.setTargetAtTime(clip.fade?1:0,now,.008);voice.previous.gain.gain.setTargetAtTime(clip.muted?0:codaLevel*mixGain*clip.volume/100,now,.012);}
       voice.gain.gain.setTargetAtTime(clip.muted ? 0 : codaLevel * mixGain * clip.volume / 100, ctx.currentTime, codaScene === null ? 0.012 : 0.45);
     }
-  }, [master,studyOutput,clips,studyClips,playbackBpm,playbackBeat,loopClock,codaScene,clock,bpm]);
+  }, [master,studySamples,clips,studyClips,playbackBpm,playbackBeat,loopClock,codaScene,clock,bpm]);
 
 
   function halt(id:number){
@@ -953,7 +953,15 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     setClips([]);
   }
   const clearAtTransition = useRef(emptyBank);
-  useLayoutEffect(() => { clearAtTransition.current = emptyBank; });
+  useLayoutEffect(() => {
+    clearAtTransition.current = () => {
+      emptyBank();
+      for (const clip of studyBank.current) halt(clip.id);
+      studyBank.current = [];
+      setStudyClips([]);
+      drumCache.current = null;
+    };
+  });
   // Fade only the clips inherited by visible scene 17. New recordings use fresh slot outputs.
   const inheritedFade=useRef<{ids:Set<number>;bus:GainNode}|null>(null);
   useLayoutEffect(()=>{
@@ -983,37 +991,58 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       bus.disconnect();
     };
   },[takeScene,cue,master]);
-  const fading = useRef<{scene:number;bus:GainNode;study:GainNode|null;start:number;done:boolean}|null>(null);
+  const preludeFade = useRef<{ cue: NonNullable<typeof cue>; output: GainNode; cancel: () => void } | null>(null);
   useLayoutEffect(() => {
-    let run=fading.current;
-    const start=cue?.beginsAt;
-    const finish=(active:NonNullable<typeof run>)=>{
-      if (active.done) return;
-      active.done=true;
-      clearAtTransition.current();
-      if (active.study) {
-        for (const clip of studyBank.current) halt(clip.id);
-        studyBank.current=[];
-        setStudyClips([]);
-        drumCache.current=null;
+    const running = preludeFade.current;
+    const continues = takeScene === FUTURIST_CONTACT_CUE || takeScene === FUTURIST_FILM_CUE;
+    if (running && running.output === sampleEnvelope &&
+        (running.cue === cue || (continues && running.cue.context === cue?.context))) return;
+    running?.cancel();
+    preludeFade.current = null;
+    if (takeScene !== FUTURIST_PRELUDE_CUE || !cue || !sampleEnvelope || !studySamples) return;
+
+    const { context, beginsAt } = cue;
+    const end = beginsAt + Math.min(seconds, LOOP_FADE_SECONDS);
+    const now = context.currentTime, start = Math.max(beginsAt, now);
+    const gates = [sampleEnvelope.gain, studySamples.gain].map(gain => ({ gain, level: gain.value }));
+    const remainingFraction = (time: number) => start < end ? Math.max(0, Math.min(1, (end - time) / (end - start))) : 0;
+    let timer: number | undefined;
+    let done = false;
+    const run = { cue, output: sampleEnvelope, cancel() {
+      window.clearTimeout(timer);
+      if (done || context.state === "closed") return;
+      const now = context.currentTime;
+      for (const { gain, level } of gates) {
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(level * remainingFraction(now), now);
+        gain.linearRampToValueAtTime(1, now + .12);
       }
-      for (const bus of [active.bus,active.study]) {
-        if (!bus) continue;
-        const now=bus.context.currentTime;
-        bus.gain.cancelScheduledValues(now);
-        bus.gain.setValueAtTime(1,now);
-      }
-    };
-    if (run && (takeScene!==run.scene || master!==run.bus || start!==run.start)) {
-      finish(run);
-      run=fading.current=null;
+    } };
+    preludeFade.current = run;
+    for (const { gain, level } of gates) {
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(start < end ? level : 0, start);
+      if (start < end) gain.linearRampToValueAtTime(0, end);
     }
-    if (takeScene!==FUTURIST_PRELUDE_CUE || !master || start===undefined) return;
-    const active=run ?? {scene:takeScene,bus:master,study:studyOutput,start,done:false};
-    fading.current=active;
-    if (active.done) return;
-    finish(active);
-  },[takeScene,master,studyOutput,cue?.beginsAt,seconds]);
+
+    // Follow the audio clock so pausing the show also pauses the fade and clearing.
+    function clearAfterFade() {
+      if (preludeFade.current !== run || context.state === "closed") return;
+      const now = context.currentTime, remaining = end - now;
+      if (remaining > 0) {
+        timer = window.setTimeout(clearAfterFade, Math.max(context.state === "running" ? 8 : 120, remaining * 1000));
+        return;
+      }
+      done = true;
+      clearAtTransition.current();
+      for (const { gain } of gates) gain.setValueAtTime(1, now);
+    }
+    clearAfterFade();
+  }, [takeScene, cue, sampleEnvelope, studySamples, seconds]);
+  useLayoutEffect(() => () => {
+    preludeFade.current?.cancel();
+    preludeFade.current = null;
+  }, []);
   function clearBank(button:string) {
     const previousPress=clearPress.current;
     disarmClear();

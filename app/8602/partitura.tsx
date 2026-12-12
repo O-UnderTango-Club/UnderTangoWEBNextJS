@@ -1,5 +1,6 @@
 "use client";
 
+import {PilotAutomation} from "./pilot-automation";
 import {PilotBar,useScreening} from "./cabina";
 import {AutoClipStage} from "./auto-clip-stage";
 import { useSavedSetting } from "./saved-setting";
@@ -2974,7 +2975,7 @@ function ModuleZero({
           <p role="status">{midiInputs.length ? `MIDI · ${midiInputs.map(({ name, status, signal }) => name + " · " + (status === "failed" ? "no se pudo abrir" : status === "opening" ? "abriendo…" : signal || "abierto, esperando señal")).join(" / ")}`
             : midiConnection === "checking" ? "Buscando entradas MIDI…"
               : midiConnection === "blocked" ? "Permiso MIDI bloqueado. Habilitá MIDI para este sitio y actualizá las entradas."
-              : midiConnection === "unavailable" ? "MIDI no disponible en este navegador." : "Sin entradas MIDI · Teclado de la computadora listo"}</p>
+              : midiConnection === "unavailable" ? "MIDI no disponible en este navegador." : "Sin conexión MIDI · Pulsá ↻ para buscar entradas"}</p>
           <button className="zero-midi-icon" type="button" title="Actualizar dispositivos MIDI" aria-label="Actualizar dispositivos MIDI" disabled={scanState === "busy"} onClick={async () => {
             setScanState("busy");
             try { await connectMidi(true,true); } finally { setScanState("done"); }
@@ -3472,17 +3473,7 @@ function Partitura860() {
         faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
         filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} projectionMidi={projectionMidi} connectMidi={connectMidi}
         reopenMidi={portMonitor.reopen} midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />
-      <div className={styles.horizon}>
-        <span>LA FRONTERA ENTRE ESCUCHAR Y VER</span>
-        <i />
-        <span>ARRASTRÁ · TOCÁ · CONECTÁ</span>
-      </div>
-
-      <footer className={styles.footer}>
-        <span>Ensayo local · Sin sincronización con la sala</span>
-        <span><a href="/" aria-label="UnderTango Club, inicio">◆ UNDER TANGO CLUB</a> <i>/</i> 860 MULTIVERSOS</span>
-        <span>{midiInputs.length > 0 ? "MIDI ACTIVO · " + midiInputs.length + " DISPOSITIVO(S)" : "PROTOTIPO SONORO · AUDIO Y VISUALES GENERATIVOS"}</span>
-      </footer>
+      <footer id="pie8602" aria-label="Automatizaciones de ensayo"><PilotAutomation/></footer>
     </main>
   );
 }

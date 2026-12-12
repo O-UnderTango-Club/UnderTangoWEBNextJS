@@ -1,5 +1,5 @@
 import {useCallback,useLayoutEffect,useRef,useState} from "react";
-import {boothKey,boothSetting,isControlSetting,JOURNAL_KEY,SETTINGS_PREFIX} from "./control-map";
+import {MAP_CHANGED,fileIsActive,boothKey,boothSetting,isControlSetting,JOURNAL_KEY,SETTINGS_PREFIX} from "./control-map";
 
 export function useSavedSetting<T>(name:string,initial:T|(()=>T)) {
   const learned=isControlSetting(name);
@@ -20,12 +20,18 @@ export function useSavedSetting<T>(name:string,initial:T|(()=>T)) {
   const [value,update]=useState<T>(read);
   useLayoutEffect(()=>{
     if(!learned)return;
+    const swap=()=>update(()=>read());
     const refresh=(event:StorageEvent)=>{
+      if(fileIsActive())return;
       if(event.key===boothKey(name) || event.key===null ||
         (event.key===JOURNAL_KEY && localStorage.getItem(boothKey(name))===null)) update(()=>read());
     };
     window.addEventListener("storage",refresh);
-    return ()=>window.removeEventListener("storage",refresh);
+    window.addEventListener(MAP_CHANGED,swap);
+    return ()=>{
+      window.removeEventListener("storage",refresh);
+      window.removeEventListener(MAP_CHANGED,swap);
+    };
   },[learned,name,read]);
   useLayoutEffect(()=>{
     if(learned)return;

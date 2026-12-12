@@ -83,5 +83,5 @@ export function useHostedBallot(cue:Cue) {
       }
     };
   },[cue.clock]);
-  return {session:host?.session,state,atmosphere,issue,clockOffset};
+  return {host,session:host?.session,state,atmosphere,issue,clockOffset};
 }

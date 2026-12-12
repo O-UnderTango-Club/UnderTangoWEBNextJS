@@ -1,5 +1,6 @@
 import {encodeVote,isRound,type Choice} from "../../app/860-multiversos/coda-questions";
 export * from "../../app/860-multiversos/coda-questions";
+export const HOSTED_BALLOT = false;
 export type Ballot = {
   session:string; scene:number|null; closesAt:string|null; serverTime:string;
   open:boolean; total:number; winner:Choice|null; voted:boolean;

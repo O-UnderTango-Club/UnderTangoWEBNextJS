@@ -1,5 +1,6 @@
 import type {Choice} from "./coda-questions";
 export * from "./coda-questions";
+export const HOSTED_BALLOT = true;
 
 export type Ballot = {
   session:string; scene:number|null; closesAt:string|null; serverTime:string;

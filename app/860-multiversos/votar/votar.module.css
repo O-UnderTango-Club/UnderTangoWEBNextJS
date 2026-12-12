@@ -17,3 +17,8 @@
 .choices input:focus-visible+span,.card button:focus-visible {outline:3px solid #ffdc91;outline-offset:3px;}
 .card button {width:100%;min-height:49px;background:#d9efeb;color:#12221f;border:0;border-radius:6px;font-weight:650;cursor:pointer;}
 .card button:disabled {background:#27353b;color:#96a5a8;cursor:default;}
+.capture {margin-top:1rem;padding:1rem;background:#14202b;border:1px solid #3b5461;border-radius:8px;}
+.capture h2 {margin:0;color:#f7f3e7;font:400 1.65rem/1.12 Georgia,serif;}
+.capture video:not([hidden]) {display:block;width:100%;max-height:240px;object-fit:contain;background:#090b12;border-radius:6px;margin-top:.75rem;}
+.captureActions {display:grid;gap:.5rem;}
+.capture .secondary {background:#263344;color:#e3ecef;border:1px solid #4b6173;}

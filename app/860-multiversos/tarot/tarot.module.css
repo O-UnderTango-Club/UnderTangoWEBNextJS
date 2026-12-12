@@ -44,6 +44,8 @@
   text-wrap: pretty;
 }
 
+.text p { white-space: pre-line; }
+
 .status { text-align: center; }
 
 .status button {

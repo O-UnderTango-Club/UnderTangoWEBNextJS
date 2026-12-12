@@ -145,10 +145,11 @@ function FilmLayer({film,paused,onError}: {film:Film; paused:boolean; onError:(m
     aria-hidden="true" style={{opacity:maximum}} />;
 }
 
-export function AudiovisualLayers({audiovisuals,scene,paused}: {
+export function AudiovisualLayers({audiovisuals,scene,paused,camera=false}: {
+  camera?:boolean;
   audiovisuals:Audiovisuals; scene:ShowScene|null; paused:boolean;
 }) {
   return <>{activeAudiovisuals(audiovisuals, scene).map(film=>
-    <FilmLayer key={film.id} film={film} paused={paused} onError={audiovisuals.setNotice} />
+    <FilmLayer key={film.id} film={camera?{...film,opacity:Math.min(film.opacity,27)}:film} paused={paused} onError={audiovisuals.setNotice} />
   )}</>;
 }

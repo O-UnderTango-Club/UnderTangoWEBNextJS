@@ -62,7 +62,27 @@ function collectFrames(video:HTMLVideoElement, signal:AbortSignal, tick:(seconds
   });
 }
 
-export function AudienceCapture({session,voteHref}:{session:string;voteHref?:string}) {
+export function AudienceCapture({session,tarot=false}:{session:string;tarot?:boolean}) {
+  const [writing,setWriting]=useState(false);
+  const [words,setWords]=useState("");
+  const [notice,setNotice]=useState("");
+  const [busy,setBusy]=useState(false);
+  const request=useRef<AbortController|null>(null);
+  async function sendMessage(){
+    if(!words.trim() || request.current || !open)return;
+    const controller=new AbortController();
+    request.current=controller;
+    setNotice("");setBusy(true);
+    try{
+      await clipRequest(session,"message",{text:words.trim()},{signal:controller.signal});
+      if(!controller.signal.aborted){setNotice("Tu mensaje llegó a cabina.");setWords("");}
+    }catch(error){
+      if(!controller.signal.aborted)setNotice(error instanceof ClipRequestError ? error.message : "No se pudo enviar. Probá otra vez.");
+    }finally{
+      if(!controller.signal.aborted)setBusy(false);
+      if(request.current===controller)request.current=null;
+    }
+  }
   const [open,setOpen] = useState(false);
   const [phase,setPhase] = useState<"ready"|"camera"|"recording"|"review"|"sending"|"sent">("ready");
   const [left,setLeft] = useState(5);
@@ -88,6 +108,7 @@ export function AudienceCapture({session,voteHref}:{session:string;voteHref?:str
       requests.abort();
       recording.current?.abort();
       sending.current?.abort();
+      request.current?.abort();
     };
   },[session]);
 
@@ -164,11 +185,24 @@ export function AudienceCapture({session,voteHref}:{session:string;voteHref?:str
   if (!open && phase === "ready" && !message) {
     return <video ref={preview} muted playsInline hidden />;
   }
-  return <section className={styles.capture} aria-label="Cámara del público">
+  return <section className={styles.capture} aria-label="Participá de la obra">
+    {open && !taking && !frames && phase!=="sending" && <nav className={styles.choices} aria-label="Elegí cómo participar">
+      {tarot && <a href="#tarot-card-title">Mi carta</a>}
+      <button type="button" onClick={()=>setWriting(false)} aria-pressed={!writing}>Video</button>
+      <button type="button" onClick={()=>setWriting(true)} aria-pressed={writing}>Mensaje</button>
+    </nav>}
+    {writing && open ? <form className={styles.message} onSubmit={event=>{event.preventDefault();void sendMessage();}}>
+      <h2>Una frase para la sala</h2>
+      <label htmlFor="stage-line">Escribí algo que quieras ver en la obra. Cabina lo revisa antes de proyectarlo.</label>
+      <textarea id="stage-line" rows={2} maxLength={72} value={words} disabled={busy} onChange={event=>{setWords(event.target.value);setNotice("");}}/>
+      <small>{words.length} / 72</small>
+      <button type="submit" disabled={busy || !words.trim()}>{busy?"Enviando…":"Enviar mensaje"}</button>
+      {notice && <p role="status">{notice}</p>}
+    </form> : <>
     <h2>Una imagen para la sala</h2>
     <video ref={preview} muted playsInline hidden={!taking} />
     {phase === "ready" && <>
-      <p>Grabá cinco segundos sin sonido. Al enviar la toma, aceptás que cabina pueda proyectarla con efectos.</p>
+      <p>Grabá cinco segundos sin sonido. Al enviarla, aceptás que cabina pueda proyectarla con efectos y volver a mostrarla al final de la obra.</p>
       <button type="button" disabled={!open} onClick={() => void capture()}>Grabar 5 segundos</button>
     </>}
     {taking && <>
@@ -184,6 +218,6 @@ export function AudienceCapture({session,voteHref}:{session:string;voteHref?:str
     {phase === "sent" && <p role="status">Tu toma llegó a cabina.</p>}
     {!open && phase === "review" && <p role="status">El envío está cerrado por el momento.</p>}
     {message && <p role="status">{message}</p>}
-    {voteHref && <a className={styles.captureVote} href={voteHref}>Votar en la ronda</a>}
+    </>}
   </section>;
 }

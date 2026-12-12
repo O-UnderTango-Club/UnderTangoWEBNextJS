@@ -23,7 +23,6 @@ const looks:Partial<Record<number,readonly [string,Optic,number,number,number,nu
   73:["grabado","contour",0,154,216,268],
   74:["retrato de signos","portrait",.94,211,278,321],
   75:["contraluz","scan",0,220,265,36],
-  76:["ondas","ribbons",0,201,237,278],
   77:["espejos","prism",0,195,259,324],
   81:["filigrana ASCII","portrait",1,18,182,228],
   84:["mareas","ribbons",0,197,232,277],
@@ -71,7 +70,7 @@ function drawPanels(g:Ink,w:number,h:number,env:CameraEnvironment,profile:Profil
 
 function drawOptics(g:Ink,source:HTMLCanvasElement,trail:HTMLCanvasElement,w:number,h:number,t:number,profile:Profile,drive:number,ink:number) {
   g.save();
-  g.globalAlpha=.93-profile.ascii*.82;
+  g.globalAlpha=.96-profile.ascii*.65;
   g.drawImage(source,0,0,w,h);
   if(profile.optic==="echo") {
     g.globalCompositeOperation="screen";
@@ -87,7 +86,7 @@ function drawOptics(g:Ink,source:HTMLCanvasElement,trail:HTMLCanvasElement,w:num
     const strips=profile.optic==="pleats" ? 16 : 9;
     g.globalAlpha=(profile.optic==="pleats" ? .49 : .23)*(1-.65*profile.ascii);
     for(let i=0;i<strips;i++){
-      const v=(i+.5)/strips,offset=w*drive*.03*Math.sin(v*18-t*1.4);
+      const v=(i+.5)/strips,offset=w*drive*(.008+.034*Math.abs(2*v-1))*Math.sin(v*18-t*1.4);
       g.drawImage(source,0,i*source.height/strips,source.width,source.height/strips,offset,i*h/strips,w,h/strips+1);
     }
     if(profile.optic==="scan"){
@@ -164,7 +163,7 @@ export function drawScoreCamera(video:HTMLVideoElement,canvas:HTMLCanvasElement,
   const opt=optical.getContext("2d"),history=trail.getContext("2d");
   if(!output||!sample||!opt||!history)return;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let music=0,exposure=1,trailAt=-Infinity;
+  let music=0,exposure=1,trailAt=-Infinity,detail=1,smoothFrame=.04;
 
   return animateCamera(video,canvas,read,(w,h,time,dt,env)=>{
     const edges=env.image?.filmEdges;
@@ -175,13 +174,17 @@ export function drawScoreCamera(video:HTMLVideoElement,canvas:HTMLCanvasElement,
     const tint=(env.key.note%12)*7*strike+(env.image?.tint??0)*strength*.19;
     music+=(unit(rms*2.8+low*.44)-music)*(1-Math.exp(-dt*7.5));
     const drive=reduced?.25:unit(.24+.51*music*strength+.55*strike),t=reduced?.6:time;
-    const grid=asciiGrid(w,h,profile.ascii>.7?10.5:14);
+    // Reduce only glyph density on a slow projector. Keep the optical portrait at its native aspect.
+    smoothFrame+=(dt-smoothFrame)*.055;
+    if(smoothFrame>.064)detail=1.36;
+    else if(smoothFrame<.045)detail=1;
+    const grid=asciiGrid(w,h,(profile.ascii>.7?8.6:12.5)*detail);
     const {cols,rows,dx,dy}=grid;
     g.clearRect(0,0,w,h);
     g.fillStyle="rgba(5,10,23,"+(.28+profile.ascii*.53)+")";g.fillRect(0,0,w,h);
 
-    if(profile.ascii<.99) {
-      const ow=Math.min(1000,Math.round(w)),oh=Math.max(100,Math.round(ow*h/w));
+    {
+      const ow=Math.max(1,Math.min(1280,Math.round(w))),oh=Math.max(1,Math.round(ow*h/w));
       if(optical.width!==ow||optical.height!==oh){
         optical.width=ow;optical.height=oh;trail.width=Math.min(480,ow);trail.height=Math.min(360,oh);trailAt=-Infinity;
       }
@@ -202,7 +205,7 @@ export function drawScoreCamera(video:HTMLVideoElement,canvas:HTMLCanvasElement,
         const inset=Math.min(w,h)*.48,centerY=.82-register*.64;
         const hues=windowed?[...profile.hues,4,135]:profile.hues;
         const inks=hues.map(hue=>Array.from({length:8},(_,n)=>"hsl("+(hue+tint)+","+(70+n*3)+"%,"+(32+n*8.2)+"%)"));
-        g.save();g.globalAlpha=Math.min(1,profile.ascii*1.45);configureAscii(g,dx,dy);
+        g.save();g.globalAlpha=Math.min(.91,profile.ascii*1.3);configureAscii(g,dx,dy);
         for(let row=0;row<rows;row++){
           const v=(row+.5)/rows,wave=Math.exp(-Math.abs(v-centerY)*9)*strike;
           for(let col=0;col<cols;col++){
@@ -215,7 +218,7 @@ export function drawScoreCamera(video:HTMLVideoElement,canvas:HTMLCanvasElement,
             const x=u*w,y=v*h,center=windowed&&Math.abs(x-w/2)<inset/2&&Math.abs(y-h/2)<inset/2;
             const palette=center?profile.hues.length+(luma>.53?1:0):(Math.floor(u*3+v*2+luma*1.4))%profile.hues.length;
             g.fillStyle=inks[palette][Math.min(7,Math.floor(unit(level*.95+high*strength*.08)*8))];
-            const sway=reduced?0:.08+wave*.42+music*strength*.13;
+            const sway=reduced?0:(.06+wave*.32+music*strength*.14)*(.45+Math.abs(u-.5));
             g.fillText(portraitGlyphs[Math.round(level*(portraitGlyphs.length-1))],
               x+Math.sin(v*19+t*1.8+u*3)*dx*sway,y+Math.cos(u*15-t)*dy*sway*.76);
           }

@@ -1,8 +1,8 @@
 export const portraitGlyphs = " .,:;-+=*#%@";
 
 export function asciiGrid(w:number,h:number,cell:number) {
-  const cols=Math.max(26,Math.min(104,Math.round(w/cell)));
-  const rows=Math.max(16,Math.min(72,Math.round(h*cols*.61/w)));
+  const cols=Math.max(26,Math.min(130,Math.round(w/cell)));
+  const rows=Math.max(16,Math.min(80,Math.round(h*cols*.61/w)));
   return {cols,rows,dx:w/cols,dy:h/rows};
 }
 

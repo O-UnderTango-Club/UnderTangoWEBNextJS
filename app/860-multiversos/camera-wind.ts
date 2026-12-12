@@ -75,7 +75,7 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
     g.fillRect(0, 0, stage.width, stage.height);
 
     g.save();
-    g.globalAlpha=reflected?.76:.59;
+    g.globalAlpha=reflected?.80:.65;
     g.translate(stage.width,0);g.scale(-1,1);
     drawVideoFrame(g,video,stage.width,stage.height,stage.width,stage.height);
     g.restore();
@@ -94,7 +94,8 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
         particle.y = fraction(y + vy * dt);
       }
       const fade = unit(Math.min(x, y, 1 - x, 1 - y) * 12);
-      const length = fade * (.036 + .109 * inertia + .161 * current);
+      const edge = Math.min(1,Math.abs(x-.5)*2.5+Math.abs(y-.44)*1.3);
+      const length = fade * (.036 + .109 * inertia + .161 * current) * (.36+.72*edge);
       const horizontal = x * stage.width, vertical = y * stage.height;
       const streak = ribbons[group];
       streak.moveTo(horizontal, vertical);
@@ -118,7 +119,7 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
       for (let col = 3; col < cols - 3; col += 3) {
         const i = row * cols + col;
         const density = unit(light[i] * .73 + motion[i] * .55);
-        if (density < .25) continue;
+        if (density < .25 || (Math.abs(col/cols-.5)<.17 && Math.abs(row/rows-.42)<.24 && motion[i]<.35)) continue;
         const hue = hues[(Math.floor(col / 18) + Math.floor(row / 12)) % hues.length] + strike * 46;
         const shift = reduced ? 0 : Math.sin(row * .47 - phase + col * .15) * (1.3 + strike * 3);
         g.fillStyle = "hsla(" + hue + ",86%,74%," + (.21 + density * .49) + ")";

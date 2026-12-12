@@ -31,8 +31,10 @@ import { useHostedBallot } from "./coda-host";
 import { isTarotId } from "./tarot-links";
 import { studyForScene } from "./reactive-studies";
 import { LightingSender } from "./lighting-sender";
-import { atmosphereLabel, HOSTED_BALLOT } from "./coda-ballot";
+import { HOSTED_BALLOT } from "./coda-ballot";
 import { AudienceClipDesk, useAudienceClipHost, useAudienceClipPlayback } from "./audience-clip-host";
+import { MessageDesk, MessageProjection, type StageMessage } from "./audience-messages";
+import { AudienceMemory } from "./audience-memory";
 import { AudienceClipProjection } from "./audience-clip-projection";
 import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableExtendedScene, useExtendedPerformance } from "./extended-performance";
 import { TypeProjection } from "./type-projection";
@@ -1504,7 +1506,6 @@ function ModuleZero({
   const [sharedTakeSelection,setSharedTakeSelection]=useSavedSetting("sharedTakeBars18to29",16);
   const sharedTakeBeats=sharedTakeSelection===32 ? 32 : 16;
   const studyLength=(scene:number)=>scene===31 ? Math.max(16,studyLengths[31] ?? 64) : sharedTakeBeats;
-  const [rainNotes,setRainNotes]=useSavedSetting("rainNotes",32);
   const [tarotSession,setTarotSession]=useState<string|null>(null);
   const [savedTakeBeats,setTakeBeats]=useSavedSetting("scoredTakeBeatsV2", () => {
     try {
@@ -1524,7 +1525,7 @@ function ModuleZero({
   const [cameraMode,setCameraMode] = useSavedSetting<"auto"|"auto-square"|CameraTreatment>("cameraMode","auto");
   const [cameraAmount,setCameraAmount] = useSavedSetting("cameraInteraction",60);
   const cameraFollowsScore = visibleScene !== null && visibleScene >= CAMERA_FIRST_SCENE && !blackout;
-  const sceneTreatment = visibleScene!==null && [83,86,90,95,101].includes(visibleScene) ? "wind" : "sequence";
+  const sceneTreatment = visibleScene!==null && [76,83,86,90,95,101].includes(visibleScene) ? "wind" : "sequence";
   const cameraTreatment = cameraFollowsScore || cameraMode === "auto" || cameraMode === "auto-square" ? sceneTreatment : cameraMode;
   const cameraWindow = cameraMode === "auto-square" && visibleScene !== null && [67, 87, 88].includes(visibleScene);
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
@@ -1657,8 +1658,9 @@ function ModuleZero({
   }, [cue, sceneNumber, projectionMidi]);
   const audition = usePausedSceneOutput(paused ? scoreClock : null, masterVolume, synthVolume, filters);
   const manualOutput = (activeScene || finished) && cue ? (paused ? audition : synthOutputRef.current) : null;
-  const closingSynth = finished || blackout || extendedScene === 111;
-  const keyboardScene = closingSynth ? 34 : extendedScene;
+  const closingSynth = finished || blackout;
+  // Keep the same piano, held keys and CC64 pedal across every shot of the tango.
+  const keyboardScene = closingSynth ? 34 : extendedScene!==null && extendedScene>=LAST_COFFEE_CUE ? LAST_COFFEE_CUE : extendedScene;
   const leadInClock = useRef<LeadInClock | null>(null);
   const percussionCue = isPlayedPercussionScene(extendedScene) ? cue : null;
   const percussionCursor = useMemo<PercussionCursor|null>(()=>percussionCue ? {step:null} : null,[percussionCue]);
@@ -1670,7 +1672,7 @@ function ModuleZero({
     liveAttack.current={count:liveAttack.current.count+1,frequency,velocity};
   },[liveAttack]);
   const directionSeconds = ( blackout ? 0 : extendedScene ? extendedSeconds[extendedScene] || (EXTENDED_DEFAULT_SECONDS[extendedScene] || 16) : 0);
-  useExtendedArtAudio(extendedScene === 88 || extendedScene === 89 || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
+  useExtendedArtAudio((extendedScene!==null && extendedScene>=PIANO_NOTATION_FIRST_CUE) || extendedScene === 16 || isNumberStudy(extendedScene) ? null : extendedScene, cue?.context ?? null, cue?.beginsAt ?? 0, directionSeconds, extended.a4, outputRef);
   const openingActive = activeScene === "beacon" || activeScene === "line" || activeScene === "harmonics";
   const earlyScene = openingActive ? "beacon" : typeof activeScene === "string" && !isNoteScene(activeScene) ? activeScene : null;
   const hitPoint = useCallback((hit: PointStrike) => {
@@ -1755,7 +1757,7 @@ function ModuleZero({
   },[cue,nextTimedScene,enterNumberedScene,previewMode]);
 
   useEffect(() => {
-    if (extendedScene===89 || (isNumberStudy(extendedScene) && !isEntryTake(extendedScene))) return;
+    if (isNumberStudy(extendedScene) && !isEntryTake(extendedScene)) return;
     if (!nextTimedScene || nextAfterSeconds === 0 || !cue || paused) return;
     if (isEntryTake(extendedScene) || hasScoredTake(extendedScene)) {
       if(finishedTake === cue && nextTimedScene) enterNumberedScene(nextTimedScene,cue.context,previewMode!==null,takeBoundary.current?.cue===cue ? takeBoundary.current.at : undefined);
@@ -2050,7 +2052,7 @@ function ModuleZero({
   const audienceScene = visibleScene === CAMERA_FIRST_SCENE;
   useEffect(() => {
     if (blackout) { setCameraStatus("off"); return; }
-    if (!cue || paused || autoCameraStarted.current || animationOnly || visibleScene === null || visibleScene < CAMERA_FIRST_SCENE) return;
+    if (!cue || paused || autoCameraStarted.current || animationOnly || visibleScene === null || visibleScene < CAMERA_FIRST_SCENE || visibleScene>=104) return;
     autoCameraStarted.current = true;
     setCameraStatus(current => current === "live" ? current : "opening");
   }, [cue, paused, visibleScene, animationOnly, blackout]);
@@ -2158,11 +2160,12 @@ function ModuleZero({
   const coda = finished ? 111 : extendedScene !== null && extendedScene >= CODA_ENTRY_CUE && !blackout ? extendedScene as CodaScene : null;
   const tarotCue = HOSTED_BALLOT && visibleScene!==null && visibleScene>=FIRST_QR_SCENE &&
     visibleScene<=LAST_AUDIENCE_SCENE && !blackout && !finished;
-  const ballot=useHostedBallot({audience:HOSTED_BALLOT?tarotCue:!!coda,scene:coda??sceneNumber??0,clock:cue?.context??null,
-    beginsAt:cue?.beginsAt??0,duration:coda?extendedSeconds[coda]:0});
+  const ballot=useHostedBallot({audience:tarotCue,clock:cue?.context??null});
   const clipWindow=tarotCue && visibleScene>=CLIP_ENTRY_SCENE;
   const clips=useAudienceClipHost(HOSTED_BALLOT?ballot.host:null,clipWindow);
-  const playback=useAudienceClipPlayback(clipWindow?ballot.session??null:null,paused);
+  const [stageMessage,setStageMessage]=useState<StageMessage|null>(null);
+  useEffect(()=>{setStageMessage(null);},[clipWindow,ballot.session]);
+  const playback=useAudienceClipPlayback(!blackout && !finished ? ballot.session??null:null,paused,clipWindow,cue?.context??null);
   const projectedClip=playback.current;
   useEffect(() => {
     if (!HOSTED_BALLOT || !tarotCue || tarotSession) return;
@@ -2732,8 +2735,9 @@ function ModuleZero({
         .zero-scene { padding-top: 1rem; }
       }
       .zero-stage > .audience-projection[data-camera-side=true] {
-        inset: 12% 4% auto auto; width: 34%; height: 43%; z-index: 4; overflow: hidden;
-        border-radius: 9px; box-shadow: 0 0 0 1px #b1daf043, 0 .6rem 2rem #03081291;
+        inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden;
+        opacity: .48; mix-blend-mode: screen; filter: saturate(.58);
+        mask-image: linear-gradient(112deg,transparent 4%,#0009 38%,#000 77%,transparent 102%);
       }
       .zero-stage:has(>.audience-clip-stage) > .audience-projection[data-camera-side=true] {
         inset: 12% 3% auto auto; width: 15.5%; height: 22%;
@@ -2745,7 +2749,7 @@ function ModuleZero({
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
       <SceneMixer rubikNotes={{keys:extended.keys,live:extended.cubeNotes}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studySamples={audioMix.current?.studySamples ?? null}
         sampleEnvelope={audioMix.current?.sampleEnvelope ?? null} trailerSampleOutput={audioMix.current?.sampleMonitor ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
-        canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
+        canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes && (visibleScene===null || visibleScene<104)} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={null} cue={finished ? null : cue} seconds={directionSeconds} preludeSeconds={durations[FUTURIST_PRELUDE_CUE]}
         tempoScene={tempoScene} percussionCapture={percussionCapture}
@@ -2779,7 +2783,7 @@ function ModuleZero({
         beginsAt={cue?.beginsAt ?? 0} />}
       {noteScene === "fourteen" && <LiveChordTimeline histories={[noteInput.history]} live={noteInput.sounding} />}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
-      {coda && cue && <CodaProjection ballot={ballot} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
+      {coda && cue && <CodaProjection scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} paused={paused || finished} />}
       {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context}
         paused={paused} analyser={spiralAnalyser} attack={extended.attack} midi={projectionMidi} />}
       {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
@@ -2795,24 +2799,24 @@ function ModuleZero({
         ? <ExtendedPerformanceProjection analyser={spiralAnalyser} performance={extended} scene={extendedScene}
             clock={cue.context} beginsAt={cue.beginsAt} paused={paused} midi={projectionMidi} />
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
-      <AudiovisualLayers audiovisuals={audiovisuals} scene={cue && sceneNumber!==LAST_COFFEE_CUE ? sceneNumber : null} paused={paused} />
+      <AudiovisualLayers audiovisuals={audiovisuals} scene={cue && sceneNumber!==null && sceneNumber<PIANO_NOTATION_FIRST_CUE ? sceneNumber : null} camera={showCamera && cameraFollowsScore} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
-        visible={projectionOverlays} side={repriseActive} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
+        visible={projectionOverlays && (visibleScene===null || visibleScene<104)} side={repriseActive} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
       {tarotCue && tarotSession && ballot.session && cue && visibleScene!==null &&
         <AudienceQr deck={tarotSession} session={ballot.session} scene={visibleScene} clock={cue.context}
           beginsAt={cue.beginsAt} paused={paused} clipsOpen={clips.open} />}
-      {projectedClip && <AudienceClipProjection clip={projectedClip} onFinish={playback.complete} />}
+      {clipWindow && stageMessage && <MessageProjection key={stageMessage.id} message={stageMessage} paused={paused} done={()=>setStageMessage(null)}/>}
+      {cue && repriseActive && visibleScene!==null && sceneNumber!==null && <AudienceMemory portraits={playback.portraits} scene={visibleScene} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
+      {projectedClip && <AudienceClipProjection clip={projectedClip} clock={cue?.context??null} paused={paused} onFinish={playback.complete} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
-      {cue && sceneNumber===LAST_COFFEE_CUE && <>
-        <ShowReprise scene={88} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[LAST_COFFEE_CUE]} paused={paused} />
-        <GlassRain key={cue.beginsAt} target={rainNotes} paused={paused} onComplete={()=>advanceStudy(cue.context.currentTime)} />
-      </>}
+      {cue && sceneNumber===LAST_COFFEE_CUE && <ShowReprise scene={88} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[LAST_COFFEE_CUE]} paused={paused} />}
+      {cue && repriseActive && visibleScene!==null && visibleScene<104 && <GlassRain paused={paused} scene={visibleScene} />}
       {coda && <CodaCredits scene={coda} />}
-      {cue && sceneNumber===88 && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} target={rainNotes} paused={paused} />}
+      {cue && sceneNumber===88 && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} paused={paused} />}
       {cue && sceneNumber===54 && <KeyLights source={pianoNotes} />}
       {cue && showSlots && <PianoVoiceSlots source={pianoNotes} />}
-      {cue && showNotes && <PianoNotes source={pianoNotes} />}
-      {sceneNumber !== null && sceneNumber > 0 && (!liveSet && !coda || sceneNumber===68) && <StimulusBar scene={sceneNumber} paused={paused}
+      {cue && showNotes && (visibleScene===null || visibleScene<104) && <PianoNotes source={pianoNotes} />}
+      {sceneNumber !== null && sceneNumber > 0 && sceneNumber<PIANO_NOTATION_FIRST_CUE && (!liveSet && !coda || sceneNumber===68) && <StimulusBar scene={sceneNumber} paused={paused}
         notes={noteScene ? noteInput.sounding : undefined} tuning={extended.a4}
         resting={breathing} interactiveObject={showObject} camera={cameraSignal} />}
       {(sceneNumber !== null || showStopwatch) && <div className="zero-scene-heading">
@@ -2829,7 +2833,6 @@ function ModuleZero({
         <div className="zero-scene">
           <h2>Ajustes de la obra</h2>
           <p>{SHOW_SCENE_COUNT} escenas · margen de 20:00 a 40:00</p>
-          {coda && ballot.state && <p>Ambiente en vivo · {atmosphereLabel(ballot.atmosphere)}</p>}
           <details><summary>Ajustes de duración</summary>
             {sceneNumber !== null && sceneNumber < 10 && <p>La apertura ya está en marcha. Los cambios de las escenas 0–9 entran al volver a reproducirlas.</p>}
             <button type="button" onClick={() => {setSavedSeconds(SHOW_SCORE.map(cue => cue.seconds)); setRestFraction(.4);}}>Restablecer duraciones</button>
@@ -2850,7 +2853,7 @@ function ModuleZero({
             aria-current={isActive || recovered ? "step" : undefined} data-recovered={recovered ? true : undefined}>
             <div className="zero-title">
               <h2 id={`${id}-title`}>Escena {number}</h2>
-              {score.number===41 || score.number===42 ? <span>{score.number===41 ? BUILD_BEATS : FAN_BEATS} pulsos del reloj general</span> : score.number===15 ? <span>S1 · {HOUSE_TAKE_BEATS} tiempos al tempo general</span> : isEntryTake(score.number) ? <label>Tiempos por toma · escenas 18 a 29 <select value={sharedTakeBeats} onChange={event=>setSharedTakeSelection(Number(event.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> : score.number===89 ? <span>Avance por notas</span> : score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><BeatCount value={studyLength(score.number)} label={number===30 ? "Duración de la escena 30 en golpes" : "Duración compartida de las escenas 21 a 29 en golpes"} onChange={beats=>setStudyLengths(current=>({...current,[number===30 ? 31 : 22]:beats}))}/> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : score.number===32 ? <label>Tiempos de piano · S1 <select value={noiseBeats} onChange={e=>setNoiseSelection(Number(e.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}<label>Pulsos por toma 32–39 <select value={takeBeats} onChange={e=>setTakeBeats(Number(e.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
+              {score.number===41 || score.number===42 ? <span>{score.number===41 ? BUILD_BEATS : FAN_BEATS} pulsos del reloj general</span> : score.number===15 ? <span>S1 · {HOUSE_TAKE_BEATS} tiempos al tempo general</span> : isEntryTake(score.number) ? <label>Tiempos por toma · escenas 18 a 29 <select value={sharedTakeBeats} onChange={event=>setSharedTakeSelection(Number(event.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> : score.number>=PIANO_NOTATION_FIRST_CUE && score.number<BLACKOUT_CUE ? <span>{seconds} s · {score.number===PIANO_NOTATION_FIRST_CUE?"Antesala":"El último café"}</span> : score.number===BLACKOUT_CUE ? <span>Sin límite de tiempo</span> : isNumberStudy(score.number) ? <span><BeatCount value={studyLength(score.number)} label={number===30 ? "Duración de la escena 30 en golpes" : "Duración compartida de las escenas 21 a 29 en golpes"} onChange={beats=>setStudyLengths(current=>({...current,[number===30 ? 31 : 22]:beats}))}/> · {number===25 ? "güiro cada 2 pulsos" : number===26 ? "madera cada 7 pulsos" : number===27 ? "hi-hat cada 4 pulsos" : number===28 ? "metal cada 5 pulsos" : number>=29 ? "matriz al pulso" : isVerticalStudy(score.number) ? "percusión cada 3 pulsos" : "ciclo de 8 pulsos"}</span> : score.number===32 ? <label>Tiempos de piano · S1 <select value={noiseBeats} onChange={e=>setNoiseSelection(Number(e.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> : hasScoredTake(score.number) ? <span>{percussion ? "Percusión · " : score.number>=18 && score.number<31 ? "Sonido · " : ""}<label>Pulsos por toma 32–39 <select value={takeBeats} onChange={e=>setTakeBeats(Number(e.target.value))}><option value={16}>16</option><option value={32}>32</option></select></label> · {takeSeconds.toLocaleString("es-AR",{maximumFractionDigits:2})} s de toma</span> : <label className="zero-scene-seconds"><input key={seconds} type="number" min={min} max={max}
                 aria-label={`Segundos de la escena ${number}`} defaultValue={seconds}
                 onBlur={event => {const field = event.currentTarget;
                   if (Number.isFinite(field.valueAsNumber)) {
@@ -2875,7 +2878,6 @@ function ModuleZero({
             {isActive && mode === "line" && openingRun && <div ref={setFilmControls} />}
             {score.number!==32 && isPlayedPercussionScene(score.number) && <p>{score.number===72 ? "Cada pulsación toca el siguiente golpe del ciclo." : "Mantené una tecla para tocar el patrón al BPM general. Soltala para detenerlo."}</p>}
             {score.number === 70 && <p>Trance psicomusical. Ajustá la entrada del deck en la pauta musical.</p>}
-            {(mode===88 || mode===89) && <label>Notas hasta romper el vidrio <input type="number" aria-label="Notas hasta romper el vidrio" min={1} max={512} key={rainNotes} defaultValue={rainNotes} onBlur={event=>{const n=event.currentTarget.valueAsNumber;if(Number.isFinite(n))setRainNotes(Math.max(1,Math.min(512,Math.round(n))));else event.currentTarget.value=String(rainNotes);}} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}} /></label>}
             {isNumberStudy(score.number) && <label><input type="checkbox" checked={studyMetronome}
               onChange={event => setStudyMetronome(event.currentTarget.checked)} /> Metrónomo audible</label>}
             {score.number!==41 && score.number!==42 && !isEntryTake(score.number) && score.number!==BLACKOUT_CUE && !isNumberStudy(score.number) && !hasScoredTake(score.number) && <input id={id} type="range" min={min} max={max} step={1} value={seconds}
@@ -2960,9 +2962,10 @@ function ModuleZero({
         </footer>
       </div>
       <div className="zero-control-bar" role="group" aria-label="Panel de control">
+        {clipWindow && clips.open && ballot.host && <MessageDesk key={"words-"+ballot.host.session} host={ballot.host} show={setStageMessage} active={!!stageMessage}/>}
         {clipWindow && ballot.host && <AudienceClipDesk key={ballot.host.session} host={ballot.host} state={clips}
           projecting={!!projectedClip} queued={playback.queued} project={playback.project} approve={playback.approve}
-          discardApproved={playback.clear} cut={playback.cut} />}
+          remembered={playback.portraits.length} remember={playback.remember} discardApproved={playback.clear} cut={playback.cut} />}
         <div id="zero-midi" className="zero-midi">
           <p role="status">{midiInputs.length ? `MIDI · ${midiInputs.map(({ name, status, signal }) => name + " · " + (status === "failed" ? "no se pudo abrir" : status === "opening" ? "abriendo…" : signal || "abierto, esperando señal")).join(" / ")}`
             : midiConnection === "checking" ? "Buscando entradas MIDI…"

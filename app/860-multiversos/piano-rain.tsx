@@ -3,20 +3,20 @@ import {useEffect,useRef} from "react";
 type Drop={x:number; bend:number; hue:number; size:number; born:number; final:boolean};
 const blend=(a:number,b:number)=>a+(((b-a+540)%360)-180)*.35;
 
-export function PianoRain({scene,target,paused}:{scene:number;target:number;paused:boolean}){
+export function PianoRain({scene,clock,beginsAt,paused}:{scene:number;clock:AudioContext;beginsAt:number;paused:boolean}){
   const surface=useRef<HTMLCanvasElement>(null);
-  const settings=useRef({target,paused});
-  settings.current={target,paused};
+  const settings=useRef({paused});
+  settings.current={paused};
   useEffect(()=>{
     const canvas=surface.current, ctx=canvas?.getContext("2d");
     if(!canvas || !ctx)return;
     const drops:Drop[]=[];
-    let count=0, final=false, time=0, last=performance.now(), frame=0, impact=-1;
+    let final=false, time=0, last=performance.now(), frame=0, impact=-1;
     function strike(event:Event){
       const hit=(event as CustomEvent<{scene:number;note:number;velocity:number}>).detail;
       if(hit.scene!==scene || settings.current.paused || final)return;
       const x=.06+.88*Math.min(1,Math.max(0,(hit.note-21)/87));
-      const drop={x,bend:Math.sin(hit.note*1.9)*.12,hue:(hit.note%12)*30,size:.008+.009*hit.velocity,born:time,final:++count>=settings.current.target};
+      const drop={x,bend:Math.sin(hit.note*1.9)*.12,hue:202+(hit.note%12)*1.9,size:.008+.009*hit.velocity,born:time,final:clock.currentTime-beginsAt>=26.6};
       for(const neighbor of drops){
         if(time-neighbor.born>.45 || Math.abs(neighbor.x-x)>.18)continue;
         const original=drop.hue;
@@ -28,6 +28,10 @@ export function PianoRain({scene,target,paused}:{scene:number;target:number;paus
     function draw(now:number){
       if(!settings.current.paused)time+=Math.min(.1,(now-last)/1000);
       last=now;
+      if (!final && !settings.current.paused && clock.currentTime-beginsAt>=27.2) {
+        final=true;
+        drops.push({x:.47,bend:.08,hue:212,size:.022,born:time,final:true});
+      }
       const w=canvas!.clientWidth,h=canvas!.clientHeight;
       if(canvas!.width!==w || canvas!.height!==h){canvas!.width=w;canvas!.height=h;}
       const pen=ctx!;
@@ -66,14 +70,14 @@ export function PianoRain({scene,target,paused}:{scene:number;target:number;paus
     window.addEventListener("860-piano-drop",strike);
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener("860-piano-drop",strike);};
-  },[scene]);
-  return <canvas ref={surface} aria-label="Gotas del piano sobre vidrio" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:3}}/>;
+  },[scene,clock,beginsAt]);
+  return <canvas ref={surface} aria-label="Gotas del piano sobre vidrio" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:6}}/>;
 }
 
 type GlassDrop = {x:number;y:number;startX:number;startY:number;endX:number;endY:number;
   age:number;duration:number;radius:number;hue:number;bend:number;final:boolean;wobble:number;shape:number};
 
-function paintWater(g:CanvasRenderingContext2D,x:number,y:number,r:number,d:GlassDrop){
+function paintWater(g:CanvasRenderingContext2D,x:number,y:number,r:number,d:GlassDrop,mirror:HTMLCanvasElement|null){
   const moving=Math.max(0,1-d.age/d.duration);
   const pulse=d.wobble*.26*Math.sin(d.wobble*42);
   g.save();g.translate(x,y);
@@ -86,6 +90,14 @@ function paintWater(g:CanvasRenderingContext2D,x:number,y:number,r:number,d:Glas
   outline.bezierCurveTo(-.64,1.04,-1.06,.61,-.98,.06);
   outline.bezierCurveTo(-.91,-.55,-.63,-.94,lean,-.98);outline.closePath();
   g.save();g.translate(.06,.13);g.fillStyle="rgba(8,16,23,.25)";g.fill(outline);g.restore();
+  if(mirror && mirror.width>0 && mirror.height>0){
+    const side=Math.min(mirror.width,mirror.height)*.19;
+    const sx=Math.max(0,Math.min(mirror.width-side,d.x*mirror.width-side*.5));
+    const sy=Math.max(0,Math.min(mirror.height-side,d.y*mirror.height-side*.5));
+    g.save();g.clip(outline);g.rotate(Math.PI);g.globalAlpha*=.84;
+    g.drawImage(mirror,sx,sy,side,side,-1.08,-1.08,2.16,2.16);
+    g.restore();
+  }
   const lens=g.createRadialGradient(-.18,-.33,.04,.03,.04,1.08);
   lens.addColorStop(0,"rgba(242,252,255,.11)");
   lens.addColorStop(.52,"hsla("+d.hue+",82%,53%,.24)");
@@ -107,26 +119,35 @@ function paintWater(g:CanvasRenderingContext2D,x:number,y:number,r:number,d:Glas
   g.strokeStyle="rgba(219,247,255,.60)";g.lineWidth=.047;g.stroke();g.restore();
 }
 
-export function GlassRain({target,paused,onComplete}:{target:number;paused:boolean;onComplete:()=>void}){
+export function GlassRain({scene,paused}:{scene:number;paused:boolean}){
   const surface=useRef<HTMLCanvasElement>(null);
-  const state=useRef({target,paused,onComplete});
-  state.current={target,paused,onComplete};
+  const state=useRef({scene,paused});
+  state.current={scene,paused};
   useEffect(()=>{
     const canvas=surface.current, pen=canvas?.getContext("2d");
     if(!canvas || !pen)return;
     const drops:GlassDrop[]=[];
-    let count=0, closing=false, impact=-1, frame=0, last=performance.now();
+    let frame=0, last=performance.now(),lastMirror=-Infinity;
+    let mirror:HTMLCanvasElement|null=null;
     function strike(event:Event){
       const {scene,note,velocity}=(event as CustomEvent<{scene:number;note:number;velocity:number}>).detail;
-      if(scene!==89 || state.current.paused || closing)return;
-      closing=++count>=state.current.target;
-      const x=.12+.76*Math.random(), y=.08+.54*Math.random();
-      drops.push({x,y,startX:x,startY:y,endX:closing?.5:Math.max(.12,Math.min(.88,x+.16*(Math.random()-.5))),
-        endY:closing?.5:y+.08+.18*Math.random(),age:0,duration:.8+.55*Math.random(),radius:.012+.01*velocity,
-        hue:201+(note%12)*2.2,bend:.035*(Math.random()-.5),final:closing,wobble:0,shape:Math.random()*6.28});
+      if(scene!==89 || state.current.paused)return;
+      const x=.09+.82*Math.max(0,Math.min(1,(note-25)/78)),y=.06+.49*Math.random();
+      if(drops.length>=40)drops.shift();
+      drops.push({x,y,startX:x,startY:y,endX:x+.065*(Math.random()-.5),
+        endY:y+.09+.19*velocity,age:0,duration:.84+.48*Math.random(),radius:.013+.019*velocity,
+        hue:203+(note%12)*1.8,bend:.026*(Math.random()-.5),final:false,wobble:0,shape:Math.random()*6.28});
     }
     function draw(now:number){
-      const dt=state.current.paused?0:Math.min(.05,(now-last)/1000);last=now;
+      if(state.current.paused || now-last<32){last=state.current.paused?now:last;frame=requestAnimationFrame(draw);return;}
+      const dt=Math.min(.08,(now-last)/1000);last=now;
+      if(now-lastMirror>250 || (mirror && !mirror.isConnected)){
+        const stage=canvas!.parentElement;
+        mirror=stage?.querySelector<HTMLCanvasElement>("[data-echo-portrait]") ??
+          stage?.querySelector<HTMLCanvasElement>(".audience-projection[data-live=true] canvas") ??
+          stage?.querySelector<HTMLCanvasElement>(".show-reprise canvas") ?? null;
+        lastMirror=now;
+      }
       const w=canvas!.clientWidth,h=canvas!.clientHeight,unit=Math.min(w,h);
       if(canvas!.width!==w || canvas!.height!==h){canvas!.width=w;canvas!.height=h;}
       const g=pen!;g.clearRect(0,0,w,h);
@@ -135,7 +156,9 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
         const t=Math.min(1,d.age/d.duration),p=t*(2-t);
         d.x=d.startX+(d.endX-d.startX)*p+d.bend*Math.sin(Math.PI*2*p);
         d.y=d.startY+(d.endY-d.startY)*p;
-        if(d.final && t===1 && impact<0)impact=0;
+      }
+      for(let i=drops.length-1;i>=0;i--){
+        if(drops[i].age>=7)drops.splice(i,1);
       }
       for(let i=0;i<drops.length;i++){
         const a=drops[i];
@@ -150,7 +173,7 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
           a.startX=a.endX=a.x;a.startY=a.endY=a.y;a.bend=0;a.age=a.duration;
           drops.splice(j,1);
         }
-        const r=unit*(a.radius+(a.final?.11*Math.min(1,a.age/a.duration):0));
+        const r=unit*a.radius*Math.min(1,(7-a.age)/1.5);
         const x=Math.max(r,Math.min(w-r,a.x*w)),y=Math.max(r,Math.min(h-r,a.y*h));
         if(r>0) {
           const moving=Math.max(0,1-a.age/a.duration), tail=r*(1.15+2.1*moving);
@@ -162,25 +185,13 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
           const age=Math.min(1,a.age/1.26), ripple=r*(1.13+age*1.7);
           g.beginPath();g.ellipse(x,y+r*.47,ripple,Math.max(1,ripple*.23),0,0,Math.PI*2);
           g.strokeStyle="rgba(113,195,255,"+(.53*(1-age)) +")";g.lineWidth=Math.max(.8,r*.045);g.stroke();
-          paintWater(g,x,y,r,a);
+          paintWater(g,x,y,r,a,mirror);
         }
-      }
-      if(impact>=0){
-        impact+=dt;const fade=Math.max(0,1-impact/.85);
-        g.fillStyle="rgba(15,104,255,"+(.18+.72*fade)+")";g.fillRect(0,0,w,h);
-        g.strokeStyle="rgba(203,239,255,"+fade+")";g.lineWidth=2;
-        for(let k=0;k<19;k++){
-          g.beginPath();g.moveTo(w/2,h/2);
-          for(let j=1;j<=5;j++){const angle=k*2.39996+.07*Math.sin(j*7+k),reach=j*.16*Math.min(1,.08+impact*4);
-            g.lineTo(w*(.5+reach*Math.cos(angle)),h*(.5+reach*Math.sin(angle)));}
-          g.stroke();
-        }
-        if(impact>=.85 && !state.current.paused){state.current.onComplete();return;}
       }
       frame=requestAnimationFrame(draw);
     }
     window.addEventListener("860-piano-drop",strike);frame=requestAnimationFrame(draw);
     return ()=>{window.removeEventListener("860-piano-drop",strike);cancelAnimationFrame(frame);};
   },[]);
-  return <canvas ref={surface} data-glass-color="blue" aria-label="Lluvia azul sobre el espejo" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:3}}/>;
+  return <canvas ref={surface} data-glass-color="blue" data-rain-scene={scene} aria-label="Lluvia azul sobre el espejo" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:6,transition:"opacity 1s",opacity:scene>100?(104-scene)/4:1}}/>;
 }

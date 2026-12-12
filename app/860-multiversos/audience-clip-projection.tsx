@@ -78,13 +78,13 @@ function fragments(g:Ink,f:Frame) {
 function createAsciiPainter() {
   const tile=document.createElement("canvas");
   const probe=tile.getContext("2d",{willReadFrequently:true});
-  const grid=asciiGrid(width,height,9);
+  const grid=asciiGrid(width,height,7.3);
   const {cols,rows,dx,dy}=grid;
   tile.width=cols;tile.height=rows;
   let last:HTMLImageElement|null=null,rgba:Uint8ClampedArray|null=null;
   return (g:Ink,f:Frame)=>{
     const base=g.globalAlpha;
-    g.globalAlpha=base*.20;
+    g.globalAlpha=base*.38;
     g.drawImage(f.now,0,0,width,height);
     g.globalAlpha=base;
 
@@ -104,7 +104,7 @@ function createAsciiPainter() {
       const luma=Math.min(1,Math.pow((r*.2126+green*.7152+b*.0722)/255,.92)*1.18);
       if(luma<.10)continue;
       const hue=r>b+34?3:b>green+25?2:green>r+22?0:1;
-      const offset=Math.sin(row*.42-f.t*2+col*.14)*(.12+.48*f.strike+.17*f.bass);
+      const offset=Math.sin(row*.42-f.t*2+col*.14)*(.06+.28*f.strike+.13*f.bass);
       g.fillStyle=inks[hue][Math.min(8,Math.floor(luma*9))];
       g.fillText(portraitGlyphs[Math.round(luma*(portraitGlyphs.length-1))],(col+.5+offset)*dx,(row+.5)*dy);
     }
@@ -113,7 +113,9 @@ function createAsciiPainter() {
 
 const otherPainters={prism,echo,fragments};
 
-export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:(id:string)=>void}) {
+export function AudienceClipProjection({clip,onFinish,paused,clock}:{clip:StageClip;onFinish:(id:string)=>void;paused:boolean;clock:AudioContext|null}) {
+  const hold=useRef(paused);
+  hold.current=paused;
   const ref = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
   const live = useRef(signals);
@@ -124,14 +126,16 @@ export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:
     if (!canvas || !g) {onFinish(clip.id);return;}
     const context = g;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0, timer = 0, disposed = false;
+    let frame = 0, disposed = false;
     const draw:Record<Effect,(g:Ink,frame:Frame)=>void>={...otherPainters,ascii:createAsciiPainter()};
     void decodeClip(clip.frames).then(images => {
       if (disposed || !images.length) return;
-      const start = performance.now();
+      const start = clock ? clock.currentTime*1000 : performance.now();
       let last = -Infinity;
       function paint(stamp:number) {
-        const at = stamp - start;
+        if(disposed)return;
+        if(hold.current){frame=requestAnimationFrame(paint);return;}
+        const at = Math.max(0,(clock ? clock.currentTime*1000 : stamp) - start);
         if (at >= CLIP_MILLISECONDS) {onFinish(clip.id);return;}
         frame = requestAnimationFrame(paint);
         if (stamp - last < (reduced ? 98 : 38)) return;
@@ -164,10 +168,9 @@ export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:
         context.restore();
       }
       frame = requestAnimationFrame(paint);
-      timer = window.setTimeout(() => onFinish(clip.id),CLIP_MILLISECONDS);
     }).catch(() => {if (!disposed) onFinish(clip.id);});
-    return () => {disposed = true;cancelAnimationFrame(frame);clearTimeout(timer);};
-  },[clip,onFinish]);
+    return () => {disposed = true;cancelAnimationFrame(frame);};
+  },[clip,onFinish,clock]);
 
   return <div className="audience-clip-stage" aria-hidden="true" style={{
     position:"absolute",inset:0,zIndex:8,display:"grid",placeItems:"center",pointerEvents:"none",

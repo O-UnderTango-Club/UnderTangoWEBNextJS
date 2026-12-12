@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { SETTINGS_PREFIX } from "./control-map";
 import {DJ_CONTROL, DJ_MIDI, DJ_MIDI_NAMES, DJ_PADS, isDjPad, isInpulse200,
@@ -53,9 +53,9 @@ const futuristPrelude: Track = {
   id: "860-preludio-futurista", name: "Preludio Futurista",
   url: "/multiversos/preludio-futurista.m4a", bpm: 100, skipLeadIn: true,
 };
-const afroHouse: Track = {id:"860-afro-house", name:"Afro House", url:"/multiversos/afro-house.ogg", bpm:118, skipLeadIn:true};
+const viajeLuna: Track = {id:"860-viaje-a-la-luna", name:"Viaje a la Luna", url:"/multiversos/viaje-a-la-luna.m4a", bpm:120, skipLeadIn:true};
 const defaultTracks: Track[] = [
-  unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude, afroHouse,
+  unEstiloDificil, trancePsicomusical, unCuerpo, quero, futuristPrelude, viajeLuna,
   {id:"860-59", name:"een vriend van Hakken uit Nederland · fragmento", url:"/multiversos/repertorio-hakken.mp3", bpm:188},
   {id:"860-67", name:"Un Cuerpo Musical Electrónico · fragmento", url:"/multiversos/repertorio-cuerpo.mp3", bpm:137},
   {id:"860-79", name:"trance psicomusical · fragmento", url:"/multiversos/repertorio-trance.mp3", bpm:145},
@@ -81,7 +81,7 @@ const defaultPads: Record<DjPad, PadPreset> = {
   pad2: {trackId: trancePsicomusical.id},
   pad3: {trackId: unCuerpo.id},
   pad4: {trackId: quero.id},
-  padFinal: {trackId: afroHouse.id},
+  padFinal: {trackId: viajeLuna.id},
   padA3: {trackId: futuristPrelude.id},
 };
 
@@ -331,7 +331,16 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const [cross,setCross]=useState(50);
   const [volumeA,setVolumeA]=useSavedSetting("djDeckVolumeA",100);
   const [volumeB,setVolumeB]=useSavedSetting("djDeckVolumeB",100);
-  const [presets,setPresets]=useSavedSetting("djPadPresetsV4",initialPads);
+  const [savedPresets,setPresets]=useSavedSetting("djPadPresetsV4",initialPads);
+  const presets=useMemo(()=>{
+    const next={...defaultPads,...savedPresets};
+    for(const pad of DJ_PADS) if(next[pad]?.trackId==="860-afro-house")
+      next[pad]={...next[pad],trackId:viajeLuna.id,cueAt:0,autoScene:0};
+    return next;
+  },[savedPresets]);
+  useEffect(()=>{
+    if(DJ_PADS.some(pad=>savedPresets[pad]?.trackId==="860-afro-house"))setPresets(presets);
+  },[savedPresets,presets,setPresets]);
   const [deckPads,setDeckPads]=useSavedSetting("djDeckPadsV2",()=>initialDeckPads(presets));
   const [midiMap,setMidiMap]=useSavedSetting<DjMidiMap>("djMidi",{});
   const mapRef=useRef(midiMap);

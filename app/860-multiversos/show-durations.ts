@@ -1,4 +1,4 @@
-import { BLACKOUT_CUE, FUTURIST_CONTACT_CUE, FUTURIST_CONTACT_MIN_SECONDS, JUSTICIA_CUE, JUSTICIA_SECONDS, LOOP_FADE_CUE, LOOP_FADE_SECONDS, LOOP_SILENCE_SECONDS, RETIRED_SCENE, SHOW_SCORE } from "./show-score";
+import { PIANO_NOTATION_FIRST_CUE, BLACKOUT_CUE, FUTURIST_CONTACT_CUE, FUTURIST_CONTACT_MIN_SECONDS, JUSTICIA_CUE, JUSTICIA_SECONDS, LOOP_FADE_CUE, LOOP_FADE_SECONDS, LOOP_SILENCE_SECONDS, RETIRED_SCENE, SHOW_SCORE } from "./show-score";
 
 const shortestShow = 20 * 60;
 const longestShow = 40 * 60;
@@ -33,6 +33,7 @@ export function resolveShowDurations(saved: unknown): number[] {
   }
   const durations = defaults.map((fallback, index) => {
     if(index===RETIRED_SCENE || index===BLACKOUT_CUE)return 0;
+    if(index>=PIANO_NOTATION_FIRST_CUE)return fallback;
     if(index===JUSTICIA_CUE)return JUSTICIA_SECONDS;
     const value: unknown = values[index];
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return fallback;
@@ -58,6 +59,7 @@ export function resolveShowDurations(saved: unknown): number[] {
 }
 
 function boundsForIndex(index: number, durations: number[]) {
+  if(index>=PIANO_NOTATION_FIRST_CUE)return {min:defaults[index],max:defaults[index]};
   if(index===JUSTICIA_CUE)return {min:JUSTICIA_SECONDS,max:JUSTICIA_SECONDS};
   const others = secondsTotal(durations) - durations[index];
   return { min: Math.max(minimums[index], shortestShow - others), max: index>=18 && index<=21 ? Math.min(180,longestShow-others) : longestShow - others };

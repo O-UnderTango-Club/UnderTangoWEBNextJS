@@ -3,7 +3,7 @@ import {TAROT_ROUTE} from "./tarot-links";
 
 export const FIRST_QR_SCENE=60;
 export const CLIP_ENTRY_SCENE=64;
-export const LAST_AUDIENCE_SCENE=109;
+export const LAST_AUDIENCE_SCENE=86;
 const focusSeconds=8;
 
 const style = [
@@ -25,7 +25,7 @@ export function AudienceQr({deck,session,scene,clock,beginsAt,paused,clipsOpen}:
   const [image,setImage]=useState<string|null>(null);
   const ready=image===source;
   const [now,setNow]=useState(clock.currentTime);
-  const mayFeature=scene===FIRST_QR_SCENE || scene===CLIP_ENTRY_SCENE;
+  const mayFeature=scene===FIRST_QR_SCENE || scene===CLIP_ENTRY_SCENE || scene===72 || scene===81;
   const focus=useRef({scene,clock,beginsAt,clipsOpen,ready,start:Math.max(beginsAt,clock.currentTime)});
   const prior=focus.current;
   if(prior.scene!==scene||prior.clock!==clock||prior.beginsAt!==beginsAt||
@@ -47,9 +47,9 @@ export function AudienceQr({deck,session,scene,clock,beginsAt,paused,clipsOpen}:
   return <aside className="show-audience-qr" data-qr-size={large?"large":"corner"} data-qr-scene={scene===FIRST_QR_SCENE?"portrait":undefined} data-clips-open={clipsOpen}>
     <style>{style}</style>
     <a data-qr-kind="audience" href={TAROT_ROUTE+query} target="_blank" rel="noreferrer"
-      aria-label={clipsOpen?"Abrir el Tarot y enviar un clip":"Sacar una carta del Tarot Argentino"}>
+      aria-label={clipsOpen?"Tarot, video o mensaje a la sala":"Sacar una carta del Tarot Argentino"}>
       <img src={source} onLoad={()=>setImage(source)} width={340} height={340} alt="QR del público de 860" />
     </a>
-    {large && <p>{scene===CLIP_ENTRY_SCENE ? clipsOpen ? "Grabá cinco segundos para la obra" : "Abriendo la recepción de clips" : "Sacá una carta del Tarot Argentino"}</p>}
+    {large && <p>{scene===72 && clipsOpen ? "¿Qué te gustaría decirle a la sala?" : scene===81 && clipsOpen ? "Tu carta, tu video o tus palabras" : scene===CLIP_ENTRY_SCENE ? clipsOpen ? "Grabá cinco segundos para la obra" : "Abriendo la recepción de clips" : "Sacá una carta del Tarot Argentino"}</p>}
   </aside>;
 }

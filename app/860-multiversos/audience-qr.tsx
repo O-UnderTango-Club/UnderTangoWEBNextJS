@@ -11,6 +11,15 @@ const style = [
   ".show-audience-qr[data-qr-size=large]{bottom:50%;transform:translateY(50%);width:min(40%,52vh,425px);}",
   ".show-audience-qr[data-qr-size=large][data-qr-scene=portrait]{width:min(26%,44vh,420px);}",
   ".show-audience-qr a{display:block;line-height:0;padding:4%;background:#fff;border-radius:5px;box-shadow:0 8px 32px #02060b99;pointer-events:auto;}",
+  ".show-audience-qr[data-focus=tarot]{transition-property:width,bottom,transform,right;}",
+  // The film is centered at min(42cqw,51.75cqh). Leave a gap on both sides of the QR.
+  ".show-audience-qr[data-qr-size=large][data-focus]{--room:min(60cqw,80cqh,max(40cqh,100cqh - 4.5rem));width:var(--room);grid-template-columns:minmax(0,1fr);}",
+  ".show-audience-qr[data-qr-size=large][data-focus=tarot]{right:1.25%;--room:min(80cqh,max(40cqh,100cqh - 4.5rem),48cqw - min(21cqw,25.875cqh));}",
+  // The public SVG already includes four white modules per edge (49 + 8 = 57).
+  // Align to whole CSS pixels per module when that costs at most 11% of the available side.
+  ".show-audience-qr[data-qr-size=large][data-focus] a{padding:0;border-radius:0;}",
+  ".show-audience-qr[data-qr-size=large][data-focus] img{height:auto;}",
+  "@supports (width:round(down,60px,57px)){.show-audience-qr[data-qr-size=large][data-focus]{width:max(0.89 * var(--room),round(down,var(--room),57px));}}",
   ".show-audience-qr img{display:block;width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;}",
   ".show-audience-qr p{margin:0;text-align:center;color:#faf2e6;padding:.3em .5em;background:#080e19de;border-radius:4px;font:600 clamp(.72rem,1.6vw,1.4rem)/1.2 system-ui,sans-serif;}",
   ".show-audience-qr[data-qr-size=corner] p{display:none;}",
@@ -44,7 +53,8 @@ export function AudienceQr({deck,session,scene,clock,beginsAt,paused,clipsOpen}:
     },140);
     return ()=>clearInterval(timer);
   },[mayFeature,paused,clock,start,ready]);
-  return <aside className="show-audience-qr" data-qr-size={large?"large":"corner"} data-qr-scene={scene===FIRST_QR_SCENE?"portrait":undefined} data-clips-open={clipsOpen}>
+  return <aside className="show-audience-qr" data-qr-size={large?"large":"corner"} data-qr-scene={scene===FIRST_QR_SCENE?"portrait":undefined}
+    data-focus={scene===FIRST_QR_SCENE?"tarot":scene===CLIP_ENTRY_SCENE?"clips":undefined} data-clips-open={clipsOpen}>
     <style>{style}</style>
     <a data-qr-kind="audience" href={TAROT_ROUTE+query} target="_blank" rel="noreferrer"
       aria-label={clipsOpen?"Tarot, video o mensaje a la sala":"Sacar una carta del Tarot Argentino"}>

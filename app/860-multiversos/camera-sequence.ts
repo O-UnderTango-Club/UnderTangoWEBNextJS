@@ -1,23 +1,39 @@
 import { drawVideoFrame, projectionLight, type CameraEnvironment, type ReadCameraEnvironment } from "./camera-interaction";
 import { animateCamera, createCameraSampler, unit } from "./camera-visuals";
 
+export const CAMERA_FIRST_SCENE = 60;
+
 type Warp = "scan" | "split" | "pleats" | "tiles" | "ribbons" | "spiral" | "braid" | "panels";
-type Profile = { name: string; warp: Warp; depth: number; ascii: number; hues: readonly number[] };
+type Profile = { name: string; warp: Warp; depth: number; ascii: number; cell: number; glyphs: string; hues: readonly number[] };
 
 const sceneProfiles: Record<number, Profile> = {
-  60: { name: "barrido", warp: "scan", depth: .17, ascii: .40, hues: [181, 206, 272, 41] },
-  61: { name: "prisma", warp: "split", depth: .27, ascii: .50, hues: [172, 223, 310, 32] },
-  62: { name: "pliegues", warp: "pleats", depth: .40, ascii: .60, hues: [194, 246, 285, 161] },
-  63: { name: "teselas", warp: "tiles", depth: .52, ascii: .71, hues: [201, 289, 350, 35] },
-  64: { name: "cintas", warp: "ribbons", depth: .67, ascii: .82, hues: [168, 203, 47, 325] },
-  65: { name: "vórtice", warp: "spiral", depth: .82, ascii: .91, hues: [255, 306, 16, 177] },
-  66: { name: "trenza", warp: "braid", depth: 1, ascii: 1, hues: [298, 189, 98, 38] },
-  68: { name: "paneles", warp: "panels", depth: .80, ascii: .86, hues: [316, 236, 175, 38] },
+  60: { name: "barrido", warp: "scan", depth: .27, ascii: .57, cell: 20, glyphs: " .·-:+八8", hues: [174, 206, 278, 42] },
+  61: { name: "prisma", warp: "split", depth: .38, ascii: .66, cell: 23, glyphs: " .:x+八8X", hues: [156, 224, 312, 32] },
+  62: { name: "pliegues", warp: "pleats", depth: .50, ascii: .75, cell: 21, glyphs: " ._:/八8#", hues: [196, 254, 324, 143] },
+  63: { name: "teselas", warp: "tiles", depth: .63, ascii: .84, cell: 25, glyphs: " .:÷×八8#", hues: [203, 280, 348, 37] },
+  64: { name: "cintas", warp: "ribbons", depth: .75, ascii: .94, cell: 22, glyphs: " .:~±八8∞", hues: [162, 204, 49, 325] },
+  65: { name: "vórtice", warp: "spiral", depth: .90, ascii: 1, cell: 26, glyphs: " .:^/八8∞", hues: [244, 296, 16, 177] },
+  66: { name: "trenza", warp: "braid", depth: 1, ascii: 1, cell: 23, glyphs: " .:+八8∞#", hues: [293, 187, 96, 37] },
+  67: { name: "retícula", warp: "tiles", depth: .84, ascii: 1, cell: 19, glyphs: " .:x+八8#", hues: [126, 179, 258, 8] },
+  68: { name: "paneles", warp: "panels", depth: .91, ascii: 1, cell: 26, glyphs: " .:#八8∞@", hues: [316, 236, 175, 39] },
 };
-const defaultProfile: Profile = { name: "espectro", warp: "ribbons", depth: .40, ascii: .78, hues: [178, 221, 285, 42] };
-export const scoreCameraProfile = (visible: number | null) => sceneProfiles[visible ?? -1] ?? defaultProfile;
+const defaultProfile: Profile = { name: "espectro", warp: "ribbons", depth: .44, ascii: .80, cell: 20, glyphs: " .:~+八8%", hues: [178, 221, 285, 42] };
+const variations = [66, 65, 62, 61, 64, 63, 68, 60, 67].map(scene => sceneProfiles[scene]);
 
-const glyphs = " .-:~+*/x#%@";
+export function scoreCameraProfile(visible: number | null): Profile {
+  if (visible === null) return defaultProfile;
+  const programmed = sceneProfiles[visible];
+  if (programmed) return programmed;
+  const step = visible < CAMERA_FIRST_SCENE ? visible : visible - 69;
+  const motif = variations[step % variations.length];
+  const hueShift = step * 29 + Math.floor(step / variations.length) * 17;
+  return {
+    ...motif, depth: (visible < CAMERA_FIRST_SCENE ? .38 : .64) + (step % 4) * .07,
+    ascii: visible < CAMERA_FIRST_SCENE ? .78 : 1,
+    hues: motif.hues.map(hue => (hue + hueShift) % 360),
+  };
+}
+
 const panelColumns = 6, panelRows = 4;
 
 function deform(warp: Warp, u: number, v: number, time: number, key: number) {
@@ -60,7 +76,7 @@ function drawPanels(g: CanvasRenderingContext2D, w: number, h: number, env: Came
   }
 }
 
-export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasElement, read: ReadCameraEnvironment, profile: Profile) {
+export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasElement, read: ReadCameraEnvironment, profile: Profile, windowed: boolean) {
   const g = canvas.getContext("2d");
   const sample = createCameraSampler(video);
   const optical = document.createElement("canvas");
@@ -69,12 +85,19 @@ export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
   optical.width = 384;
   optical.height = 216;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let music = 0;
+  let music = 0, exposure = 1;
 
   return animateCamera(video, canvas, read, (w, h, time, dt, env) => {
-    const cols = Math.max(24, Math.min(70, Math.round(w / 16)));
+    const cols = Math.max(24, Math.min(70, Math.round(w / profile.cell)));
     const rows = Math.max(12, Math.min(36, Math.round(h / (w / cols) * .78)));
     const { light, motion } = sample(w, h, cols, rows, dt);
+    let luminance = 0, samples = 0;
+    for (let i = 0; i < light.length; i += 4) {
+      luminance += light[i] * light[i];
+      samples++;
+    }
+    const exposureGoal = Math.min(2.35, Math.max(.88, .54 / Math.max(.18, Math.sqrt(luminance / samples))));
+    exposure += (exposureGoal - exposure) * (1 - Math.exp(-dt * 5));
     const { low, mid, high, rms, spectrum } = env.audio;
     music += (unit(rms * 3.1 + low * .47) - music) * (1 - Math.exp(-dt * 7.5));
     const strength = env.strength;
@@ -85,7 +108,7 @@ export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
     const t = reduced ? .6 : time * (.7 + profile.depth * .52);
     const dx = w / cols, dy = h / rows;
     g.clearRect(0, 0, w, h);
-    g.fillStyle = "rgba(5,13,27," + (.22 + profile.ascii * .32) + ")";
+    g.fillStyle = "rgba(5,13,27," + (.20 + profile.ascii * .46) + ")";
     g.fillRect(0, 0, w, h);
 
     // Recognizable video gives way to the deformed glyph field by scene 66.
@@ -93,27 +116,31 @@ export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
       opticalInk.setTransform(-1, 0, 0, 1, optical.width, 0);
       drawVideoFrame(opticalInk, video, w, h, optical.width, optical.height);
       g.save();
-      g.globalAlpha = (1 - profile.ascii) * .88;
+      g.globalAlpha = (1 - profile.ascii) * .77;
       g.filter = "saturate(1.32) contrast(1.12)";
       const strips = 24;
       for (let strip = 0; strip < strips; strip++) {
         const v = (strip + .5) / strips;
         const [swing] = deform(profile.warp, .5, v, t, strike);
-        const shift = (swing * warp * .11 + strike * .09 * Math.sin(v * 22 - t * 3)) * w;
+        const shift = (swing * warp * .17 + strike * .09 * Math.sin(v * 22 - t * 3)) * w;
         g.drawImage(optical, 0, strip * optical.height / strips, optical.width, optical.height / strips,
           shift - w * .065, strip * h / strips, w * 1.13, h / strips + 1);
       }
       g.restore();
     }
 
-    g.font = "600 " + Math.max(9, Math.min(dx * 1.35, dy * 1.06)) + "px ui-monospace, Consolas, monospace";
+    g.font = "700 " + Math.max(11, Math.min(dx * 1.31, dy * 1.20)) + "px ui-monospace, Consolas, monospace";
     g.textAlign = "center";
     g.textBaseline = "middle";
     const centerY = .83 - register * .66;
     const tint = (env.image?.tint ?? 0) * strength * .32;
-    const colors = profile.hues.map((hue, i) => Array.from({ length: 7 }, (_, n) =>
+    const inks = (hues: readonly number[]) => hues.map((hue, i) => Array.from({ length: 7 }, (_, n) =>
       "hsla(" + (hue + tint + strike * tone + i * high * strength * 15) +
-      ",93%," + (49 + n * 6) + "%," + (.41 + n * .085) + ")"));
+      ",93%," + (53 + n * 5.5) + "%," + (.54 + n * .07) + ")"));
+    const colors = inks(profile.hues);
+    const windowColors = windowed ? inks([6, 119]) : colors;
+    const inset = Math.min(w, h) * (.45 + music * .035);
+    const { glyphs } = profile;
     for (let row = 0; row < rows; row++) {
       const v = (row + .5) / rows;
       const noteWave = Math.exp(-Math.abs(v - centerY) * 6) * strike;
@@ -128,16 +155,27 @@ export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasEleme
         const sampleY = Math.floor(unit(v + sy * warp * .17 + noteWave * .05 * Math.sin(u * 20 + t)) * (rows - 1));
         const index = sampleY * cols + sampleX;
         const edge = Math.abs(light[index] - light[sampleY * cols + Math.min(cols - 1, sampleX + 1)]);
-        const luma = unit(light[index] * (.87 + low * strength * .22) + edge * .52 + motion[index] * .38);
+        const luma = unit(light[index] * exposure * (.78 + low * strength * .22) + edge * .68 + motion[index] * .38);
         const overlay = projectionLight(env.image, u, v) * strength;
         const density = unit(luma * .91 + .12 * band + .23 * noteWave + overlay * .18);
         const glyph = glyphs[Math.round(density * (glyphs.length - 1))];
         if (glyph === " ") continue;
         const color = (Math.floor(u * 4 + v * 3 + luma * 2) + (profile.warp === "panels" ? panelCol : 0)) % colors.length;
-        g.fillStyle = colors[color][Math.floor(unit(density * .76 + band * .38 + noteWave * .66 + mid * strength * .12) * 6.99)];
-        g.fillText(glyph, u * w + dx * sx * warp * (1.3 + band), v * h + dy * (sy * warp * 1.5 + noteWave * Math.sin(u * 18 - t * 2) * 2.3));
+        const x = u * w, y = v * h;
+        const inside = windowed && Math.abs(x - w / 2) < inset / 2 && Math.abs(y - h / 2) < inset / 2;
+        const palette = inside ? windowColors[luma > .52 ? 1 : 0] : colors[color];
+        const intensity = unit(density * .76 + band * .38 + noteWave * .66 + mid * strength * .12);
+        g.fillStyle = palette[Math.floor(intensity * 6.99)];
+        const horizontal = sx * warp * (1.45 + profile.depth * 2.55 + band);
+        const vertical = sy * warp * (1.55 + profile.depth * 1.5) + noteWave * Math.sin(u * 18 - t * 2) * 2.3;
+        g.fillText(glyph, x + dx * horizontal, y + dy * vertical);
       }
     }
     if (profile.warp === "panels") drawPanels(g, w, h, env, profile);
+    if (windowed) {
+      g.strokeStyle = "rgba(158,225,164,.72)";
+      g.lineWidth = Math.max(1, dx * .08);
+      g.strokeRect((w - inset) / 2, (h - inset) / 2, inset, inset);
+    }
   });
 }

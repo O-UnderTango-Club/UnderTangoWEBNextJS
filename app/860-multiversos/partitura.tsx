@@ -34,6 +34,7 @@ import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableE
 import { TypeProjection } from "./type-projection";
 import { collectProjectionNote, type ProjectionMidiSource, type ProjectionMidiTake } from "./midi-projection";
 import { AudienceProjection, type CameraStatus, type CameraTreatment } from "./audience-projection";
+import { CAMERA_FIRST_SCENE } from "./camera-sequence";
 import { activeAudiovisuals, AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
 import { createPianoNotation, KeyLights, PianoNotes, PianoVoiceSlots, type PianoNotation } from "./piano-notation";
 import { ProjectionWhiteboard } from "./projection-whiteboard";
@@ -1408,7 +1409,6 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
   </div>;
 }
 
-const CAMERA_FIRST_SCENE = 60;
 const TAROT_DECK_STORAGE = "860:tarot:stage-session";
 const CAMERA_MESSAGES: Record<CameraStatus,string> = {
   off:"", live:"", opening:"Activando cámara…",
@@ -1517,10 +1517,10 @@ function ModuleZero({
   const showCamera = cameraStatus === "opening" || cameraStatus === "live";
   const [cameraMode,setCameraMode] = useSavedSetting<"auto"|"auto-square"|CameraTreatment>("cameraMode","auto");
   const [cameraAmount,setCameraAmount] = useSavedSetting("cameraInteraction",60);
-  const sceneTreatment = sceneNumber === 82 ? "hachi" : sceneNumber === 84 ? "wind" : null; // Marcato (81) y Milonga (83).
-  const cameraTreatment = cameraMode === "ascii" || cameraMode === "contour" || cameraMode === "square" ? cameraMode
-    : sceneTreatment ?? (cameraMode === "auto-square" && sceneNumber !== null && [68,88,89].includes(sceneNumber) ? "square"
-      : "sequence");
+  const cameraFollowsScore = visibleScene !== null && visibleScene >= CAMERA_FIRST_SCENE && !blackout;
+  const sceneTreatment = sceneNumber === 82 ? "hachi" : sceneNumber === 84 ? "wind" : "sequence"; // Marcato (81) y Milonga (83).
+  const cameraTreatment = cameraFollowsScore || cameraMode === "auto" || cameraMode === "auto-square" ? sceneTreatment : cameraMode;
+  const cameraWindow = cameraMode === "auto-square" && visibleScene !== null && [67, 87, 88].includes(visibleScene);
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
   const [notesOverride,setNotesOverride] = useState<boolean|null>(null);
   const [slotsOverride,setSlotsOverride] = useState<boolean|null>(null);
@@ -2774,7 +2774,7 @@ function ModuleZero({
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
       <AudiovisualLayers audiovisuals={audiovisuals} scene={cue ? sceneNumber : null} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
-        visible={projectionOverlays} scene={visibleScene} interaction={cameraInteraction} onStatus={setCameraStatus} />}
+        visible={projectionOverlays} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
       {cue && sceneNumber===LAST_COFFEE_CUE && <>
         <CodaVisualLead key={"lead:"+cue.beginsAt} paused={paused} tarotSession={tarotSession} />
@@ -3061,7 +3061,8 @@ function ModuleZero({
             <details className="camera-settings">
               <summary>Ajustes de cámara</summary>
               <label>Modo de cámara
-                <select value={cameraMode} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|"auto-square"|CameraTreatment)}>
+                <select value={cameraFollowsScore && cameraMode !== "auto-square" ? "auto" : cameraMode}
+                  disabled={cameraFollowsScore} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|"auto-square"|CameraTreatment)}>
                   <option value="auto">Automático (según escena)</option>
                   <option value="contour">Color</option>
                   <option value="auto-square">Automático con Código H en 67, 87 y 88</option>
@@ -3069,6 +3070,7 @@ function ModuleZero({
                   <option value="ascii">ASCII (caracteres)</option>
                 </select>
               </label>
+              {cameraFollowsScore && <small>La partitura cambia el tratamiento en cada escena.</small>}
               <label>
                 <span>Interacción con la proyección <span aria-hidden="true">{cameraInteraction}%</span></span>
                 <input type="range" min="0" max="100" value={cameraInteraction} aria-valuetext={cameraInteraction+"%"}

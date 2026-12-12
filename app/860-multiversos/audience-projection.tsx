@@ -14,6 +14,7 @@ type Props = {
   treatment: CameraTreatment | "hachi" | "wind" | "sequence";
   scene: number | null;
   visible: boolean;
+  windowed: boolean;
   interaction: number;
   live: boolean;
   onStatus: (status: CameraStatus) => void;
@@ -22,12 +23,14 @@ type Props = {
 const columns = 112;
 const rows = 64;
 
-export function AudienceProjection({ interaction, live, onStatus, treatment, scene, visible }: Props) {
+export function AudienceProjection({ interaction, live, onStatus, treatment, scene, visible, windowed }: Props) {
   const camera = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
   const strength = useRef(interaction/100);
   strength.current = interaction/100;
+  const profile = treatment === "sequence" || treatment === "ascii" ? scoreCameraProfile(scene).name
+    : treatment === "hachi" ? "hachi" : treatment === "wind" ? "viento" : undefined;
 
   useEffect(() => {
     const video = camera.current!;
@@ -79,7 +82,7 @@ export function AudienceProjection({ interaction, live, onStatus, treatment, sce
     if (treatment === "hachi") return drawHachiCamera(video, surface, readEnvironment);
     if (treatment === "wind") return drawWindCamera(video, surface, readEnvironment);
     if (treatment === "square") return drawAsciiCamera(video, surface, readEnvironment, true);
-    if (treatment === "sequence" || treatment === "ascii") return drawScoreCamera(video, surface, readEnvironment, scoreCameraProfile(scene));
+    if (treatment === "sequence" || treatment === "ascii") return drawScoreCamera(video, surface, readEnvironment, scoreCameraProfile(scene), windowed);
     const sampler = document.createElement("canvas");
     sampler.width = columns; sampler.height = rows;
     const pixels = sampler.getContext("2d", { willReadFrequently: true });
@@ -151,10 +154,11 @@ export function AudienceProjection({ interaction, live, onStatus, treatment, sce
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [live, scene, signals, treatment, visible]);
+  }, [live, scene, signals, treatment, visible, windowed]);
 
   return <div className="audience-projection" hidden={!visible} data-live={live} data-treatment={treatment}
-    data-camera-profile={treatment === "sequence" || treatment === "ascii" ? scoreCameraProfile(scene).name : undefined}
+    data-camera-profile={profile}
+    data-camera-window={windowed || undefined}
     data-interacting={interaction>0} aria-hidden="true">
     <video ref={camera} muted playsInline />
     <canvas ref={overlay} />

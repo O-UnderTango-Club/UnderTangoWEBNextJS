@@ -1,3 +1,5 @@
+"use client";
+
 import {useEffect,useRef,useState} from "react";
 import {
   CLIP_FRAME_COUNT,CLIP_HEIGHT,CLIP_MILLISECONDS,CLIP_WIDTH,MAX_FRAME_CHARS,
@@ -62,7 +64,7 @@ function collectFrames(video:HTMLVideoElement, signal:AbortSignal, tick:(seconds
   });
 }
 
-export function AudienceCapture({session,tarot=false}:{session:string;tarot?:boolean}) {
+export function AudienceCapture({session,tarot=false,cardHref}:{session:string;tarot?:boolean;cardHref?:string}) {
   const [writing,setWriting]=useState(false);
   const [words,setWords]=useState("");
   const [notice,setNotice]=useState("");
@@ -83,7 +85,8 @@ export function AudienceCapture({session,tarot=false}:{session:string;tarot?:boo
       if(request.current===controller)request.current=null;
     }
   }
-  const [open,setOpen] = useState(false);
+  const [reception,setReception] = useState<"checking"|"open"|"closed"|"offline">("checking");
+  const open = reception === "open";
   const [phase,setPhase] = useState<"ready"|"camera"|"recording"|"review"|"sending"|"sent">("ready");
   const [left,setLeft] = useState(5);
   const [frames,setFrames] = useState<string[]|null>(null);
@@ -98,8 +101,8 @@ export function AudienceCapture({session,tarot=false}:{session:string;tarot?:boo
     async function poll() {
       try {
         const state = await clipRequest<{open:boolean}>(session,"status",{},{signal:requests.signal});
-        if (!requests.signal.aborted) setOpen(state.open);
-      } catch { if (!requests.signal.aborted) setOpen(false); }
+        if (!requests.signal.aborted) setReception(state.open ? "open" : "closed");
+      } catch { if (!requests.signal.aborted) setReception("offline"); }
       if (!requests.signal.aborted) timer = window.setTimeout(poll,3500);
     }
     void poll();
@@ -183,6 +186,12 @@ export function AudienceCapture({session,tarot=false}:{session:string;tarot?:boo
 
   const taking = phase === "camera" || phase === "recording";
   if (!open && phase === "ready" && !message) {
+    if (cardHref) return <section className={styles.capture}>
+      <h2>Grabar 5 segundos</h2>
+      <p role="status">{reception==="checking" ? "Consultando a cabina…" :
+        reception==="closed" ? "La recepción de videos está cerrada por ahora. Cuando se abra, vas a poder grabar acá." :
+        "No pudimos conectar con cabina. Reintentando…"}</p>
+    </section>;
     return <video ref={preview} muted playsInline hidden />;
   }
   return <section className={styles.capture} aria-label="Participá de la obra">
@@ -190,6 +199,7 @@ export function AudienceCapture({session,tarot=false}:{session:string;tarot?:boo
       {tarot && <a href="#tarot-card-title">Mi carta</a>}
       <button type="button" onClick={()=>setWriting(false)} aria-pressed={!writing}>Video</button>
       <button type="button" onClick={()=>setWriting(true)} aria-pressed={writing}>Mensaje</button>
+      {cardHref && <a href={cardHref}>Mi carta</a>}
     </nav>}
     {writing && open ? <form className={styles.message} onSubmit={event=>{event.preventDefault();void sendMessage();}}>
       <h2>Una frase para la sala</h2>

@@ -197,21 +197,21 @@ const woven: Painter = (g,w,h,f) => {
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
     const pattern=(i+2*j)%5;
     const note=f.notes.includes((i*5+j*3)%12) ? f.impulse*.46 : 0;
-    const offset=(f.calm?.34:1)*(note*1.6+f.loop*.46*Math.sin(ripple+pattern+j*.32));
+    const offset=(f.calm?.34:1)*(note*1.94+f.loop*.56*Math.sin(ripple+pattern+j*.32));
     const x=x0+(i*5.5+(j%2)*1.5+offset)*cell;
-    const y=y0+(j*4.5+Math.sin(i*.6+pattern)*offset*.42)*cell;
+    const y=y0+(j*4.5+Math.sin(i*.6+pattern)*offset*.49)*cell;
     const shade=(i+j)%2===0;
     g.save();
     g.translate(x,y);
     if(shade){g.translate(cell*3.6,0);g.scale(-1,1);}
-    const scale=cell*(1.19+note*.22+f.mix*.06);
+    const scale=cell*(1.19+note*.27+f.mix*.078);
     g.translate(scale*.08,scale*.12);
     path(g,stair.map(([a,b])=>[a*scale,b*scale] as const),true);
     g.fillStyle="#100e1b";g.fill();
     g.translate(-scale*.08,-scale*.12);
     path(g,stair.map(([a,b])=>[a*scale,b*scale] as const),true);
     g.fillStyle=shade?(pattern===4?"#a477cc":"#c99be6"):(pattern===1?"#cf693e":"#f29352");g.fill();
-    g.lineWidth=Math.max(.8,cell*.095);g.strokeStyle=shade?"#ead2f3":"#ffc386";g.stroke();
+    g.lineWidth=Math.max(.8,cell*(.095+note*.048+f.mix*.014));g.strokeStyle=shade?"#ead2f3":"#ffc386";g.stroke();
     g.strokeStyle=shade?"#563471a1":"#9d452ea1";
     path(g,[[scale*.2,scale*1.76],[scale*1.22,scale*1.76],[scale*1.22,scale*2.76],[scale*1.78,scale*2.76]]);g.stroke();
     g.restore();

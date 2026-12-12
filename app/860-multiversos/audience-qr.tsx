@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {TAROT_ROUTE} from "./tarot-links";
+import {TAROT_ROUTE,VIDEO_ROUTE} from "./tarot-links";
 
 export const FIRST_QR_SCENE=60;
 export const CLIP_ENTRY_SCENE=64;
@@ -32,7 +32,9 @@ export function AudienceQr({deck,session,scene,clock,beginsAt,paused,clipsOpen}:
   deck:string;session:string;scene:number;clock:AudioContext;beginsAt:number;paused:boolean;clipsOpen:boolean;
 }) {
   const query="?s="+encodeURIComponent(deck)+"&live="+encodeURIComponent(session);
-  const source="/860-multiversos/votar/qr"+query+"&kind=tarot";
+  // AudienceQr receives the visible number, not the stable cue ID.
+  const videoFirst=scene===67;
+  const source="/860-multiversos/votar/qr"+query+(videoFirst?"&kind=video":"&kind=tarot");
   const [image,setImage]=useState<string|null>(null);
   const ready=image===source;
   const [now,setNow]=useState(clock.currentTime);
@@ -58,9 +60,9 @@ export function AudienceQr({deck,session,scene,clock,beginsAt,paused,clipsOpen}:
   return <aside className="show-audience-qr" data-qr-size={large?"large":"corner"} data-qr-scene={scene===FIRST_QR_SCENE?"portrait":undefined}
     data-focus={scene===FIRST_QR_SCENE?"tarot":scene===CLIP_ENTRY_SCENE?"clips":undefined} data-clips-open={clipsOpen}>
     <style>{style}</style>
-    <a data-qr-kind="audience" href={TAROT_ROUTE+query} target="_blank" rel="noreferrer"
-      aria-label={clipsOpen?"Tarot, video o mensaje a la sala":"Sacar una carta del Tarot Argentino"}>
-      <img src={source} onLoad={()=>setImage(source)} width={340} height={340} alt="QR del público de 860" />
+    <a data-qr-kind="audience" href={(videoFirst?VIDEO_ROUTE:TAROT_ROUTE)+query} target="_blank" rel="noreferrer"
+      aria-label={videoFirst?"Grabar 5 segundos para la sala":clipsOpen?"Tarot, video o mensaje a la sala":"Sacar una carta del Tarot Argentino"}>
+      <img key={source} src={source} onLoad={()=>setImage(source)} width={340} height={340} alt="QR del público de 860" />
     </a>
     {large && <p>{scene===72 && clipsOpen ? "¿Qué te gustaría decirle a la sala?" : scene===81 && clipsOpen ? "Tu carta, tu video o tus palabras" : scene===CLIP_ENTRY_SCENE ? clipsOpen ? "Grabá cinco segundos para la obra" : "Abriendo la recepción de clips" : "Sacá una carta del Tarot Argentino"}</p>}
   </aside>;

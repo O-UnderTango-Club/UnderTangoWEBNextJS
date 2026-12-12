@@ -7,8 +7,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function TarotPage({ searchParams }: { searchParams: {s?:string|string[];live?:string|string[]} }) {
+export default function TarotPage({ searchParams }: { searchParams: {s?:string|string[];live?:string|string[];v?:string|string[]} }) {
   const session = isTarotId(searchParams.s) ? searchParams.s.toLowerCase() : null;
   const live=session && isTarotId(searchParams.live) ? searchParams.live.toLowerCase() : null;
-  return <TarotReader key={session} session={session} live={live} />;
+  const videoFirst=!!live && searchParams.v==="1";
+  return <TarotReader key={session+":"+live+":"+videoFirst} session={session} live={live} videoFirst={videoFirst} />;
 }

@@ -1,8 +1,13 @@
 .page {
   box-sizing: border-box;
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: auto;
+  overflow-anchor: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: clamp(1rem, 5vw, 3.5rem);
   color: #f7efe4;
   background: radial-gradient(ellipse at 33% 35%, #262c36, #0e1620 56%, #080c14);
@@ -69,3 +74,8 @@
 
 .participation {width:min(100%,32rem);margin:0 auto 1.7rem;color:#edece8;font:1rem/1.5 system-ui,sans-serif;}
 .participation:not(:has(section)) {display:none;}
+
+.page > * { flex: none; }
+.cardArea { width: 100%; display: grid; justify-items: center; gap: 1rem; }
+.back { padding: .65rem 1rem; font: 1rem system-ui,sans-serif; color: #dbefeb; background: transparent; border: 1px solid #668090; border-radius: 6px; }
+.participation:not(:has(section)) + .cardArea .back { display: none; }

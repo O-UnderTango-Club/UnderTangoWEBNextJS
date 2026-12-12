@@ -64,7 +64,7 @@ function collectFrames(video:HTMLVideoElement, signal:AbortSignal, tick:(seconds
   });
 }
 
-export function AudienceCapture({session,tarot=false,cardHref}:{session:string;tarot?:boolean;cardHref?:string}) {
+export function AudienceCapture({session,videoFirst=false,onCard}:{session:string;videoFirst?:boolean;onCard?:()=>void}) {
   const [writing,setWriting]=useState(false);
   const [words,setWords]=useState("");
   const [notice,setNotice]=useState("");
@@ -87,6 +87,14 @@ export function AudienceCapture({session,tarot=false,cardHref}:{session:string;t
   }
   const [reception,setReception] = useState<"checking"|"open"|"closed"|"offline">("checking");
   const open = reception === "open";
+  const panel=useRef<HTMLElement>(null);
+  const introduced=useRef(false);
+  useEffect(()=>{
+    if(open && onCard && !introduced.current){
+      introduced.current=true;
+      panel.current?.scrollIntoView({block:"start"});
+    }
+  },[open,onCard]);
   const [phase,setPhase] = useState<"ready"|"camera"|"recording"|"review"|"sending"|"sent">("ready");
   const [left,setLeft] = useState(5);
   const [frames,setFrames] = useState<string[]|null>(null);
@@ -186,20 +194,20 @@ export function AudienceCapture({session,tarot=false,cardHref}:{session:string;t
 
   const taking = phase === "camera" || phase === "recording";
   if (!open && phase === "ready" && !message) {
-    if (cardHref) return <section className={styles.capture}>
+    if (videoFirst) return <section className={styles.capture}>
       <h2>Grabar 5 segundos</h2>
       <p role="status">{reception==="checking" ? "Consultando a cabina…" :
         reception==="closed" ? "La recepción de videos está cerrada por ahora. Cuando se abra, vas a poder grabar acá." :
         "No pudimos conectar con cabina. Reintentando…"}</p>
+      <button type="button" onClick={onCard}>Mi carta</button>
     </section>;
     return <video ref={preview} muted playsInline hidden />;
   }
-  return <section className={styles.capture} aria-label="Participá de la obra">
+  return <section ref={panel} className={styles.capture} aria-label="Participá de la obra">
     {open && !taking && !frames && phase!=="sending" && <nav className={styles.choices} aria-label="Elegí cómo participar">
-      {tarot && <a href="#tarot-card-title">Mi carta</a>}
       <button type="button" onClick={()=>setWriting(false)} aria-pressed={!writing}>Video</button>
       <button type="button" onClick={()=>setWriting(true)} aria-pressed={writing}>Mensaje</button>
-      {cardHref && <a href={cardHref}>Mi carta</a>}
+      {onCard && <button type="button" onClick={onCard}>Mi carta</button>}
     </nav>}
     {writing && open ? <form className={styles.message} onSubmit={event=>{event.preventDefault();void sendMessage();}}>
       <h2>Una frase para la sala</h2>

@@ -78,13 +78,13 @@ function fragments(g:Ink,f:Frame) {
 function createAsciiPainter() {
   const tile=document.createElement("canvas");
   const probe=tile.getContext("2d",{willReadFrequently:true});
-  const grid=asciiGrid(width,height,9);
+  const grid=asciiGrid(width,height,7.3);
   const {cols,rows,dx,dy}=grid;
   tile.width=cols;tile.height=rows;
   let last:HTMLImageElement|null=null,rgba:Uint8ClampedArray|null=null;
   return (g:Ink,f:Frame)=>{
     const base=g.globalAlpha;
-    g.globalAlpha=base*.20;
+    g.globalAlpha=base*.38;
     g.drawImage(f.now,0,0,width,height);
     g.globalAlpha=base;
 
@@ -104,7 +104,7 @@ function createAsciiPainter() {
       const luma=Math.min(1,Math.pow((r*.2126+green*.7152+b*.0722)/255,.92)*1.18);
       if(luma<.10)continue;
       const hue=r>b+34?3:b>green+25?2:green>r+22?0:1;
-      const offset=Math.sin(row*.42-f.t*2+col*.14)*(.12+.48*f.strike+.17*f.bass);
+      const offset=Math.sin(row*.42-f.t*2+col*.14)*(.06+.28*f.strike+.13*f.bass);
       g.fillStyle=inks[hue][Math.min(8,Math.floor(luma*9))];
       g.fillText(portraitGlyphs[Math.round(luma*(portraitGlyphs.length-1))],(col+.5+offset)*dx,(row+.5)*dy);
     }

@@ -108,14 +108,15 @@ const cues = [
   [76, "Atmósfera", 20], [77, "Resonancia", 20], [78, "Lead en octavas", 26], [79, "Ensamble psy", 34],
   [80, "Contrabajo", 22], [81, "Bandoneón", 24], [82, "Marcato", 19], [83, "Cuerdas", 20],
   [84, "Milonga", 22], [85, "Arrastre", 18], [86, "Bordoneo", 20], [87, "Ensamble de tango", 26],
-  [PIANO_NOTATION_FIRST_CUE, "Antesala", 18], [LAST_COFFEE_CUE, "El último café", 180],
-  [CODA_ENTRY_CUE, "La sala respira", 10], [91, "La sala elige", 20], [92, "Primera votación", 28],
-  [93, "Primer eco", 12], [94, "Estela", 8], [95, "Penumbra", 9],
-  [96, "Segunda votación", 28], [97, "Segundo eco", 12], [98, "Resonancia", 8],
-  [99, "Remanso", 9], [100, "Repaso de los hilos", 28], [101, "Último eco", 12],
-  [102, "Distancia", 8], [103, "Decantación", 8], [104, "Memoria", 8],
-  [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "Silicon Misiones / Festival Multiversos", 11],
-  [108, "Al público", 10], [109, "Última luz", 8], [110, "Reposo", 8], [111, "Fin", 7], [BLACKOUT_CUE, "Pantalla negra", 0],
+  [PIANO_NOTATION_FIRST_CUE, "Antesala", 30],
+  // One continuous piano performance. First 80 seconds, then 40 for credits and rest.
+  [LAST_COFFEE_CUE, "El último café", 9], [CODA_ENTRY_CUE, "La sala respira", 6],
+  [91, "Pliegues", 5], [92, "Vitrales", 4], [93, "Primer eco", 4], [94, "Estela", 4],
+  [95, "Penumbra", 4], [96, "Trama", 4], [97, "Segundo eco", 4], [98, "Resonancia", 4],
+  [99, "Remanso", 4], [100, "Repaso de los hilos", 5], [101, "Último eco", 5],
+  [102, "Distancia", 5], [103, "Decantación", 6], [104, "Memoria", 7],
+  [105, "Créditos", 6], [106, "Agradecimientos", 5], [107, "Silicon Misiones / Festival Multiversos", 7],
+  [108, "Al público", 10], [109, "Última luz", 5], [110, "Reposo", 4], [111, "Fin", 3], [BLACKOUT_CUE, "Pantalla negra", 0],
 ] as const;
 
 export type ShowScene = typeof cues[number][0];

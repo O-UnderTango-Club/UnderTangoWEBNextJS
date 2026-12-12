@@ -49,7 +49,6 @@ const names = [
   "numberStudyMetronome",
   "openingVideoHitTarget",
   "percussionTempoMode",
-  "rainNotes",
   "recordNextCycleButton",
   "recordNextPulseButton",
   "restFraction111",

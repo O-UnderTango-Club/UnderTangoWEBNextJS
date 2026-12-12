@@ -13,12 +13,12 @@ const lead=["anillos","hilos","mosaico","pliegues","flor","papel","prisma"] as c
 const coda=["hilos","pliegues","mosaico","papel","prisma","anillos","trama","flor",
   "optica","pliegues","hilos","mosaico","flor","prisma","papel","flor","anillos","papel","flor","anillos","flor","papel"] as const;
 type Motif=typeof coda[number];
-const sectionSeconds=8;
+const sectionSeconds=9;
 const style=[
   ".show-reprise{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 46% 44%,#101e33,#050813 80%);}",
   ".show-reprise .reprise-motion{position:absolute;inset:0;animation:reprise-enter .8s ease-out both;}",
   ".show-reprise .reprise-motion>canvas{position:absolute;inset:0;width:100%;height:100%;}",
-  ".show-reprise[data-reprise-credits=true] .reprise-motion{opacity:.5;animation:none;}",
+  ".show-reprise[data-reprise-credits=true] .reprise-motion{animation:none;}",
   "@keyframes reprise-enter{from{opacity:.23}to{opacity:1}}",
   "@media(prefers-reduced-motion:reduce){.show-reprise .reprise-motion{animation:none}}",
 ].join("");
@@ -70,7 +70,7 @@ export function ShowReprise({scene,clock,beginsAt,duration,paused}:{
   return <div className="show-reprise" data-reprise={motif} data-reprise-phase={phase}
     data-reprise-credits={scene>=104} aria-hidden="true">
     <style>{style}</style>
-    <div className="reprise-motion" key={scene+":"+phase} style={{animationPlayState:paused?"paused":"running"}}>
+    <div className="reprise-motion" key={scene+":"+phase} style={{opacity:scene>=108?Math.max(.04,(111-scene)*.065):scene===107?.15:scene>=104?.32:1,animationPlayState:paused?"paused":"running"}}>
       {motif==="hilos" && <BlueLightThreads paused={paused}/>}
       {motif==="pliegues" && <FoldProjection paused={paused} meter={4}/>}
       {motif==="mosaico" && <ReactiveStudy study="mosaico-caleidoscopico" paused={paused}/>}

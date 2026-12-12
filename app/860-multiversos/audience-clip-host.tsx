@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {CLIP_EFFECTS,clipRequest,ClipRequestError,type AudienceClip,type ClipEffect,type StageClip} from "./audience-clips";
 import {type Host} from "./coda-ballot";
+import {makePortrait,type Portrait} from "./audience-memory";
 import {ClipPreview} from "./clip-preview";
 
 type ClipQueue = {open:boolean;queue:string[]};
@@ -77,7 +78,7 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
   const [ready,setReady] = useState(false);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState("");
-  const [effect,setEffect] = useState<ClipEffect>("ascii");
+  const [effect,setEffect] = useState<ClipEffect>("sequence");
   const calls = useRef<AbortController|null>(null);
   const {queue,open,issue,refresh} = state;
 
@@ -137,8 +138,8 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
 
   return <section className="clip-desk" aria-label="Clips del público" style={{padding:".9rem 0",borderBottom:"1px solid #393944"}}>
     <h3 style={{margin:"0 0 .4rem",fontSize:"1rem"}}>Clips del público</h3>
-    {projecting && <button type="button" onClick={cut}>Cortar proyección del clip</button>}
-    {queued>0 && <p><span>{queued} en la cola de proyección. </span><button type="button" onClick={discardApproved}>Vaciar aprobadas</button></p>}
+    {projecting && <button type="button" onClick={cut}>Cortar y quitar del cierre</button>}
+    {queued>0 && <p><span>{queued} en la cola de proyección. </span><button type="button" onClick={discardApproved}>Retirar de la cola y el cierre</button></p>}
     <p aria-live="polite" style={{margin:".4rem 0"}}>
       {issue ? "Envío de clips fuera de línea. Reintentando…" : !open ? "Abriendo la cámara del público…"
         : queue.length === 0 ? "Esperando tomas." : queue.length === 1 ? "1 toma en espera." : queue.length + " tomas en espera."}
@@ -157,7 +158,7 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
         </select>
       </label>
       <div style={{display:"flex",flexWrap:"wrap",gap:".4rem"}}>
-        <button type="button" disabled={!ready||busy||queued>=8} onClick={() => void finish("queue")}>Aprobar para proyectar</button>
+        <button type="button" disabled={!ready||busy||queued>=8} onClick={() => void finish("queue")}>Aprobar · mostrar más tarde</button>
         <button type="button" disabled={!ready||busy||projecting} onClick={() => void finish("now")}>Proyectar ahora</button>
         <button type="button" disabled={busy} onClick={() => void finish("discard")}>Descartar</button>
       </div>
@@ -167,30 +168,60 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
   </section>;
 }
 
-export function useAudienceClipPlayback(session:string|null,paused:boolean){
+export function useAudienceClipPlayback(session:string|null,paused:boolean,live:boolean,clock:AudioContext|null){
   const [current,setCurrent]=useState<StageClip|null>(null);
-  const [approved,setApproved]=useState<StageClip[]>([]);
+  const [approved,setApproved]=useState<{clip:StageClip;at:number}[]>([]);
+  const [portraits,setPortraits]=useState<Portrait[]>([]);
+  const kept=useRef(new Set<string>());
   const next=useRef(0);
-  const cut=useCallback(()=>{
-    next.current=performance.now()+14000;
-    setCurrent(null);
-  },[]);
-  const complete=useCallback((id:string)=>{
-    next.current=performance.now()+14000;
-    setCurrent(clip=>clip?.id===id?null:clip);
-  },[]);
-  const approve=useCallback((clip:StageClip)=>setApproved(queue=>queue.length<8?[...queue,clip]:queue),[]);
-  const clear=useCallback(()=>setApproved([]),[]);
-
-  useEffect(()=>{setCurrent(null);setApproved([]);next.current=0;},[session]);
   useEffect(()=>{
-    if(!session||paused||current||approved.length===0)return;
-    const timer=window.setTimeout(()=>{
-      setCurrent(approved[0]);
+    const ids=new Set<string>();
+    kept.current=ids;setCurrent(null);setApproved([]);setPortraits([]);next.current=0;
+    return ()=>ids.clear();
+  },[session]);
+  useEffect(()=>{if(!live){setCurrent(null);setApproved([]);}},[live]);
+  function remember(clip:StageClip){
+    const ids=kept.current;
+    if(ids.has(clip.id))return;
+    ids.add(clip.id);
+    const alive=()=>ids.has(clip.id);
+    void makePortrait(clip,alive).then(value=>{
+      if(value && alive())setPortraits(prev=>[...prev,value]);
+    }).catch(()=>{ /* If the browser cannot decode the preview, keep the show running. */ });
+  }
+  function remove(ids:string[]){
+    for(const id of ids)kept.current.delete(id);
+    setPortraits(all=>all.filter(item=>!ids.includes(item.id)));
+  }
+  const cut=()=>{
+    if(current)remove([current.id]);
+    next.current=(clock?.currentTime??0)+14;
+    setCurrent(null);
+  };
+  const complete=useCallback((id:string)=>{
+    next.current=(clock?.currentTime??0)+14;
+    setCurrent(clip=>clip?.id===id?null:clip);
+  },[clock]);
+  const project=(clip:StageClip)=>{remember(clip);setCurrent(clip);};
+  const approve=(clip:StageClip)=>{
+    remember(clip);
+    const at=(clock?.currentTime??0)+12;
+    setApproved(queue=>queue.length<8?[...queue,{clip,at}]:queue);
+  };
+  const clear=()=>{remove(approved.map(item=>item.clip.id));setApproved([]);};
+  useEffect(()=>{
+    if(!clock||!live||!session||paused||current||approved.length===0)return;
+    const when=Math.max(approved[0].at,next.current);
+    let timer=0;
+    const start=()=>{
+      const left=when-clock.currentTime;
+      if(left>.01){timer=window.setTimeout(start,left*1000);return;}
+      setCurrent(approved[0].clip);
       setApproved(queue=>queue.slice(1));
-    },Math.max(750,next.current-performance.now()));
+    };
+    start();
     return ()=>clearTimeout(timer);
-  },[session,paused,current,approved]);
+  },[session,paused,current,approved,live,clock]);
 
-  return {current:session?current:null,queued:approved.length,project:setCurrent,cut,complete,approve,clear};
+  return {current:session && live ? current:null,queued:approved.length,project,cut,complete,approve,clear,portraits};
 }

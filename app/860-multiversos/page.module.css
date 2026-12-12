@@ -1217,3 +1217,11 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The two audience desks do not use the home page scroll reveal. */
+.console :global(.zero-control-bar) > section {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  padding: 0;
+}

@@ -66,7 +66,7 @@ export function createCameraSampler(video: HTMLVideoElement) {
   };
 }
 
-const signs = ["·", "﹣", "八", "8", "∞"];
+const signs = [".", "-", "+", "8", "@"];
 export function drawHachiCamera(video: HTMLVideoElement, canvas: HTMLCanvasElement, read: ReadCameraEnvironment) {
   const g = canvas.getContext("2d");
   const sample = createCameraSampler(video);

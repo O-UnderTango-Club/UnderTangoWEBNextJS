@@ -1,7 +1,8 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ballotRequest,BallotError,INKS,questionFor,remainingSeconds,ROUNDS,winnerLabel,type Ballot,type Color} from "../coda-ballot";
+import {ballotRequest,BallotError,HOSTED_BALLOT,INKS,questionFor,remainingSeconds,ROUNDS,winnerLabel,type Ballot,type Color} from "../coda-ballot";
 import styles from "./votar.module.css";
+import {AudienceCapture} from "./audience-capture";
 
 const sessionPattern=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const lastRound=ROUNDS[ROUNDS.length-1];
@@ -79,6 +80,7 @@ export default function VotePage(){
   }
   return <main className={styles.page}><div className={styles.card}>
     <header><span>Ø UnderTango Club</span><b>Multiversos 860</b></header>
+    {HOSTED_BALLOT && session && !invalid && <AudienceCapture key={session} session={session} />}
     {invalid?<><h1>Votación de la sala</h1><p>Escaneá el QR de la proyección para entrar en tu función.</p></>:<>
       <div className={styles.status}><span>{question && scene!==null?`Ronda ${ROUNDS.findIndex(round=>round===scene)+1} de ${ROUNDS.length}`:"Votación de la sala"}</span>
         {open && <span className={styles.timer} aria-label="Segundos restantes">{remaining} s</span>}</div>

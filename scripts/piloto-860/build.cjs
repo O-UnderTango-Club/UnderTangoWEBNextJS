@@ -17,7 +17,7 @@ if (durationFile && (!Array.isArray(officialTimes) || officialTimes.length !== 1
 }
 if (!portable && (controls.format !== "undertango-860/controles-v1" || !controls.settings)) throw Error("Falta el mapa del Órganon.");
 const entries = fs.readdirSync(route).filter(name => /\.tsx?$/.test(name) && !["page.tsx","layout.tsx"].includes(name));
-entries.push("organon/page.tsx", "votar/page.tsx");
+entries.push("organon/page.tsx", "votar/page.tsx", "votar/audience-capture.tsx");
 const mime = {".wav":"audio/wav",".mp3":"audio/mpeg",".m4a":"audio/mp4",".ogg":"audio/ogg",".mp4":"video/mp4",".png":"image/png",".jpg":"image/jpeg"};
 const assets = new Map();
 function inlineAssets(source) {
@@ -42,10 +42,6 @@ const modules = entries.map(name => {
   if (name === "coda-host.ts") {
     source = source.replace('if(!location.protocol.startsWith("http")){setIssue(true);return;}', "")
       .replace(/void fetch\("\/api\/860-votos",[\s\S]*?\}\)\.catch\(\(\)=>\{\}\);/, 'void ballotRequest(credentials.session,{action:"close",hostToken:credentials.hostToken,scene:snapshot.scene}).catch(()=>{});');
-  }
-  if (name === "coda-projection.tsx") {
-    source = source.replace('"/860-multiversos/votar?s="+session','location.href.split("#")[0]+"#votar?s="+session')
-      .replace(/<img src=\{[^}]+votar\/qr[^>]+\/>/, '<span style={{display:"block",color:"#171925",padding:"1em"}}>Votar en esta PC ↗</span>');
   }
   if (name === "votar/page.tsx") source = source.replace('new URLSearchParams(location.search)', 'new URLSearchParams(location.hash.split("?")[1])');
   source = inlineAssets(source);

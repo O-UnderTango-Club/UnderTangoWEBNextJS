@@ -39,6 +39,7 @@ import { AudienceClipProjection } from "./audience-clip-projection";
 import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableExtendedScene, useExtendedPerformance } from "./extended-performance";
 import { TypeProjection } from "./type-projection";
 import { collectProjectionNote, type ProjectionMidiSource, type ProjectionMidiTake } from "./midi-projection";
+import { CameraInputs, useCameraDesk } from "./camera-desk";
 import { AudienceProjection, type CameraStatus, type CameraTreatment } from "./audience-projection";
 import { CAMERA_FIRST_SCENE } from "./camera-sequence";
 import { activeAudiovisuals, AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
@@ -1520,6 +1521,7 @@ function ModuleZero({
   const [studyMetronome, setStudyMetronome] = useSavedSetting("numberStudyMetronome", true);
   const [showSubtitles, setShowSubtitles] = useSavedSetting("showSubtitles", false);
   const [cameraStatus,setCameraStatus] = useState<CameraStatus>("off");
+  const cameraDesk=useCameraDesk(blackout,setCameraStatus);
   const autoCameraStarted = useRef(false);
   const showCamera = cameraStatus === "opening" || cameraStatus === "live";
   const [cameraMode,setCameraMode] = useSavedSetting<"auto"|"auto-square"|CameraTreatment>("cameraMode","auto");
@@ -2668,6 +2670,11 @@ function ModuleZero({
       .av-layer {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2;
         mask-image:radial-gradient(ellipse 76% 66% at center,#000 53%,transparent 100%);}
       .zero-stage:is([data-extended-dark],:has(.type-projection)) > .av-layer {mix-blend-mode:screen;}
+      .camera-inputs {background:#141b28;color:#e2eaf8;font-size:.79rem;overflow-wrap:anywhere;}
+      .camera-inputs img,.camera-inputs video {width:100%;max-width:18rem;justify-self:center;image-rendering:auto;}
+      .camera-inputs img {image-rendering:pixelated;}
+      .camera-inputs input[type=text] {width:100%;color:inherit;background:#101620;font-size:.76rem;}
+      .zero-controls .camera-inputs button {min-height:2rem;white-space:normal;font-size:.8rem;padding:.35rem .6rem;}
       .av-settings {margin:0 0 .55rem;font-size:.8rem;}
       .av-settings summary {cursor:pointer;color:#dce6ff;}
       .av-options {max-height:min(22cqh,12rem);overflow:auto;overscroll-behavior:contain;scrollbar-color:#5d6476 #11131a;}
@@ -2801,6 +2808,8 @@ function ModuleZero({
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
       <AudiovisualLayers audiovisuals={audiovisuals} scene={cue && sceneNumber!==null && sceneNumber<PIANO_NOTATION_FIRST_CUE ? sceneNumber : null} camera={showCamera && cameraFollowsScore} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
+        inputs={{mode:cameraDesk.mode, phone:cameraDesk.wifi.stream, files:cameraDesk.files, next:cameraDesk.next,
+          pause:paused || !projectionOverlays || (visibleScene!==null && visibleScene>=104)}} onSource={cameraDesk.label}
         visible={projectionOverlays && (visibleScene===null || visibleScene<104)} side={repriseActive} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
       {tarotCue && tarotSession && ballot.session && cue && visibleScene!==null &&
         <AudienceQr deck={tarotSession} session={ballot.session} scene={visibleScene} clock={cue.context}
@@ -3097,8 +3106,10 @@ function ModuleZero({
                 onChange={event=>setCameraStatus(event.currentTarget.checked ? "opening" : "off")} />
             </label>
             {CAMERA_MESSAGES[cameraStatus] && <small role="status">{CAMERA_MESSAGES[cameraStatus]}</small>}
+            {cameraStatus!=="off" && cameraDesk.source && <small role="status" style={{overflowWrap:"anywhere"}}>{cameraDesk.source}</small>}
             <details className="camera-settings">
               <summary>Ajustes de cámara</summary>
+              <CameraInputs desk={cameraDesk} />
               <label>Modo de cámara
                 <select value={cameraFollowsScore && cameraMode !== "auto-square" ? "auto" : cameraMode}
                   disabled={cameraFollowsScore} onChange={event=>setCameraMode(event.currentTarget.value as "auto"|"auto-square"|CameraTreatment)}>

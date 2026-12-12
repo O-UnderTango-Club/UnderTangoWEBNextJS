@@ -10,7 +10,7 @@ const HOUSE_CEILING = .92;
 
 export function createPerformanceMix(
   context: BaseAudioContext, filters: FilterValues, masterVolume: number, loopVolume: number,
-  kickVolume = DEFAULT_KICK_VOLUME,
+  kickVolume = DEFAULT_KICK_VOLUME, percussionVolume = 100,
 ) {
   const input = context.createGain();
   const score = context.createGain();
@@ -30,11 +30,19 @@ export function createPerformanceMix(
   const live = context.createGain();
   const study=context.createGain();
   const studySamples=context.createGain();
-  studySamples.connect(study);
+  // Keep the cue fade on studySamples, independent of the operator's level.
+  const percussion = context.createGain();
+  percussion.gain.value = percussionVolume / 100;
+  studySamples.connect(percussion).connect(study);
   narration.connect(study);
   study.connect(live);
   score.connect(live);
   const pulseKick = context.createGain(), leadKick = context.createGain();
+  // The two opening membrane patterns keep their original dry routing.
+  // The continuous kick and DJ entrance connect directly to their own nodes.
+  const membrane = context.createGain();
+  membrane.gain.value = percussionVolume / 100;
+  membrane.connect(leadKick);
   const levels = kickLevels(kickVolume);
   pulseKick.gain.value = levels.pulse;
   leadKick.gain.value = levels.entrance;
@@ -86,6 +94,11 @@ export function createPerformanceMix(
   monitor.connect(context.destination);
   return {
     input, video, narration, score, study, studySamples, synth, dj, samples, sampleEnvelope: filteredSamples, sampleMonitor, monitor, recording, recordingDj, pulseKick, leadKick,
+    percussion, membrane,
+    setPercussionVolume(volume: number) {
+      setOutputVolume(percussion, volume);
+      setOutputVolume(membrane, volume);
+    },
     setMasterVolume(volume: number) {
       for (const output of masters) setOutputVolume(output, volume);
     },

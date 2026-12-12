@@ -11,14 +11,21 @@ type View =
   | { state: "card"; card: TarotCard }
   | { state: "error"; message: string; retry: boolean };
 
-export function TarotReader({session,live}:{session:string|null;live:string|null}) {
+export function TarotReader({session,live,videoFirst=false}:{session:string|null;live:string|null;videoFirst?:boolean}) {
+  const [requested,setRequested]=useState(!videoFirst);
+  const page=useRef<HTMLElement>(null);
+  const cardArea=useRef<HTMLDivElement>(null);
+  function showCard(){
+    setRequested(true);
+    requestAnimationFrame(()=>cardArea.current?.scrollIntoView({block:"start"}));
+  }
   const [view, setView] = useState<View>(session ? { state: "loading" }
     : { state: "error", message: "Abrí el QR del festival para recibir una carta.", retry: false });
   const [attempt, setAttempt] = useState(0);
   const visitor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || !requested) return;
     const controller = new AbortController();
     async function draw() {
       try {
@@ -51,12 +58,14 @@ export function TarotReader({session,live}:{session:string|null;live:string|null
     }
     void draw();
     return () => controller.abort();
-  }, [attempt, session]);
+  }, [attempt, session, requested]);
 
-  return <main className={styles.page} aria-busy={view.state === "loading"}>
+  return <main ref={page} className={styles.page}>
     {live && <div className={styles.participation}>
-      <AudienceCapture key={live} session={live} tarot={view.state==="card"} />
+      <AudienceCapture key={live} session={live} videoFirst={videoFirst} onCard={showCard} />
     </div>}
+    {requested && <div ref={cardArea} className={styles.cardArea} aria-busy={view.state==="loading"}>
+    {live && <button className={styles.back} type="button" onClick={()=>page.current?.scrollTo(0,0)}>Volver a participar</button>}
     {view.state === "card" ? <article className={styles.reading} aria-labelledby="tarot-card-title">
       <div className={styles.art}>
         <Image src={view.card.imagen} alt={"Carta del Tarot Argentino: " + view.card.nombre}
@@ -73,6 +82,7 @@ export function TarotReader({session,live}:{session:string|null;live:string|null
         setView({ state: "loading" });
         setAttempt(n => n + 1);
       }}>Reintentar</button>}
+    </div>}
     </div>}
   </main>;
 }

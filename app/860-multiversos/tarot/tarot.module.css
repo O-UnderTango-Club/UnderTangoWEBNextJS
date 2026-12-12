@@ -74,6 +74,8 @@
 
 .participation {width:min(100%,32rem);margin:0 auto 1.7rem;color:#edece8;font:1rem/1.5 system-ui,sans-serif;}
 .participation:not(:has(section)) {display:none;}
+/* The public controls are visible immediately, without the home page scroll animation. */
+.participation > section { opacity: 1; transform: none; transition: none; }
 
 .page > * { flex: none; }
 .cardArea { width: 100%; display: grid; justify-items: center; gap: 1rem; }

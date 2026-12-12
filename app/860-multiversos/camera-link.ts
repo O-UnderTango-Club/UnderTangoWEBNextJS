@@ -81,7 +81,10 @@ async function gather(pc:RTCPeerConnection, description:RTCSessionDescriptionIni
     pc.addEventListener("icegatheringstatechange",check);
   });
   const sdp=pc.localDescription?.sdp;
-  if (!sdp || !sdp.includes("a=candidate:")) throw new Error("No hay conexión local disponible. Probá otra red o los videos.");
+  // The receiver may not advertise a route until the camera replies. Keep
+  // the private invitation available, but never switch inputs on SDP alone.
+  if (!sdp || (description.type==="answer" && !sdp.includes("a=candidate:")))
+    throw new Error("No hay conexión local disponible. Probá otra red o los videos.");
   return sdp;
 }
 
@@ -102,18 +105,32 @@ export async function receiveCamera(stop:AbortSignal, update:(value:CameraLink)=
   pc.ontrack = ({track})=>{
     if (track.kind!=="video" || stop.aborted) return;
     const stream = new MediaStream([track]);
-    let timer:number|undefined;
-    const lost = ()=>{if (!stop.aborted) fail(new Error("El celular dejó de enviar video. Generá otro QR para reconectarlo."));};
-    const play = ()=>{
+    // A track and an ICE connection can both exist before a usable frame.
+    // Keep the local film running until the decoder has real picture data.
+    const probe=document.createElement("video");
+    probe.muted=true;
+    probe.playsInline=true;
+    const lost=()=>{if (!stop.aborted) fail(new Error("No llega imagen del celular. Revisá el Wi-Fi o usá los videos."));};
+    let timer=window.setTimeout(lost,16000);
+    let ready=false;
+    const releaseProbe=()=>{
+      probe.onloadeddata=null;
+      probe.pause();
+      probe.srcObject=null;
+    };
+    probe.onloadeddata=()=>{
+      if (stop.aborted || ready || !probe.videoWidth) return;
+      ready=true;
       clearTimeout(timer);
-      if (!stop.aborted) update({message:"Celular conectado · solo imagen",stream});
+      update({message:"Celular conectado · solo imagen",stream});
+      releaseProbe();
     };
     track.onended=lost;
-    track.onunmute=play;
-    track.onmute=()=>{clearTimeout(timer); timer=window.setTimeout(lost,4000);};
-    if (!track.muted) play();
-    else timer=window.setTimeout(lost,16000);
-    stop.addEventListener("abort",()=>{clearTimeout(timer); track.stop();},{once:true});
+    track.onunmute=()=>{if (ready) clearTimeout(timer);};
+    track.onmute=()=>{if (ready) {clearTimeout(timer);timer=window.setTimeout(lost,4000);}};
+    stop.addEventListener("abort",()=>{clearTimeout(timer);releaseProbe();track.stop();},{once:true});
+    probe.srcObject=stream;
+    void probe.play().catch(()=>{if (!ready) lost();});
   };
   const sdp = await gather(pc,await pc.createOffer(),stop);
   if (stop.aborted) return;
@@ -126,7 +143,8 @@ export async function receiveCamera(stop:AbortSignal, update:(value:CameraLink)=
   };
   if (stop.aborted) { release(); return; }
   stop.addEventListener("abort",release,{once:true});
-  update({message:"Escaneá este QR privado en 3 minutos. Mantené la pantalla encendida.",qr:link.qr,link:link.link});
+  const hint=sdp.includes("a=candidate:") ? "Mantené la pantalla encendida." : "La red local todavía no está confirmada.";
+  update({message:"Escaneá este QR privado en 3 minutos. "+hint,qr:link.qr,link:link.link});
   const until = Date.now()+180000;
   while (!stop.aborted && Date.now()<until) {
     await new Promise(resolve=>setTimeout(resolve,1800));

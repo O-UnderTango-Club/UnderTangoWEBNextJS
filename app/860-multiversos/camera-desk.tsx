@@ -78,7 +78,7 @@ export function CameraInputs({desk}:{desk:Desk}) {
     </button>
     {wifi.message && <span role="status">{wifi.message}</span>}
     {wifi.qr && <>
-      <img src={wifi.qr} alt="QR privado para la cámara de cabina" />
+      <img src={wifi.qr} style={{maxHeight:"26cqh",objectFit:"contain"}} alt="QR privado para la cámara de cabina" />
       <label>Enlace privado para otro equipo
         <input type="text" readOnly value={wifi.link} onFocus={e=>e.currentTarget.select()} />
       </label>

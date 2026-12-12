@@ -20,7 +20,7 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { BLACKOUT_CUE, CODA_ENTRY_CUE, LAST_COFFEE_CUE, allowsCameraAndAudiovisuals, isAnimationOnlyCue, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, JUSTICIA_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, CODA_ENTRY_CUE, LAST_COFFEE_CUE, allowsCameraAndAudiovisuals, isAnimationOnlyCue, FUTURIST_CONTACT_CUE, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, JUSTICIA_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
@@ -1371,10 +1371,10 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
   sound: string;
   volume: number;
   onChange: (value: number) => void;
-  target: VolumeFader;
+  target?: VolumeFader;
   binding?: CcBinding;
-  learning: boolean;
-  learn: (target: FaderTarget) => void;
+  learning?: boolean;
+  learn?: (target: FaderTarget) => void;
 }) {
   const audibleVolume = useRef(volume || 100);
   useEffect(() => {
@@ -1383,7 +1383,7 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
 
   const muted = volume === 0;
   const soundAction = muted ? "Restaurar " + sound : "Silenciar " + sound;
-  const midiTarget = target === MASTER_FADER ? "volumen" : VOLUME_FADER_LABELS[target].toLowerCase();
+  const midiTarget = target === undefined ? "" : target === MASTER_FADER ? "volumen" : VOLUME_FADER_LABELS[target].toLowerCase();
   const midiAction = learning ? "Cancelar asignación del fader" :
     (binding ? "Reasignar fader al " : "Asignar fader al ") + midiTarget;
   const assignment = binding ? (binding.inputName || binding.inputId) + " · " +
@@ -1401,13 +1401,13 @@ function VolumeControl({ id, label, sound, volume, onChange, target, binding, le
     <div>
       <div className="zero-volume-label">
         <label htmlFor={id}>{label}</label>
-        <button type="button" className="zero-midi-icon" title={assignment ? midiAction + " · " + assignment : midiAction}
+        {target !== undefined && learn && <button type="button" className="zero-midi-icon" title={assignment ? midiAction + " · " + assignment : midiAction}
           aria-label={midiAction} aria-pressed={learning} data-assigned={!!binding} onClick={() => learn(target)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="13" r="7" />
             <path d="m12 13 3-5M3 9l1 .5M7 3.5l.7 1.3M17 3.5l-.7 1.3M21 9l-1 .5" />
           </svg>
-        </button>
+        </button>}
         <output htmlFor={id}>{volume}%</output>
       </div>
       <input id={id} type="range" min={0} max={100} step={1}
@@ -1612,6 +1612,12 @@ function ModuleZero({
   const roomAnalyser=useRef<AnalyserNode|null>(null);
   const countingTake = useRef(false);
   const audioMix = useRef<ReturnType<typeof createPerformanceMix> | null>(null);
+  const [percussionVolume, setPercussionVolume] = useSavedSetting("backgroundPercussionVolume", 100);
+  const percussionVolumeRef = useRef(percussionVolume);
+  useLayoutEffect(() => {
+    percussionVolumeRef.current = percussionVolume;
+    audioMix.current?.setPercussionVolume(percussionVolume);
+  }, [percussionVolume]);
   const videoVolumeRef = useRef(videoVolume);
   useEffect(() => {
     videoVolumeRef.current = videoVolume;
@@ -1867,7 +1873,7 @@ function ModuleZero({
     try {
       const context = new AudioContext({ latencyHint: "interactive" });
       audioRef.current = context;
-      const mix = createPerformanceMix(context, filterValues.current, masterVolumeRef.current, loopVolumeRef.current, kickVolumeRef.current);
+      const mix = createPerformanceMix(context, filterValues.current, masterVolumeRef.current, loopVolumeRef.current, kickVolumeRef.current, percussionVolumeRef.current);
       if (startPaused) await context.suspend();
       else await resumeAudioOutput(context);
       if (run !== runRef.current || audioRef.current !== context) return;
@@ -1877,6 +1883,7 @@ function ModuleZero({
       mix.setKickVolume(kickVolumeRef.current);
       audioMix.current = mix;
       mix.setVideoVolume(videoVolumeRef.current);
+      mix.setPercussionVolume(percussionVolumeRef.current);
       const masterOutput = mix.video;
       outputRef.current = masterOutput;
       const synthOutput = context.createGain();
@@ -2754,8 +2761,8 @@ function ModuleZero({
       ${EXTENDED_STYLE}
     `}</style>
     <ProjectionSignalContext.Provider value={signals}><div className="zero-performance">
-      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.cubeNotes}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={audioMix.current?.study ?? null} studySamples={audioMix.current?.studySamples ?? null}
-        sampleEnvelope={audioMix.current?.sampleEnvelope ?? null} trailerSampleOutput={audioMix.current?.sampleMonitor ?? null} studyKick={audioMix.current?.leadKick ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
+      <SceneMixer rubikNotes={{keys:extended.keys,live:extended.cubeNotes}} narrationOutput={audioMix.current?.narration ?? null} studyMetronome={studyMetronome} takeBeats={extendedScene===32 ? noiseBeats : takeBeats} studyDuration={studyLength(extendedScene ?? 0)} onStudyComplete={advanceStudy} studyOutput={(liveSet === FUTURIST_CONTACT_CUE ? audioMix.current?.percussion : audioMix.current?.study) ?? null} studySamples={audioMix.current?.studySamples ?? null}
+        sampleEnvelope={audioMix.current?.sampleEnvelope ?? null} trailerSampleOutput={audioMix.current?.sampleMonitor ?? null} studyKick={audioMix.current?.membrane ?? null} hand={hand} paper={paper} flower={flower} tunnel={tunnel} folds={folds} starPair={starPair} fourPoles={fourPoles} filmLayer={liveSet ? filmLayer : null} stageBackground={audienceScene ? "#080810" : extendedDark ? "#130f20" : light ? "#fff" : "#000"} extendedDark={extendedDark}
         canPlayNote={!!manualOutput && (!!earlyScene || !!noteScene || extendedPlaying || usesSceneKeyboard(keyboardScene) || !!coda)} showPianoNotation={!!cue && showNotes && (visibleScene===null || visibleScene<104)} connectMidi={connectMidi} transportMidi={transportMidi} playGeneral={playGeneral} pauseScene={()=>{if(!ready && !preparing)void changePaused(true);}} stopScene={stopScene}
         advanceDestination={advanceDestination} toggleKick={() => setKickVolume(kickVolume > 0 ? 0 : lastAudibleKick.current)} codaScene={blackout ? 111 : coda} liveSet={liveSet}
         voiceScene={null} cue={finished ? null : cue} seconds={directionSeconds} preludeSeconds={durations[FUTURIST_PRELUDE_CUE]}
@@ -2769,7 +2776,7 @@ function ModuleZero({
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
       {cue && visibleScene===59 && <video src={sceneFilms.get(JUSTICIA_CUE)?.clip.src} hidden muted playsInline preload="auto" aria-hidden="true" />}
-      {cue && (sceneNumber===41 || sceneNumber===42) && <PulseGeometry fan={sceneNumber===42} cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
+      {cue && (sceneNumber===41 || sceneNumber===42) && <PulseGeometry fan={sceneNumber===42} cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.percussion ?? null} paused={paused}/>}
       {!liveSet && !coda && cue && sceneNumber!==41 && sceneNumber!==45 && sceneNumber!==60 && sceneNumber!==62 && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual capture={percussionCapture} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}
@@ -3056,6 +3063,8 @@ function ModuleZero({
               target={LOOP_VOLUME_FADER} binding={faderBindings[LOOP_VOLUME_FADER]} learning={learningFader === LOOP_VOLUME_FADER} learn={learnFader} />
             <VolumeControl id="zero-video-volume" label="Volumen del video" sound="video y narración" volume={videoVolume} onChange={setVideoVolume}
               target={VIDEO_VOLUME_FADER} binding={faderBindings[VIDEO_VOLUME_FADER]} learning={learningFader === VIDEO_VOLUME_FADER} learn={learnFader} />
+            <VolumeControl id="zero-percussion-volume" label="Volumen de percusión de fondo" sound="percusión de fondo"
+              volume={percussionVolume} onChange={setPercussionVolume} />
             <TempoControl target={GENERAL_TEMPO} bpm={generalBpm} midi={tempoMidi} locked={tempoLocked}
               onChange={value=>changeTempo(GENERAL_TEMPO,value,tempoScene)} />
             {faderSignal && <small role="status" style={{display:"block"}}>{faderSignal}</small>}

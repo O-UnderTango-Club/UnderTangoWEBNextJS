@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
 import {NextRequest,NextResponse} from "next/server";
-import {CLIP_FRAME_COUNT,CLIP_HEIGHT,CLIP_WIDTH,MAX_CLIP_REQUEST_BYTES,MAX_FRAME_CHARS} from "../../860-multiversos/audience-clips";
+import {CLIP_FRAME_COUNT,CLIP_HEIGHT,CLIP_WIDTH,LEGACY_CLIP_WIDTH,LEGACY_CLIP_HEIGHT,MAX_CLIP_REQUEST_BYTES,MAX_FRAME_CHARS} from "../../860-multiversos/audience-clips";
 import {publicShowOrigin} from "../../860-multiversos/public-show-origin";
 
 export const dynamic = "force-dynamic";
@@ -47,8 +47,9 @@ function isClipFrame(value:unknown) {
     const length = bytes.readUInt16BE(offset);
     if (length < 2 || offset + length > bytes.length || marker === 0xda) return false;
     if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
-      return length >= 8 && bytes[offset + 2] === 8 && bytes.readUInt16BE(offset + 3) === CLIP_HEIGHT &&
-        bytes.readUInt16BE(offset + 5) === CLIP_WIDTH;
+      if(length<8||bytes[offset+2]!==8)return false;
+      const height=bytes.readUInt16BE(offset+3),width=bytes.readUInt16BE(offset+5);
+      return (height===CLIP_HEIGHT&&width===CLIP_WIDTH)||(height===LEGACY_CLIP_HEIGHT&&width===LEGACY_CLIP_WIDTH);
     }
     offset += length;
   }

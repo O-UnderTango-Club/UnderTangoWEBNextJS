@@ -88,9 +88,9 @@ function paintWater(g:CanvasRenderingContext2D,x:number,y:number,r:number,d:Glas
   g.save();g.translate(.06,.13);g.fillStyle="rgba(8,16,23,.25)";g.fill(outline);g.restore();
   const lens=g.createRadialGradient(-.18,-.33,.04,.03,.04,1.08);
   lens.addColorStop(0,"rgba(242,252,255,.11)");
-  lens.addColorStop(.52,"hsla("+d.hue+",68%,52%,.16)");
-  lens.addColorStop(.83,"hsla("+d.hue+",78%,55%,.31)");
-  lens.addColorStop(.94,"rgba(9,21,32,.55)");
+  lens.addColorStop(.52,"hsla("+d.hue+",82%,53%,.24)");
+  lens.addColorStop(.83,"hsla("+d.hue+",98%,56%,.65)");
+  lens.addColorStop(.94,"rgba(6,24,78,.64)");
   lens.addColorStop(1,"rgba(195,224,237,.58)");
   g.fillStyle=lens;g.fill(outline);
   g.clip(outline);
@@ -123,7 +123,7 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
       const x=.12+.76*Math.random(), y=.08+.54*Math.random();
       drops.push({x,y,startX:x,startY:y,endX:closing?.5:Math.max(.12,Math.min(.88,x+.16*(Math.random()-.5))),
         endY:closing?.5:y+.08+.18*Math.random(),age:0,duration:.8+.55*Math.random(),radius:.012+.01*velocity,
-        hue:260-250*Math.min(1,Math.max(0,note/127)),bend:.035*(Math.random()-.5),final:closing,wobble:0,shape:Math.random()*6.28});
+        hue:201+(note%12)*2.2,bend:.035*(Math.random()-.5),final:closing,wobble:0,shape:Math.random()*6.28});
     }
     function draw(now:number){
       const dt=state.current.paused?0:Math.min(.05,(now-last)/1000);last=now;
@@ -152,7 +152,18 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
         }
         const r=unit*(a.radius+(a.final?.11*Math.min(1,a.age/a.duration):0));
         const x=Math.max(r,Math.min(w-r,a.x*w)),y=Math.max(r,Math.min(h-r,a.y*h));
-        if(r>0) paintWater(g,x,y,r,a);
+        if(r>0) {
+          const moving=Math.max(0,1-a.age/a.duration), tail=r*(1.15+2.1*moving);
+          const shimmer=g.createLinearGradient(x,y-tail,x,y+r*.4);
+          shimmer.addColorStop(0,"transparent");shimmer.addColorStop(.68,"rgba(49,135,241,.29)");
+          shimmer.addColorStop(1,"rgba(147,216,255,.60)");
+          g.beginPath();g.moveTo(x-r*.46,y-r*.09);g.quadraticCurveTo(x-r*.12,y-tail*.75,x,y-tail);
+          g.quadraticCurveTo(x+r*.18,y-tail*.58,x+r*.53,y);g.fillStyle=shimmer;g.fill();
+          const age=Math.min(1,a.age/1.26), ripple=r*(1.13+age*1.7);
+          g.beginPath();g.ellipse(x,y+r*.47,ripple,Math.max(1,ripple*.23),0,0,Math.PI*2);
+          g.strokeStyle="rgba(113,195,255,"+(.53*(1-age)) +")";g.lineWidth=Math.max(.8,r*.045);g.stroke();
+          paintWater(g,x,y,r,a);
+        }
       }
       if(impact>=0){
         impact+=dt;const fade=Math.max(0,1-impact/.85);
@@ -171,5 +182,5 @@ export function GlassRain({target,paused,onComplete}:{target:number;paused:boole
     window.addEventListener("860-piano-drop",strike);frame=requestAnimationFrame(draw);
     return ()=>{window.removeEventListener("860-piano-drop",strike);cancelAnimationFrame(frame);};
   },[]);
-  return <canvas ref={surface} aria-label="Gotas de El último café" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:3}}/>;
+  return <canvas ref={surface} data-glass-color="blue" aria-label="Lluvia azul sobre el espejo" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:3}}/>;
 }

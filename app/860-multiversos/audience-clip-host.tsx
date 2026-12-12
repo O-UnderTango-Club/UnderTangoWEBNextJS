@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {CLIP_EFFECTS,clipRequest,ClipRequestError,type AudienceClip,type ClipEffect,type StageClip} from "./audience-clips";
 import {type Host} from "./coda-ballot";
 import {ClipPreview} from "./clip-preview";
@@ -69,14 +69,15 @@ export function useAudienceClipHost(host:Host|null, eligible:boolean) {
   return {open:eligible && state.open,queue:state.queue,issue,refresh:() => wake.current()};
 }
 
-export function AudienceClipDesk({host,state,projecting,project,cut}:{
-  host:Host;state:ReturnType<typeof useAudienceClipHost>;projecting:boolean;project:(clip:StageClip)=>void;cut:()=>void;
+export function AudienceClipDesk({host,state,projecting,queued,project,approve,discardApproved,cut}:{
+  host:Host;state:ReturnType<typeof useAudienceClipHost>;projecting:boolean;queued:number;
+  project:(clip:StageClip)=>void;approve:(clip:StageClip)=>void;discardApproved:()=>void;cut:()=>void;
 }) {
   const [selected,setSelected] = useState<AudienceClip|null>(null);
   const [ready,setReady] = useState(false);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState("");
-  const [effect,setEffect] = useState<ClipEffect>("sequence");
+  const [effect,setEffect] = useState<ClipEffect>("ascii");
   const calls = useRef<AbortController|null>(null);
   const {queue,open,issue,refresh} = state;
 
@@ -110,8 +111,9 @@ export function AudienceClipDesk({host,state,projecting,project,cut}:{
     }
   }
 
-  async function finish(show:boolean) {
-    if (!selected || calls.current || !open || (show && (!ready || projecting))) return;
+  async function finish(action:"now"|"queue"|"discard") {
+    if(!selected||calls.current||!open||(action!=="discard"&&!ready)||
+      (action==="now"&&projecting)||(action==="queue"&&queued>=8))return;
     const {id,frames} = selected;
     const request = new AbortController();
     calls.current = request;
@@ -121,7 +123,10 @@ export function AudienceClipDesk({host,state,projecting,project,cut}:{
     setNotice("");
     try {
       await clipRequest(host.session,"discard",{clip:id,hostToken:host.hostToken},{signal:request.signal});
-      if (!request.signal.aborted && show) project({id,frames,effect});
+      if(!request.signal.aborted && action!=="discard") {
+        const clip={id,frames,effect};
+        if(action==="now")project(clip);else approve(clip);
+      }
     } catch (error) {
       if (!request.signal.aborted) setNotice(error instanceof ClipRequestError ? error.message : "No se pudo confirmar el clip. Reintentá.");
     } finally {
@@ -133,6 +138,7 @@ export function AudienceClipDesk({host,state,projecting,project,cut}:{
   return <section className="clip-desk" aria-label="Clips del público" style={{padding:".9rem 0",borderBottom:"1px solid #393944"}}>
     <h3 style={{margin:"0 0 .4rem",fontSize:"1rem"}}>Clips del público</h3>
     {projecting && <button type="button" onClick={cut}>Cortar proyección del clip</button>}
+    {queued>0 && <p><span>{queued} en la cola de proyección. </span><button type="button" onClick={discardApproved}>Vaciar aprobadas</button></p>}
     <p aria-live="polite" style={{margin:".4rem 0"}}>
       {issue ? "Envío de clips fuera de línea. Reintentando…" : !open ? "Abriendo la cámara del público…"
         : queue.length === 0 ? "Esperando tomas." : queue.length === 1 ? "1 toma en espera." : queue.length + " tomas en espera."}
@@ -151,11 +157,40 @@ export function AudienceClipDesk({host,state,projecting,project,cut}:{
         </select>
       </label>
       <div style={{display:"flex",flexWrap:"wrap",gap:".4rem"}}>
-        <button type="button" disabled={!ready || busy || projecting} onClick={() => void finish(true)}>Proyectar 5 segundos</button>
-        <button type="button" disabled={busy} onClick={() => void finish(false)}>Descartar</button>
+        <button type="button" disabled={!ready||busy||queued>=8} onClick={() => void finish("queue")}>Aprobar para proyectar</button>
+        <button type="button" disabled={!ready||busy||projecting} onClick={() => void finish("now")}>Proyectar ahora</button>
+        <button type="button" disabled={busy} onClick={() => void finish("discard")}>Descartar</button>
       </div>
     </div>}
     {busy && <p role="status">Preparando toma…</p>}
     {notice && <p role="status">{notice}</p>}
   </section>;
+}
+
+export function useAudienceClipPlayback(session:string|null,paused:boolean){
+  const [current,setCurrent]=useState<StageClip|null>(null);
+  const [approved,setApproved]=useState<StageClip[]>([]);
+  const next=useRef(0);
+  const cut=useCallback(()=>{
+    next.current=performance.now()+14000;
+    setCurrent(null);
+  },[]);
+  const complete=useCallback((id:string)=>{
+    next.current=performance.now()+14000;
+    setCurrent(clip=>clip?.id===id?null:clip);
+  },[]);
+  const approve=useCallback((clip:StageClip)=>setApproved(queue=>queue.length<8?[...queue,clip]:queue),[]);
+  const clear=useCallback(()=>setApproved([]),[]);
+
+  useEffect(()=>{setCurrent(null);setApproved([]);next.current=0;},[session]);
+  useEffect(()=>{
+    if(!session||paused||current||approved.length===0)return;
+    const timer=window.setTimeout(()=>{
+      setCurrent(approved[0]);
+      setApproved(queue=>queue.slice(1));
+    },Math.max(750,next.current-performance.now()));
+    return ()=>clearTimeout(timer);
+  },[session,paused,current,approved]);
+
+  return {current:session?current:null,queued:approved.length,project:setCurrent,cut,complete,approve,clear};
 }

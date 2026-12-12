@@ -16,6 +16,7 @@ type Props = {
   visible: boolean;
   windowed: boolean;
   interaction: number;
+  side?:boolean;
   live: boolean;
   onStatus: (status: CameraStatus) => void;
 };
@@ -23,14 +24,14 @@ type Props = {
 const columns = 112;
 const rows = 64;
 
-export function AudienceProjection({ interaction, live, onStatus, treatment, scene, visible, windowed }: Props) {
+export function AudienceProjection({ interaction, live, onStatus, treatment, scene, visible, windowed, side=false }: Props) {
   const camera = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
   const strength = useRef(interaction/100);
   strength.current = interaction/100;
-  const profile = treatment === "sequence" || treatment === "ascii" ? scoreCameraProfile(scene).name
-    : treatment === "hachi" ? "hachi" : treatment === "wind" ? "viento" : undefined;
+  const profile = treatment === "sequence" || treatment === "ascii" ? scoreCameraProfile(scene,treatment==="ascii").name
+    : treatment === "hachi" ? "hachi" : treatment === "wind" ? scene===83?"viento":"viento de luz" : undefined;
 
   useEffect(() => {
     const video = camera.current!;
@@ -77,12 +78,12 @@ export function AudienceProjection({ interaction, live, onStatus, treatment, sce
       strength:strength.current,
       key:keyboardGesture(signals.midi, time, 3.7),
       audio:signals.current,
-      image:strength.current>0 ? readStage(time,width,height) : null,
+      image:strength.current>0 || scene===60 ? readStage(time,width,height) : null,
     });
     if (treatment === "hachi") return drawHachiCamera(video, surface, readEnvironment);
-    if (treatment === "wind") return drawWindCamera(video, surface, readEnvironment);
+    if (treatment === "wind") return drawWindCamera(video, surface, readEnvironment, scene!==83);
     if (treatment === "square") return drawAsciiCamera(video, surface, readEnvironment, true);
-    if (treatment === "sequence" || treatment === "ascii") return drawScoreCamera(video, surface, readEnvironment, scoreCameraProfile(scene), windowed);
+    if (treatment === "sequence" || treatment === "ascii") return drawScoreCamera(video, surface, readEnvironment, scoreCameraProfile(scene,treatment==="ascii"), windowed);
     const sampler = document.createElement("canvas");
     sampler.width = columns; sampler.height = rows;
     const pixels = sampler.getContext("2d", { willReadFrequently: true });
@@ -157,7 +158,7 @@ export function AudienceProjection({ interaction, live, onStatus, treatment, sce
   }, [live, scene, signals, treatment, visible, windowed]);
 
   return <div className="audience-projection" hidden={!visible} data-live={live} data-treatment={treatment}
-    data-camera-profile={profile}
+    data-camera-profile={profile} data-camera-side={side || undefined}
     data-camera-window={windowed || undefined}
     data-interacting={interaction>0} aria-hidden="true">
     <video ref={camera} muted playsInline />

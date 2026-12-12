@@ -40,8 +40,11 @@ function collectFrames(video:HTMLVideoElement, signal:AbortSignal, tick:(seconds
           g!.fillStyle = "#090b12";
           g!.fillRect(0,0,CLIP_WIDTH,CLIP_HEIGHT);
           drawVideoFrame(g!,video,CLIP_WIDTH,CLIP_HEIGHT,CLIP_WIDTH,CLIP_HEIGHT,"contain");
-          let jpg = canvas.toDataURL("image/jpeg",.68).split(",")[1];
-          if (jpg.length > MAX_FRAME_CHARS) jpg = canvas.toDataURL("image/jpeg",.42).split(",")[1];
+          let jpg = canvas.toDataURL("image/jpeg",.67).split(",")[1];
+          for(const quality of [.46,.31,.20]){
+            if(jpg.length<=MAX_FRAME_CHARS)break;
+            jpg=canvas.toDataURL("image/jpeg",quality).split(",")[1];
+          }
           if (jpg.length > MAX_FRAME_CHARS) throw new Error("La toma pesa demasiado. Probá grabar de nuevo.");
           while (frames.length < next) frames.push(jpg);
         } catch (error) {fail(error);return;}
@@ -59,7 +62,7 @@ function collectFrames(video:HTMLVideoElement, signal:AbortSignal, tick:(seconds
   });
 }
 
-export function AudienceCapture({session}:{session:string}) {
+export function AudienceCapture({session,voteHref}:{session:string;voteHref?:string}) {
   const [open,setOpen] = useState(false);
   const [phase,setPhase] = useState<"ready"|"camera"|"recording"|"review"|"sending"|"sent">("ready");
   const [left,setLeft] = useState(5);
@@ -181,5 +184,6 @@ export function AudienceCapture({session}:{session:string}) {
     {phase === "sent" && <p role="status">Tu toma llegó a cabina.</p>}
     {!open && phase === "review" && <p role="status">El envío está cerrado por el momento.</p>}
     {message && <p role="status">{message}</p>}
+    {voteHref && <a className={styles.captureVote} href={voteHref}>Votar en la ronda</a>}
   </section>;
 }

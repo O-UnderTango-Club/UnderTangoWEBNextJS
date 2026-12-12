@@ -1,7 +1,8 @@
-import type { ReadCameraEnvironment } from "./camera-interaction";
+import {drawVideoFrame,type ReadCameraEnvironment} from "./camera-interaction";
 import { animateCamera, cameraStage, createCameraSampler, unit } from "./camera-visuals";
 
-const hues = [46, 65, 91, 138, 218];
+const originalHues=[46,65,91,138,218];
+const reflectedHues=[182,206,231,268,301];
 const fieldSize = 3600;
 
 function fraction(value: number) {
@@ -12,7 +13,8 @@ function grain(index: number) {
   return fraction(Math.sin(index * 24.726 + 4.197) * 41721.164);
 }
 
-export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElement, read: ReadCameraEnvironment) {
+export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElement, read: ReadCameraEnvironment, reflected=false) {
+  const hues=reflected?reflectedHues:originalHues;
   const g = canvas.getContext("2d");
   const energyLayer = document.createElement("canvas");
   const layer = energyLayer.getContext("2d");
@@ -20,7 +22,7 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
   if (!g || !layer || !sample) return;
   let glow: ImageData | undefined;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const particles = Array.from({ length: fieldSize }, (_, index) => ({
+  const particles = Array.from({ length: reflected ? 1600 : fieldSize }, (_, index) => ({
     x: grain(index * 4), y: grain(index * 4 + 1),
     inertia: grain(index * 4 + 2), group: index % hues.length,
   }));
@@ -71,6 +73,12 @@ export function drawWindCamera(video: HTMLVideoElement, canvas: HTMLCanvasElemen
     night.addColorStop(1, "rgba(8,12,25,0)");
     g.fillStyle = night;
     g.fillRect(0, 0, stage.width, stage.height);
+
+    g.save();
+    g.globalAlpha=reflected?.76:.59;
+    g.translate(stage.width,0);g.scale(-1,1);
+    drawVideoFrame(g,video,stage.width,stage.height,stage.width,stage.height);
+    g.restore();
 
     const ribbons = hues.map(() => new Path2D());
     for (const particle of particles) {

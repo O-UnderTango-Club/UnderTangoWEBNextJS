@@ -5,10 +5,12 @@ import styles from "./votar.module.css";
 import {AudienceCapture} from "./audience-capture";
 
 const sessionPattern=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-const lastRound=ROUNDS[ROUNDS.length-1];
+
 
 export default function VotePage(){
   const [session,setSession]=useState<string|null>(null);
+  const [roundCount,setRoundCount]=useState<number>(ROUNDS.length);
+  const lastRound=ROUNDS[roundCount-1];
   const [state,setState]=useState<Ballot|null>(null);
   const [message,setMessage]=useState("");
   const [submitting,setSubmitting]=useState<number|null>(null);
@@ -26,7 +28,11 @@ export default function VotePage(){
     setState(next);setOffset(Date.parse(next.serverTime)-Date.now());
     return true;
   },[]);
-  useEffect(()=>{setSession(new URLSearchParams(location.search).get("s")||"");},[]);
+  useEffect(()=>{
+    const search=new URLSearchParams(location.search);
+    setSession(search.get("s")||"");
+    if(search.get("rondas")==="2")setRoundCount(2);
+  },[]);
   useEffect(()=>{
     if(!session || !sessionPattern.test(session))return;
     const abort=new AbortController();let timer=0, polling=false;
@@ -54,7 +60,7 @@ export default function VotePage(){
       abort.abort();clearTimeout(timer);
       document.removeEventListener("visibilitychange",wake);window.removeEventListener("online",wake);
     };
-  },[session,accept]);
+  },[session,accept,lastRound]);
   useEffect(()=>{
     if(!state?.open)return;
     const timer=window.setInterval(()=>tick(n=>n+1),300);
@@ -82,7 +88,7 @@ export default function VotePage(){
     <header><span>Ø UnderTango Club</span><b>Multiversos 860</b></header>
     {HOSTED_BALLOT && session && !invalid && <AudienceCapture key={session} session={session} />}
     {invalid?<><h1>Votación de la sala</h1><p>Escaneá el QR de la proyección para entrar en tu función.</p></>:<>
-      <div className={styles.status}><span>{question && scene!==null?`Ronda ${ROUNDS.findIndex(round=>round===scene)+1} de ${ROUNDS.length}`:"Votación de la sala"}</span>
+      <div className={styles.status}><span>{question && scene!==null?`Ronda ${ROUNDS.findIndex(round=>round===scene)+1} de ${roundCount}`:"Votación de la sala"}</span>
         {open && <span className={styles.timer} aria-label="Segundos restantes">{remaining} s</span>}</div>
       <h1>{last?"Gracias por participar":open && state?.voted?"Voto registrado":open && question?question.title:scene!==null?"Ronda cerrada":"La sala elige"}</h1>
       {open && !state?.voted && question?<form onSubmit={e=>{e.preventDefault();void vote();}}>

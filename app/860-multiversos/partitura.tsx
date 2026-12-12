@@ -20,19 +20,20 @@ import { setOutputVolume } from "./output-volume";
 import { useEarlyInstrument } from "./early-instrument";
 import { LiveChordTimeline } from "./chord-loop-view";
 import { EXTENDED_DEFAULT_SECONDS, EXTENDED_SCENES, isLiveSetScene, isTimbreScene, type ExtendedScene } from "./extended-scenes";
-import { BLACKOUT_CUE, CODA_ENTRY_CUE, LAST_COFFEE_CUE, allowsCameraAndAudiovisuals, isAnimationOnlyCue, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
+import { BLACKOUT_CUE, CODA_ENTRY_CUE, LAST_COFFEE_CUE, allowsCameraAndAudiovisuals, isAnimationOnlyCue, FUTURIST_FILM_CUE, FUTURIST_PRELUDE_CUE, JUSTICIA_CUE, ACTIVE_SCORE, displaySceneNumber, isVerticalStudy, isNumberStudy, NUMEROLOGY_PROLOGUE_CUE, PIANO_NOTATION_FIRST_CUE, SHOW_OPENING, SHOW_SCENE_COUNT, SHOW_SCORE, SHOW_TRANSITIONS, TEMPERAMENT_SCENE, type CodaScene } from "./show-score";
 import { durationBounds, editShowDuration, resolveShowDurations } from "./show-durations";
 import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "./scene-recovery";
 import { previousSceneDurations } from "./previous-durations";
-import { CodaProjection, CodaVisualLead } from "./coda-projection";
+import { CodaCredits, CodaProjection } from "./coda-projection";
+import { ShowReprise } from "./show-reprise";
+import { AudienceQr, CLIP_ENTRY_SCENE, FIRST_QR_SCENE, LAST_AUDIENCE_SCENE } from "./audience-qr";
 import { useHostedBallot } from "./coda-host";
 import { isTarotId } from "./tarot-links";
 import { studyForScene } from "./reactive-studies";
 import { LightingSender } from "./lighting-sender";
-import { atmosphereLabel, HOSTED_BALLOT, ROUNDS } from "./coda-ballot";
-import { AudienceClipDesk, useAudienceClipHost } from "./audience-clip-host";
+import { atmosphereLabel, HOSTED_BALLOT } from "./coda-ballot";
+import { AudienceClipDesk, useAudienceClipHost, useAudienceClipPlayback } from "./audience-clip-host";
 import { AudienceClipProjection } from "./audience-clip-projection";
-import type { StageClip } from "./audience-clips";
 import { ExtendedPerformanceControls, ExtendedPerformanceProjection, isPlayableExtendedScene, useExtendedPerformance } from "./extended-performance";
 import { TypeProjection } from "./type-projection";
 import { collectProjectionNote, type ProjectionMidiSource, type ProjectionMidiTake } from "./midi-projection";
@@ -1522,7 +1523,7 @@ function ModuleZero({
   const [cameraMode,setCameraMode] = useSavedSetting<"auto"|"auto-square"|CameraTreatment>("cameraMode","auto");
   const [cameraAmount,setCameraAmount] = useSavedSetting("cameraInteraction",60);
   const cameraFollowsScore = visibleScene !== null && visibleScene >= CAMERA_FIRST_SCENE && !blackout;
-  const sceneTreatment = sceneNumber === 82 ? "hachi" : sceneNumber === 84 ? "wind" : "sequence"; // Marcato (81) y Milonga (83).
+  const sceneTreatment = visibleScene!==null && [83,86,90,95,101].includes(visibleScene) ? "wind" : "sequence";
   const cameraTreatment = cameraFollowsScore || cameraMode === "auto" || cameraMode === "auto-square" ? sceneTreatment : cameraMode;
   const cameraWindow = cameraMode === "auto-square" && visibleScene !== null && [67, 87, 88].includes(visibleScene);
   const cameraInteraction = Number.isFinite(cameraAmount) ? Math.min(100,Math.max(0,cameraAmount)) : 60;
@@ -2139,30 +2140,29 @@ function ModuleZero({
       setOpeningRun({cue, output: outputRef.current});
     }
   }, [openingActive, cue]);
-  const film = sceneNumber === null || animationOnly || (weaveActive && sceneNumber!==FUTURIST_FILM_CUE) ? undefined : sceneFilms.get(sceneNumber);
+  const film = sceneNumber === null || sceneNumber === LAST_COFFEE_CUE || animationOnly || (weaveActive && sceneNumber!==FUTURIST_FILM_CUE) ? undefined : sceneFilms.get(sceneNumber);
   const filmLayer = sceneNumber !== 1 && film && cue && outputRef.current
     ? <SceneVideo key={sceneNumber} film={film} cue={cue} paused={paused} output={outputRef.current} controls={filmControls} />
     : null;
   const audiovisualActive = activeAudiovisuals(audiovisuals, sceneNumber).length > 0;
+  const repriseActive=visibleScene!==null && visibleScene>=88 && !blackout;
   const poweredCubes = (cubeConnections(extendedScene)?.power ?? 0)>0;
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
     percussionCursor, projectionMidi,
     lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || (showCamera && projectionOverlays) ||
-    animationOnly || hasInterludeCharge(sceneNumber) || sceneNumber === 74 || Boolean(studyForScene(sceneNumber)), weaveActive ? weaveGesture : null,
-    studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
+    animationOnly || repriseActive || hasInterludeCharge(sceneNumber) || sceneNumber === 74 || Boolean(studyForScene(sceneNumber)), weaveActive ? weaveGesture : null,
+    repriseActive || studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
   const coda = finished ? 111 : extendedScene !== null && extendedScene >= CODA_ENTRY_CUE && !blackout ? extendedScene as CodaScene : null;
-  const tarotCue = sceneNumber === LAST_COFFEE_CUE || coda === CODA_ENTRY_CUE;
-  const ballot=useHostedBallot({scene:coda??(tarotCue ? LAST_COFFEE_CUE : 0),clock:cue?.context??null,
-    beginsAt:cue?.beginsAt??0,duration:coda ? extendedSeconds[coda] : 0});
-  const clipWindow = HOSTED_BALLOT && coda !== null && coda > CODA_ENTRY_CUE && coda <= ROUNDS[ROUNDS.length - 1] + 1;
-  const clips = useAudienceClipHost(HOSTED_BALLOT ? ballot.host : null,clipWindow);
-  const [stageClip,setStageClip] = useState<StageClip|null>(null);
-  const cutStageClip = useCallback(() => setStageClip(null),[]);
-  const finishStageClip = useCallback((id:string) => setStageClip(clip => clip?.id === id ? null : clip),[]);
-  useEffect(() => {if (!clipWindow) cutStageClip();},[clipWindow,cutStageClip]);
-  const projectedClip = clipWindow ? stageClip : null;
+  const tarotCue = HOSTED_BALLOT && visibleScene!==null && visibleScene>=FIRST_QR_SCENE &&
+    visibleScene<=LAST_AUDIENCE_SCENE && !blackout && !finished;
+  const ballot=useHostedBallot({audience:HOSTED_BALLOT?tarotCue:!!coda,scene:coda??sceneNumber??0,clock:cue?.context??null,
+    beginsAt:cue?.beginsAt??0,duration:coda?extendedSeconds[coda]:0});
+  const clipWindow=tarotCue && visibleScene>=CLIP_ENTRY_SCENE;
+  const clips=useAudienceClipHost(HOSTED_BALLOT?ballot.host:null,clipWindow);
+  const playback=useAudienceClipPlayback(clipWindow?ballot.session??null:null,paused);
+  const projectedClip=playback.current;
   useEffect(() => {
     if (!HOSTED_BALLOT || !tarotCue || tarotSession) return;
     let previous: string | null = null;
@@ -2245,12 +2245,15 @@ function ModuleZero({
       }
       .scene-mixer { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; background:#15151d; color:white; font: .76rem system-ui; }
       .scene-film { position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none; }
+      .zero-stage > video.scene-film[data-portrait-film=true] {
+        inset: 50% auto auto 50%; z-index: 6; translate: -50% -50%; width: min(42%,51.75cqh); height: 92%;
+        background: #070b13; box-shadow: 0 0 1.2rem #02050dbb;
+      }
       .extended-tuning[data-extended-scene="31"] {z-index:1;pointer-events:none;background:radial-gradient(ellipse,#26173ad9,#11101b66 69%);}
       .reference-visual {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
       .zero-stage > .reference-visual {z-index:-1;}
       .zero-stage > .reference-visual[data-reference-scene="15"] {z-index:3;}
       .extended-instrument[data-extended-scene="15"] .extended-track:nth-child(2) .extended-cube-space {opacity:.34;}
-      .zero-stage > .reference-visual[data-reference-scene="62"] {z-index:1;}
       .zero-stage > .reference-visual[data-reference-scene="55"] {z-index:1;}
       .zero-stage:has(>.reference-visual) .extended-instrument[data-extended-scene="31"] .extended-generative {width:53%;}
       .live-set:has(>.reference-visual) > .live-set-drawing {opacity:.24;}
@@ -2727,6 +2730,13 @@ function ModuleZero({
         }
         .zero-scene { padding-top: 1rem; }
       }
+      .zero-stage > .audience-projection[data-camera-side=true] {
+        inset: 12% 4% auto auto; width: 34%; height: 43%; z-index: 4; overflow: hidden;
+        border-radius: 9px; box-shadow: 0 0 0 1px #b1daf043, 0 .6rem 2rem #03081291;
+      }
+      .zero-stage:has(>.audience-clip-stage) > .audience-projection[data-camera-side=true] {
+        inset: 12% 3% auto auto; width: 15.5%; height: 22%;
+      }
       .zero-layout[data-blackout] .zero-stage { background: #000 !important; }
       .zero-layout[data-blackout] .zero-stage > * { display: none !important; }
       ${EXTENDED_STYLE}
@@ -2746,8 +2756,9 @@ function ModuleZero({
       {openingRun && <OpeningFilm cue={openingRun.cue} output={openingRun.output}
         controls={filmControls} strikes={strikes} target={openingHitTarget} openingActive={openingActive} paused={paused} finish={finishOpeningFilm} />}
       {!blackout && <>{!liveSet && !coda && filmLayer}
+      {cue && visibleScene===59 && <video src={sceneFilms.get(JUSTICIA_CUE)?.clip.src} hidden muted playsInline preload="auto" aria-hidden="true" />}
       {cue && (sceneNumber===41 || sceneNumber===42) && <PulseGeometry fan={sceneNumber===42} cue={cue} bpm={generalBpm} clock={generalClock} output={audioMix.current?.study ?? null} paused={paused}/>}
-      {!liveSet && !coda && cue && sceneNumber!==41 && sceneNumber!==45 && sceneNumber!==60 && hasReferenceVisual(sceneNumber) &&
+      {!liveSet && !coda && cue && sceneNumber!==41 && sceneNumber!==45 && sceneNumber!==60 && sceneNumber!==62 && hasReferenceVisual(sceneNumber) &&
         <ReferenceVisual capture={percussionCapture} scene={sceneNumber} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
       {ready && <button type="button" className="zero-start" onClick={playGeneral}
          aria-label={recoveryLabel ?? "Iniciar la secuencia desde el módulo cero"} />}
@@ -2767,7 +2778,7 @@ function ModuleZero({
         beginsAt={cue?.beginsAt ?? 0} />}
       {noteScene === "fourteen" && <LiveChordTimeline histories={[noteInput.history]} live={noteInput.sounding} />}
       {(sceneNumber === 14 || sceneNumber === 18) && <NoteComet key={sceneNumber} attack={liveAttack} />}
-      {coda && cue && <CodaProjection clipsOpen={clips.open} ballot={ballot} tarotSession={tarotSession} filmLayer={filmLayer} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
+      {coda && cue && <CodaProjection ballot={ballot} scene={coda} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[coda]} output={closingSynth ? null : manualOutput} scoreOutput={closingSynth ? null : outputRef.current} paused={paused || finished} routing={pianoRouting} />}
       {extendedScene===53 && cue && <TypeProjection scene={53} beginsAt={cue.beginsAt} clock={cue.context}
         paused={paused} analyser={spiralAnalyser} attack={extended.attack} midi={projectionMidi} />}
       {extendedScene && extendedScene!==42 && !isNumberStudy(extendedScene) && !liveSet && !coda && cue && !audienceScene && (extendedScene === 62
@@ -2783,15 +2794,19 @@ function ModuleZero({
         ? <ExtendedPerformanceProjection analyser={spiralAnalyser} performance={extended} scene={extendedScene}
             clock={cue.context} beginsAt={cue.beginsAt} paused={paused} midi={projectionMidi} />
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
-      <AudiovisualLayers audiovisuals={audiovisuals} scene={cue ? sceneNumber : null} paused={paused} />
+      <AudiovisualLayers audiovisuals={audiovisuals} scene={cue && sceneNumber!==LAST_COFFEE_CUE ? sceneNumber : null} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
-        visible={projectionOverlays && !projectedClip} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
-      {projectedClip && <AudienceClipProjection clip={projectedClip} onFinish={finishStageClip} />}
+        visible={projectionOverlays} side={repriseActive} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
+      {tarotCue && tarotSession && ballot.session && cue && visibleScene!==null &&
+        <AudienceQr deck={tarotSession} session={ballot.session} scene={visibleScene} clock={cue.context}
+          beginsAt={cue.beginsAt} paused={paused} clipsOpen={clips.open} />}
+      {projectedClip && <AudienceClipProjection clip={projectedClip} onFinish={playback.complete} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
       {cue && sceneNumber===LAST_COFFEE_CUE && <>
-        <CodaVisualLead key={"lead:"+cue.beginsAt} paused={paused} tarotSession={tarotSession} />
+        <ShowReprise scene={88} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[LAST_COFFEE_CUE]} paused={paused} />
         <GlassRain key={cue.beginsAt} target={rainNotes} paused={paused} onComplete={()=>advanceStudy(cue.context.currentTime)} />
       </>}
+      {coda && <CodaCredits scene={coda} />}
       {cue && sceneNumber===88 && <PianoRain key={sceneNumber+":"+cue.beginsAt} scene={sceneNumber} target={rainNotes} paused={paused} />}
       {cue && sceneNumber===54 && <KeyLights source={pianoNotes} />}
       {cue && showSlots && <PianoVoiceSlots source={pianoNotes} />}
@@ -2945,7 +2960,8 @@ function ModuleZero({
       </div>
       <div className="zero-control-bar" role="group" aria-label="Panel de control">
         {clipWindow && ballot.host && <AudienceClipDesk key={ballot.host.session} host={ballot.host} state={clips}
-          projecting={!!projectedClip} project={setStageClip} cut={cutStageClip} />}
+          projecting={!!projectedClip} queued={playback.queued} project={playback.project} approve={playback.approve}
+          discardApproved={playback.clear} cut={playback.cut} />}
         <div id="zero-midi" className="zero-midi">
           <p role="status">{midiInputs.length ? `MIDI · ${midiInputs.map(({ name, status, signal }) => name + " · " + (status === "failed" ? "no se pudo abrir" : status === "opening" ? "abriendo…" : signal || "abierto, esperando señal")).join(" / ")}`
             : midiConnection === "checking" ? "Buscando piano MIDI… Podés usar el teclado."

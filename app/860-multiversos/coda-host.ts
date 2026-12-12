@@ -1,8 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {applyWinner, ballotRequest, DEFAULT_ATMOSPHERE, isRound, type Ballot, type Host} from "./coda-ballot";
-import {LAST_COFFEE_CUE} from "./show-score";
 
-type Cue = {scene:number; beginsAt:number; duration:number; clock:AudioContext|null};
+type Cue = {audience:boolean; scene:number; beginsAt:number; duration:number; clock:AudioContext|null};
 
 /** One serial command stream per presentation, including seeks, retries and early advances. */
 export function useHostedBallot(cue:Cue) {
@@ -16,7 +15,7 @@ export function useHostedBallot(cue:Cue) {
   useEffect(()=>{
     desired.current=cue;
     wake.current();
-  },[cue.scene,cue.beginsAt,cue.duration,cue.clock]);
+  },[cue.audience,cue.scene,cue.beginsAt,cue.duration,cue.clock]);
   useEffect(()=>{
     setHost(null);setState(null);setAtmosphere(DEFAULT_ATMOSPHERE);setIssue(false);
     const clock=cue.clock;
@@ -45,9 +44,9 @@ export function useHostedBallot(cue:Cue) {
       again=false;
       let delay=0;
       try {
-        const {scene,beginsAt,duration}=desired.current;
+        const {audience,scene,beginsAt,duration}=desired.current;
         if(!location.protocol.startsWith("http")){setIssue(true);return;}
-        if(!created && scene>=LAST_COFFEE_CUE && scene<=100){
+        if(!created && audience){
           credentials??={session:crypto.randomUUID(),hostToken:crypto.randomUUID()};
           const result=await ballotRequest<Host>(credentials.session,{action:"create",hostToken:credentials.hostToken},abort.signal);
           credentials=result;created=true;
@@ -58,7 +57,7 @@ export function useHostedBallot(cue:Cue) {
           receive(await command("close",{scene:snapshot.scene}));
         }
         if(scene!==desired.current.scene){again=true;return;}
-        if(isRound(scene) && scene>(snapshot?.scene??0)){
+        if(isRound(scene) && scene!==100 && scene>(snapshot?.scene??0)){
           const left=duration ? duration-Math.max(0,clock.currentTime-beginsAt) : 28;
           if(left>0)receive(await command("open",{scene,duration:Math.max(1,Math.min(22,Math.floor(left-(left>7?3:0))))}));
         }else if(snapshot?.open || !snapshot){

@@ -1,10 +1,11 @@
 import {useEffect,useRef} from "react";
 import {CLIP_MILLISECONDS,decodeClip,frameAt,type ClipEffect,type StageClip} from "./audience-clips";
+import {asciiGrid,configureAscii,portraitGlyphs} from "./ascii-grid";
 import {keyboardGesture} from "./midi-projection";
 import {useProjectionSignals} from "./projection-signals";
 
 const width = 640, height = 480;
-const turns = ["prism","echo","fragments"] as const;
+const turns = ["prism","ascii","echo"] as const;
 type Effect = Exclude<ClipEffect,"sequence">;
 type Ink = CanvasRenderingContext2D;
 type Frame = {back:HTMLImageElement;far:HTMLImageElement;now:HTMLImageElement;t:number;bass:number;strike:number;hue:number};
@@ -73,7 +74,44 @@ function fragments(g:Ink,f:Frame) {
   }
 }
 
-const draw:Record<Effect,(g:Ink,frame:Frame)=>void> = {prism,echo,fragments};
+
+function createAsciiPainter() {
+  const tile=document.createElement("canvas");
+  const probe=tile.getContext("2d",{willReadFrequently:true});
+  const grid=asciiGrid(width,height,9);
+  const {cols,rows,dx,dy}=grid;
+  tile.width=cols;tile.height=rows;
+  let last:HTMLImageElement|null=null,rgba:Uint8ClampedArray|null=null;
+  return (g:Ink,f:Frame)=>{
+    const base=g.globalAlpha;
+    g.globalAlpha=base*.20;
+    g.drawImage(f.now,0,0,width,height);
+    g.globalAlpha=base;
+
+    if(!probe)return;
+    if(f.now!==last){
+      probe.drawImage(f.now,0,0,cols,rows);
+      rgba=probe.getImageData(0,0,cols,rows).data;
+      last=f.now;
+    }
+    if(!rgba)return;
+    configureAscii(g,dx,dy);
+    const hues=[204,237,286,25];
+    const inks=hues.map(h=>Array.from({length:9},(_,v)=>"hsl("+
+      (h+f.strike*24+Math.sin(f.t*.8)*9)+","+(67+v*3)+"%,"+(28+v*8.1)+"%)"));
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      const p=(row*cols+col)*4,r=rgba[p],green=rgba[p+1],b=rgba[p+2];
+      const luma=Math.min(1,Math.pow((r*.2126+green*.7152+b*.0722)/255,.92)*1.18);
+      if(luma<.10)continue;
+      const hue=r>b+34?3:b>green+25?2:green>r+22?0:1;
+      const offset=Math.sin(row*.42-f.t*2+col*.14)*(.12+.48*f.strike+.17*f.bass);
+      g.fillStyle=inks[hue][Math.min(8,Math.floor(luma*9))];
+      g.fillText(portraitGlyphs[Math.round(luma*(portraitGlyphs.length-1))],(col+.5+offset)*dx,(row+.5)*dy);
+    }
+  };
+}
+
+const otherPainters={prism,echo,fragments};
 
 export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:(id:string)=>void}) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -87,6 +125,7 @@ export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:
     const context = g;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, timer = 0, disposed = false;
+    const draw:Record<Effect,(g:Ink,frame:Frame)=>void>={...otherPainters,ascii:createAsciiPainter()};
     void decodeClip(clip.frames).then(images => {
       if (disposed || !images.length) return;
       const start = performance.now();
@@ -131,9 +170,10 @@ export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:
   },[clip,onFinish]);
 
   return <div className="audience-clip-stage" aria-hidden="true" style={{
-    position:"absolute",inset:0,zIndex:3,background:"radial-gradient(ellipse, #161024, #060710 72%)",pointerEvents:"none",
+    position:"absolute",inset:0,zIndex:8,display:"grid",placeItems:"center",pointerEvents:"none",
   }}>
     <canvas ref={ref} data-audience-clip="true" width={width} height={height}
-      style={{width:"100%",height:"100%",objectFit:"contain",display:"block"}} />
+      style={{width:"min(64%, 74vh, 820px)",maxHeight:"66%",height:"auto",aspectRatio:"4 / 3",objectFit:"contain",
+        display:"block",borderRadius:6,boxShadow:"0 0 0 1px #a2d3f76a, 0 1.1rem 3.5rem #030812c7"}} />
   </div>;
 }

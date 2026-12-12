@@ -1,187 +1,231 @@
-import { drawVideoFrame, projectionLight, type CameraEnvironment, type ReadCameraEnvironment } from "./camera-interaction";
-import { animateCamera, createCameraSampler, unit } from "./camera-visuals";
+import {asciiGrid,configureAscii,portraitGlyphs} from "./ascii-grid";
+import {drawVideoFrame,projectionLight,type CameraEnvironment,type FilmEdges,type ReadCameraEnvironment} from "./camera-interaction";
+import {animateCamera,createCameraSampler,unit} from "./camera-visuals";
 
-export const CAMERA_FIRST_SCENE = 60;
-
-type Warp = "scan" | "split" | "pleats" | "tiles" | "ribbons" | "spiral" | "braid" | "panels";
-type Profile = { name: string; warp: Warp; depth: number; ascii: number; cell: number; glyphs: string; hues: readonly number[] };
-
-const sceneProfiles: Record<number, Profile> = {
-  60: { name: "barrido", warp: "scan", depth: .27, ascii: 0, cell: 20, glyphs: " .-:+?8@", hues: [174, 206, 278, 42] },
-  61: { name: "prisma", warp: "split", depth: .38, ascii: .24, cell: 23, glyphs: " .:x+?8X", hues: [156, 224, 312, 32] },
-  62: { name: "pliegues", warp: "pleats", depth: .50, ascii: .45, cell: 21, glyphs: " ._:/?8#", hues: [196, 254, 324, 143] },
-  63: { name: "teselas", warp: "tiles", depth: .63, ascii: .66, cell: 25, glyphs: " .:/x?8#", hues: [203, 280, 348, 37] },
-  64: { name: "cintas", warp: "ribbons", depth: .75, ascii: .84, cell: 22, glyphs: " .:~+?8@", hues: [162, 204, 49, 325] },
-  65: { name: "vórtice", warp: "spiral", depth: .90, ascii: 1, cell: 26, glyphs: " .:^/@8%", hues: [244, 296, 16, 177] },
-  66: { name: "trenza", warp: "braid", depth: 1, ascii: 1, cell: 23, glyphs: " .:+%8@#", hues: [293, 187, 96, 37] },
-  67: { name: "retícula", warp: "tiles", depth: .84, ascii: 1, cell: 19, glyphs: " .:x+?8#", hues: [126, 179, 258, 8] },
-  68: { name: "paneles", warp: "panels", depth: .91, ascii: 1, cell: 26, glyphs: " .:#%8$@", hues: [316, 236, 175, 39] },
+export const CAMERA_FIRST_SCENE=60;
+type Optic="scan"|"prism"|"pleats"|"echo"|"ribbons"|"panels"|"contour"|"portrait";
+type Profile={name:string;optic:Optic;ascii:number;hues:readonly number[]};
+const portrait:Profile={name:"retrato ASCII",optic:"portrait",ascii:1,hues:[190,216,273,38]};
+const photo:Profile={name:"retrato",optic:"portrait",ascii:0,hues:[192,225,271]};
+const looks:Partial<Record<number,readonly [string,Optic,number,number,number,number]>>={
+  60:["barrido","scan",0,178,202,263],
+  61:["prisma","prism",0,180,251,318],
+  62:["pliegues","pleats",.24,190,248,345],
+  63:["teselas","panels",.55,202,280,351],
+  64:["cintas","ribbons",0,169,209,293],
+  66:["trenza","ribbons",.68,286,201,43],
+  67:["retícula","panels",.86,126,179,258],
+  68:["paneles","panels",.24,317,235,178],
+  69:["estela","echo",0,183,239,284],
+  70:["surco","contour",0,204,264,325],
+  71:["doble exposición","echo",0,201,274,345],
+  72:["vidrio","prism",.24,195,241,312],
+  73:["grabado","contour",0,154,216,268],
+  74:["retrato de signos","portrait",.94,211,278,321],
+  75:["contraluz","scan",0,220,265,36],
+  76:["ondas","ribbons",0,201,237,278],
+  77:["espejos","prism",0,195,259,324],
+  81:["filigrana ASCII","portrait",1,18,182,228],
+  84:["mareas","ribbons",0,197,232,277],
+  85:["contorno de luz","contour",0,187,241,319],
+  87:["doble retrato","echo",.18,228,282,35],
+  88:["reflejo azul","echo",0,185,209,254],
+  89:["signos en el agua","ribbons",.54,187,215,269],
+  91:["vitrales","prism",0,181,263,320],
+  92:["bajorrelieve","contour",0,189,243,312],
+  93:["retrato tipográfico","portrait",1,201,254,320],
+  94:["doble reflejo","echo",0,194,245,316],
+  96:["bordes de tinta","contour",0,169,210,271],
+  97:["pliegue de cristal","pleats",.19,179,234,300],
+  98:["destellos de agua","ribbons",0,190,230,276],
+  99:["retrato prisma","prism",0,200,270,338],
+  100:["trama de signos","ribbons",.69,194,230,294],
+  102:["eco de luz","echo",0,203,258,303],
+  103:["cristal en reposo","contour",0,183,215,262],
 };
-const defaultProfile: Profile = { name: "espectro", warp: "ribbons", depth: .44, ascii: .80, cell: 20, glyphs: " .:~+?8%", hues: [178, 221, 285, 42] };
-const variations = [66, 65, 62, 61, 64, 63, 68, 60, 67].map(scene => sceneProfiles[scene]);
 
-export function scoreCameraProfile(visible: number | null): Profile {
-  if (visible === null) return defaultProfile;
-  const programmed = sceneProfiles[visible];
-  if (programmed) return programmed;
-  const step = visible < CAMERA_FIRST_SCENE ? visible : visible - 69;
-  const motif = variations[step % variations.length];
-  const hueShift = step * 29 + Math.floor(step / variations.length) * 17;
-  return {
-    ...motif, depth: (visible < CAMERA_FIRST_SCENE ? .38 : .64) + (step % 4) * .07,
-    ascii: visible < CAMERA_FIRST_SCENE ? .78 : 1,
-    hues: motif.hues.map(hue => (hue + hueShift) % 360),
-  };
+export function scoreCameraProfile(visible:number|null,forceAscii=false):Profile {
+  if(forceAscii || visible===65)return portrait;
+  const look=visible===null ? null : looks[visible];
+  if(!look)return photo;
+  const [name,optic,ascii,...hues]=look;
+  return {name,optic,ascii,hues};
 }
 
-const panelColumns = 6, panelRows = 4;
+type Ink=CanvasRenderingContext2D;
+const columns=6, rows=4;
 
-function deform(warp: Warp, u: number, v: number, time: number, key: number) {
-  const x = u - .5, y = v - .5;
-  switch (warp) {
-    case "scan": return [.40 * Math.sin(v * 17 - time * 1.7), .17 * Math.sin(u * 11 + time)];
-    case "split": return [(.24 + .32 * Math.sin(v * 13 - time)) * (Math.floor(v * 13) % 2 ? 1 : -1), x * .38];
-    case "pleats": return [.56 * Math.sin(u * 24 + v * 6 + time), .31 * Math.cos(u * 18 - time)];
-    case "tiles": {
-      const column = Math.floor(u * 11), row = Math.floor(v * 8);
-      return [.58 * Math.sin(row * 2 + column + time), .34 * Math.cos(column * 1.7 - row - time)];
-    }
-    case "ribbons": return [.83 * Math.sin(v * 16 - time * 1.3), .44 * Math.sin(u * 12 + v * 4 + time)];
-    case "spiral": {
-      const radius = Math.hypot(x, y);
-      const twist = .80 * Math.sin(radius * 12 - time + key * 4);
-      return [-y * twist * 2, x * twist * 2];
-    }
-    case "braid": return [Math.sin(v * 34 - time * 1.8 + u * 4), .74 * Math.sin(u * 17 + v * 10 + time)];
-    case "panels": {
-      const column = Math.floor(u * panelColumns), row = Math.floor(v * panelRows);
-      return [.53 * Math.sin(row * 1.9 + column * .7 + time), .37 * Math.cos(column * 1.7 + row - time)];
-    }
+function drawPanels(g:Ink,w:number,h:number,env:CameraEnvironment,profile:Profile) {
+  const dx=w/columns,dy=h/rows;
+  g.lineWidth=Math.max(1,Math.min(dx,dy)*.012);
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++) {
+    const band=env.audio.spectrum[(col*5+row*7)%env.audio.spectrum.length];
+    const level=unit(env.audio.rms*1.4+band*.74+env.key.strength*.24)*env.strength;
+    const hue=profile.hues[(row+col)%profile.hues.length], inset=Math.min(dx,dy)*(.10-.075*level);
+    g.fillStyle="hsla("+hue+",84%,51%,"+(.035+.13*level)+")";
+    g.fillRect(col*dx+inset,row*dy+inset,dx-2*inset,dy-2*inset);
+    g.strokeStyle="hsla("+hue+",91%,72%,"+(.22+.59*level)+")";
+    g.strokeRect(col*dx+inset,row*dy+inset,dx-2*inset,dy-2*inset);
   }
 }
 
-function drawPanels(g: CanvasRenderingContext2D, w: number, h: number, env: CameraEnvironment, profile: Profile) {
-  const dx = w / panelColumns, dy = h / panelRows;
-  g.lineWidth = Math.max(1, Math.min(dx, dy) * .013);
-  for (let row = 0; row < panelRows; row++) {
-    for (let col = 0; col < panelColumns; col++) {
-      const index = row * panelColumns + col;
-      const band = env.audio.spectrum[(index * 5 + row) % env.audio.spectrum.length];
-      const level = unit(env.audio.rms * 1.4 + band * .74) * env.strength;
-      const hue = profile.hues[(row + col) % profile.hues.length];
-      const inset = Math.min(dx, dy) * (.103 - .061 * level);
-      g.strokeStyle = "hsla(" + hue + ",91%,72%," + (.24 + .56 * level) + ")";
-      g.strokeRect(col * dx + inset, row * dy + inset, dx - inset * 2, dy - inset * 2);
+function drawOptics(g:Ink,source:HTMLCanvasElement,trail:HTMLCanvasElement,w:number,h:number,t:number,profile:Profile,drive:number,ink:number) {
+  g.save();
+  g.globalAlpha=.93-profile.ascii*.82;
+  g.drawImage(source,0,0,w,h);
+  if(profile.optic==="echo") {
+    g.globalCompositeOperation="screen";
+    g.globalAlpha=.13+.18*drive;
+    g.drawImage(trail,Math.sin(t*1.1)*w*.035,h*(.008+drive*.035),w,h);
+    const glow=g.createLinearGradient(0,0,w,h);
+    glow.addColorStop(0,"hsla("+ink+",86%,55%,.62)");
+    glow.addColorStop(.5,"transparent");
+    glow.addColorStop(1,"hsla("+profile.hues.at(-1)+",85%,60%,.49)");
+    g.fillStyle=glow;g.fillRect(0,0,w,h);
+  }
+  if(profile.optic==="pleats" || profile.optic==="scan"){
+    const strips=profile.optic==="pleats" ? 16 : 9;
+    g.globalAlpha=(profile.optic==="pleats" ? .49 : .23)*(1-.65*profile.ascii);
+    for(let i=0;i<strips;i++){
+      const v=(i+.5)/strips,offset=w*drive*.03*Math.sin(v*18-t*1.4);
+      g.drawImage(source,0,i*source.height/strips,source.width,source.height/strips,offset,i*h/strips,w,h/strips+1);
+    }
+    if(profile.optic==="scan"){
+      const y=(.5+.5*Math.sin(t*.78))*h,light=g.createLinearGradient(0,y-h*.19,0,y+h*.19);
+      light.addColorStop(0,"transparent");light.addColorStop(.5,"hsla("+ink+",92%,65%,.55)");light.addColorStop(1,"transparent");
+      g.fillStyle=light;g.fillRect(0,0,w,h);
     }
   }
-}
-
-export function drawScoreCamera(video: HTMLVideoElement, canvas: HTMLCanvasElement, read: ReadCameraEnvironment, profile: Profile, windowed: boolean) {
-  const g = canvas.getContext("2d");
-  const sample = createCameraSampler(video);
-  const optical = document.createElement("canvas");
-  const opticalInk = optical.getContext("2d");
-  if (!g || !sample || !opticalInk) return;
-  optical.width = 384;
-  optical.height = 216;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let music = 0, exposure = 1;
-
-  return animateCamera(video, canvas, read, (w, h, time, dt, env) => {
-    const cols = Math.max(24, Math.min(70, Math.round(w / profile.cell)));
-    const rows = Math.max(12, Math.min(36, Math.round(h / (w / cols) * .78)));
-    const { low, mid, high, rms, spectrum } = env.audio;
-    music += (unit(rms * 3.1 + low * .47) - music) * (1 - Math.exp(-dt * 7.5));
-    const strength = env.strength;
-    const strike = env.key.strength * strength;
-    const register = unit((env.key.note - 36) / 66);
-    const tone = (env.key.note % 12) * 8;
-    const warp = profile.depth * (reduced ? .32 : 1) * (.67 + .42 * music * strength + .38 * strike);
-    const t = reduced ? .6 : time * (.7 + profile.depth * .52);
-    const dx = w / cols, dy = h / rows;
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = "rgba(5,13,27," + (.20 + profile.ascii * .46) + ")";
-    g.fillRect(0, 0, w, h);
-
-    // Recognizable video gives way to the deformed glyph field by scene 65.
-    if (profile.ascii < .99) {
-      opticalInk.setTransform(-1, 0, 0, 1, optical.width, 0);
-      drawVideoFrame(opticalInk, video, w, h, optical.width, optical.height);
-      g.save();
-      g.globalAlpha = .92 * (1 - profile.ascii);
-      g.filter = "saturate(1.35) contrast(1.12) hue-rotate(" + (profile.hues[0] * .12 + tone * strike) + "deg)";
-      const strips = 24;
-      for (let strip = 0; strip < strips; strip++) {
-        const v = (strip + .5) / strips;
-        const [swing] = deform(profile.warp, .5, v, t, strike);
-        const shift = (swing * warp * .17 + strike * .09 * Math.sin(v * 22 - t * 3)) * w;
-        g.drawImage(optical, 0, strip * optical.height / strips, optical.width, optical.height / strips,
-          shift - w * .065, strip * h / strips, w * 1.13, h / strips + 1);
-      }
-      g.restore();
-    }
-
-    if (profile.ascii === 0) return;
-    const { light, motion } = sample(w, h, cols, rows, dt);
-    let luminance = 0, samples = 0;
-    for (let i = 0; i < light.length; i += 4) {
-      luminance += light[i] * light[i];
-      samples++;
-    }
-    const exposureGoal = Math.min(2.35, Math.max(.88, .54 / Math.max(.18, Math.sqrt(luminance / samples))));
-    exposure += (exposureGoal - exposure) * (1 - Math.exp(-dt * 5));
-    g.save();
-    g.globalAlpha = Math.min(1, profile.ascii * 1.45);
-    g.font = "700 " + Math.max(11, Math.min(dx * 1.31, dy * 1.20)) + "px ui-monospace, Consolas, monospace";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    const centerY = .83 - register * .66;
-    const tint = (env.image?.tint ?? 0) * strength * .32;
-    const inks = (hues: readonly number[]) => hues.map((hue, i) => Array.from({ length: 7 }, (_, n) =>
-      "hsla(" + (hue + tint + strike * tone + i * high * strength * 15) +
-      ",93%," + (53 + n * 5.5) + "%," + (.54 + n * .07) + ")"));
-    const colors = inks(profile.hues);
-    const windowColors = windowed ? inks([6, 119]) : colors;
-    const inset = Math.min(w, h) * (.45 + music * .035);
-    const { glyphs } = profile;
-    for (let row = 0; row < rows; row++) {
-      const v = (row + .5) / rows;
-      const noteWave = Math.exp(-Math.abs(v - centerY) * 6) * strike;
-      for (let col = 0; col < cols; col++) {
-        const u = (col + .5) / cols;
-        const [sx, sy] = deform(profile.warp, u, v, t, strike);
-        const panelCol = Math.floor(u * panelColumns), panelRow = Math.floor(v * panelRows);
-        const bandIndex = profile.warp === "panels" ? (panelCol * 5 + panelRow * 7) % spectrum.length
-          : (Math.floor(u * spectrum.length) + Math.floor(v * 4)) % spectrum.length;
-        const band = spectrum[bandIndex] * strength;
-        const sampleX = Math.floor(unit(u + sx * warp * .18 + noteWave * .08 * Math.sin(v * 13 - t)) * (cols - 1));
-        const sampleY = Math.floor(unit(v + sy * warp * .17 + noteWave * .05 * Math.sin(u * 20 + t)) * (rows - 1));
-        const index = sampleY * cols + sampleX;
-        const edge = Math.abs(light[index] - light[sampleY * cols + Math.min(cols - 1, sampleX + 1)]);
-        const luma = unit(light[index] * exposure * (.78 + low * strength * .22) + edge * .68 + motion[index] * .38);
-        const overlay = projectionLight(env.image, u, v) * strength;
-        const density = unit(luma * .91 + .12 * band + .23 * noteWave + overlay * .18);
-        const glyph = glyphs[Math.round(density * (glyphs.length - 1))];
-        const grain = ((col * 37 + row * 67 + col * row * 3) % 101) / 101;
-        const coverage = profile.ascii + density * (1 - profile.ascii) * .5 + .18 * noteWave;
-        if (glyph === " " || grain > coverage) continue;
-        const color = (Math.floor(u * 4 + v * 3 + luma * 2) + (profile.warp === "panels" ? panelCol : 0)) % colors.length;
-        const x = u * w, y = v * h;
-        const inside = windowed && Math.abs(x - w / 2) < inset / 2 && Math.abs(y - h / 2) < inset / 2;
-        const palette = inside ? windowColors[luma > .52 ? 1 : 0] : colors[color];
-        const intensity = unit(density * .76 + band * .38 + noteWave * .66 + mid * strength * .12);
-        g.fillStyle = palette[Math.floor(intensity * 6.99)];
-        const horizontal = sx * warp * (1.45 + profile.depth * 2.55 + band);
-        const vertical = sy * warp * (1.55 + profile.depth * 1.5) + noteWave * Math.sin(u * 18 - t * 2) * 2.3;
-        g.fillText(glyph, x + dx * horizontal, y + dy * vertical);
-      }
-    }
+  if(profile.optic==="prism")for(let i=0;i<3;i++){
+    const x=w*(i-.3)/3,y=h*(.46+Math.sin(t*.8+i)*.12);
+    g.save();g.beginPath();g.moveTo(x,0);g.lineTo(x+w/3,0);g.lineTo(x+w*.37,y);
+    g.lineTo(x+w*.40,h);g.lineTo(x+w*.06,h);g.lineTo(x+w*.035,y);g.closePath();g.clip();
+    g.globalAlpha=(.23+.24*drive)*(1-.58*profile.ascii);
+    g.drawImage(source,(i-1)*w*(.015+.018*drive),0,w,h);
+    g.fillStyle="hsla("+(profile.hues[i]+ink-profile.hues[0])+",87%,60%,.49)";g.fillRect(0,0,w,h);
     g.restore();
-    if (profile.warp === "panels") drawPanels(g, w, h, env, profile);
-    if (windowed) {
-      g.strokeStyle = "rgba(158,225,164,.72)";
-      g.lineWidth = Math.max(1, dx * .08);
-      g.strokeRect((w - inset) / 2, (h - inset) / 2, inset, inset);
+  }
+  g.restore();
+}
+
+function drawTraces(g:Ink,light:Float32Array,motion:Float32Array,grid:ReturnType<typeof asciiGrid>,
+  t:number,profile:Profile,drive:number,ink:number) {
+  const {cols,rows,dx,dy}=grid,contour=profile.optic==="contour";
+  g.save();g.globalCompositeOperation="screen";g.lineCap="round";
+  for(let band=0;band<profile.hues.length;band++){
+    g.beginPath();
+    for(let row=1+band;row<rows-1;row+=profile.hues.length)for(let col=1;col<cols-1;col++){
+      const i=row*cols+col,sx=light[i+1]-light[i-1],sy=light[i+cols]-light[i-cols],edge=Math.abs(sx)+Math.abs(sy);
+      if(edge+motion[i]*.55<(contour?.13:.08))continue;
+      const x=(col+.5)*dx,y=(row+.5)*dy,wave=Math.sin(row*.24-col*.11+t);
+      const span=(.53+edge+motion[i]+drive*.85)*dx;
+      g.moveTo(x,y);g.quadraticCurveTo(x+span*.4,y+wave*dy*.20,x+span*(contour?sy*2:.92),y+span*(contour?-sx*2:wave*.52));
     }
+    g.strokeStyle="hsla("+(profile.hues[band]+ink-profile.hues[0])+",96%,72%,"+(.35+.36*drive)+")";
+    g.lineWidth=Math.max(.7,dx*.105);g.stroke();
+  }
+  g.restore();
+}
+
+
+function drawWings(g:Ink,source:HTMLCanvasElement,w:number,h:number,edges:FilmEdges,strength:number,drive:number) {
+  const center=Math.min(w*.42,h*.92*edges.aspect);
+  const wing=(w-center)/2;
+  const sourceWidth=source.width*wing/w;
+  g.clearRect(0,0,w,h);
+  g.fillStyle="#070b13";g.fillRect(0,0,w,h);
+  for(const [index,side] of ["left","right"].entries()){
+    const x=index===0?0:w-wing;
+    g.save();
+    g.beginPath();g.rect(x,0,wing,h);g.clip();
+    if(index===1){g.translate(x+wing,0);g.scale(-1,1);}
+    g.drawImage(source,(source.width-sourceWidth)/2,0,sourceWidth,source.height,index===0?x:0,0,wing,h);
+    g.restore();
+    if(strength<=0)continue;
+    const light=g.createLinearGradient(x,0,x+wing*.19,h);
+    const colors=edges[side as "left"|"right"];
+    light.addColorStop(0,"rgb("+colors[0].join(",")+")");
+    light.addColorStop(1,"rgb("+colors[1].join(",")+")");
+    g.save();
+    g.fillStyle=light;
+    g.globalCompositeOperation="color";g.globalAlpha=strength*(.73+drive*.20);
+    g.fillRect(x,0,wing,h);
+    g.globalCompositeOperation="screen";g.globalAlpha=strength*(.24+.17*drive);
+    g.fillRect(x,0,wing,h);
+    g.restore();
+  }
+}
+
+export function drawScoreCamera(video:HTMLVideoElement,canvas:HTMLCanvasElement,read:ReadCameraEnvironment,look:Profile,windowed:boolean) {
+  const profile=windowed&&look.ascii<.58?{...look,ascii:.58}:look;
+  const output=canvas.getContext("2d"),sample=createCameraSampler(video);
+  const wingFrame=document.createElement("canvas"),wingInk=wingFrame.getContext("2d");
+  const optical=document.createElement("canvas"),trail=document.createElement("canvas");
+  const opt=optical.getContext("2d"),history=trail.getContext("2d");
+  if(!output||!sample||!opt||!history)return;
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let music=0,exposure=1,trailAt=-Infinity;
+
+  return animateCamera(video,canvas,read,(w,h,time,dt,env)=>{
+    const edges=env.image?.filmEdges;
+    const g=edges&&wingInk?wingInk:output;
+    if(edges&&wingInk&&(wingFrame.width!==w||wingFrame.height!==h)){wingFrame.width=w;wingFrame.height=h;}
+    const {low,high,rms,spectrum}=env.audio;
+    const strength=env.strength,strike=env.key.strength*strength,register=unit((env.key.note-36)/66);
+    const tint=(env.key.note%12)*7*strike+(env.image?.tint??0)*strength*.19;
+    music+=(unit(rms*2.8+low*.44)-music)*(1-Math.exp(-dt*7.5));
+    const drive=reduced?.25:unit(.24+.51*music*strength+.55*strike),t=reduced?.6:time;
+    const grid=asciiGrid(w,h,profile.ascii>.7?10.5:14);
+    const {cols,rows,dx,dy}=grid;
+    g.clearRect(0,0,w,h);
+    g.fillStyle="rgba(5,10,23,"+(.28+profile.ascii*.53)+")";g.fillRect(0,0,w,h);
+
+    if(profile.ascii<.99) {
+      const ow=Math.min(1000,Math.round(w)),oh=Math.max(100,Math.round(ow*h/w));
+      if(optical.width!==ow||optical.height!==oh){
+        optical.width=ow;optical.height=oh;trail.width=Math.min(480,ow);trail.height=Math.min(360,oh);trailAt=-Infinity;
+      }
+      opt.setTransform(-1,0,0,1,ow,0);
+      drawVideoFrame(opt,video,w,h,ow,oh);
+      drawOptics(g,optical,trail,w,h,t,profile,drive,profile.hues[0]+tint);
+      if(profile.optic==="echo"&&time-trailAt>.25){history.drawImage(optical,0,0,trail.width,trail.height);trailAt=time;}
+    }
+    const traces=profile.optic==="ribbons"||profile.optic==="contour";
+    if(profile.ascii>0||traces){
+      const {light,motion}=sample(w,h,cols,rows,dt);
+      if(traces)drawTraces(g,light,motion,grid,t,profile,drive,profile.hues[0]+tint);
+      if(profile.ascii>0){
+        let power=0,count=0;
+        for(let i=0;i<light.length;i+=5){power+=light[i]*light[i];count++;}
+        const goal=Math.min(1.95,Math.max(.91,.55/Math.max(.23,Math.sqrt(power/count))));
+        exposure+=(goal-exposure)*(1-Math.exp(-dt*4.8));
+        const inset=Math.min(w,h)*.48,centerY=.82-register*.64;
+        const hues=windowed?[...profile.hues,4,135]:profile.hues;
+        const inks=hues.map(hue=>Array.from({length:8},(_,n)=>"hsl("+(hue+tint)+","+(70+n*3)+"%,"+(32+n*8.2)+"%)"));
+        g.save();g.globalAlpha=Math.min(1,profile.ascii*1.45);configureAscii(g,dx,dy);
+        for(let row=0;row<rows;row++){
+          const v=(row+.5)/rows,wave=Math.exp(-Math.abs(v-centerY)*9)*strike;
+          for(let col=0;col<cols;col++){
+            const u=(col+.5)/cols,i=row*cols+col,edge=Math.abs(light[i]-light[row*cols+Math.min(cols-1,col+1)]);
+            const luma=unit(light[i]*exposure*.92+edge*.13+motion[i]*.056);
+            const grain=((col*37+row*67+col*row*3)%101)/101;
+            if(luma<.073||grain>profile.ascii+luma*(1-profile.ascii)*.31+wave*.1)continue;
+            const band=spectrum[Math.floor(u*spectrum.length)]*strength;
+            const level=unit(luma+band*.045+wave*.085+projectionLight(env.image,u,v)*strength*.03);
+            const x=u*w,y=v*h,center=windowed&&Math.abs(x-w/2)<inset/2&&Math.abs(y-h/2)<inset/2;
+            const palette=center?profile.hues.length+(luma>.53?1:0):(Math.floor(u*3+v*2+luma*1.4))%profile.hues.length;
+            g.fillStyle=inks[palette][Math.min(7,Math.floor(unit(level*.95+high*strength*.08)*8))];
+            const sway=reduced?0:.08+wave*.42+music*strength*.13;
+            g.fillText(portraitGlyphs[Math.round(level*(portraitGlyphs.length-1))],
+              x+Math.sin(v*19+t*1.8+u*3)*dx*sway,y+Math.cos(u*15-t)*dy*sway*.76);
+          }
+        }
+        g.restore();
+        if(windowed){g.strokeStyle="rgba(159,225,178,.76)";g.lineWidth=Math.max(1,dx*.12);
+          g.strokeRect((w-inset)/2,(h-inset)/2,inset,inset);}
+      }
+    }
+    if(profile.optic==="panels")drawPanels(g,w,h,env,profile);
+    if(edges&&wingInk)drawWings(output,wingFrame,w,h,edges,strength,drive);
   });
 }

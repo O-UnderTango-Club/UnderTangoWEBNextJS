@@ -1,5 +1,5 @@
 import makeQR from "qrcode-generator";
-import {TAROT_ROUTE} from "../../tarot-links";
+import {isTarotId,TAROT_ROUTE} from "../../tarot-links";
 import {publicShowOrigin} from "../../public-show-origin";
 
 export function GET(request: Request) {
@@ -11,6 +11,8 @@ export function GET(request: Request) {
   const destination = url.searchParams.get("kind") === "tarot" ? TAROT_ROUTE : "/860-multiversos/votar";
   const join = new URL(destination, publicShowOrigin(request));
   join.searchParams.set("s", session);
+  const live=url.searchParams.get("live");
+  if(destination===TAROT_ROUTE && isTarotId(live))join.searchParams.set("live",live);
   const code = makeQR(0, "M");
   code.addData(join.href);
   code.make();

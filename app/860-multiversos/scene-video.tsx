@@ -7,7 +7,7 @@ type Film = typeof clips[number] & {
   syncFromSceneStart?: boolean;
   dateCard?: { text: string; start: number; end: number };
 };
-type Placement = Film["uses"][number];
+type Placement = Film["uses"][number] & {layout?:string};
 export type SceneFilm = { clip: Film; use: Placement };
 export const sceneFilms = new Map<number, SceneFilm>();
 for (const clip of clips) {
@@ -175,7 +175,7 @@ export function SceneVideo({ film, cue, paused, output, controls, continueAfterC
   }
 
   return <>
-    <video ref={media} className="scene-film" src={clip.src} hidden={hidden || unavailable || completed} muted={!audible}
+    <video ref={media} className="scene-film" data-portrait-film={use.layout==="portrait" || undefined} src={clip.src} hidden={hidden || unavailable || completed} muted={!audible}
       loop={use.loop} playsInline preload="auto" aria-hidden="true" disablePictureInPicture
       style={{ objectFit: use.fit === "contain" ? "contain" : "cover", opacity: use.opacity }}
       onError={() => setUnavailable(true)} />

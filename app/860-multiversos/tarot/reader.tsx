@@ -4,17 +4,34 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { isTarotId, type TarotCard } from "../tarot-links";
 import styles from "./tarot.module.css";
+import {AudienceCapture} from "../votar/audience-capture";
+import {ballotRequest,type Ballot} from "../coda-ballot";
 
 type View =
   | { state: "loading" }
   | { state: "card"; card: TarotCard }
   | { state: "error"; message: string; retry: boolean };
 
-export function TarotReader({ session }: { session: string | null }) {
+export function TarotReader({session,live}:{session:string|null;live:string|null}) {
   const [view, setView] = useState<View>(session ? { state: "loading" }
     : { state: "error", message: "Abrí el QR del festival para recibir una carta.", retry: false });
   const [attempt, setAttempt] = useState(0);
   const visitor = useRef<string | null>(null);
+  const [round,setRound]=useState(false);
+  useEffect(()=>{
+    if(!live)return;
+    const abort=new AbortController();
+    let timer=0;
+    async function sync(){
+      try{
+        const state=await ballotRequest<Ballot>(live!,undefined,abort.signal);
+        if(!abort.signal.aborted)setRound(state.open && (state.scene===92 || state.scene===96));
+      }catch{if(!abort.signal.aborted)setRound(false);}
+      if(!abort.signal.aborted)timer=window.setTimeout(sync,4500);
+    }
+    void sync();
+    return ()=>{abort.abort();clearTimeout(timer);};
+  },[live]);
 
   useEffect(() => {
     if (!session) return;
@@ -53,6 +70,9 @@ export function TarotReader({ session }: { session: string | null }) {
   }, [attempt, session]);
 
   return <main className={styles.page} aria-busy={view.state === "loading"}>
+    {live && <div className={styles.participation}>
+      <AudienceCapture key={live} session={live} voteHref={round ? "/860-multiversos/votar?s="+encodeURIComponent(live)+"&rondas=2" : undefined} />
+    </div>}
     {view.state === "card" ? <article className={styles.reading} aria-labelledby="tarot-card-title">
       <div className={styles.art}>
         <Image src={view.card.imagen} alt={"Carta del Tarot Argentino: " + view.card.nombre}

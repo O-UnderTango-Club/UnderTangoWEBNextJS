@@ -1,5 +1,26 @@
 [
   {
+    "title": "Justicia de Frente · Oíd Mortales",
+    "source": "render final final.mp4",
+    "sha256": "7da9e99a9e8ffed85f6a3027f5b4d1a71b3a6135447e15c52390ed8ff645d564",
+    "src": "/multiversos/justicia-de-frente.mp4",
+    "width": 720,
+    "height": 1280,
+    "seconds": 138.176,
+    "audio": "Pista original AAC",
+    "image": "Cortometraje vertical de Oíd Mortales.",
+    "uses": [
+      {
+        "scene": 61,
+        "loop": false,
+        "opacity": 1,
+        "fit": "contain",
+        "layout": "portrait",
+        "reason": "En el centro de la escena 60. Los bordes del corto dan color a los dos lados de la cámara."
+      }
+    ]
+  },
+  {
     "title": "La respiración antes de hablar",
     "source": "veo30generatepreview_El__es_como_la_respiracin_antes_de_hablar_0.mp4",
     "sha256": "27690f2834fb4a564f0d4e79f8ecaade5c65fc3ffad2ced9e94878e7e75296ad",
@@ -76,15 +97,7 @@
     "seconds": 15.557,
     "audio": "AAC estéreo, nivel reducido y fundidos",
     "image": "Recorrido vertical del escenario, del piso al saxo, el teclado y la batería.",
-    "uses": [
-      {
-        "scene": 89,
-        "loop": false,
-        "opacity": 0.97,
-        "fit": "contain",
-        "reason": "Después del piano y la voz, aparece el escenario físico y el video se funde a negro antes de que respire la sala."
-      }
-    ]
+    "uses": []
   },
   {
     "title": "Contando lados vimos los cubos",

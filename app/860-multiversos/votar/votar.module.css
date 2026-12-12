@@ -22,3 +22,8 @@
 .capture video:not([hidden]) {display:block;width:100%;max-height:240px;object-fit:contain;background:#090b12;border-radius:6px;margin-top:.75rem;}
 .captureActions {display:grid;gap:.5rem;}
 .capture .secondary {background:#263344;color:#e3ecef;border:1px solid #4b6173;}
+
+.capture button {width:100%;min-height:48px;background:#d9efeb;color:#15302c;border:0;border-radius:6px;font:650 1rem system-ui,sans-serif;cursor:pointer;}
+.capture button:disabled {opacity:.48;cursor:default;}
+.capture button:focus-visible,.captureVote:focus-visible {outline:2px solid #ffdfaa;outline-offset:3px;}
+.captureVote {display:inline-block;margin-top:.65rem;color:#a2e5df;text-decoration:underline;}

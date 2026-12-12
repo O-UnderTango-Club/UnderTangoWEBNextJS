@@ -2965,7 +2965,7 @@ function ModuleZero({
           </div>;
         })}
         <footer className="zero-settings-footer">
-          <a className={styles.organonLink} href="https://www.undertangoclub.com/860-multiversos/organon" target="_blank" rel="noopener">Órganon · Mapa de controles ↗</a>
+          <span className={styles.organonLink}>Órganon local de 860 · Solo lectura. Los cambios MIDI de ensayo se descartan al recargar.</span>
           <a className={styles.materialLink} href="https://www.undertangoclub.com/860-multiversos/materiales.html" target="_blank" rel="noopener">Descargar material necesario para usar este dispositivo</a>
         </footer>
       </div>

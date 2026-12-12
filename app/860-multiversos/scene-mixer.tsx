@@ -779,10 +779,34 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
     queued.current=queued.current.filter(take=>take.kind!=="live");
     if(!manualTake.current)pending.current.get("live")?.silence();
   }
+  const recordKeyHeld = useRef(false);
+  const recordDisabled = paused || requesting || (!manualLayer && !matrix && !live);
   useEffect(()=>{
-    window.addEventListener("blur",releaseLive);
-    return ()=>window.removeEventListener("blur",releaseLive);
-  },[]);
+    const isRecord = (e:KeyboardEvent) => e.code==="KeyR" || (!e.code && e.key.toLowerCase()==="r");
+    const down = (e:KeyboardEvent) => {
+      if(!isRecord(e) || e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.ctrlKey ||
+        e.metaKey || e.shiftKey || recordKeyHeld.current || recordDisabled) return;
+      if(e.target instanceof HTMLElement && (e.target.isContentEditable ||
+        e.target.closest("textarea,select,input:not([type=range]):not([type=checkbox]):not([type=radio]),[role=textbox]")))return;
+      e.preventDefault();
+      recordKeyHeld.current=true;
+      pressRecord();
+    };
+    const up = (e:KeyboardEvent) => {
+      if(!isRecord(e) || !recordKeyHeld.current)return;
+      recordKeyHeld.current=false;
+      releaseLive();
+    };
+    const blur = () => { recordKeyHeld.current=false; releaseLive(); };
+    window.addEventListener("keydown",down);
+    window.addEventListener("keyup",up);
+    window.addEventListener("blur",blur);
+    return ()=>{
+      window.removeEventListener("keydown",down);
+      window.removeEventListener("keyup",up);
+      window.removeEventListener("blur",blur);
+    };
+  });
   useEffect(()=>{
     if(ready)queued.current=[];
     else if(queued.current.length && scene && input && master){const takes=queued.current;queued.current=[];for(const take of takes)record(take);}
@@ -1262,11 +1286,11 @@ export function SceneMixer({children, narrationOutput, rubikNotes, studyKick, st
       </>}
     </div>}
     <div className="scene-mixer-tools" style={{columnGap:4}}>
-      <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} title={manualLayer ? "Iniciar o terminar la grabación de esta capa" : "Grabar con los modos seleccionados"} disabled={paused||requesting||(!manualLayer && !matrix && !live)}
+      <button className="scene-record" aria-label={manualLayer ? (state==="recording" ? "Terminar capa" : "Grabar capa") : "Grabar"} aria-keyshortcuts="R" title={manualLayer ? "R · Iniciar o terminar esta capa" : "R · Grabar. En vivo, mantené la tecla y soltá para terminar."} disabled={recordDisabled}
         onPointerDown={e=>{if(e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);pressRecord();}}
         onPointerUp={releaseLive} onPointerCancel={releaseLive} onLostPointerCapture={releaseLive}
         onKeyDown={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)pressRecord();}}}
-        onKeyUp={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();releaseLive();}}}>{manualLayer ? (state==="recording" ? "■ Terminar capa" : "● Grabar capa") : "●"}</button>
+        onKeyUp={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();releaseLive();}}}>{manualLayer ? (state==="recording" ? "■ Terminar capa · R" : "● Grabar capa · R") : <>● <small>R</small></>}</button>
       <TransportMidiButton compact midi={transportMidi} action="record" />
       <button type="button" aria-label="Reproducir todos los loops" disabled={!master || paused || (!clips.length && !voice.hasTake)} onClick={playAll}>▶ Todos</button>
       <TransportMidiButton compact midi={transportMidi} action="playAll" />

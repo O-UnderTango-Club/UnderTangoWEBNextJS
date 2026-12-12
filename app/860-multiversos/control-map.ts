@@ -68,6 +68,7 @@ export const FIXED_CONTROLS = {
   "Cubo extendido · cara superior": TOP_KEYS.map(key => key.replace("Key", "").replace("Comma", ",").replace("Period", ".")).join(" "),
   "Sonido de escena": "Mantener P y soltar para cortar",
   "Rotación del objeto enfocado": "Flechas",
+  "Grabar en la lupera": "R · En vivo, mantener y soltar. En capa manual, pulsar para empezar y volver a pulsar para terminar.",
   "Grabar con el botón enfocado": "Espacio o Intro",
   "Hercules · Play/Pausa A y B": "Nota 7 · canales 2 y 3",
   "Hercules · Cue A y B": "Nota 6 · canales 2 y 3",

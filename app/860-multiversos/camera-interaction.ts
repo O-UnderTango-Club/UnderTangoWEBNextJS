@@ -2,7 +2,9 @@ import type { ProjectionSignals } from "./projection-signals";
 
 const width = 28;
 const height = 16;
-type ProjectionImage = { pixels:Uint8ClampedArray; tint:number };
+type FilmColor=[number,number,number];
+export type FilmEdges={aspect:number;left:[FilmColor,FilmColor];right:[FilmColor,FilmColor]};
+type ProjectionImage = { pixels:Uint8ClampedArray; tint:number; filmEdges?:FilmEdges };
 export type CameraEnvironment = {
   strength:number;
   key: { note:number; strength:number };
@@ -44,6 +46,29 @@ function canSample(video:HTMLVideoElement) {
     (window.location.protocol==="file:" && source.protocol==="file:");
 }
 
+
+function readFilmEdges(ink:CanvasRenderingContext2D,video:HTMLVideoElement):FilmEdges {
+  ink.globalAlpha=1;
+  ink.clearRect(0,0,width,height);
+  ink.drawImage(video,0,0,width,height);
+  const pixels=ink.getImageData(0,0,width,height).data;
+  const edge=(left:boolean,upper:boolean):FilmColor=>{
+    const zone=Math.floor(width*.33);
+    const from=left?1:width-zone,to=left?zone:width-1;
+    const y0=upper?1:Math.floor(height*.5),y1=upper?Math.floor(height*.5):height-1;
+    const rgb=[0,0,0];
+    let total=0;
+    for(let y=y0;y<y1;y++)for(let x=from;x<to;x++){
+      const i=(y*width+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+      const weight=.24+(Math.max(r,g,b)-Math.min(r,g,b))/255+.55*(r+g+b)/765;
+      rgb[0]+=r*weight;rgb[1]+=g*weight;rgb[2]+=b*weight;total+=weight;
+    }
+    return rgb.map(value=>Math.round(value/Math.max(1,total))) as FilmColor;
+  };
+  return {aspect:video.videoWidth/video.videoHeight,left:[edge(true,true),edge(true,false)],
+    right:[edge(false,true),edge(false,false)]};
+}
+
 export function sampleStageVideo(stage:HTMLElement|null) {
   const surface=document.createElement("canvas");
   surface.width=width; surface.height=height;
@@ -72,7 +97,9 @@ export function sampleStageVideo(stage:HTMLElement|null) {
       for (let i=0;i<pixels.length;i+=4) {
         tint+=(pixels[i]-.4*pixels[i+1]-.6*pixels[i+2])*pixels[i+3]/(255*255);
       }
-      latest={pixels,tint:Math.max(-1,Math.min(1,3*tint/(width*height)))*95};
+      const portrait=layers.find(({video})=>video.dataset.portraitFilm==="true")?.video;
+      latest={pixels,tint:Math.max(-1,Math.min(1,3*tint/(width*height)))*95,
+        filmEdges:portrait?readFilmEdges(ink,portrait):undefined};
     } catch {
       // A video that cannot be sampled should never interrupt the live camera.
       surface.width=width;

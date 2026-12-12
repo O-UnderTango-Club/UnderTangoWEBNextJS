@@ -1,12 +1,15 @@
 export const CLIP_MILLISECONDS = 5000;
 export const CLIP_FRAME_COUNT = 30;
-export const CLIP_WIDTH = 256;
-export const CLIP_HEIGHT = 192;
+export const LEGACY_CLIP_WIDTH=256;
+export const LEGACY_CLIP_HEIGHT=192;
+export const CLIP_WIDTH = 384;
+export const CLIP_HEIGHT = 288;
 export const MAX_FRAME_CHARS = 26000;
 export const MAX_CLIP_REQUEST_BYTES = CLIP_FRAME_COUNT * (MAX_FRAME_CHARS + 4) + 2048;
 
 export const CLIP_EFFECTS = {
-  sequence: "Secuencia de efectos",
+  ascii: "Retrato ASCII",
+  sequence: "Prisma, ASCII y eco",
   prism: "Prisma",
   echo: "Eco",
   fragments: "Fragmentos",

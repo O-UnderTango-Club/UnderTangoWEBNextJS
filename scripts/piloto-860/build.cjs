@@ -23,7 +23,7 @@ const assets = new Map();
 function inlineAssets(source) {
   return source.replaceAll(/(["'])\/multiversos\/([\w.-]+)\1/g, (_, quote, asset) => {
     if (!assets.has(asset)) {
-      if (mediaListFile && ["tango-rave-overlay.mp4","contando-lados-posadas.mp4","preludio-futurista.m4a"].includes(asset)) {
+      if (mediaListFile && ["tango-rave-overlay.mp4","contando-lados-posadas.mp4","preludio-futurista.m4a","justicia-de-frente.mp4"].includes(asset)) {
         // These large assets are already included in the ZIP. Use native streaming.
         assets.set(asset,"./Audiovisuales/"+asset);
       } else {

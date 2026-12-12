@@ -9,7 +9,6 @@ const passages = [
   ["El punto existe", "únicamente", "cuando es pensado."],
 ];
 const refrain = ["Seguimos", "de", "pie"];
-const climax = [refrain, passages[0], refrain, passages[1], refrain, passages[2]];
 
 // Five rows cut from solid square strokes. Narrow glyphs retain their own advance.
 const alphabet: Record<string, string> = {
@@ -57,19 +56,23 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
 
   useLayoutEffect(() => {
     const el = canvas.current;
-    const ink = el?.getContext("2d", {alpha:false});
+    const ink = el?.getContext("2d", {alpha:!quiet});
     if (!el || !ink) return;
-    const words = quiet ? passages : climax;
+    const words = quiet ? passages : [refrain];
     const plates = words.map(lines => lines.map(buildLine));
     const bins = new Uint8Array(512);
+    const waveData=new Uint8Array(512);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const travel = reduced ? .13 : 1;
     const dwell = quiet ? 14 : 5.5;
-    let frame = 0, previous = -1, previousPlate = -1, low = 0, high = 0, onset = 0, pitch = 0;
-    let seen = attack.current.count, hadNotes = false;
+    let frame = 0, previous = -1, previousPlate = -1, low = 0, high = 0, onset = 0, pitch = 0, shine=0;
+    let seen=attack.current.count,hadNotes=false,paintedAt=-Infinity;
     const draw = () => {
       if (!paused || quiet) frame = requestAnimationFrame(draw);
-      const now = performance.now() / 1000;
+      const stamp=performance.now();
+      if(!quiet&&!paused&&stamp-paintedAt<28)return;
+      paintedAt=stamp;
+      const now=stamp/1000;
       const notes = quiet ? recentMidiStrikes(midi, 53, clock, beginsAt, now, 1.38) : [];
       const time = Math.max(0, clock.currentTime - beginsAt);
       const dt = Math.min(.1, Math.max(0, time - previous));
@@ -84,8 +87,8 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
         el.width = Math.round(w*dpr); el.height = Math.round(h*dpr);
       }
       ink.setTransform(dpr,0,0,dpr,0,0);
-      ink.fillStyle = "#08090c";
-      ink.fillRect(0,0,w,h);
+      if(quiet){ink.fillStyle="#08090c";ink.fillRect(0,0,w,h);}
+      else ink.clearRect(0,0,w,h);
       analyser.current?.getByteFrequencyData(bins);
       const bass = ((bins[1]+bins[2]+bins[3]+bins[4])/1020)**2;
       let sheen = 0;
@@ -98,28 +101,55 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
       }
       onset *= Math.exp(-dt*(quiet ? 1.7 : 3.8));
       const force = Math.min(1, low + high*.45 + onset*.7);
+      if(!quiet&&analyser.current){
+        analyser.current.getByteTimeDomainData(waveData);
+        let power=0;
+        for(const sample of waveData)power+=((sample-128)/128)**2;
+        const intensity=Math.min(1,Math.sqrt(power/waveData.length)*4.9+force*.50);
+        shine+=(intensity-shine)*(1-Math.exp(-dt*(intensity>shine?11:3.6)));
+      }
       const hue = quiet ? 172 + high*34 + onset*14 : 204 + 103*high + 36*onset + 11*pitch;
       const phase = time*(quiet ? .42 : 1.7);
       if (quiet) {
         el.style.opacity = String(Math.min(1, time / 5));
         drawThoughtField(ink, w, h, time, now, reduced, notes);
       } else {
-        const spacing = Math.max(6,Math.min(16,w/95));
-        const n = Math.max(1,Math.ceil(h/spacing));
-        for(let j=0; j<=n; j++) {
-          const depth = j/n;
-          const y = h*(.58*depth+.42*depth*depth);
-          const step = spacing*(.68+.64*depth);
-          const ripple = Math.sin(depth*10-phase);
-          const shift = travel*ripple*(4+force*13);
-          const dot = Math.max(1,step*(.12+.055*depth+.05*force));
-          ink.fillStyle = `hsl(${hue} ${12+force*40}% ${22+depth*16+9*ripple+high*17}%)`;
-          ink.beginPath();
-          for(let x=w/2-Math.ceil(w/(2*step)+2)*step; x<w+step; x+=step) {
-            const crest = Math.sin((x-w/2)/Math.max(1,w)*9+phase-depth*5);
-            ink.rect(x+shift,y+travel*crest*step*(.15+force*.65),dot,dot);
+        const spacing=Math.max(6,Math.min(16,w/94));
+        const rows=Math.ceil(h/spacing);
+        const wash=ink.createRadialGradient(w*.5,h*.49,0,w*.5,h*.49,Math.min(w,h)*.58);
+        wash.addColorStop(0,"rgba(3,8,19,.55)");
+        wash.addColorStop(.64,"rgba(3,8,19,.28)");
+        wash.addColorStop(1,"rgba(3,8,19,0)");
+        ink.fillStyle=wash;ink.fillRect(0,0,w,h);
+
+        const bloom=ink.createRadialGradient(w*.5,h*.49,0,w*.5,h*.49,Math.min(w,h)*.42);
+        bloom.addColorStop(0,"hsla("+hue+",92%,68%,"+(.065+.30*shine)+")");
+        bloom.addColorStop(.63,"hsla("+(hue+12)+",89%,56%,"+(.025+.12*shine)+")");
+        bloom.addColorStop(1,"transparent");
+        ink.fillStyle=bloom;ink.fillRect(0,0,w,h);
+
+        for(let row=0;row<=rows;row++){
+          const depth=row/rows,y=h*(.64*depth+.36*depth*depth);
+          const step=spacing*(.75+.53*depth);
+          const ripple=Math.sin(depth*11-phase);
+          const shift=travel*ripple*(3+shine*8);
+          const band=bins[Math.min(bins.length-1,2+Math.floor(depth*48))]/255;
+          const near=Math.exp(-Math.pow((y-h*.49)/Math.max(1,h*.32),2));
+          for(let group=0;group<2;group++){
+            ink.beginPath();
+            for(let x=w/2-Math.ceil(w/(2*step)+2)*step;x<w+step;x+=step){
+              const across=2*(x-w*.5)/w;
+              const center=near*Math.max(0,1-across*across);
+              if((center>.48)!==(group===1))continue;
+              const crest=Math.sin(across*8+phase-depth*5);
+              const yOffset=travel*crest*step*(.13+shine*.44);
+              const size=Math.max(1,step*(.105+.075*band+.10*shine+.10*center*shine));
+              ink.rect(x+shift,y+yOffset,size,size);
+            }
+            const level=group===1?.23+shine*.54+band*.16:.16+shine*.34+band*.10;
+            ink.fillStyle="hsla("+(hue+group*20+depth*36)+",93%,72%,"+Math.min(.94,level)+")";
+            ink.fill();
           }
-          ink.fill();
         }
       }
       const plateIndex = Math.floor(time/dwell)%plates.length;
@@ -130,10 +160,8 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
       const maxWidth = Math.max(...lines.map(line=>line.width));
       const cellX = Math.min(w*(quiet ? .76 : .85)/maxWidth, h*.060);
       const cellY = Math.min(h*(quiet ? .46 : .66)/20,cellX*1.85);
-      const beatSize = 1+travel*(quiet ? .027 : .11)*low;
-      const local = time%dwell;
-      const fade = quiet ? 1 : Math.min(1,(local+.15)/.3,(dwell-local)/.3);
-      ink.globalAlpha = .18+.82*Math.max(0,fade);
+      const beatSize = 1+travel*(quiet ? .027 : .055)*low;
+      ink.globalAlpha = 1;
       lines.forEach((line,index) => {
         const wave = Math.sin(phase+index*1.3);
         const sway = travel*wave*cellX*(quiet ? .06+.23*force : .16+1.7*force);
@@ -144,7 +172,12 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
         ink.translate(-line.width/2,-2.5);
         ink.fillStyle = `hsl(${hue+index*6} 79% ${35+force*21}%)`;
         ink.save(); ink.translate(.11+force*(quiet ? .14 : .56),.14+high*.19); ink.fill(line.path); ink.restore();
-        ink.fillStyle = `hsl(${hue+index*6} ${quiet ? 16+high*26 : 22+force*65}% ${96-force*(quiet ? 8 : 23)}%)`;
+        if(!quiet){
+          ink.lineJoin="round";ink.lineWidth=.14;ink.strokeStyle="rgba(2,5,18,.85)";ink.stroke(line.path);
+          ink.shadowColor="hsla("+(hue+index*6)+",96%,68%,"+(.24+shine*.69)+")";
+          ink.shadowBlur=4+shine*.92*cellX;
+        }
+        ink.fillStyle = quiet ? `hsl(${hue+index*6} ${16+high*26}% ${96-force*8}%)` : "#fff7ea";
         ink.fill(line.path);
         ink.restore();
       });
@@ -153,6 +186,6 @@ export function TypeProjection({scene, clock, analyser, attack, beginsAt, paused
     draw();
     return () => cancelAnimationFrame(frame);
   }, [analyser, attack, beginsAt, clock, midi, paused, quiet]);
-  return <canvas className="type-projection" data-midi-field={quiet || undefined} style={quiet ? { opacity: 0 } : undefined}
+  return <canvas className="type-projection" data-midi-field={quiet || undefined} data-front-title={!quiet || undefined} style={quiet ? { opacity: 0 } : undefined}
     ref={canvas} role="img" aria-label={(quiet ? passages[0] : refrain).join(" ")} />;
 }

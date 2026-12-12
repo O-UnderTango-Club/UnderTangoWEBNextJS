@@ -34,6 +34,7 @@ export const EXTENDED_STYLE = `
   @keyframes voluntad-reveal { from { opacity:0; } to { opacity:1; } }
   @media (prefers-reduced-motion:reduce) { .voluntad-sequence > .trailer-visual[data-ready=true] { animation:none; } }
   .type-projection { grid-row:1; display:block; width:100%; height:100%; min-width:0; min-height:0; background:#08090c; }
+  .zero-stage > .type-projection[data-front-title=true] {position:absolute;inset:0;z-index:7;pointer-events:none;background:transparent;}
   .zero-stage:has(>.type-projection[data-midi-field]) { background:#050711 !important; }
   .voluntad-stage { position:relative; grid-row:1; width:100%; height:100%; display:grid; place-items:center; container-type:size; }
   .voluntad-poster { --pulse:0; --strike:0; --tone:0deg; display:block; position:relative; width:min(100cqw,89.17cqh); aspect-ratio:593 / 665; overflow:hidden; border:0; padding:0;

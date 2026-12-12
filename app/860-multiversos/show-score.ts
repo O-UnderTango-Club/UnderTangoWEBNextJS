@@ -22,6 +22,8 @@ export const LOOP_FADE_CUE = 53; // El punto pensado, escena visible 45.
 export const LOOP_FADE_SECONDS = 5;
 export const LOOP_SILENCE_SECONDS = 2;
 export const PRELUDE_FADE_IN_SECONDS = 2;
+export const JUSTICIA_CUE = 61;
+export const JUSTICIA_SECONDS = 138.176;
 export const FUTURIST_PRELUDE_CUE = 46; // Inicio de la música en Esfera 3D · escena 42 visible.
 export const FUTURIST_CONTACT_CUE = 47; // Esfera en contacto · escena 43 visible.
 export const FUTURIST_CONTACT_MIN_SECONDS = 10;
@@ -98,7 +100,7 @@ const cues = [
   [52, SHOW_INTERLUDES[52], 8], [44, SHOW_INTERLUDES[44], 8], [54, SHOW_INTERLUDES[54], 8],
   [55, SHOW_INTERLUDES[55], 8], [56, SHOW_INTERLUDES[56], 8], [57, SHOW_INTERLUDES[57], 8],
   [58, SHOW_INTERLUDES[58], 8], [59, SHOW_INTERLUDES[59], 12],
-  [60, "Primera voluntad · Hardstyle", 22], [61, "Seguimos de pie · Público", 40],
+  [60, "Primera voluntad · Hardstyle", 22], [JUSTICIA_CUE, "Seguimos de pie · Público", JUSTICIA_SECONDS],
   [62, "Letras de pie", 20], [63, "Dub", 13], [64, "House", 13], [65, "Garage", 13],
   [66, "Breakbeat", 13], [67, "Electro", 13], [68, "Techno · Cámara ASCII", 18], [69, "Trance", 18],
   [70, "Bombo psy", 22], [71, "Bajo rodante", 32], [72, "Contratiempo", 20],
@@ -110,7 +112,7 @@ const cues = [
   [CODA_ENTRY_CUE, "La sala respira", 10], [91, "La sala elige", 20], [92, "Primera votación", 28],
   [93, "Primer eco", 12], [94, "Estela", 8], [95, "Penumbra", 9],
   [96, "Segunda votación", 28], [97, "Segundo eco", 12], [98, "Resonancia", 8],
-  [99, "Remanso", 9], [100, "Última votación", 28], [101, "Último eco", 12],
+  [99, "Remanso", 9], [100, "Repaso de los hilos", 28], [101, "Último eco", 12],
   [102, "Distancia", 8], [103, "Decantación", 8], [104, "Memoria", 8],
   [105, "Créditos", 14], [106, "Agradecimientos", 13], [107, "Silicon Misiones / Festival Multiversos", 11],
   [108, "Al público", 10], [109, "Última luz", 8], [110, "Reposo", 8], [111, "Fin", 7], [BLACKOUT_CUE, "Pantalla negra", 0],

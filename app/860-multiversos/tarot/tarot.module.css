@@ -66,3 +66,6 @@
   .art { width: min(100%, 21rem, 50svh); }
   .text { text-align: left; justify-self: start; }
 }
+
+.participation {width:min(100%,32rem);margin:0 auto 1.7rem;color:#edece8;font:1rem/1.5 system-ui,sans-serif;}
+.participation:not(:has(section)) {display:none;}

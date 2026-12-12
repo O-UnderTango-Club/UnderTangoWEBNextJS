@@ -1,3 +1,4 @@
+import { mountCamera, type Inputs } from "./camera-source";
 import { useEffect, useRef } from "react";
 import { drawAsciiCamera } from "./ascii-camera";
 import { drawHachiCamera } from "./camera-visuals";
@@ -11,6 +12,8 @@ export type CameraStatus = "off" | "opening" | "live" | "permission" | "unavaila
 export type CameraTreatment = "contour" | "ascii" | "square";
 
 type Props = {
+  inputs: Inputs;
+  onSource: (name:string)=>void;
   treatment: CameraTreatment | "hachi" | "wind" | "sequence";
   scene: number | null;
   visible: boolean;
@@ -24,7 +27,7 @@ type Props = {
 const columns = 112;
 const rows = 64;
 
-export function AudienceProjection({ interaction, live, onStatus, treatment, scene, visible, windowed, side=false }: Props) {
+export function AudienceProjection({ inputs, onSource, interaction, live, onStatus, treatment, scene, visible, windowed, side=false }: Props) {
   const camera = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
@@ -33,40 +36,13 @@ export function AudienceProjection({ interaction, live, onStatus, treatment, sce
   const profile = treatment === "sequence" || treatment === "ascii" ? scoreCameraProfile(scene,treatment==="ascii").name
     : treatment === "hachi" ? "hachi" : treatment === "wind" ? scene===83?"viento":"viento de luz" : undefined;
 
-  useEffect(() => {
-    const video = camera.current!;
-    let active = true;
-    let stream: MediaStream | undefined;
-    const interrupted = () => { if (active) onStatus("disconnected"); };
-
-    async function openCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
-        });
-        if (!active) {
-          stream.getTracks().forEach(track => track.stop());
-          return;
-        }
-        const track=stream.getVideoTracks()[0];
-        if (!track || track.readyState !== "live") throw new Error("Cámara sin imagen");
-        track.addEventListener("ended", interrupted);
-        video.srcObject = stream;
-        await video.play();
-        if (active) onStatus("live");
-      } catch (error) {
-        if (!active) return;
-        onStatus(error instanceof DOMException && error.name === "NotAllowedError" ? "permission" : "unavailable");
-      }
-    }
-    void openCamera();
-    return () => {
-      active = false;
-      stream?.getVideoTracks().forEach(track => track.removeEventListener("ended", interrupted));
-      stream?.getTracks().forEach(track => track.stop());
-      video.srcObject = null;
-    };
-  }, [onStatus]);
+  const player=useRef<ReturnType<typeof mountCamera>|null>(null);
+  useEffect(()=>{
+    const session=mountCamera(camera.current!,onStatus,onSource);
+    player.current=session;
+    return ()=>{player.current=null;session.close();};
+  },[onStatus,onSource]);
+  useEffect(()=>{player.current?.update(inputs);},[inputs]);
 
   useEffect(() => {
     const video = camera.current, surface = overlay.current;

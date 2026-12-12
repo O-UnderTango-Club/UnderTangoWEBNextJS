@@ -70,8 +70,9 @@ export function useAudienceClipHost(host:Host|null, eligible:boolean) {
   return {open:eligible && state.open,queue:state.queue,issue,refresh:() => wake.current()};
 }
 
-export function AudienceClipDesk({host,state,projecting,queued,project,approve,discardApproved,cut}:{
+export function AudienceClipDesk({host,state,projecting,queued,project,approve,remember,remembered,discardApproved,cut}:{
   host:Host;state:ReturnType<typeof useAudienceClipHost>;projecting:boolean;queued:number;
+  remember:(clip:StageClip)=>void;remembered:number;
   project:(clip:StageClip)=>void;approve:(clip:StageClip)=>void;discardApproved:()=>void;cut:()=>void;
 }) {
   const [selected,setSelected] = useState<AudienceClip|null>(null);
@@ -112,7 +113,7 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
     }
   }
 
-  async function finish(action:"now"|"queue"|"discard") {
+  async function finish(action:"now"|"queue"|"memory"|"discard") {
     if(!selected||calls.current||!open||(action!=="discard"&&!ready)||
       (action==="now"&&projecting)||(action==="queue"&&queued>=8))return;
     const {id,frames} = selected;
@@ -126,7 +127,7 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
       await clipRequest(host.session,"discard",{clip:id,hostToken:host.hostToken},{signal:request.signal});
       if(!request.signal.aborted && action!=="discard") {
         const clip={id,frames,effect};
-        if(action==="now")project(clip);else approve(clip);
+        if(action==="now")project(clip);else if(action==="memory")remember(clip);else approve(clip);
       }
     } catch (error) {
       if (!request.signal.aborted) setNotice(error instanceof ClipRequestError ? error.message : "No se pudo confirmar el clip. Reintentá.");
@@ -138,6 +139,7 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
 
   return <section className="clip-desk" aria-label="Clips del público" style={{padding:".9rem 0",borderBottom:"1px solid #393944"}}>
     <h3 style={{margin:"0 0 .4rem",fontSize:"1rem"}}>Clips del público</h3>
+    {remembered>0 && <small>{remembered} {remembered===1?"toma aprobada":"tomas aprobadas"} para el cierre</small>}
     {projecting && <button type="button" onClick={cut}>Cortar y quitar del cierre</button>}
     {queued>0 && <p><span>{queued} en la cola de proyección. </span><button type="button" onClick={discardApproved}>Retirar de la cola y el cierre</button></p>}
     <p aria-live="polite" style={{margin:".4rem 0"}}>
@@ -159,6 +161,7 @@ export function AudienceClipDesk({host,state,projecting,queued,project,approve,d
       </label>
       <div style={{display:"flex",flexWrap:"wrap",gap:".4rem"}}>
         <button type="button" disabled={!ready||busy||queued>=8} onClick={() => void finish("queue")}>Aprobar · mostrar más tarde</button>
+        <button type="button" disabled={!ready||busy} onClick={()=>void finish("memory")}>Reservar para el cierre</button>
         <button type="button" disabled={!ready||busy||projecting} onClick={() => void finish("now")}>Proyectar ahora</button>
         <button type="button" disabled={busy} onClick={() => void finish("discard")}>Descartar</button>
       </div>
@@ -223,5 +226,5 @@ export function useAudienceClipPlayback(session:string|null,paused:boolean,live:
     return ()=>clearTimeout(timer);
   },[session,paused,current,approved,live,clock]);
 
-  return {current:session && live ? current:null,queued:approved.length,project,cut,complete,approve,clear,portraits};
+  return {current:session && live ? current:null,queued:approved.length,project,cut,complete,approve,remember,clear,portraits};
 }

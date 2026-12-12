@@ -113,7 +113,9 @@ function createAsciiPainter() {
 
 const otherPainters={prism,echo,fragments};
 
-export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:(id:string)=>void}) {
+export function AudienceClipProjection({clip,onFinish,paused,clock}:{clip:StageClip;onFinish:(id:string)=>void;paused:boolean;clock:AudioContext|null}) {
+  const hold=useRef(paused);
+  hold.current=paused;
   const ref = useRef<HTMLCanvasElement>(null);
   const signals = useProjectionSignals();
   const live = useRef(signals);
@@ -124,14 +126,16 @@ export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:
     if (!canvas || !g) {onFinish(clip.id);return;}
     const context = g;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0, timer = 0, disposed = false;
+    let frame = 0, disposed = false;
     const draw:Record<Effect,(g:Ink,frame:Frame)=>void>={...otherPainters,ascii:createAsciiPainter()};
     void decodeClip(clip.frames).then(images => {
       if (disposed || !images.length) return;
-      const start = performance.now();
+      const start = clock ? clock.currentTime*1000 : performance.now();
       let last = -Infinity;
       function paint(stamp:number) {
-        const at = stamp - start;
+        if(disposed)return;
+        if(hold.current){frame=requestAnimationFrame(paint);return;}
+        const at = Math.max(0,(clock ? clock.currentTime*1000 : stamp) - start);
         if (at >= CLIP_MILLISECONDS) {onFinish(clip.id);return;}
         frame = requestAnimationFrame(paint);
         if (stamp - last < (reduced ? 98 : 38)) return;
@@ -164,10 +168,9 @@ export function AudienceClipProjection({clip,onFinish}:{clip:StageClip;onFinish:
         context.restore();
       }
       frame = requestAnimationFrame(paint);
-      timer = window.setTimeout(() => onFinish(clip.id),CLIP_MILLISECONDS);
     }).catch(() => {if (!disposed) onFinish(clip.id);});
-    return () => {disposed = true;cancelAnimationFrame(frame);clearTimeout(timer);};
-  },[clip,onFinish]);
+    return () => {disposed = true;cancelAnimationFrame(frame);};
+  },[clip,onFinish,clock]);
 
   return <div className="audience-clip-stage" aria-hidden="true" style={{
     position:"absolute",inset:0,zIndex:8,display:"grid",placeItems:"center",pointerEvents:"none",

@@ -141,7 +141,7 @@ export function GlassRain({scene,paused}:{scene:number;paused:boolean}){
     function draw(now:number){
       if(state.current.paused || now-last<32){last=state.current.paused?now:last;frame=requestAnimationFrame(draw);return;}
       const dt=Math.min(.08,(now-last)/1000);last=now;
-      if(now-lastMirror>250 || !mirror?.isConnected){
+      if(now-lastMirror>250 || (mirror && !mirror.isConnected)){
         const stage=canvas!.parentElement;
         mirror=stage?.querySelector<HTMLCanvasElement>("[data-echo-portrait]") ??
           stage?.querySelector<HTMLCanvasElement>(".audience-projection[data-live=true] canvas") ??

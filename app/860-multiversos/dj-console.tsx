@@ -331,14 +331,16 @@ export function DjConsole({output,pulseKick,leadKick,scoreOutput,holdFocusPads,i
   const [cross,setCross]=useState(50);
   const [volumeA,setVolumeA]=useSavedSetting("djDeckVolumeA",100);
   const [volumeB,setVolumeB]=useSavedSetting("djDeckVolumeB",100);
-  const [savedPresets,savePresets]=useSavedSetting("djPadPresetsV4",initialPads);
+  const [savedPresets,setPresets]=useSavedSetting("djPadPresetsV4",initialPads);
   const presets=useMemo(()=>{
     const next={...defaultPads,...savedPresets};
     for(const pad of DJ_PADS) if(next[pad]?.trackId==="860-afro-house")
       next[pad]={...next[pad],trackId:viajeLuna.id,cueAt:0,autoScene:0};
     return next;
   },[savedPresets]);
-  const setPresets = (update:(current:typeof presets)=>typeof presets) => savePresets(update(presets));
+  useEffect(()=>{
+    if(DJ_PADS.some(pad=>savedPresets[pad]?.trackId==="860-afro-house"))setPresets(presets);
+  },[savedPresets,presets,setPresets]);
   const [deckPads,setDeckPads]=useSavedSetting("djDeckPadsV2",()=>initialDeckPads(presets));
   const [midiMap,setMidiMap]=useSavedSetting<DjMidiMap>("djMidi",{});
   const mapRef=useRef(midiMap);

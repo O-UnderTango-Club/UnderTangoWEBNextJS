@@ -2807,7 +2807,7 @@ function ModuleZero({
           beginsAt={cue.beginsAt} paused={paused} clipsOpen={clips.open} />}
       {clipWindow && stageMessage && <MessageProjection key={stageMessage.id} message={stageMessage} paused={paused} done={()=>setStageMessage(null)}/>}
       {cue && repriseActive && visibleScene!==null && sceneNumber!==null && <AudienceMemory portraits={playback.portraits} scene={visibleScene} clock={cue.context} beginsAt={cue.beginsAt} duration={durations[sceneNumber]} paused={paused}/>}
-      {projectedClip && <AudienceClipProjection clip={projectedClip} onFinish={playback.complete} />}
+      {projectedClip && <AudienceClipProjection clip={projectedClip} clock={cue?.context??null} paused={paused} onFinish={playback.complete} />}
       <ProjectionWhiteboard enabled={showWhiteboard} clearVersion={whiteboardRevision} />
       {cue && sceneNumber===LAST_COFFEE_CUE && <ShowReprise scene={88} clock={cue.context} beginsAt={cue.beginsAt} duration={extendedSeconds[LAST_COFFEE_CUE]} paused={paused} />}
       {cue && repriseActive && visibleScene!==null && visibleScene<104 && <GlassRain paused={paused} scene={visibleScene} />}
@@ -2965,7 +2965,7 @@ function ModuleZero({
         {clipWindow && clips.open && ballot.host && <MessageDesk key={"words-"+ballot.host.session} host={ballot.host} show={setStageMessage} active={!!stageMessage}/>}
         {clipWindow && ballot.host && <AudienceClipDesk key={ballot.host.session} host={ballot.host} state={clips}
           projecting={!!projectedClip} queued={playback.queued} project={playback.project} approve={playback.approve}
-          discardApproved={playback.clear} cut={playback.cut} />}
+          remembered={playback.portraits.length} remember={playback.remember} discardApproved={playback.clear} cut={playback.cut} />}
         <div id="zero-midi" className="zero-midi">
           <p role="status">{midiInputs.length ? `MIDI · ${midiInputs.map(({ name, status, signal }) => name + " · " + (status === "failed" ? "no se pudo abrir" : status === "opening" ? "abriendo…" : signal || "abierto, esperando señal")).join(" / ")}`
             : midiConnection === "checking" ? "Buscando entradas MIDI…"

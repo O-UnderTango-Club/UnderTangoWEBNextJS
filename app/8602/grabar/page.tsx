@@ -162,7 +162,7 @@ export default function Captura(){
     setSeen(false);setLeft(5);setError("");setPhase("camera");
     let stream:MediaStream|undefined;
     try{
-      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:640},height:{ideal:480}}});
       if(controller.signal.aborted)return;
       view.srcObject=stream;
       await view.play();
@@ -223,7 +223,7 @@ export default function Captura(){
       <p className="id860">860 Multiversos · Prueba</p>
       <h1>{phase==="sent"?"Toma enviada":take?"Tu toma":"Cinco segundos en sala"}</h1>
       {phase==="ready"&&open&&<p className="nota860">Grabá un video sin sonido. Podés verlo y descartarlo antes de enviar.</p>}
-      <video ref={video} hidden={!taking} muted playsInline aria-label="Cámara frontal"/>
+      <video ref={video} hidden={!taking} muted playsInline aria-label="Cámara para grabar"/>
       {taking&&<>
         <p role="status">{phase==="camera"?"Abriendo la cámara…":"Grabando · "+left+" s"}</p>
         <button type="button" className="secondary" onClick={()=>{release();setPhase("ready");}}>Cancelar grabación</button>
@@ -245,4 +245,3 @@ export default function Captura(){
     </article>
   </main>;
 }
-

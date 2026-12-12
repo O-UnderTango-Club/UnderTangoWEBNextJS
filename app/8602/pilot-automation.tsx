@@ -31,7 +31,7 @@ export function PilotAutomation(){
     <input type="file" hidden id="entrada8602" accept=".json,application/json" ref={picker}
       onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void load(f);}}/>
     <button type="button" id="cargar8602" disabled={busy} onClick={()=>picker.current?.click()}
-      title="Usar el mapa MIDI de Automatizaciones-860.json en esta pestaña sin modificar 860">Cargar automatizaciones de 860</button>
+      title="Usar el mapa MIDI de Automatizaciones-860.json en esta pestaña sin modificar 860">Anexar automatizaciones</button>
     <div className="mapa-resumen">
       <span id="estado8602" role="status">{busy?"Leyendo archivo…":(file?"Archivo":"Perfil local")+" · "+n+(n===1?" asignación MIDI":" asignaciones MIDI")}</span>
       {file&&<button type="button" id="volver8602" disabled={busy} onClick={()=>{

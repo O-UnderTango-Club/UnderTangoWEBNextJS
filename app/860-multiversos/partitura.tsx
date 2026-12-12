@@ -76,7 +76,7 @@ import { TransportMidiButton, useTransportMidi } from "./transport-midi";
 import { MIDI_REASSIGNMENT, reassignMidi, type MidiReassignment } from "./midi-reassignment";
 import { EXTENDED_STYLE } from "./extended-style";
 
-import { monitorMidiInputs, type MidiInputLike, type MidiDevice } from "./midi-inputs";
+import { monitorMidiInputs, stagePortName, type MidiInputLike, type MidiDevice } from "./midi-inputs";
 
 type MidiAccessLike = {
   inputs: {
@@ -90,7 +90,7 @@ type MidiNavigator = Navigator & {
   requestMIDIAccess?: (options?: { sysex?: boolean }) => Promise<MidiAccessLike>;
 };
 
-type MidiConnection = "checking" | "ready" | "blocked" | "unavailable";
+type MidiConnection = "timeout" | "checking" | "ready" | "blocked" | "unavailable";
 
 
 function makeRoomImpulse(context: AudioContext) {
@@ -1424,7 +1424,7 @@ const CAMERA_MESSAGES: Record<CameraStatus,string> = {
 
 function ModuleZero({
   firstMidi, calibration, toggleCalibration, masterVolume, setMasterVolume, synthVolume, setSynthVolume, loopVolume, setLoopVolume, videoVolume, setVideoVolume, kickVolume, setKickVolume,
-  learnFader, learningFader, faderBindings, faderSignal, pianoRouting, projectionMidi, connectMidi, midiConnection, midiInputs,
+  learnFader, learningFader, faderBindings, faderSignal, pianoRouting, projectionMidi, connectMidi, reopenMidi, midiConnection, midiInputs,
   filters, setFilter, tempoSceneRef, pianoNotes,
 }: {
   firstMidi: number;
@@ -1446,7 +1446,8 @@ function ModuleZero({
   faderSignal: string;
   pianoRouting: { current: PerformanceInput | null };
   projectionMidi: ProjectionMidiSource;
-  connectMidi: (rescan?: boolean) => Promise<void>;
+  connectMidi: (rescan?: boolean, renew?: boolean) => Promise<void>;
+  reopenMidi: (id:string) => Promise<void>;
   midiConnection: MidiConnection;
   midiInputs: MidiDevice[];
   filters: FilterValues;
@@ -2964,14 +2965,19 @@ function ModuleZero({
           discardApproved={playback.clear} cut={playback.cut} />}
         <div id="zero-midi" className="zero-midi">
           <p role="status">{midiInputs.length ? `MIDI · ${midiInputs.map(({ name, status, signal }) => name + " · " + (status === "failed" ? "no se pudo abrir" : status === "opening" ? "abriendo…" : signal || "abierto, esperando señal")).join(" / ")}`
-            : midiConnection === "checking" ? "Buscando piano MIDI… Podés usar el teclado."
+            : midiConnection === "checking" ? "Buscando entradas MIDI…"
               : midiConnection === "blocked" ? "Permiso MIDI bloqueado. Habilitá MIDI para este sitio y actualizá las entradas."
               : midiConnection === "unavailable" ? "MIDI no disponible en este navegador." : "Sin entradas MIDI · Teclado de la computadora listo"}</p>
           <button className="zero-midi-icon" type="button" title="Actualizar dispositivos MIDI" aria-label="Actualizar dispositivos MIDI" disabled={scanState === "busy"} onClick={async () => {
             setScanState("busy");
-            try { await connectMidi(true); } finally { setScanState("done"); }
+            try { await connectMidi(true,true); } finally { setScanState("done"); }
           }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M5.3 8a7.5 7.5 0 0 1 12.4-2L20 9M4 15l2.3 3A7.5 7.5 0 0 0 19 16"/></svg></button>
-          {scanState !== "idle" && <small role="status">{scanState === "busy" ? "Buscando…" : midiConnection === "blocked" ? "Permiso MIDI bloqueado" : midiConnection === "unavailable" ? "MIDI no disponible" : midiInputs.length + " entradas detectadas"}</small>}
+          {midiInputs.filter(device=>/W-FADER/i.test(device.name)).map(device=>
+            <button key={device.id} type="button" disabled={device.status==="opening"} onClick={()=>void reopenMidi(device.id)}
+              title="Cerrar y abrir solo esta entrada. Conserva las asignaciones.">Reconectar {device.name}</button>)}
+          {midiConnection==="timeout" && <strong role="status">El navegador no respondió. Revisá el permiso MIDI y volvé a actualizar.</strong>}
+          {(masterVolume===0 || synthVolume===0) && <strong style={{color:"#ffcb80"}} role="status">{masterVolume===0?"Máster":"Sintetizador"} en 0 % · Subí el volumen para escuchar el teclado.</strong>}
+          {scanState !== "idle" && midiConnection!=="timeout" && <small role="status">{scanState === "busy" ? "Buscando…" : midiConnection === "blocked" ? "Permiso MIDI bloqueado" : midiConnection === "unavailable" ? "MIDI no disponible" : midiInputs.filter(device=>device.status==="open").length + " de " + midiInputs.length + " entradas abiertas"}</small>}
         </div>
         <div className="zero-transport-total">
           <span>Duración total</span><output data-show-total={totalSeconds}>{scoreTime(totalSeconds)}</output>
@@ -3187,9 +3193,10 @@ function Partitura860() {
     setMidiConnection("ready");
   }, [portMonitor]);
 
-  const connectMidi = useCallback(async (rescan = false) => {
+  const midiAttempt = useRef(0);
+  const connectMidi = useCallback(async (rescan = false, renew = false) => {
     const active = midiAccessRef.current;
-    if (active) {
+    if (active && !renew) {
       active.onstatechange = () => refreshMidiInputs();
       refreshMidiInputs(rescan);
       return;
@@ -3204,20 +3211,32 @@ function Partitura860() {
       setMidiConnection("unavailable");
       return;
     }
-    setMidiConnection("checking");
-    const request = Promise.resolve().then(() => requestAccess.call(navigator, { sysex: false })).then((access) => {
-      if (midiMountedRef.current) {
-
-        midiAccessRef.current = access;
-        access.onstatechange = () => refreshMidiInputs();
-        refreshMidiInputs();
-      }
-    }).catch(() => {
-      if (midiMountedRef.current) {
-        setMidiConnection("blocked");
-      }
-    }).finally(() => {
-      midiRequestRef.current = null;
+    const attempt = ++midiAttempt.current;
+    if (!active) setMidiConnection("checking");
+    const current = () => midiMountedRef.current && midiAttempt.current === attempt;
+    // A pending permission dialog must never leave the rescan button locked.
+    // Still accept a late grant unless another request superseded it.
+    let timer: number | undefined;
+    const timeout = new Promise<void>(resolve => {
+      timer = window.setTimeout(() => {
+        if (current()) setMidiConnection("timeout");
+        resolve();
+      }, 5500);
+    });
+    const open = Promise.resolve().then(() => requestAccess.call(navigator, { sysex: false })).then(access => {
+      if (!current()) return;
+      if (active && active !== access) active.onstatechange = null;
+      midiAccessRef.current = access;
+      access.onstatechange = () => refreshMidiInputs();
+      refreshMidiInputs(true);
+    }).catch(error => {
+      if (!current()) return;
+      if (active) refreshMidiInputs(true);
+      else setMidiConnection(error?.name==="NotAllowedError" || error?.name==="SecurityError" ? "blocked" : "timeout");
+    });
+    const request = Promise.race([open,timeout]).finally(() => {
+      window.clearTimeout(timer);
+      if (midiAttempt.current===attempt) midiRequestRef.current = null;
     });
     midiRequestRef.current = request;
     return request;
@@ -3226,14 +3245,21 @@ function Partitura860() {
   useEffect(() => {
     midiMountedRef.current = true;
     void connectMidi();
+    const restore = () => { if (!document.hidden) refreshMidiInputs(true); };
+    document.addEventListener("visibilitychange",restore);
+    window.addEventListener("focus",restore);
     return () => {
+      document.removeEventListener("visibilitychange",restore);
+      window.removeEventListener("focus",restore);
       midiMountedRef.current = false;
+      midiAttempt.current++;
+      midiRequestRef.current = null;
       portMonitor.close();
       if (midiAccessRef.current) {
         midiAccessRef.current.onstatechange = null;
       }
     };
-  }, [connectMidi]);
+  }, [connectMidi,refreshMidiInputs]);
 
   onMidiData.current = (input, data) => {
         const status = data[0] || 0;
@@ -3250,7 +3276,7 @@ function Partitura860() {
         if (kind===0x80 || (kind===0x90 && second===0)) pianoNotes.midiNote(input.id,channel,first,false);
         const controlType = kind === 0xe0 ? "bend" : kind === 0xb0 && first < 120 ? "cc" :
           kind === 0x90 || kind === 0x80 ? "note" : null;
-        const uniqueName = input.name && midiInputs.filter(p => p.name === input.name).length === 1 ? input.name : null;
+        const uniqueName = portMonitor.uniqueName(input);
         if ((status === 0xfa || status === 0xfb || status === 0xfc) && midiLearnRef.current === null) {
           // A transport can send Start from rest and Continue with the same Play button after a pause.
           const pulse = status === 0xfc ? "stopScene" : "play";
@@ -3261,8 +3287,8 @@ function Partitura860() {
         }
         const fromPort = (binding?: CcBinding) => {
           if (!binding) return false;
-          if (binding.inputId === input.id) return !binding.inputName || !input.name || binding.inputName === input.name;
-          return !!uniqueName && uniqueName === binding.inputName;
+          if (binding.inputId === input.id) return !binding.inputName || !input.name || stagePortName(binding.inputName) === stagePortName(input.name);
+          return !!uniqueName && uniqueName === stagePortName(binding.inputName);
         };
         const alias = uniqueName ? JSON.stringify(["name",uniqueName,channel,controlType,controlType==="bend"?0:first]) : "";
         const matchesControl = (binding:CcBinding) => fromPort(binding) &&
@@ -3434,7 +3460,7 @@ function Partitura860() {
         videoVolume={videoVolume} setVideoVolume={setVideoVolume} loopVolume={loopVolume} setLoopVolume={setLoopVolume} kickVolume={kickVolume} setKickVolume={setKickVolume}
         faderSignal={faderSignal} faderBindings={ccMap} learningFader={midiLearnFor} learnFader={toggleMidiLearn}
         filters={filters} setFilter={setFilter} pianoRouting={pianoRouting} projectionMidi={projectionMidi} connectMidi={connectMidi}
-        midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />
+        reopenMidi={portMonitor.reopen} midiConnection={midiConnection} midiInputs={midiInputs} tempoSceneRef={tempoSceneRef} pianoNotes={pianoNotes} />
       <div className={styles.horizon}>
         <span>LA FRONTERA ENTRE ESCUCHAR Y VER</span>
         <i />

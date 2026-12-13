@@ -5,6 +5,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     {
+      url: `${baseUrl}/pablo-cieslik`,
+      changeFrequency: "monthly",
+      priority: 0.85,
+    },
+    {
       url: baseUrl,
       changeFrequency: "weekly",
       priority: 1,
@@ -52,3 +57,4 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 }
+

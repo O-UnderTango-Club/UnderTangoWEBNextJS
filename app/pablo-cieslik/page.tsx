@@ -45,7 +45,7 @@ export default function PabloCieslik() {
 <section className="hero" aria-labelledby="nombre">
 <div className="hero-copy"><p className="label">Puerto Iguazú · Triple Frontera</p><h1 id="nombre">Pablo<br />Cieslik<span>.</span></h1>
 <p className="role">Gerente de proyectos y director artístico-tecnológico</p>
-<p className="intro">Dirijo proyectos donde conviven la música, la escena y el código. En Ø UnderTango Club, organizo el trabajo del equipo, pruebo la tecnología y llevo las ideas a escena.</p>
+<p className="intro">Dirijo proyectos escénicos y audiovisuales donde el código dialoga con la danza y la música en vivo. En Ø UnderTango Club, coordino el trabajo del equipo y llevo cada proyecto del prototipo a la función.</p>
 <a className="textlink" href="#casos">Ver proyectos realizados</a></div>
 <figure className="hero-art"><Image src="/perfil-pablo/score.svg" width={740} height={680} alt="" unoptimized /><figcaption>Estudio gráfico · Del gesto a la señal</figcaption></figure>
 </section>

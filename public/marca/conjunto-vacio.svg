@@ -1,12 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-label="UnderTango Club" role="img">
-  <defs>
-    <clipPath id="disco"><circle cx="16" cy="16" r="15"/></clipPath>
-  </defs>
-  <g clip-path="url(#disco)">
-    <rect width="32" height="32" fill="#fff"/>
-    <g fill="none" stroke="#000" stroke-width="3.5">
-      <circle cx="16" cy="16" r="9.5"/>
-      <path d="M4 28 28 4"/>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="UnderTango Club">
+  <circle cx="48" cy="48" r="46" fill="#241923"/>
+  <g fill="none" stroke="#FAEFE4" stroke-linecap="round">
+    <ellipse cx="48" cy="48" rx="20" ry="23" stroke-width="6"/>
+    <path d="M29.5 72.5 66.5 23.5" stroke-width="6"/>
   </g>
 </svg>

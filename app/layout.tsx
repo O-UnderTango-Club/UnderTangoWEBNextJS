@@ -46,7 +46,11 @@ export const metadata: Metadata = {
     images: [{ url: "/marca/esmeralda-social.jpg", width: 600, height: 600, alt: "Ø UnderTango Club — emblema esmeralda" }],
   },
   icons: {
-    icon: { url: "/marca/conjunto-vacio.svg", type: "image/svg+xml", sizes: "any" },
+    icon: [
+      { url: "/marca/undertango-busqueda-96.png", type: "image/png", sizes: "96x96" },
+      { url: "/marca/undertango-tab-16.png", type: "image/png", sizes: "16x16" },
+      { url: "/marca/undertango-tab-32.png", type: "image/png", sizes: "32x32" },
+    ],
     apple: "/marca/logo-esmeralda.png",
   },
 };

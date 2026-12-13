@@ -9,3 +9,10 @@
 
 .pc-profile p { font-family: inherit; }
 .pc-profile section h2 { display: block; }
+
+.pc-profile .bar { gap: .75rem 1.2rem; flex-wrap: wrap; padding: .65rem 0; }
+.pc-profile .pc-languages { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pc-profile .pc-languages a { display: inline-flex; align-items: center; gap: .4rem; padding: .42rem .59rem; min-height: 38px; border: 1px solid var(--line); border-radius: 5px; color: var(--text); text-decoration: none; white-space: nowrap; }
+.pc-profile .pc-languages a[aria-current] { background: #3c2a43; border-color: #ba96bd; }
+.pc-profile .pc-languages a:hover { border-color: var(--highlight); }
+@media(max-width:520px) { .pc-profile .bar { justify-content: flex-start; } .pc-profile .bar nav:not(.pc-languages) { margin-left:auto; } .pc-profile .pc-languages { flex: 0 0 100%; } }

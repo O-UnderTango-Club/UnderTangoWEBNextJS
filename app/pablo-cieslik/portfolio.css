@@ -6,3 +6,6 @@
 .pc-profile section h2::after, .pc-profile footer::before { content: none; }
 .pc-profile footer { background: transparent; color: var(--text); }
 .pc-profile :is(header,section,footer) a { text-decoration-thickness: 1px; }
+
+.pc-profile p { font-family: inherit; }
+.pc-profile section h2 { display: block; }

@@ -70,7 +70,7 @@ export default function PabloCieslik() {
 <p className="secondary">También soy músico, bailarín profesional de tango y autor. Trabajo en español, inglés y portugués.</p>
 <a className="textlink" href="https://cancilleria.gob.ar/es/directorios-argentina-creativa/productoras-artes-escenicas/o-undertango-club">Ficha de UnderTango en Argentina Creativa</a></div></section>
 </main><footer id="contacto"><div><p className="label">Contacto</p><h2>Hablemos de tu proyecto.</h2><p><a href="mailto:undertangoclub@gmail.com">undertangoclub@gmail.com</a><span className="sep"> · </span><a href="https://www.instagram.com/undertangoclub/">@undertangoclub</a></p></div>
-<a className="button" href="https://wa.me/543757618270">Contacto por WhatsApp</a>
+<a className="button" href="https://wa.me/5493757618270">Contacto por WhatsApp</a>
 <div className="footline"><span>© Pablo Cieslik · Ø UnderTango Club</span><span>Puerto Iguazú, Misiones, Argentina</span></div></footer>
 </div>
     </div>

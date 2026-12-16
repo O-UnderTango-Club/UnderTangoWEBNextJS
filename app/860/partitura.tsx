@@ -75,6 +75,7 @@ import { DJ_CONTROL, DJ_MIDI, herculesCommand, isInpulse200, type DjCommand, typ
 import { GlassRain, PianoRain } from "../8602/piano-rain";
 import { hasInterludeCharge } from "../8602/interlude-charge";
 import { ProjectionSignalContext, useProjectionSignals, useSceneSignals } from "../8602/projection-signals";
+import { createDimensionalScore, dimensionGrid, MILONGA_CUE } from "./dimensional-score";
 import { StimulusBar } from "../8602/stimulus-bar";
 import { warmRecorder } from "../860-multiversos/measure-recorder";
 import { TransportMidiButton, useTransportMidi } from "./transport-midi";
@@ -1205,6 +1206,43 @@ function playModuleGong(context: AudioContext, output: AudioNode, time: number, 
   });
 }
 
+function DimensionalMilonga({seconds, paused}: {seconds: number; paused: boolean}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const signals = useProjectionSignals();
+  const grid = useRef<number[] | null>(null);
+  useEffect(() => {
+    const surface = canvas.current, g = surface?.getContext("2d");
+    if (!surface || !g || paused) return;
+    const draw = createDimensionalScore();
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let pending = 0, previous = -Infinity;
+    const paint = (now: number) => {
+      pending = requestAnimationFrame(paint);
+      if (now - previous < (calm ? 95 : 32)) return;
+      const w = surface.clientWidth, h = surface.clientHeight;
+      const audio = signals.current;
+      if (!w || !h || !audio.bpm) return;
+      previous = now;
+      if (!grid.current || grid.current[10] !== seconds) {
+        const firstBeat = audio.beats - audio.time * audio.bpm / 60;
+        grid.current = dimensionGrid(seconds, audio.bpm, firstBeat);
+      }
+      const density = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / Math.max(w, h));
+      const width = Math.max(1, Math.round(w * density)), height = Math.max(1, Math.round(h * density));
+      if (surface.width !== width || surface.height !== height) {
+        surface.width = width;
+        surface.height = height;
+      }
+      g.setTransform(width / w, 0, 0, height / h, 0, 0);
+      draw(g, w, h, audio.time, grid.current, audio, calm);
+    };
+    pending = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(pending);
+  }, [paused, seconds, signals]);
+  return <canvas className="live-set-drawing dimensional-milonga" ref={canvas} role="img"
+    aria-label="Todo cabe en un punto. Diez dimensiones al pulso de la milonga, del punto a la totalidad y de vuelta al punto." />;
+}
+
 type NumberedScene = NoteScene | ExtendedScene;
 type ModuleZeroScene = "opening" | "beacon" | "line" | "harmonics" | "space" | "time" | ContinuationScene | NumberedScene;
 type TunedVoice = { frequency: AudioParam; stop: (when: number) => void };
@@ -2164,7 +2202,7 @@ function ModuleZero({
   const signals = useSceneSignals(sceneNumber,cue?.context ?? null,cue?.beginsAt ?? 0,paused,spiralAnalyser,roomAnalyser,liveAttack,
     percussionCursor, projectionMidi,
     lightsArmed || hasReferenceVisual(sceneNumber) || audiovisualActive || (showCamera && projectionOverlays) ||
-    animationOnly || repriseActive || hasInterludeCharge(sceneNumber) || sceneNumber === 74 || Boolean(studyForScene(sceneNumber)), weaveActive ? weaveGesture : null,
+    animationOnly || repriseActive || hasInterludeCharge(sceneNumber) || sceneNumber === 74 || sceneNumber === MILONGA_CUE || Boolean(studyForScene(sceneNumber)), weaveActive ? weaveGesture : null,
     repriseActive || studyForScene(sceneNumber) ? audioMix.current?.sampleMonitor ?? null : null);
   const sceneTitle = breathing ? "Plano 9" : NUMBERED_CONTROLS[sceneIndex]?.title;
   const liveSet = isLiveSetScene(extendedScene) ? extendedScene : null;
@@ -2274,6 +2312,13 @@ function ModuleZero({
       .zero-stage > .reference-visual[data-reference-scene="55"] {z-index:1;}
       .zero-stage:has(>.reference-visual) .extended-instrument[data-extended-scene="31"] .extended-generative {width:53%;}
       .live-set:has(>.reference-visual) > .live-set-drawing {opacity:.24;}
+      .zero-stage > .dimensional-milonga {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;}
+      .zero-stage:has(>.dimensional-milonga) .live-set-heading {
+        top:auto;left:3%;bottom:3%;font-size:clamp(.86rem,1.6cqw,1.45rem);text-shadow:0 1px 5px #000;
+      }
+      .zero-stage:has(>.dimensional-milonga) > .audience-projection[data-live=true] {
+        mask-image:linear-gradient(90deg,black,#0003 32%,#0002 60%,black);mix-blend-mode:screen;
+      }
       .live-set:has(>.reference-visual[data-reference-scene="54"]) > canvas[data-resonant-scene] {opacity:.33;}
       .zero-stage > .reference-visual[data-reference-scene="60"] {z-index:1;mix-blend-mode:screen;opacity:.81;}
       .reference-visual[data-reference-scene="34"] {transform:translateX(23%);}
@@ -2817,6 +2862,7 @@ function ModuleZero({
         ? <ExtendedPerformanceProjection analyser={spiralAnalyser} performance={extended} scene={extendedScene}
             clock={cue.context} beginsAt={cue.beginsAt} paused={paused} midi={projectionMidi} />
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
+      {sceneNumber === MILONGA_CUE && cue && <DimensionalMilonga key={cue.beginsAt} seconds={directionSeconds} paused={paused} />}
       <AudiovisualLayers audiovisuals={audiovisuals} scene={cue && sceneNumber!==null && sceneNumber<PIANO_NOTATION_FIRST_CUE ? sceneNumber : null} camera={showCamera && cameraFollowsScore} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
         inputs={{mode:cameraDesk.mode, phone:cameraDesk.wifi.stream, files:cameraDesk.files, next:cameraDesk.next,

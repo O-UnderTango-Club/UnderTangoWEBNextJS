@@ -48,7 +48,10 @@ export default function MapView(){
  async function refresh(){
    setBusy(true);setErr("");setMessage("");setEdit(false);
    try{
-     const r=await fetch(api,{cache:"no-store",credentials:"same-origin"}),data=await r.json();
+     const read=()=>fetch(api,{cache:"no-store",credentials:"same-origin"});
+     let r=await read();
+     if(r.status===503)r=await read();
+     const data=await r.json();
      if(!r.ok||!Array.isArray(data.items)) throw Error(data.error||"Lectura incompleta.");
      setItems(data.items.sort((a:Item,b:Item)=>a.name.localeCompare(b.name,"es")));
    }catch(e){setItems([]);setErr(e instanceof Error?e.message:"Volvé a intentar.")}
@@ -96,7 +99,7 @@ export default function MapView(){
       <button key={k} aria-pressed={filter===k} onClick={()=>reset(k)}>{v}</button>)}
    </div>
    <div className={s.body}>
-    <section>
+    <div role="region" aria-label="Mapa interactivo">
      <div className={s.crumb}><button onClick={()=>navigate("")}>{parent?"← Volver al mapa":"Vista general"}</button>
       {parent&&<button onClick={()=>navigate(parent)}>{label(parent)}</button>}
       {path.length===2&&<span>{code(path)}</span>}
@@ -107,7 +110,7 @@ export default function MapView(){
         const own=rows.filter(x=>x.address.startsWith(a));
         const extra=rows.length-own.length;
         const active=path===a||!!selected&&has(selected,a);
-        const title=label(a)+" · "+own.length+" proyectos"+(extra?" · "+extra+" vínculos":"");
+        const title=label(a)+" · "+own.length+(own.length===1?" proyecto":" proyectos")+(extra?" · "+extra+(extra===1?" vínculo":" vínculos"):"");
         if(!parent)return <button key={d} title={title} aria-label={title} className={s.cell} data-full={rows.length>0} data-center={d==="0"} onClick={()=>navigate(a)}>
           <span className={s.top}><strong>{digit(d)}</strong><small>{own.length||""}</small></span><span className={s.name}>{names[d]||""}</span>
           <span className={s.mini} aria-hidden>{order.map(c=>{
@@ -125,8 +128,8 @@ export default function MapView(){
       })}
      </div>
      <div className={s.key}><span><i data-sure="true"/> Ubicación</span><span><i/> Propuesta</span><span><i data-link="true"/> Vínculo</span></div>
-    </section>
-    <section className={s.detail} id="map-detail" aria-label="Proyectos del casillero">
+    </div>
+    <div role="region" className={s.detail} id="map-detail" aria-label="Proyectos del casillero">
      {selected?<><button className={s.back} onClick={()=>{setId("");setEdit(false);setMessage("")}}>← Ver lista</button>
       <p className={s.meta}>{selected.status} · {selected.address?(selected.confirmed?"Ubicación confirmada":"Ubicación propuesta"):"Sin ubicar"}</p>
       <h2>{selected.name}</h2>
@@ -155,7 +158,7 @@ export default function MapView(){
        <i data-sure={x.confirmed} data-link={!!path&&!x.address.startsWith(path)}/><span>{x.name}<small>{x.status}</small></span><b>{code(x.address)}</b>
       </button>)}</div>
      </>}
-    </section>
+    </div>
    </div>
    </>}
   </div>

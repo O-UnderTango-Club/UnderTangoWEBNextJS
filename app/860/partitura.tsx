@@ -42,6 +42,7 @@ import { collectProjectionNote, type ProjectionMidiSource, type ProjectionMidiTa
 import { CameraInputs, useCameraDesk } from "../8602/camera-desk";
 import { AudienceProjection, type CameraStatus, type CameraTreatment } from "../8602/audience-projection";
 import { CAMERA_FIRST_SCENE } from "../8602/camera-sequence";
+import { VITRAL_CUE, VITRAL_ID, VITRAL_TITLE } from "./vitral";
 import { activeAudiovisuals, AudiovisualControls, AudiovisualLayers, useAudiovisuals } from "./audiovisuals";
 import { createPianoNotation, KeyLights, PianoNotes, PianoVoiceSlots, type PianoNotation } from "../860-multiversos/piano-notation";
 import { ProjectionWhiteboard } from "../860-multiversos/projection-whiteboard";
@@ -2863,7 +2864,7 @@ function ModuleZero({
             clock={cue.context} beginsAt={cue.beginsAt} paused={paused} midi={projectionMidi} />
         : <ExtendedArt scene={extendedScene} clock={cue.context} beginsAt={cue.beginsAt} seconds={directionSeconds} a4={extended.a4} paused={paused} />)}
       {sceneNumber === MILONGA_CUE && cue && <DimensionalMilonga key={cue.beginsAt} seconds={directionSeconds} paused={paused} />}
-      <AudiovisualLayers audiovisuals={audiovisuals} scene={cue && sceneNumber!==null && sceneNumber<PIANO_NOTATION_FIRST_CUE ? sceneNumber : null} camera={showCamera && cameraFollowsScore} paused={paused} />
+      <AudiovisualLayers seconds={directionSeconds} audiovisuals={audiovisuals} scene={cue && sceneNumber!==null && sceneNumber<PIANO_NOTATION_FIRST_CUE ? sceneNumber : null} camera={showCamera && cameraFollowsScore} paused={paused} />
       {showCamera && <AudienceProjection live={cameraStatus === "live"} treatment={cameraTreatment}
         inputs={{mode:cameraDesk.mode, phone:cameraDesk.wifi.stream, files:cameraDesk.files, next:cameraDesk.next,
           pause:paused || !projectionOverlays || (visibleScene!==null && visibleScene>=104)}} onSource={cameraDesk.label}
@@ -2935,6 +2936,8 @@ function ModuleZero({
                 }} onKeyDown={event => {if(event.key === "Enter")event.currentTarget.blur();}} /> s</label>}
             </div>
             <small>{scoreTime(cueStarts[score.number])} · {layerType && `${layerType} · `}{(score.number === NUMEROLOGY_PROLOGUE_CUE || isNumberStudy(score.number) && percussion) ? `${score.title} · ${percussion?.name}` : percussion?.name ?? score.title}</small>
+            {score.number===VITRAL_CUE && activeAudiovisuals(audiovisuals,score.number).some(film=>film.id===VITRAL_ID) &&
+              <p className="scene-film-caption">{VITRAL_TITLE} · luz en vivo</p>}
             {sceneFilm && <>
               <p className="scene-film-caption">Fondo · {sceneFilm.clip.title}</p>
               {isActive && <div ref={setFilmControls} />}

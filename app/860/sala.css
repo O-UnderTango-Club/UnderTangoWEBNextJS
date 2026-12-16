@@ -27,3 +27,15 @@
 #partitura860 #archivo8602 #midi860{flex-basis:100%}
 #partitura860 #archivo8602 output{color:#ccf3d3}
 #partitura860 #archivo8602 button:disabled{opacity:.65;cursor:default}
+
+/* The vitral occupies the central pane. The camera, live bellows and audience
+   remain visible around it, with the audience QR and clips above the glass. */
+#partitura860 .zero-stage > video.av-layer[data-audiovisual="vitral-xv"] {
+  z-index:3;
+  object-fit:contain;
+  mix-blend-mode:normal;
+  mask-image:none;
+}
+#partitura860 .zero-stage:has(>video[data-audiovisual="vitral-xv"]) .live-set-heading {
+  top:auto;bottom:3%;left:3%;font-size:clamp(.86rem,1.6cqw,1.45rem);text-shadow:0 1px 5px #000;
+}

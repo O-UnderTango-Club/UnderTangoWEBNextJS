@@ -20,6 +20,7 @@ export default function Page(){
         <p style={{fontSize:"clamp(1rem,2.3vw,1.3rem)",color:"#c9ddcf"}}>Un objetivo concreto: reconocer las notas de la clave de sol, relacionarlas con el teclado y ganar fluidez practicando un rato cada día. Empezá gratis, sin necesidad de tener un instrumento.</p>
       </div>
       <div style={{background:"#182c22",borderLeft:"3px solid #a6f1ce",borderRadius:8,padding:"14px 18px",marginBottom:24}}><strong>Pablo Cieslik</strong> · Compositor, pianista y docente. Director de Ø UnderTango Club. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>.</div>
+      <p style={{color:"#a8c4b4",fontSize:13,marginBottom:16}}>Para mejorar los ejercicios, registramos estadísticas de uso con un identificador de visita: tiempo con la página visible, avance y clics. No grabamos tu pantalla, audio ni respuestas textuales. Respetamos Global Privacy Control y Do Not Track.</p>
       <Notation/>
       <Piano/>
       <Pulso music/>

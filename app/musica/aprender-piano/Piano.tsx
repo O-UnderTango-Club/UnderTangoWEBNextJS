@@ -28,12 +28,12 @@ export default function Piano(){
     if(progress.current>=target.length)return;
     if(!started.current){started.current=true;track("piano_start");}
     if(midi===target[progress.current]){
-      const next=++progress.current;setStep(next);
+      const next=++progress.current;track("piano_step_"+next);setStep(next);
       if(next===target.length){setMessage("¡Completaste tu primera secuencia!");track("piano_finish");}
       else setMessage("Ahora tocá "+notes.find(n=>n.midi===target[next])?.name+".");
-    }else setMessage("Escuchá esa nota. Buscá la que está marcada para seguir.");
+    }else {track("piano_error");setMessage("Escuchá esa nota. Buscá la que está marcada para seguir.");}
   }
-  function reset(){progress.current=0;started.current=false;setStep(0);setActive(-1);setMessage("Tocá Do para empezar.");}
+  function reset(){track("piano_reset");progress.current=0;started.current=false;setStep(0);setActive(-1);setMessage("Tocá Do para empezar.");}
   return <section style={{background:"#172b24",border:"1px solid #42614f",borderRadius:18,padding:"clamp(16px,3vw,30px)",margin:"24px 0"}}>
     <h2 style={{fontSize:"clamp(24px,3vw,34px)",marginBottom:8}}>Tus primeras tres notas</h2>
     <p>El Do está justo a la izquierda de dos teclas negras. Encontrá Do, Re y Mi. Tocá las seis notas en orden; no necesitás piano.</p>

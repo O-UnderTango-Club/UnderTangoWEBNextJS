@@ -11,8 +11,9 @@ export const metadata: Metadata = {
   alternates: {canonical:"/musica/aprender-piano"},
 };
 export default function Page(){
-  return <><Header/><main lang="es-AR" style={{background:"radial-gradient(ellipse at top,#244938,#111c17 48%,#0a100d)",color:"#f5f3ec",minHeight:"90vh",padding:"clamp(110px,14vw,155px) 5% 70px",fontFamily:"var(--font-undertango-sans),Arial,sans-serif",lineHeight:1.6}}>
+  return <><Header/><main className="ut-music-learning" lang="es-AR" style={{background:"radial-gradient(ellipse at top,#244938,#111c17 48%,#0a100d)",color:"#f5f3ec",minHeight:"90vh",padding:"clamp(110px,14vw,155px) 5% 70px",fontFamily:"var(--font-undertango-sans),Arial,sans-serif",lineHeight:1.6}}>
     <div style={{maxWidth:920,margin:"0 auto"}}>
+      <style>{".ut-music-learning section{opacity:1!important;transform:none!important;visibility:visible!important}"}</style>
       <div style={{maxWidth:730,marginBottom:32}}>
         <p style={{color:"#a6e4c3",fontSize:14,letterSpacing:".08em"}}>Ø UnderTango Club · Formación musical</p>
         <h1 style={{fontSize:"clamp(2.5rem,6vw,4.5rem)",lineHeight:1.08,fontWeight:400,margin:"12px 0"}}>Empezá a leer partituras en 7 días.</h1>

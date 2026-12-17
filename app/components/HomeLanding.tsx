@@ -28,6 +28,13 @@ export default function HomeLanding(){
       <video autoPlay muted loop playsInline preload="metadata" aria-label="Video de bienvenida de UnderTango Club">
         <source src="https://under-tango-web.vercel.app/assets/images/welcome.mp4" type="video/mp4" />
       </video>
+      <a className={styles.explore360} href="/360" target="_blank" rel="noopener"
+        aria-label={language==="en"?"Explore the 360° room":language==="pt"?"Explorar a sala em 360°":"Explorar la sala en 360°"}>
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><ellipse cx="12" cy="12" rx="10" ry="4"/>
+        </svg>
+        <span>{language==="en"?"Explore in 360°":language==="pt"?"Explorar em 360°":"Entrá en 360°"}</span>
+      </a>
       <a
         href="/usersCalendar"
         className={styles.calendarLink}

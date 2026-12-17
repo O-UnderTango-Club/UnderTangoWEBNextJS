@@ -107,3 +107,8 @@
 .landing .calendarLink{position:absolute;left:50%;bottom:clamp(12px,2vw,24px);z-index:2;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:calc(100% - 32px);padding:11px 17px;border:1px solid #e3bf80;border-radius:5px;background:#081824ed;color:#fff;font-size:clamp(12px,2.8vw,14px);font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 4px 18px #0008;transition:background .2s ease}
 .landing .calendarLink:hover{background:#263b47}
 .calendarLink svg{flex:none}
+
+.landing .explore360{position:absolute;right:clamp(14px,3vw,44px);top:clamp(12px,2vw,26px);z-index:2;display:inline-flex;align-items:center;gap:9px;border-radius:30px;border:1px solid #dfba82;background:#071929e6;color:#fff4db;box-shadow:0 4px 20px #0006;min-height:44px;padding:0 16px;font-weight:600;font-size:14px}
+.explore360 svg{color:#f4ce91}
+.landing .explore360:hover{background:#17344b}
+@media(max-width:600px){.landing .explore360{gap:7px;padding:0 12px;font-size:13px}}

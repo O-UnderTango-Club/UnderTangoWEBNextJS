@@ -12,7 +12,7 @@ function Globe(){
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></svg>;
 }
 const pictures=["/inmersion/portada.jpg","/847/primera-voluntad.svg","/multiversos/tarot-argentino/arcanos/8-la-justicia.webp"];
-const nav=["#obras","#historia","#infraestructura","#contacto"];
+const nav=["#obras","#infraestructura","#historia","#contacto"];
 const langs=["es","en","pt"] as const;
 const dates=[2013,2015,2017,2025,2026];
 

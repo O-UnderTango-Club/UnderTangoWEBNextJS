@@ -1,4 +1,4 @@
-import Pulso, { Feedback } from "./Pulso";
+import { Feedback } from "./Pulso";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -35,9 +35,20 @@ export default function TiendaPage() {
           <div style={{ maxWidth: "730px", marginBottom: "38px" }}>
             <p style={caption}>Ø UnderTango Club</p>
             <h1 style={{ fontSize: "clamp(2.5rem, 6vw, 4.5rem)", lineHeight: 1.09, fontWeight: 400, marginBottom: "12px" }}>Tienda digital</h1>
-            <p style={{ fontFamily: sans, fontSize: "clamp(1rem, 2vw, 1.2rem)", color: "#c3d6cb", marginBottom: 0 }}>Material original para aprender, practicar y disfrutar del tango. / Original resources to learn, practice and enjoy tango.</p>
+            <p style={{ fontFamily: sans, fontSize: "clamp(1rem, 2vw, 1.2rem)", color: "#c3d6cb", marginBottom: 0 }}>Material original para aprender música y tango. / Original music and tango learning resources.</p>
           </div>
-          <Pulso />
+          <section aria-label="Formación musical gratuita" style={{opacity:1,transform:"none",visibility:"visible",marginBottom:34,fontFamily:sans}}>
+            <h2 style={{fontSize:"clamp(1.6rem,3vw,2.2rem)",fontWeight:500,marginBottom:10}}>Aprendé música</h2>
+            <p style={{...detail,marginBottom:16}}>Prácticas interactivas gratuitas, sin instrumento, sin cronómetro y con acompañamiento humano.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:16}}>
+              <article style={{...card,background:"linear-gradient(135deg,#244735,#14211e)"}}>
+                <div style={content}><p style={caption}>Taller gratuito</p><h3 style={{fontSize:"1.55rem",margin:"0 0 8px"}}>Componé sin instrumentos</h3><p style={detail}>Inventá cuatro notas, transformalas y creá tu primera idea musical.</p><div style={{flex:1}}/><Link href="/musica/componer-sin-instrumentos" data-undertango-event="subintent_click" data-undertango-subintent="catalogo_compose" data-undertango-destination="/musica/componer-sin-instrumentos" style={buy}>Empezar a componer</Link></div>
+              </article>
+              <article style={card}>
+                <div style={content}><p style={caption}>Taller gratuito</p><h3 style={{fontSize:"1.55rem",margin:"0 0 8px"}}>Lectura musical y piano</h3><p style={detail}>Reconocé notas en el pentagrama y tocá una secuencia en un teclado virtual.</p><div style={{flex:1}}/><Link href="/musica/aprender-piano" data-undertango-event="subintent_click" data-undertango-subintent="catalogo_piano" data-undertango-destination="/musica/aprender-piano" style={buy}>Practicar lectura musical</Link></div>
+              </article>
+            </div>
+          </section>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "24px" }}>
             <article id="guia" style={{ ...card, scrollMarginTop: 110 }}>
               <div style={{ height: "300px", display: "grid", placeItems: "center", padding: "24px", background: "linear-gradient(125deg, #101d19, #244a36)" }}>

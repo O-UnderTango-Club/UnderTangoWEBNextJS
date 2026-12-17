@@ -182,7 +182,7 @@ export default function UnderTangoTracker() {
       const key = (event as CustomEvent).detail;
       const music = window.location.pathname === "/musica/aprender-piano" || window.location.pathname === "/musica/componer-sin-instrumentos";
       if ((!music && window.location.pathname !== "/tienda") || typeof key !== "string" ||
-        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues)|piano_(start|finish|step_[1-6]|error|reset)|lectura_(start|finish|step_[1-9]|error)|compose_(start|step_[1-3]|finish|play|back|reset|download))$/.test(key)) return;
+        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues)|piano_(start|finish|step_[1-6]|error|reset)|lectura_(start|finish|step_[1-9]|error)|compose_(start|step_[1-3]|finish|play|back|reset|download)|eco_(start|turn|level_[1-4]|mic_on|mic_unavailable|practice_start|practice_finish))$/.test(key)) return;
       recordActivity(key);
     };
     let sectionObserver: IntersectionObserver | undefined;
@@ -191,8 +191,9 @@ export default function UnderTangoTracker() {
       const piano = document.querySelector('[aria-label="Teclado musical de una octava"]')?.closest("section");
       const pulse = document.querySelector('[data-shop-view="pulso_view"]');
       const composer = document.getElementById("componer");
+      const eco = document.getElementById("eco-piano");
       const guide = document.querySelector('[data-shop-view="guia_offer"]');
-      const targets: [Element|null|undefined,string][] = [[reading,"lectura_view"],[piano,"piano_view"],[pulse,"pulso_section_view"],[composer,"compose_view"],[guide,"guia_offer"]];
+      const targets: [Element|null|undefined,string][] = [[reading,"lectura_view"],[piano,"piano_view"],[pulse,"pulso_section_view"],[composer,"compose_view"],[eco,"eco_view"],[guide,"guia_offer"]];
       const known = new Map<Element,string>();
       sectionObserver = new IntersectionObserver(entries => {
         for (const e of entries) {

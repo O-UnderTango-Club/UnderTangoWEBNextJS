@@ -4,6 +4,7 @@ import Footer from "../../components/footer";
 import MusicHelp from "../MusicHelp";
 import Piano from "./Piano";
 import Notation from "./Notation";
+import PianoEcho from "./PianoEcho";
 
 export const metadata: Metadata = {
   title: "Aprendé a leer partituras y tocá piano | Pablo Cieslik",
@@ -23,8 +24,10 @@ export default function Page(){
       </div>
       <div style={{background:"#182c22",borderLeft:"3px solid #a6f1ce",borderRadius:8,padding:"14px 18px",marginBottom:24}}><strong>Pablo Cieslik</strong> · Compositor, pianista y docente. Director de Ø UnderTango Club. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>. <a href="#ayuda-musical" style={{color:"#a6f1ce",marginLeft:8}}>¿Dudas? WhatsApp</a></div>
       <p style={{color:"#a8c4b4",fontSize:13,marginBottom:16}}>Para mejorar los ejercicios, registramos estadísticas de uso con un identificador de visita: tiempo con la página visible, avance y clics. No grabamos tu pantalla, audio ni respuestas textuales. Respetamos Global Privacy Control y Do Not Track.</p>
+      <a href="#eco-piano" style={{display:"inline-block",color:"#102b20",background:"#a6f1ce",fontWeight:700,padding:"10px 16px",borderRadius:8,textDecoration:"none",marginBottom:18}}>¿Tenés un piano? Probá el eco de las cinco teclas</a>
       <Notation/>
       <Piano/>
+      <PianoEcho/>
       <MusicHelp topic="piano"/>
       <div style={{margin:"24px 0",padding:"18px",border:"1px solid #456453",borderRadius:12,color:"#c9ddcf"}}><strong>¿Querés usar esas notas para crear música?</strong><p style={{margin:"6px 0 10px"}}>Inventá tu primera melodía y convertí una pequeña idea en una composición.</p><a data-undertango-event="subintent_click" data-undertango-subintent="piano_to_compose" data-undertango-destination="/musica/componer-sin-instrumentos" href="/musica/componer-sin-instrumentos" style={{color:"#a6f1ce",fontWeight:700}}>Componé sin instrumentos · gratis</a></div>
       <section style={{borderTop:"1px solid #456453",paddingTop:24,marginTop:30}}>

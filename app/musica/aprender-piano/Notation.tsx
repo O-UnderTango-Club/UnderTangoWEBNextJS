@@ -14,8 +14,8 @@ export default function Notation(){
     if(locked.current||finished)return;
     if(!started.current){started.current=true;track("lectura_start");}
     setAttempts(n=>n+1);
-    if(name===answer){locked.current=true;setAnswered(true);setMessage("¡Correcto! Es "+answer+".");}
-    else{setHint(true);setMessage("Todavía no. Usá la pista y probá otra vez.");}
+    if(name===answer){track("lectura_step_"+(index+1));locked.current=true;setAnswered(true);setMessage("¡Correcto! Es "+answer+".");}
+    else{track("lectura_error");setHint(true);setMessage("Todavía no. Usá la pista y probá otra vez.");}
   }
   function next(){
     if(!locked.current)return;

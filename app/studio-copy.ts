@@ -4,8 +4,8 @@ export const editions = {
     description:"Del abrazo del tango a las obras que el público transforma en vivo. Conocé UnderTango, entrá en Ø 360 y proponé una obra.",
     nav:["Obras","Infraestructura","Historia","Contacto"], language:"Idioma", menu:"Menú", skip:"Ir a las obras",
     origin:"Usina de creación colectiva", art:"Arte", tech:"Tecnología",
-    intro:"Creamos instrumentos, escenarios y espacios digitales donde artistas, programadores y público hacen la obra juntos.",
-    enter:"Entrar a Ø 360", see:"Ver obras", motion:["Animar las ondas","Pausar las ondas"],
+    intro:"Creamos escenarios y espacios donde artistas, programadores y público se sumergen en una experiencia compartida. El tango nos enseñó que todo empieza por escuchar al otro.",
+    see:"Ver obras", motion:["Animar las ondas","Pausar las ondas"],
     image:"Dos artistas de UnderTango en un abrazo sobre el escenario",
     works:"Obras para explorar", gallery:"Galería de presentaciones",
     pieces:[
@@ -32,8 +32,8 @@ export const editions = {
     description:"From a tango embrace to performances shaped by the audience. Explore our work, enter Ø 360 and bring us an idea.",
     nav:["Works","Infrastructure","Our story","Contact"], language:"Language", menu:"Menu", skip:"Skip to works",
     origin:"Collaborative studio", art:"Art", tech:"Technology",
-    intro:"We build instruments, stages and digital spaces where artists, programmers and audiences make the work together.",
-    enter:"Enter Ø 360", see:"Explore works", motion:["Animate the waves","Pause the waves"],
+    intro:"We create stages and spaces where artists, programmers and audiences share an experience. Tango taught us that it all begins with listening to one another.",
+    see:"Explore works", motion:["Animate the waves","Pause the waves"],
     image:"Two UnderTango performers in a tango embrace on stage",
     works:"Selected works", gallery:"Performance gallery",
     pieces:[
@@ -60,8 +60,8 @@ export const editions = {
     description:"Do abraço do tango às obras que o público transforma ao vivo. Conheça o UnderTango, entre em Ø 360 e proponha uma obra.",
     nav:["Obras","Infraestrutura","História","Contato"], language:"Idioma", menu:"Menu", skip:"Ir para as obras",
     origin:"Usina de criação coletiva", art:"Arte", tech:"Tecnologia",
-    intro:"Criamos instrumentos, palcos e espaços digitais onde artistas, programadores e público fazem a obra juntos.",
-    enter:"Entrar em Ø 360", see:"Ver obras", motion:["Animar as ondas","Pausar as ondas"],
+    intro:"Criamos palcos e espaços onde artistas, programadores e público mergulham em uma experiência compartilhada. O tango nos ensinou que tudo começa por ouvir o outro.",
+    see:"Ver obras", motion:["Animar as ondas","Pausar as ondas"],
     image:"Dois artistas do UnderTango em um abraço no palco",
     works:"Obras em destaque", gallery:"Galeria de apresentações",
     pieces:[

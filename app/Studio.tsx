@@ -15,7 +15,7 @@ const dates=[2013,2015,2017,2025,2026];
 
 const email="mailto:undertangoclub@gmail.com";
 const press="https://misionesonline.net/2026/12/12/festival-multiversos-2026-transita-sus-ultimas-jornadas-con-arte-generativo-animacion-y-experiencias-tecnologicas/";
-const film="https://www.youtube.com/shorts/iaROQQy1MxU";
+const shortId="iaROQQy1MxU";
 const gridOrder=[2,3,4,8,9,1,5,6,7];
 
 // A schematic score. No media player, live audience connection or MIDI permission needed.
@@ -42,17 +42,29 @@ function Performance({lang}:{lang:Language}){
   const t=editions[lang];
   const [phase,setPhase]=useState(0);
   return <section id="caso-860" className={s.block}>
-    <div className={s.tools}>
+    <div className={`${s.tools} ${s.performance}`}>
       <div>
         <div className={s.label}><i/>{t.study}</div>
         <h2>860 <em>Primera Voluntad</em></h2>
         <p>{t.question}</p>
         <div className={s.event}>Festival Multiversos · Silicon Misiones<br/>Posadas, Argentina · <time dateTime="2026-12-12">{t.date}</time></div>
         <div className={s.actions}>
-          <a className={s.primary} href={film} target="_blank" rel="noopener noreferrer">{t.watch}<Arrow turn={-45}/></a>
           <a className={s.inline} href={press} target="_blank" rel="noopener noreferrer">{t.press}<Arrow turn={-45}/></a>
         </div>
       </div>
+      <figure className={s.short}>
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${shortId}?playsinline=1&rel=0&hl=${lang}`}
+          title={`${t.pieces[1][1]} · YouTube Shorts`}
+          width="315" height="560" loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="encrypted-media; picture-in-picture; web-share"
+          allowFullScreen
+        />
+        <figcaption>
+          <a className={s.inline} href={`https://www.youtube.com/shorts/${shortId}`} target="_blank" rel="noopener noreferrer">{t.watch}<Arrow turn={-45}/></a>
+        </figcaption>
+      </figure>
       <div className={s.instrument}>
         <h3>{t.diagram}</h3>
         <Score phase={phase}/>

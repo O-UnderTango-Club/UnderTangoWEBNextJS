@@ -71,6 +71,11 @@ export default function Header({ showsHref }: { showsHref?: string }) {
           </Link>
         </li>
         <li>
+          <Link href="/recursos-djs-vjs" className={pathname === "/recursos-djs-vjs" ? "active" : ""}>
+            DJs / VJs
+          </Link>
+        </li>
+        <li>
           <Link href="/galeria" className={pathname === "/galeria" ? "active" : ""}>
             {t("Galería")}
           </Link>

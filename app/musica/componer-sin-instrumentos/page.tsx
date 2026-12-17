@@ -19,7 +19,7 @@ export default function Page(){
       </div>
       <h1 style={{fontSize:"clamp(2.4rem,6vw,4rem)",lineHeight:1.08,fontWeight:400,margin:"12px 0"}}>Componé sin instrumentos.</h1>
       <p style={{fontSize:"clamp(1rem,2.4vw,1.3rem)",maxWidth:680,color:"#c9ddcf",margin:"0 0 16px"}}>Creá y escuchá tu primera idea musical en tres ejercicios. No necesitás piano, partituras ni saber cantar. Gratis, sin registro y a tu ritmo.</p>
-      <p style={{color:"#a6e4c3",fontSize:14,margin:"0 0 18px"}}>Con Pablo Cieslik · Compositor, pianista y docente. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>.</p>
+      <p style={{color:"#a6e4c3",fontSize:14,margin:"0 0 18px"}}>Con Pablo Cieslik · Compositor, pianista y docente. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>. <a href="#ayuda-musical" style={{color:"#a6f1ce",marginLeft:8}}>¿Dudas? WhatsApp</a></p>
       <p style={{fontSize:12,color:"#aac5b6",margin:"0 0 14px"}}>Medimos tiempo visible, avance y clics para mejorar el taller, sin grabar tu voz ni tus notas elegidas. Respetamos Do Not Track y Global Privacy Control.</p>
       <Composer/>
       <MusicHelp topic="composicion"/>

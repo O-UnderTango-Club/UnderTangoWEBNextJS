@@ -13,12 +13,102 @@ const nav=["#obras","#infraestructura","#historia","#contacto"];
 const langs=["es","en","pt"] as const;
 const dates=[2013,2015,2017,2025,2026];
 
+const email="mailto:undertangoclub@gmail.com";
+const press="https://misionesonline.net/2026/12/12/festival-multiversos-2026-transita-sus-ultimas-jornadas-con-arte-generativo-animacion-y-experiencias-tecnologicas/";
+const film="https://www.youtube.com/shorts/iaROQQy1MxU";
+const gridOrder=[2,3,4,8,9,1,5,6,7];
+
+// A schematic score. No media player, live audience connection or MIDI permission needed.
+function Score({phase}:{phase:number}){
+  return <svg viewBox="0 0 540 220" className={s.score} fill="none" aria-hidden="true">
+    {Array.from({length:25},(_,i)=>{
+      const d=i-12;
+      return <path key={i} stroke={d<0?"#ecab83":"#8ff4cc"} strokeOpacity={i%4===0 ? .8 : .38} strokeWidth={i%4===0?1.45:.75}
+        d={`M0 ${108+d*2} C110 ${108+d*2} 92 ${-35+i*11} 180 110 S278 ${212-d*6} 330 ${110+d*3} S410 ${-5+i*8} 540 ${110-d*2}`}/>;
+    })}
+    {[90,270,450].map((x,i)=><g key={i} transform={`translate(${x} 110)`} stroke={i===phase?"#8ff4cc":"#8ca69e"}>
+      <circle r="41" fill="#060b0b"/>
+      {i===phase&&<circle r="48" opacity=".6" strokeDasharray="1 4"/>}
+      <g strokeWidth="1.7" strokeLinejoin="round">
+        {i===0?<><rect x="-23" y="-15" width="46" height="30" rx="2"/><path d="M-12 -15v30M0 -15v30M12 -15v30"/><path strokeWidth="5" d="M-12 -15V2M0 -15V2M12 -15V2"/></>:
+        i===1?<><rect x="-13" y="-22" width="26" height="44" rx="4"/><circle cy="-2" r="6"/><path d="M-4 16H4"/></>:
+        <><rect x="-22" y="-16" width="44" height="28" rx="2"/><path d="M0 12v6m-10 0h20M-16 0Q-8 -14 0 0T16 0"/></>}
+      </g>
+    </g>)}
+  </svg>;
+}
+
+function Performance({lang}:{lang:Language}){
+  const t=editions[lang];
+  const [phase,setPhase]=useState(0);
+  return <section id="caso-860" className={s.block}>
+    <div className={s.tools}>
+      <div>
+        <div className={s.label}><i/>{t.study}</div>
+        <h2>860 <em>Primera Voluntad</em></h2>
+        <p>{t.question}</p>
+        <div className={s.event}>Festival Multiversos · Silicon Misiones<br/>Posadas, Argentina · <time dateTime="2026-12-12">{t.date}</time></div>
+        <div className={s.actions}>
+          <a className={s.primary} href={film} target="_blank" rel="noopener noreferrer">{t.watch}<Arrow turn={-45}/></a>
+          <a className={s.inline} href={press} target="_blank" rel="noopener noreferrer">{t.press}<Arrow turn={-45}/></a>
+        </div>
+      </div>
+      <div className={s.instrument}>
+        <h3>{t.diagram}</h3>
+        <Score phase={phase}/>
+        <div role="group" aria-label={t.diagram} className={s.phases}>
+          {t.phases.map(([name],i)=><button type="button" key={name} aria-pressed={phase===i} aria-controls="score-text" onClick={()=>setPhase(i)}>{name}</button>)}
+        </div>
+        <p id="score-text" aria-live="polite">{t.phases[phase][1]}</p>
+      </div>
+    </div>
+    <p className={s.credits}>{t.credits}</p>
+  </section>;
+}
+
+function Dimensions({lang,room}:{lang:Language;room:string}){
+  const t=editions[lang];
+  const [number,select]=useState(8);
+  function cell(i:number){
+    return <button type="button" key={i} aria-pressed={number===i} aria-controls="room-text" onClick={()=>select(i)}>
+      <b>{i}</b><span>{t.rooms[i][0]}</span>
+    </button>;
+  }
+  return <section id="infraestructura" className={s.block}>
+    <div className={s.tools}>
+      <div>
+        <div className={s.label}><i/>{t.nav[1]}</div>
+        <h2>{t.archive}</h2>
+        <p>{t.system}</p>
+        <div className={s.parts}>
+          <h3>{t.path}</h3>
+          <p>{t.key}</p>
+          {[room+"&sala=8","/inmersion/sala3d.js","#caso-860","/860"].map((href,i)=><a key={href} href={href}>
+            <b>{["8","80","86","860"][i]}</b>{t.steps[i]}<Arrow turn={i===2?-90:-45}/>
+          </a>)}
+        </div>
+      </div>
+      <div className={s.atlas}>
+        <p id="choose-room">{t.choose}</p>
+        <div className={s.matrix} role="group" aria-labelledby="choose-room">
+          {gridOrder.map(i=>i===9?<div key={i}>{cell(9)}{cell(0)}</div>:cell(i))}
+        </div>
+        <div id="room-text" className={s.detail} aria-live="polite" aria-atomic="true">
+          <h3>{number} · {t.rooms[number][0]}</h3>
+          <p>{t.rooms[number][1]}</p>
+          <a className={s.inline} href={room+"&sala="+number}>{number===9?t.sky:t.enter+" "+number} <Arrow/></a>
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
 export default function Studio({lang}:{lang:Language}){
   const [menu,setMenu]=useState(false);
   const toggle=useRef<HTMLButtonElement>(null);
   const t=editions[lang];
   const room="/360?lang="+(lang==="en"?"en":"es");
-  const urls=[room,"https://www.youtube.com/shorts/iaROQQy1MxU","https://tarotargentino.ar/"];
+  const urls=[room,"#caso-860","https://tarotargentino.ar/"];
   const profile="/pablo-cieslik"+(lang==="en"?"/en":"");
   useEffect(()=>{
     document.documentElement.lang=lang;
@@ -65,29 +155,15 @@ export default function Studio({lang}:{lang:Language}){
     <section id="obras" className={s.block}>
       <div className={s.row}><h2>{t.works}</h2><a href="/galeria" className={s.inline}>{t.gallery} <Arrow turn={-45}/></a></div>
       <div className={s.grid}>
-        {t.pieces.map(([type,title,body,cta],i)=><a className={s.piece} key={title} href={urls[i]} {...(i?{target:"_blank",rel:"noopener noreferrer"}:{})}>
+        {t.pieces.map(([type,title,body,cta],i)=><a className={s.piece} key={title} href={urls[i]} {...(i===2?{target:"_blank",rel:"noopener noreferrer"}:{})}>
           <div className={s.frame}><img loading="lazy" src={pictures[i]} alt="" /><span>0{i+1}</span></div>
           <div className={s.label}>{type}</div><h3>{title}</h3><p>{body}</p>
-          <span className={s.inline}>{cta} <Arrow turn={i?-45:0}/></span>
+          <span className={s.inline}>{cta} <Arrow turn={i===1?90:i===2?-45:0}/></span>
         </a>)}
       </div>
     </section>
-    <section id="infraestructura" className={s.block}>
-      <div className={s.tools}>
-        <div>
-          <div className={s.label}><i/>{t.nav[1]}</div>
-          <h2>{t.archive}</h2>
-          <p>{t.system}</p>
-          <a className={s.inline} href="https://github.com/O-UnderTango-Club">GitHub · Ø UnderTango Club <Arrow turn={-45}/></a>
-        </div>
-        <div className={s.parts}>
-          {[room+"&sala=8","/inmersion/sala3d.js","/860"].map((href,i)=><a key={href} href={href}>
-            <b>{["8","80","860"][i]}</b>
-            <div><strong>{t.steps[i][0]}</strong><p>{t.steps[i][1]}</p></div><Arrow turn={-45}/>
-          </a>)}
-        </div>
-      </div>
-    </section>
+    <Performance lang={lang}/>
+    <Dimensions lang={lang} room={room}/>
     <section id="historia" className={s.block}>
       <div className={s.story}>
         <div><div className={s.label}><i/>{t.history}</div>
@@ -105,9 +181,15 @@ export default function Studio({lang}:{lang:Language}){
 
     <section id="contacto" className={s.block}>
       <h2>{t.contact}</h2><p>{t.invitation}</p>
+      <div className={s.grid}>
+        {t.ways.map(([title,body,cta],i)=><div className={s.way} key={title}>
+          <h3>{title}</h3><p>{body}</p>
+          <a className={s.inline} href={i===0?room:email+"?subject="+encodeURIComponent("Ø UnderTango · "+title)}>{cta}<Arrow turn={i?-45:0}/></a>
+        </div>)}
+      </div>
       <div className={s.actions}>
-        <a className={s.primary} href={room}>{t.idea}<Arrow/></a>
-        <a className={s.inline} href="mailto:undertangoclub@gmail.com">undertangoclub@gmail.com <Arrow turn={-45}/></a>
+        <a className={s.inline} href={email}>undertangoclub@gmail.com <Arrow turn={-45}/></a>
+        <a className={s.inline} href="https://github.com/O-UnderTango-Club">GitHub · Ø UnderTango Club <Arrow turn={-45}/></a>
       </div>
     </section>
     <div className={s.end}>

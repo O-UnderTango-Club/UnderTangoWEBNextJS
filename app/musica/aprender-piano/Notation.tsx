@@ -30,9 +30,9 @@ export default function Notation(){
     <h2 id="lectura-titulo" style={{fontSize:"clamp(24px,3.5vw,35px)",margin:"6px 0 9px"}}>¿Qué nota estás viendo?</h2>
     <p style={{color:"#d9e6dd"}}>En clave de sol, la línea inferior es Mi. Subí alternando línea y espacio: Mi, Fa, Sol, La, Si, Do, Re, Mi, Fa. No hace falta saberlo de memoria: podés consultar la pista.</p>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,margin:"15px 0"}}><span>{correct} de {exercises.length} notas</span><progress aria-label="Notas reconocidas" max={exercises.length} value={correct} style={{width:"55%",accentColor:"#a6f1ce"}}/></div>
-    {!finished?<><div role="img" aria-label={"Pentagrama en clave de sol, nota en "+(position%2===0?"línea "+(position/2+1):"espacio "+((position+1)/2))+" desde abajo"} style={{height:150,position:"relative",background:"#f6f3e9",borderRadius:12,overflow:"hidden",color:"#17231c",maxWidth:620,margin:"12px auto 18px"}}>
+    {!finished?<><div role="img" aria-label={"Pentagrama en clave de sol, nota en "+(position%2===0?"línea "+(position/2+1):"espacio "+((position+1)/2))+" desde abajo"} style={{height:176,position:"relative",background:"#f6f3e9",borderRadius:12,overflow:"hidden",color:"#17231c",maxWidth:620,margin:"12px auto 18px"}}>
       {[0,1,2,3,4].map(i=><span key={i} style={{position:"absolute",top:35+20*i,left:"7%",right:"7%",height:1.5,background:"#34463b"}}/>)}
-      <span aria-hidden="true" style={{position:"absolute",left:"10%",top:15,fontSize:92,lineHeight:1.2,fontFamily:"serif"}}>𝄞</span>
+      <span aria-hidden="true" style={{position:"absolute",left:"10%",top:35,fontSize:92,lineHeight:1.2,fontFamily:"serif"}}>𝄞</span>
       <span aria-hidden="true" style={{position:"absolute",left:"57%",top:115-position*10-6,width:22,height:14,background:"#17231c",borderRadius:"50%",transform:"rotate(-18deg)"}}/>
       <span aria-hidden="true" style={{position:"absolute",left:position<4?"calc(57% + 20px)":"57%",top:position<4?115-position*10-37:115-position*10,height:38,width:2,background:"#17231c"}}/>
     </div>

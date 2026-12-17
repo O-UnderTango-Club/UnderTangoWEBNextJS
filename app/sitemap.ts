@@ -30,6 +30,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${baseUrl}/recursos-djs-vjs`,
+      changeFrequency: "monthly",
+      priority: 0.82,
+    },
+    {
       url: `${baseUrl}/tienda`,
       changeFrequency: "weekly",
       priority: 0.85,

@@ -94,6 +94,29 @@ export default function UnderTangoTracker() {
   const pathname = usePathname();
   useEffect(() => {
     if (!shouldTrack()) return;
+    const pagePath = window.location.pathname;
+    const measured = pagePath === "/musica/aprender-piano" || pagePath === "/tienda";
+    // Respect browser-level privacy signals for this optional learning analytics.
+    if (measured && (navigator.doNotTrack === "1" ||
+      (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl === true)) return;
+    const pageVisit = id("visit");
+    const currentParams = new URLSearchParams(window.location.search);
+    const limitedParams = new URLSearchParams();
+    for (const key of ["utm_source","utm_medium","utm_campaign","utm_content"]) {
+      const value = currentParams.get(key); if(value) limitedParams.set(key,value.slice(0,200));
+    }
+    const capturedPath = measured ? pagePath + (limitedParams.toString() ? "?" + limitedParams.toString() : "") : pagePath + window.location.search;
+    let capturedReferrer = document.referrer;
+    if (measured && capturedReferrer) {try{capturedReferrer = new URL(capturedReferrer).origin;}catch{capturedReferrer="";}}
+    const destination = pagePath === "/musica/aprender-piano" ? "musica_piano_v1" : "tienda_pulso_v1";
+    let visibleMs = 0, activeSince: number | null = document.visibilityState === "visible" ? performance.now() : null;
+    let maxScroll = 0, lastAction = "page_view", lastCheckpoint = 0;
+    const elapsed = () => Math.round(Math.min(86400000, visibleMs + (activeSince === null ? 0 : Math.max(0, performance.now() - activeSince))));
+    const updateScroll = () => {
+      const height = document.documentElement.scrollHeight;
+      if (height > 0) maxScroll = Math.max(maxScroll, Math.min(100, Math.round((window.scrollY + window.innerHeight) / height * 100)));
+    };
+    updateScroll();
 
     const visitorId = persistentId(localStorage, VISITOR_KEY, "uv");
     const sessionId = persistentId(sessionStorage, SESSION_KEY, "us");
@@ -103,9 +126,10 @@ export default function UnderTangoTracker() {
     const base = () => ({
       visitorId,
       sessionId,
-      path: `${window.location.pathname}${window.location.search}`,
-      referrer: document.referrer || "",
+      path: capturedPath,
+      referrer: capturedReferrer || "",
       ...attribution,
+      ...(measured ? { notes: JSON.stringify({v:2,visit_id:pageVisit,visible_ms:elapsed(),max_scroll:maxScroll,last_action:lastAction}) } : {}),
     });
 
     send({
@@ -118,8 +142,21 @@ export default function UnderTangoTracker() {
       ...base(),
     });
 
+    const recordActivity = (key: string, action = true) => {
+      if (!measured) return;
+      if (action) lastAction = key;
+      updateScroll();
+      send({eventId:id("ue"),event:"shop_activity",destination,
+        intent:pagePath==="/tienda"?"aprender_tango":"",subintent:key,cta:key,...base()});
+    };
     const handleClick = (event: MouseEvent) => {
       const origin = event.target as Element | null;
+      const btn = origin?.closest<HTMLButtonElement>("button");
+      if (measured && btn && pagePath === "/musica/aprender-piano" && btn.closest("#lectura")) {
+        const label = btn.textContent?.trim();
+        if (label === "Ver pista") recordActivity("lectura_hint");
+        else if (label === "Practicar otra vez") recordActivity("lectura_reset");
+      }
       const anchor = origin?.closest<HTMLAnchorElement>("a[href]");
       if (!anchor) return;
 
@@ -128,6 +165,7 @@ export default function UnderTangoTracker() {
       const isWhatsapp = href.includes("wa.me/") || href.includes("whatsapp.com/");
 
       if (!explicitEvent && !isWhatsapp) return;
+      if (measured) lastAction = anchor.dataset.undertangoSubintent || explicitEvent || "whatsapp_click";
 
       send({
         eventId: id("ue"),
@@ -144,15 +182,62 @@ export default function UnderTangoTracker() {
       const key = (event as CustomEvent).detail;
       const music = window.location.pathname === "/musica/aprender-piano";
       if ((!music && window.location.pathname !== "/tienda") || typeof key !== "string" ||
-        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues)|piano_(start|finish)|lectura_(start|finish))$/.test(key)) return;
-      send({
-        eventId: id("ue"), event: "shop_activity", destination: music ? "musica_piano_v1" : "tienda_pulso_v1",
-        intent: music ? "" : "aprender_tango", subintent: key, cta: key, ...base(),
-      });
+        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues)|piano_(start|finish|step_[1-6]|error|reset)|lectura_(start|finish|step_[1-9]|error))$/.test(key)) return;
+      recordActivity(key);
     };
+    let sectionObserver: IntersectionObserver | undefined;
+    if (measured && "IntersectionObserver" in window) {
+      const reading = document.getElementById("lectura");
+      const piano = document.querySelector('[aria-label="Teclado musical de una octava"]')?.closest("section");
+      const pulse = document.querySelector('[data-shop-view="pulso_view"]');
+      const targets: [Element|null|undefined,string][] = [[reading,"lectura_view"],[piano,"piano_view"],[pulse,"pulso_section_view"]];
+      const known = new Map<Element,string>();
+      sectionObserver = new IntersectionObserver(entries => {
+        for (const e of entries) {
+          if (e.isIntersecting && e.intersectionRatio >= .2) {
+            const key = known.get(e.target);
+            if (key) recordActivity(key,false);
+            sectionObserver?.unobserve(e.target);
+          }
+        }
+      }, {threshold:.2});
+      for (const [element,key] of targets) if(element) {known.set(element,key);sectionObserver.observe(element);}
+    }
+    const pause = () => {
+      if(activeSince !== null){visibleMs += Math.max(0,performance.now()-activeSince);activeSince=null;}
+    };
+    const resume = () => {
+      if(activeSince === null && document.visibilityState==="visible") activeSince=performance.now();
+    };
+    const onVisibility = () => {
+      if(document.visibilityState==="hidden"){pause();recordActivity("visit_hidden",false);}
+      else {resume();recordActivity("visit_resume",false);}
+    };
+    const onPageHide = () => {pause();recordActivity("visit_pagehide",false);};
+    const onPageShow = () => {resume();};
+    let timer: number | undefined;
+    if(measured){
+      document.addEventListener("visibilitychange",onVisibility);
+      window.addEventListener("pagehide",onPageHide);
+      window.addEventListener("pageshow",onPageShow);
+      window.addEventListener("scroll",updateScroll,{passive:true});
+      timer=window.setInterval(()=>{
+        const now=elapsed();
+        if(activeSince!==null && now-lastCheckpoint>=14000){lastCheckpoint=now;recordActivity("visit_checkpoint",false);}
+      },15000);
+    }
     document.addEventListener("ut:shop",handleShop);
     document.addEventListener("click", handleClick, true);
     return () => {
+      if (measured){
+        pause();recordActivity("visit_route_exit",false);
+        if(timer!==undefined)window.clearInterval(timer);
+        document.removeEventListener("visibilitychange",onVisibility);
+        window.removeEventListener("pagehide",onPageHide);
+        window.removeEventListener("pageshow",onPageShow);
+        window.removeEventListener("scroll",updateScroll);
+        sectionObserver?.disconnect();
+      }
       document.removeEventListener("ut:shop", handleShop);
       document.removeEventListener("click", handleClick, true);
     };

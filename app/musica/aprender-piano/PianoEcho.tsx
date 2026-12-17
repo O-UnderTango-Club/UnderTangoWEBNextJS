@@ -119,15 +119,16 @@ export default function PianoEcho() {
       return;
     }
     const request = ++requestRef.current; setMic("asking"); setError("");
+    const isHidden = () => document.visibilityState === "hidden";
     let stream: MediaStream | null = null;
     try {
       const ctx = await audioContext();
-      if (requestRef.current !== request || document.visibilityState === "hidden") return;
+      if (requestRef.current !== request || isHidden()) return;
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
         video: false,
       });
-      if (requestRef.current !== request || document.visibilityState === "hidden") {
+      if (requestRef.current !== request || isHidden()) {
         stream.getTracks().forEach(t => t.stop()); return;
       }
       streamRef.current = stream;

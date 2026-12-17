@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Header from "../../components/header";
 import Footer from "../../components/footer";
-import Pulso from "../../tienda/Pulso";
+import MusicHelp from "../MusicHelp";
 import Piano from "./Piano";
 import Notation from "./Notation";
 
 export const metadata: Metadata = {
   title: "Aprendé a leer partituras y tocá piano | Pablo Cieslik",
-  description: "Practicá lectura de partituras, pulso y tus primeras notas. Ejercicios interactivos gratuitos para comenzar a leer música, sin instrumento ni registro.",
+  description: "Practicá lectura de partituras y tus primeras notas, sin cronómetro. Ejercicios interactivos gratuitos para comenzar a leer música, sin instrumento ni registro.",
   alternates: {canonical:"/musica/aprender-piano"},
 };
 export default function Page(){
@@ -19,11 +19,12 @@ export default function Page(){
         <h1 style={{fontSize:"clamp(2.5rem,6vw,4.5rem)",lineHeight:1.08,fontWeight:400,margin:"12px 0"}}>Empezá a leer partituras en 7 días.</h1>
         <p style={{fontSize:"clamp(1rem,2.3vw,1.3rem)",color:"#c9ddcf"}}>Un objetivo concreto: reconocer las notas de la clave de sol, relacionarlas con el teclado y ganar fluidez practicando un rato cada día. Empezá gratis, sin necesidad de tener un instrumento.</p>
       </div>
-      <div style={{background:"#182c22",borderLeft:"3px solid #a6f1ce",borderRadius:8,padding:"14px 18px",marginBottom:24}}><strong>Pablo Cieslik</strong> · Compositor, pianista y docente. Director de Ø UnderTango Club. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>.</div>
+      <div style={{background:"#182c22",borderLeft:"3px solid #a6f1ce",borderRadius:8,padding:"14px 18px",marginBottom:24}}><strong>Pablo Cieslik</strong> · Compositor, pianista y docente. Director de Ø UnderTango Club. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>. <a href="#ayuda-musical" style={{color:"#a6f1ce",marginLeft:8}}>¿Dudas? WhatsApp</a></div>
       <p style={{color:"#a8c4b4",fontSize:13,marginBottom:16}}>Para mejorar los ejercicios, registramos estadísticas de uso con un identificador de visita: tiempo con la página visible, avance y clics. No grabamos tu pantalla, audio ni respuestas textuales. Respetamos Global Privacy Control y Do Not Track.</p>
       <Notation/>
       <Piano/>
-      <Pulso music/>
+      <MusicHelp topic="piano"/>
+      <div style={{margin:"24px 0",padding:"18px",border:"1px solid #456453",borderRadius:12,color:"#c9ddcf"}}><strong>¿Querés usar esas notas para crear música?</strong><p style={{margin:"6px 0 10px"}}>Inventá tu primera melodía y convertí una pequeña idea en una composición.</p><a data-undertango-event="subintent_click" data-undertango-subintent="piano_to_compose" data-undertango-destination="/musica/componer-sin-instrumentos" href="/musica/componer-sin-instrumentos" style={{color:"#a6f1ce",fontWeight:700}}>Componé sin instrumentos · gratis</a></div>
       <section style={{borderTop:"1px solid #456453",paddingTop:24,marginTop:30}}>
         <h2 style={{fontSize:26}}>¿Qué te gustaría aprender después?</h2>
         <p style={{color:"#c9ddcf"}}>Estamos creando más material. Contanos por correo si te interesa el piano, leer música, los acordes o entrenar el oído.</p>

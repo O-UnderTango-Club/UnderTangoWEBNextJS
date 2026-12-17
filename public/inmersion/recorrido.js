@@ -1,6 +1,6 @@
 "use strict";
 (()=>{
-const $=s=>document.getElementById(s),cv=$('view'),panel=$('panel'),content=$('content'),out=$('outside'),params=new URLSearchParams(location.search);
+let cv=document.getElementById('view');const $=s=>document.getElementById(s),panel=$('panel'),content=$('content'),out=$('outside'),params=new URLSearchParams(location.search);
 const en=(params.get('lang')||navigator.language).startsWith('en'),T=(a,b)=>en?b:a;
 document.documentElement.lang=en?'en':'es';
 const names=T(['Órganon','Literatura','Poesía','Ensayos','Visuales','Teatro','Música','Comunidad','UnderTango','El mapa'],['Organon','Literature','Poetry','Essays','Visuals','Theatre','Music','Community','UnderTango','The map']);
@@ -54,7 +54,7 @@ const log=T([
 ]);
 const colors=['#ffe1a4','#83eeff','#ffa7bd','#b9f9bc'];
 let world,active=9,dir=8,hit=8,wallRoom=0,ink=0,timer,since=0,held=new Set(),drag=null,token='',seq=0;
-try{world=createWorld(cv,names,dept,questions,en)}catch(e){console.error(e)}
+try{world=createWorld(cv,names,dept,questions,en)}catch(e){console.warn(e);const fresh=cv.cloneNode();cv.replaceWith(fresh);cv=fresh;world=createWorld(cv,names,dept,questions,en,true)}
 function hint(s){clearTimeout(timer);$('hint').style.opacity=1;$('hint').textContent=s;timer=setTimeout(()=>$('hint').style.opacity=0,5700)}
 function add(tag,txt,box=content,cls=''){let e=document.createElement(tag);e.textContent=txt;e.className=cls;box.append(e);return e}
 function btn(txt,fn,box=content,cls=''){let e=add('button',txt,box,cls);e.type='button';e.onclick=fn;return e}
@@ -180,7 +180,7 @@ function action(h=hit){
  detail(active)
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;$('sky').onclick=sky;$('enter').onclick=()=>action();$('pen').onclick=()=>notes(active);$('close').onclick=close;
-$('map').textContent=T('Mapa','Map');$('sky').textContent=T('✧ Cielo','✧ Sky');$('lang').textContent=T('EN','ES');$('lang').onclick=()=>{let url=new URL(location.href);url.searchParams.set('lang',T('en','es'));if(active!==9)url.searchParams.set('sala',active);location.assign(url.href)};
+$('map').textContent=T('Mapa','Map');$('sky').textContent=T('✧ Cielo','✧ Sky');$('lang').textContent=T('EN','ES');$('lang').onclick=()=>{let url=new URL(location.href);url.searchParams.set('lang',T('en','es'));if(active!==9)url.searchParams.set('sala',active);else url.searchParams.delete('sala');location.assign(url.href)};
 panel.onclose=()=>{seq++;wallRoom=0};
 panel.addEventListener('click',e=>{let r=panel.getBoundingClientRect();if(e.target===panel&&(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom))close()});
 window.onblur=stop;document.onvisibilitychange=()=>{if(document.hidden){stop();if(out.open)out.close();cameraOff()}};

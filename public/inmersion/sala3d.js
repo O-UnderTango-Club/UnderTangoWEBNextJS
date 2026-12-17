@@ -1,8 +1,8 @@
 "use strict";
 // A continuous octagonal plan. Coordinates are in metres, +Z is forward.
-function createWorld(cv,labels,departments,questions,en){
- const gl=cv.getContext('webgl',{alpha:false,antialias:true});
- if(!gl) return null;
+function createWorld(cv,labels,departments,questions,en,forceCPU=false){
+ const gl=!forceCPU&&cv.getContext('webgl',{alpha:false,antialias:true});
+ 
  const {cos,sin,PI,sqrt,abs,max,min}=Math, A=PI/4,H=5.4,R=6,W=R*Math.tan(A/2),D=15;
  const order=[8,2,3,4,1,7,6,5], inks=['#ffe1a4','#83eeff','#ffa7bd','#b9f9bc'];
  const palette=['','#e8bd88','#64dbff','#e3bcff','#ffaf6c','#fe8691','#69ffe7','#bfc9ff','#ffd387','#b4e5ff'];
@@ -30,14 +30,15 @@ function createWorld(cv,labels,departments,questions,en){
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
   gl.bindAttribLocation(p,0,'point');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
  }
- const sky=program('attribute vec2 point; varying vec2 ray;uniform vec2 field; void main(){ray=point*field;gl_Position=vec4(point,.99,1.);}',
+ const sky=gl&&program('attribute vec2 point; varying vec2 ray;uniform vec2 field; void main(){ray=point*field;gl_Position=vec4(point,.99,1.);}',
  'varying vec2 ray;uniform vec4 gaze;uniform sampler2D img;void main(){float y=ray.y*gaze.w+gaze.z;float z=gaze.w-ray.y*gaze.z;vec2 uv=vec2(fract(.25+gaze.x+atan(ray.x,z)*.15915494),.5-atan(y,length(vec2(ray.x,z)))*.31831);uv.y=clamp(uv.y*.52,0.,.13);gl_FragColor=vec4(texture2D(img,uv).rgb*.96,1.);}');
- const scene=program('attribute vec3 point;attribute vec2 uv;varying vec2 st;varying vec3 rel;uniform vec3 eye;uniform vec4 spin;uniform vec2 field;uniform float flip;void main(){vec3 p=point*vec3(1.,flip,1.)-eye;rel=p;float x=p.x*spin.y-p.z*spin.x;float z=p.z*spin.y+p.x*spin.x;float y=p.y*spin.w-z*spin.z;float d=z*spin.w+p.y*spin.z;gl_Position=vec4(x/field.x,y/field.y,d*1.002-.08,d);st=uv;}',
+ const scene=gl&&program('attribute vec3 point;attribute vec2 uv;varying vec2 st;varying vec3 rel;uniform vec3 eye;uniform vec4 spin;uniform vec2 field;uniform float flip;void main(){vec3 p=point*vec3(1.,flip,1.)-eye;rel=p;float x=p.x*spin.y-p.z*spin.x;float z=p.z*spin.y+p.x*spin.x;float y=p.y*spin.w-z*spin.z;float d=z*spin.w+p.y*spin.z;gl_Position=vec4(x/field.x,y/field.y,d*1.002-.08,d);st=uv;}',
  'varying vec2 st;varying vec3 rel;uniform sampler2D img; uniform float ground;uniform float flip;void main(){vec4 c=texture2D(img,st);if(c.a<.04)discard; float fade=smoothstep(6.,28.,length(rel));vec3 rgb=mix(c.rgb,vec3(.027,.061,.112),fade*.66);if(flip<0.)rgb*=.62; if(ground>0.)c.a=mix(.95,.55,pow(1.-abs(normalize(rel).y),1.3));gl_FragColor=vec4(rgb,c.a);}');
- function pack(values){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return b}
+ function pack(values){if(!gl)return values;let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return b}
  const screen=pack([-1,-1,1,-1,-1,1,1,1]);
- const loc=(p,n)=>gl.getUniformLocation(p,n),uv=gl.getAttribLocation(scene,'uv');
+ const loc=(p,n)=>gl.getUniformLocation(p,n),uv=gl&&gl.getAttribLocation(scene,'uv');
  function upload(k,c){
+  if(!gl){tex[k]={w:c.width,h:c.height,data:new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)};dirty=true;return}
   if(!tex[k])tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[k]);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -46,7 +47,7 @@ function createWorld(cv,labels,departments,questions,en){
   if(!(c.width&(c.width-1))&&!(c.height&(c.height-1))){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
   dirty=true
  }
- function art(k,w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;let g=c.getContext('2d');g.textAlign='center';fn(g,w,h);upload(k,c);c.width=c.height=1}
+ function art(k,w,h,fn){let c=document.createElement('canvas');let f=(!gl&&h===1024) ? .625 : 1;c.width=w*f;c.height=h*f;let g=c.getContext('2d');g.scale(f,f);g.textAlign='center';fn(g,w,h);upload(k,c);c.width=c.height=1}
  function quad(k,a,l,r,b,t,z,z2=z,hit=null){
   const world=(x,y,d,u,v)=>[x*cos(a)+d*sin(a),y,d*cos(a)-x*sin(a),u,v];
   const q=[world(l,b,z,0,1),world(r,b,z2,1,1),world(l,t,z,0,0),world(r,t,z2,1,0)];
@@ -80,7 +81,7 @@ function createWorld(cv,labels,departments,questions,en){
   g.fillStyle='#07112355';g.fillRect(0,0,w,h);
   g.beginPath();g.moveTo(165,h);g.arc(512,533,347,PI,2*PI);g.lineTo(859,h);
   g.lineWidth=32;g.strokeStyle='#081527';g.stroke();g.strokeStyle=hue(i);g.lineWidth=6;g.shadowColor=hue(i);g.shadowBlur=20;g.stroke();
-  g.shadowBlur=0;g.globalCompositeOperation='destination-out';g.fill();g.globalCompositeOperation='source-over';
+  g.shadowBlur=0;g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill();g.globalCompositeOperation='source-over';
   for(let x of [24,41,148,876,983,1000]){g.fillStyle='#ebbd73';g.fillRect(x,366,3,658)}
   g.fillStyle='#040e1efe';g.beginPath();g.arc(512,100,96,0,PI*2);g.fill();
   circle(g,512,100,93,'#ffd887',5);circle(g,512,100,82,hue(i),2);title(g,i,512,143,130,139,hue(i));
@@ -167,8 +168,84 @@ function createWorld(cv,labels,departments,questions,en){
   if(result==='sky'&&vy<.49)return null;
   return result
  }
+ 
+ // Software path: project the same meshes, clip at the near plane, interpolate UV
+ // in perspective, and depth-test the fragments. Works without GPU acceleration.
+ const cpu=gl?null:cv.getContext('2d',{alpha:false});
+ let pixels,depth;
+ function raster(){
+  const scale=min(1,Math.sqrt(585000/(innerWidth*innerHeight))),width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
+  if(!pixels||width!==cv.width||height!==cv.height){
+   cv.width=width;cv.height=height;pixels=cpu.createImageData(width,height);depth=new Float32Array(width*height)
+  }
+  const pix=new Uint32Array(pixels.data.buffer),{x,z,yaw,pitch}=pos,[fx,fy]=fields(),cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);
+  const mx=width/2,my=height/2,sc=mx/fx,eye=1.7+.017*sin(step),sky=tex.sky;
+  depth.fill(0);pix.fill(0xff180904);
+  if(sky){
+   const sw=sky.w,sh=sky.h;
+   for(let y=0;y<height;y++){
+    const v=(my-y-.5)/sc,vy=sp+v*cp,vz=cp-v*sp;
+    if(vy<.115)break;
+    for(let x=0;x<width;x++){
+     let side=(x-mx+.5)/sc,tx=(.25+(yaw+Math.atan2(side,vz))/(2*PI)),ty=(.5-Math.atan2(vy,sqrt(side*side+vz*vz))/PI)*.52;
+     pix[y*width+x]=sky.data[(min(.129,ty)*sh|0)*sw+((tx-Math.floor(tx))*sw|0)]
+    }
+   }
+  }
+  function triangle(a,b,c,texture,flip){
+   let [ax,ay,ad,au,av]=a,[bx,by,bd,bu,bv]=b,[cx,cy,cd,cu,cv]=c;
+   let xmin=max(0,Math.floor(min(ax,bx,cx))),xmax=min(width,Math.ceil(max(ax,bx,cx)));
+   let ymin=max(0,Math.floor(min(ay,by,cy))),ymax=min(height,Math.ceil(max(ay,by,cy)));
+   if(xmin>=xmax||ymin>=ymax)return;
+   const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(abs(det)<.0001)return;
+   const ux=(by-cy)/det,uy=(cx-bx)/det,vx=(cy-ay)/det,vy=(ax-cx)/det;
+   let tw=texture.w,th=texture.h,src=texture.data;
+   for(let j=ymin;j<ymax;j++){
+    let u=ux*(xmin+.5-cx)+uy*(j+.5-cy),v=vx*(xmin+.5-cx)+vy*(j+.5-cy),p=j*width+xmin;
+    for(let k=xmin;k<xmax;k++,p++,u+=ux,v+=vx){
+     let w=1-u-v;if(u<-.000001||v<-.000001||w<-.000001)continue;
+     let d=ad*u+bd*v+cd*w;if(d<=depth[p])continue;
+     let s=clamp(((au*u+bu*v+cu*w)*tw/d)|0,0,tw-1),t=clamp(((av*u+bv*v+cv*w)*th/d)|0,0,th-1);
+     let col=src[t*tw+s];if((col>>>24)<110)continue;
+     pix[p]=flip<0?(((col>>>1)&0x7f7f7f)|0xff000000):col;depth[p]=d;
+    }
+   }
+  }
+  function surfacesCPU(flip){
+   for(const [k,vertices] of facets){
+    let poly=[];
+    for(let idx of [0,5,15,10]){
+     let dx=vertices[idx]-x,dy=vertices[idx+1]*flip-eye,dz=vertices[idx+2]-z,fwd=dz*cy+dx*sy;
+     poly.push([dx*cy-dz*sy,dy*cp-fwd*sp,dy*sp+fwd*cp,vertices[idx+3],vertices[idx+4]])
+    }
+    let cut=[];
+    for(let j=0;j<4;j++){
+     let a=poly[j],b=poly[(j+1)%4],front=a[2]>.055;
+     if(front)cut.push(a);
+     if(front!==(b[2]>.055)){let f=(.055-a[2])/(b[2]-a[2]);cut.push(a.map((n,i)=>n+(b[i]-n)*f))}
+    }
+    if(cut.length<3)continue;
+    let p=cut.map(([u,v,d,s,t])=>[mx+sc*u/d,my-sc*v/d,1/d,s/d,t/d]);
+    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],tex[k],flip)
+   }
+  }
+  if(pitch<.9)surfacesCPU(-1);
+  const fl=tex.floor;
+  for(let j=0;j<height;j++){
+   const v=(my-j-.5)/sc,vy=sp+v*cp;if(vy>=0)continue;
+   const d=-eye/vy,fwd=d*(cp-v*sp);
+   for(let i=0;i<width;i++){
+    const side=d*(i-mx+.5)/sc,tx=((x+side*cy+fwd*sy)/44+.5)*fl.w,ty=((z-side*sy+fwd*cy)/44+.5)*fl.h;
+    if(tx<0||ty<0||tx>=fl.w||ty>=fl.h)continue;
+    let p=j*width+i,col=fl.data[(ty|0)*fl.w+(tx|0)],ref=pix[p];
+    pix[p]=0xff000000|((((col>>>2)&0x3f3f3f)*3)+((ref>>>2)&0x3f3f3f));depth[p]=1/d
+   }
+  }
+  surfacesCPU(1);cpu.putImageData(pixels,0,0)
+ }
+
  function draw(){
-  if(!dirty)return;dirty=false;
+  if(!dirty)return;dirty=false;if(!gl){raster();return}
   let scale=min(devicePixelRatio||1,1.65,1700/innerWidth,1550/innerHeight);
   let width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
   if(cv.width!==width||cv.height!==height){cv.width=width;cv.height=height}
@@ -189,7 +266,7 @@ function createWorld(cv,labels,departments,questions,en){
   gl.uniform1f(mirror,1);gl.uniform1f(base,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);face('floor',pavement);
   gl.disable(gl.BLEND);gl.uniform1f(base,0);for(let q of facets)face(...q);gl.disableVertexAttribArray(uv)
  }
- function picture(img){source=img;let n=min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE),img.width);art('sky',n,n/2,g=>g.drawImage(img,0,0,n,n/2));surfaces();dirty=true}
+ function picture(img){source=img;let n=min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):2048,img.width);art('sky',n,n/2,g=>g.drawImage(img,0,0,n,n/2));surfaces();dirty=true}
  construct();panorama=new Image();panorama.onload=()=>{picture(panorama);const big=new Image();big.onload=()=>picture(big);big.src='/inmersion/sala.webp'};panorama.src='/inmersion/inicio.webp';
  return {pos,go,aim,walk,draw,wall,invalidate:()=>dirty=true,where:()=>{let {i,v}=room(pos.x,pos.z);return v>R?i:9},direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

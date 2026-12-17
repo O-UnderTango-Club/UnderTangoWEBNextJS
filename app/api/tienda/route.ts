@@ -11,10 +11,10 @@ const COOKIE = "__Host-ut-shop-test";
 const TTL = 60 * 60 * 24;
 const NO_CACHE = {
   "Cache-Control": "private, no-store, max-age=0",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "same-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, nofollow",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://www.mercadopago.com.ar; base-uri 'none'; frame-ancestors 'none'",
 };
 
 type Receipt = { id: string; reference: string; expiresAt: number };
@@ -112,7 +112,11 @@ export async function POST(request: NextRequest) {
       }),
       cache: "no-store", signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) return html(502, "No se pudo crear la orden", "Mercado Pago no confirmó una orden de prueba. Intentá nuevamente.");
+    if (!response.ok) {
+      // Diagnóstico mínimo: nunca se registra el cuerpo, la cabecera Authorization ni credenciales.
+      console.warn("MP sandbox order creation rejected", { status: response.status });
+      return html(502, "No se pudo crear la orden", "Mercado Pago no confirmó una orden de prueba. Intentá nuevamente.");
+    }
     const order = await response.json() as Order;
     if (!order.id || !/^ORDTST[A-Z0-9]{12,80}$/.test(order.id) || !order.checkout_url) {
       return html(502, "Orden no válida", "No se detectó una orden del entorno de prueba. No se redirigirá a ningún cobro.");

@@ -50,7 +50,7 @@ function unseal(token: string, value?: string): Receipt | null {
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
   const expected = mac(token, payload);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  if (!/^[A-Za-z0-9_-]{43}$/.test(sig) || sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const r = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Receipt;
     if (!/^ORDTST[A-Z0-9]{12,80}$/.test(r.id) || !/^ut-test-[a-f0-9-]{36}$/.test(r.reference)) return null;

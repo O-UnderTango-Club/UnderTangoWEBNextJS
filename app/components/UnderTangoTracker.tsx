@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { isAcademiaHost, isAcademiaPath } from "../../src/lib/academia-routing";
 
@@ -78,8 +79,7 @@ function send(payload: Record<string, string>) {
 
   if (navigator.sendBeacon) {
     const blob = new Blob([json], { type: "application/json" });
-    navigator.sendBeacon("/api/undertango/event", blob);
-    return;
+    if(navigator.sendBeacon("/api/undertango/event", blob)) return;
   }
 
   void fetch("/api/undertango/event", {
@@ -91,12 +91,14 @@ function send(payload: Record<string, string>) {
 }
 
 export default function UnderTangoTracker() {
+  const pathname = usePathname();
   useEffect(() => {
     if (!shouldTrack()) return;
 
     const visitorId = persistentId(localStorage, VISITOR_KEY, "uv");
     const sessionId = persistentId(sessionStorage, SESSION_KEY, "us");
     const attribution = getAttribution();
+    if (window.location.hostname.endsWith(".vercel.app")) attribution.utmSource = "ut_preview";
 
     const base = () => ({
       visitorId,
@@ -138,9 +140,22 @@ export default function UnderTangoTracker() {
       });
     };
 
+    const handleShop = (event: Event) => {
+      const key = (event as CustomEvent).detail;
+      if (window.location.pathname !== "/tienda" || typeof key !== "string" ||
+        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues))$/.test(key)) return;
+      send({
+        eventId: id("ue"), event: "shop_activity", destination: "tienda_pulso_v1",
+        intent: "aprender_tango", subintent: key, cta: key, ...base(),
+      });
+    };
+    document.addEventListener("ut:shop",handleShop);
     document.addEventListener("click", handleClick, true);
-    return () => document.removeEventListener("click", handleClick, true);
-  }, []);
+    return () => {
+      document.removeEventListener("ut:shop", handleShop);
+      document.removeEventListener("click", handleClick, true);
+    };
+  }, [pathname]);
 
   return null;
 }

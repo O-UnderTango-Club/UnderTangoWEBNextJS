@@ -117,7 +117,7 @@ export default function PartiturasBandoneonPage() {
               <p className={styles.price}>$ 18.000 <span>ARS</span></p>
               {checkoutUrl ? (
                 <>
-                  <a className={styles.primary} href={checkoutUrl}>Comprar con Mercado Pago <span aria-hidden="true">↗</span></a>
+                  <a className={styles.primary} data-undertango-event="subintent_click" data-undertango-intent="aprender_tango" data-undertango-subintent="partitura_mp" data-undertango-destination="mercado_pago" href={checkoutUrl}>Comprar con Mercado Pago <span aria-hidden="true">↗</span></a>
                   <p className={styles.checkoutStatus}>
                     Después de pagar, mandanos el número de operación y el correo donde querés recibir el pack a{" "}
                     <a className={styles.textLink} href="mailto:undertangoclub@gmail.com?subject=Entrega%20del%20pack%20de%20bandone%C3%B3n">undertangoclub@gmail.com</a>.

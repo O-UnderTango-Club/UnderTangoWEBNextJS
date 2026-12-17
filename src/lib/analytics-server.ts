@@ -2,7 +2,7 @@
 type Source = "undertango" | "aprende";
 
 const events: Record<Source, Set<string>> = {
-  undertango: new Set(["page_view", "intent_click", "subintent_click", "whatsapp_click"]),
+  undertango: new Set(["page_view", "intent_click", "subintent_click", "shop_activity", "whatsapp_click"]),
   aprende: new Set(["page_view", "download_click", "form_click", "whatsapp_click", "profile_submit", "offer_sent", "payment"]),
 };
 const intents = new Set(["ver_tango", "aprender_tango", "contratar_show"]);

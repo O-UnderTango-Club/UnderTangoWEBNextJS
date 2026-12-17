@@ -3,10 +3,11 @@ import Header from "../../components/header";
 import Footer from "../../components/footer";
 import Pulso from "../../tienda/Pulso";
 import Piano from "./Piano";
+import Notation from "./Notation";
 
 export const metadata: Metadata = {
-  title: "Aprendé música y piano desde cero | Ø UnderTango Club",
-  description: "Dos prácticas interactivas y gratuitas para empezar a desarrollar tu oído, tu pulso y tocar tus primeras notas. Sin instrumento ni registro.",
+  title: "Aprendé a leer partituras y tocá piano | Pablo Cieslik",
+  description: "Practicá lectura de partituras, pulso y tus primeras notas. Ejercicios interactivos gratuitos para comenzar a leer música, sin instrumento ni registro.",
   alternates: {canonical:"/musica/aprender-piano"},
 };
 export default function Page(){
@@ -14,11 +15,13 @@ export default function Page(){
     <div style={{maxWidth:920,margin:"0 auto"}}>
       <div style={{maxWidth:730,marginBottom:32}}>
         <p style={{color:"#a6e4c3",fontSize:14,letterSpacing:".08em"}}>Ø UnderTango Club · Formación musical</p>
-        <h1 style={{fontSize:"clamp(2.5rem,6vw,4.5rem)",lineHeight:1.08,fontWeight:400,margin:"12px 0"}}>Aprendé música y piano desde cero.</h1>
-        <p style={{fontSize:"clamp(1rem,2.3vw,1.3rem)",color:"#c9ddcf"}}>Empezá por el pulso y tus primeras notas. Dos prácticas gratis, sin registro y sin necesidad de tener un instrumento.</p>
+        <h1 style={{fontSize:"clamp(2.5rem,6vw,4.5rem)",lineHeight:1.08,fontWeight:400,margin:"12px 0"}}>Empezá a leer partituras en 7 días.</h1>
+        <p style={{fontSize:"clamp(1rem,2.3vw,1.3rem)",color:"#c9ddcf"}}>Un objetivo concreto: reconocer las notas de la clave de sol, relacionarlas con el teclado y ganar fluidez practicando un rato cada día. Empezá gratis, sin necesidad de tener un instrumento.</p>
       </div>
-      <Pulso music/>
+      <div style={{background:"#182c22",borderLeft:"3px solid #a6f1ce",borderRadius:8,padding:"14px 18px",marginBottom:24}}><strong>Pablo Cieslik</strong> · Compositor, pianista y docente. Director de Ø UnderTango Club. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>.</div>
+      <Notation/>
       <Piano/>
+      <Pulso music/>
       <section style={{borderTop:"1px solid #456453",paddingTop:24,marginTop:30}}>
         <h2 style={{fontSize:26}}>¿Qué te gustaría aprender después?</h2>
         <p style={{color:"#c9ddcf"}}>Estamos creando más material. Contanos por correo si te interesa el piano, leer música, los acordes o entrenar el oído.</p>

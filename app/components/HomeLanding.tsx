@@ -14,7 +14,7 @@ export function LanguageButtons(){
   return <div className={styles.language} role="group" aria-label={t("Idiomas")}>{([["es","ES","Español"],["en","EN","English"],["pt","PT","Português"]] as const).map(([code,label,name])=><button key={code} type="button" onClick={()=>change(code)} aria-pressed={language===code} aria-label={name} lang={code}><Flag code={code}/><span>{label}</span></button>)}</div>;
 }
 export default function HomeLanding(){
-  const {t}=useHomeLanguage();
+  const {t,language}=useHomeLanguage();
   const [open,setOpen]=useState<"shows"|"classes"|null>(null);
   const toggle=(key:"shows"|"classes")=>setOpen(current=>current===key?null:key);
   const isControl=(target: EventTarget)=>target instanceof Element && Boolean(target.closest("a, button"));
@@ -65,6 +65,7 @@ export default function HomeLanding(){
           {open==="classes" && <div id="home-classes-options" className={styles.options}>
             <a href="/clasesGrupales#argentina" aria-label={t("Ver actividades en Argentina")}><span>🇦🇷 {t("Argentina · Puerto Iguazú")}<small>La Estación · {t("Domingos · 20:00")}</small></span><span aria-hidden="true">↗</span></a>
             <a href="/clasesGrupales#brasil" aria-label={t("Ver actividades en Brasil")}><span>🇧🇷 {t("Brasil · Foz do Iguaçu")}<small>Gaia Apometria · {t("Domingos · 16:00–17:00")}</small></span><span aria-hidden="true">↗</span></a>
+            <a href="/tienda" data-undertango-event="subintent_click" data-undertango-intent="aprender_tango" data-undertango-subintent="tienda_inicio" data-undertango-destination="/tienda"><span>{language==="en"?"Practice solo":language==="pt"?"Pratique sem par":"Practicá sin pareja"}<small>{language==="en"?"Tango in 7 Days · PDF":"Tango en 7 días · PDF ES/EN"}</small></span><span aria-hidden="true">↗</span></a>
             <a href="https://83.undertangoclub.com/academia/tango"><span>{t("Más información")}</span><span aria-hidden="true">↗</span></a>
           </div>}
         </div>

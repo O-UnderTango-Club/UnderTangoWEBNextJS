@@ -1,3 +1,4 @@
+import Pulso, { Feedback } from "./Pulso";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -36,8 +37,9 @@ export default function TiendaPage() {
             <h1 style={{ fontSize: "clamp(2.5rem, 6vw, 4.5rem)", lineHeight: 1.09, fontWeight: 400, marginBottom: "12px" }}>Tienda digital</h1>
             <p style={{ fontFamily: sans, fontSize: "clamp(1rem, 2vw, 1.2rem)", color: "#c3d6cb", marginBottom: 0 }}>Material original para aprender, practicar y disfrutar del tango. / Original resources to learn, practice and enjoy tango.</p>
           </div>
+          <Pulso />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "24px" }}>
-            <article style={card}>
+            <article id="guia" style={{ ...card, scrollMarginTop: 110 }}>
               <div style={{ height: "300px", display: "grid", placeItems: "center", padding: "24px", background: "linear-gradient(125deg, #101d19, #244a36)" }}>
                 <Image src={cover} alt="Portada de Tango en 7 días / Tango in 7 Days" width={297} height={420} unoptimized style={{ width: "auto", height: "100%", maxHeight: "252px", objectFit: "contain", boxShadow: "0 12px 24px #0008", borderRadius: "3px" }} />
               </div>
@@ -47,8 +49,9 @@ export default function TiendaPage() {
                 <p style={detail}>Siete prácticas sencillas para comenzar a bailar y explorar el abrazo, el equilibrio y la musicalidad. / Seven simple practices to get started.</p>
                 <div style={{ flex: 1 }} />
                 <p style={price}>Desde USD 3</p>
-                <a style={buy} href="https://ko-fi.com/s/2505bc2809" target="_blank" rel="noopener noreferrer">Comprar PDF · PayPal / Buy PDF</a>
+                <a data-shop-view="guia_offer" style={buy} data-undertango-event="subintent_click" data-undertango-intent="aprender_tango" data-undertango-subintent="guia_kofi" data-undertango-destination="ko-fi.com/s/2505bc2809" href="https://ko-fi.com/s/2505bc2809" target="_blank" rel="noopener noreferrer">Comprar PDF · PayPal / Buy PDF</a>
                 <p style={{ ...detail, margin: "13px 0 0", fontSize: ".82rem" }}>Descarga automática mediante Ko-fi. / Instant download via Ko-fi. Mercado Pago para esta guía todavía no está habilitado.</p>
+                <Feedback />
               </div>
             </article>
             <article style={card}>
@@ -61,7 +64,7 @@ export default function TiendaPage() {
                 <p style={detail}>Pack de práctica para bandoneón: partitura completa, grabación de referencia y pista de acompañamiento sin bandoneón.</p>
                 <div style={{ flex: 1 }} />
                 <p style={price}>ARS 18.000</p>
-                <Link href="/partituras-para-bandoneon" style={buy}>Escuchar muestra y ver detalles</Link>
+                <Link data-undertango-event="subintent_click" data-undertango-intent="aprender_tango" data-undertango-subintent="partitura_ficha" data-undertango-destination="/partituras-para-bandoneon" href="/partituras-para-bandoneon" style={buy}>Escuchar muestra y ver detalles</Link>
                 <p style={{ ...detail, margin: "13px 0 0", fontSize: ".82rem" }}>Mercado Pago desde la ficha del pack. Entrega por correo tras confirmar el pago.</p>
               </div>
             </article>

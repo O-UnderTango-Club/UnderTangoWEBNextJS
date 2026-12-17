@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   title:"Componé tu primera canción sin instrumentos | Pablo Cieslik",
   description:"Creá una melodía con cuatro notas, transformala y armá una primera composición sin saber tocar un instrumento. Taller gratuito, sin cronómetro, con acompañamiento humano.",
   alternates:{canonical:"/musica/componer-sin-instrumentos"},
-  openGraph:{title:"Componé tu primera canción sin instrumentos",description:"Inventá cuatro notas, transformalas y construí tu primera idea musical. Taller gratuito, sin registro ni cronómetro.",url:"/musica/componer-sin-instrumentos",images:[{url:"/marca/esmeralda-social.jpg",width:600,height:600,alt:"Ø UnderTango Club · Formación musical"}]}
+  openGraph:{title:"Componé tu primera canción sin instrumentos",description:"Inventá cuatro notas, transformalas y construí tu primera idea musical. Taller gratuito, sin registro ni cronómetro.",url:"/musica/componer-sin-instrumentos",images:[{url:"/musica/portadas/componer-v1",width:1200,height:630,alt:"Componé tu primera canción. Sin instrumentos. Con Pablo Cieslik."}]},
+  twitter:{card:"summary_large_image",title:"Componé tu primera canción sin instrumentos",description:"Taller gratuito de música, a tu ritmo.",images:["/musica/portadas/componer-v1"]}
 };
 export default function Page(){
   return <><Header/><main className="ut-music-learning" lang="es-AR" style={{background:"radial-gradient(ellipse at top,#254938,#111c17 50%,#0a100d)",color:"#f5f3ec",minHeight:"90vh",padding:"clamp(110px,14vw,155px) 5% 70px",fontFamily:"var(--font-undertango-sans),Arial,sans-serif",lineHeight:1.55}}>

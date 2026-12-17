@@ -74,7 +74,7 @@ export default function Composer(){
       <h2>Inventá cuatro notas.</h2>
       <p>Una melodía puede empezar con una idea muy chiquita. Cantá, tarareá o imaginá una frase, o elegí cuatro notas de los botones. Podés repetir una nota.</p>
       {noteRow(motif)}
-      <div className="cm-candidates">{notes.map(n=><button type="button" key={n} disabled={motif.length===4} style={{background:palette[n]}} onClick={()=>{add(n);void play([n],"nota");}} aria-label={"Agregar "+n}>{n}</button>)}</div>
+      <div className="cm-candidates">{notes.map(n=><button type="button" key={n} disabled={motif.length===4} style={{background:palette[n]}} onClick={()=>add(n)} aria-label={"Agregar "+n}>{n}</button>)}</div>
       <div className="cm-row">{listen(motif,"A","Escuchar mi frase")}<button type="button" className="cm-secondary" disabled={!motif.length} onClick={()=>{stop();setMotif(m=>m.slice(0,-1));}}>Deshacer</button><button type="button" className="cm-primary" disabled={motif.length!==4} onClick={advance}>Continuar</button></div>
     </>}
     {step===2&&<>
@@ -82,15 +82,15 @@ export default function Composer(){
       <p>Una pequeña variación ya crea música nueva. Conservá las tres primeras notas y cambiá la última. Elegí un final diferente.</p>
       <strong>Tu frase A</strong>{noteRow(motif)}
       <strong>Tu variación A' </strong>{noteRow(end?variant:motif.slice(0,3))}
-      <div className="cm-candidates">{notes.map(n=><button type="button" key={n} disabled={n===motif[3]} aria-pressed={n===end} aria-label={"Elegir final "+n} style={{background:palette[n]}} onClick={()=>{setEnd(n);void play([...motif.slice(0,3),n],"variacion");}}>{n}</button>)}</div>
+      <div className="cm-candidates">{notes.map(n=><button type="button" key={n} disabled={n===motif[3]} aria-pressed={n===end} aria-label={"Elegir final "+n} style={{background:palette[n]}} onClick={()=>setEnd(n)}>{n}</button>)}</div>
       <div className="cm-row">{listen(motif,"A","Escuchar original")}{listen(variant,"A'","Escuchar variación")}<button type="button" className="cm-primary" disabled={!end} onClick={advance}>Continuar</button></div>
     </>}
     {step===3&&<>
       <h2>Creá una parte diferente.</h2>
       <p>Una canción necesita algo reconocible y algo nuevo. Elegí una frase de contraste: puede subir o bajar. Después volvemos a tu idea inicial.</p>
       <div className="cm-contrast">
-        <button type="button" aria-pressed={contrast==="sube"} onClick={()=>{setContrast("sube");void play(["Re","Mi","Sol","La"],"B");}}><strong>Sube ↗</strong><br/>Re · Mi · Sol · La</button>
-        <button type="button" aria-pressed={contrast==="baja"} onClick={()=>{setContrast("baja");void play(["La","Sol","Mi","Re"],"B");}}><strong>Baja ↘</strong><br/>La · Sol · Mi · Re</button>
+        <button type="button" aria-pressed={contrast==="sube"} onClick={()=>setContrast("sube")}><strong>Sube ↗</strong><br/>Re · Mi · Sol · La</button>
+        <button type="button" aria-pressed={contrast==="baja"} onClick={()=>setContrast("baja")}><strong>Baja ↘</strong><br/>La · Sol · Mi · Re</button>
       </div><p>El orden de tu composición será: A · A' · B · A.</p>
       <div className="cm-row">{listen(other,"B","Escuchar contraste")}<button type="button" className="cm-primary" disabled={!contrast} onClick={advance}>Crear mi canción</button></div>
     </>}

@@ -22,7 +22,7 @@ export function detectPitch(samples: Float32Array, sampleRate: number): Pitch | 
     signal[i] -= mean;
     sum += signal[i] * signal[i];
   }
-  if (Math.sqrt(sum / length) < 0.004) return null;
+  if (Math.sqrt(sum / length) < 0.0002) return null;
   const maxLag = Math.min(Math.floor(rate / 60), Math.floor(length / 2) - 1);
   const minLag = Math.max(2, Math.floor(rate / 1300));
   const window = length - maxLag - 1;
@@ -41,7 +41,7 @@ export function detectPitch(samples: Float32Array, sampleRate: number): Pitch | 
   }
   let chosen = -1;
   for (let lag = minLag; lag < maxLag; lag++) {
-    if (normalized[lag] < 0.19) {
+    if (normalized[lag] < 0.24) {
       while (lag + 1 <= maxLag && normalized[lag + 1] < normalized[lag]) lag++;
       chosen = lag;
       break;

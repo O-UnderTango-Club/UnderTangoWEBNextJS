@@ -8,9 +8,6 @@ import s from "./studio.module.css";
 function Arrow({turn=0}:{turn?:number}){
   return <svg style={{transform:"rotate("+turn+"deg)"}} width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.65" fill="none" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>;
 }
-function Globe(){
-  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></svg>;
-}
 const pictures=["/inmersion/portada.jpg","/847/primera-voluntad.svg","/multiversos/tarot-argentino/arcanos/8-la-justicia.webp"];
 const nav=["#obras","#infraestructura","#historia","#contacto"];
 const langs=["es","en","pt"] as const;
@@ -61,8 +58,7 @@ export default function Studio({lang}:{lang:Language}){
         <h1>{t.art} <span>+</span><br/><em>{t.tech}</em></h1>
         <p>{t.intro}</p>
         <div className={s.actions}>
-          <a href={room} className={s.primary}><Globe/>{t.enter}</a>
-          <a href="#obras" className={s.secondary}>{t.see}<Arrow turn={90}/></a>
+          <a href="#obras" className={s.primary}>{t.see}<Arrow turn={90}/></a>
         </div>
       </div>
     </div>

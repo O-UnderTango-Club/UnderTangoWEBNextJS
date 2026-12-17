@@ -89,7 +89,7 @@ export default function Pulso() {
   }
   const active=phase==="play"||phase==="tap";
   const close=Math.abs(delta)<=130;
-  return <section lang={["es","en","pt"][lang]} data-shop-view="pulso_view" style={{fontFamily:"var(--font-undertango-sans),Arial,sans-serif",padding:"clamp(17px,3vw,30px)",background:"#102e26",border:"1px solid #42735f",borderRadius:18,marginBottom:24}}>
+  return <div role="region" aria-label={t("Desafío de pulso","Beat challenge","Desafio de pulso")} lang={["es","en","pt"][lang]} data-shop-view="pulso_view" style={{fontFamily:"var(--font-undertango-sans),Arial,sans-serif",padding:"clamp(17px,3vw,30px)",background:"#102e26",border:"1px solid #42735f",borderRadius:18,marginBottom:24}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
       <span style={{color:"#b5e2ce",fontSize:14}}>{t("Práctica gratis · 5 segundos","Free practice · 5 seconds","Prática grátis · 5 segundos")}</span>
       <div>{["ES","EN","PT"].map((code,i)=><button key={code} type="button" aria-pressed={i===lang} onClick={()=>setLang(i)} style={{...pill,borderColor:i===lang?"#a6f1ce":"transparent"}}>{code}</button>)}</div>
@@ -107,7 +107,7 @@ export default function Pulso() {
     {phase==="done"&&<p style={{marginTop:14}}>{close?t("¡En tiempo!","Right on the beat!","No tempo!"):delta<0?t("Te adelantaste.","A little early.","Você se adiantou."):t("Llegaste después del pulso.","A little late.","Você chegou depois do pulso.")} {t("Ahora probá pasar el peso de un pie al otro y sostener la pausa.","Now shift your weight from foot to foot and hold the pause.","Agora transfira o peso entre os pés e sustente a pausa.")}</p>}
     </div>
     {phase==="done"&&<a href="#guia" data-undertango-event="subintent_click" data-undertango-intent="aprender_tango" data-undertango-subintent="pulso_guide" data-undertango-destination="guia" style={{color:"#aff3d3",textDecoration:"underline"}}>{t("Seguir con Tango en 7 días · desde USD 3","Continue with Tango in 7 Days · from USD 3","Continuar com Tango en 7 días · PDF em espanhol e inglês a partir de US$ 3")}</a>}
-    </section>;
+    </div>;
 }
 
 export function Feedback(){

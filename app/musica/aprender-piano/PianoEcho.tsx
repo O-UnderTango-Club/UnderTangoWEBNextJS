@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { accompaniment, detectPitch, FIVE_NOTES, ROUNDS } from "./pianoPitch";
+import { accompaniment, FIVE_NOTES, ROUNDS } from "./pianoPitch";
+import { createNoteReader, micMessage } from "./pianoInput";
 
 type Phase = "idle" | "model" | "turn" | "success" | "practice" | "finished";
 type Hand = "derecha" | "izquierda" | "ambas";
@@ -34,14 +35,21 @@ export default function PianoEcho() {
   const [error, setError] = useState(""), [remaining, setRemaining] = useState(40), [bpm, setBpm] = useState(56);
   const phaseRef = useRef<Phase>("idle"), levelRef = useRef(0), positionRef = useRef(0);
   const ctxRef = useRef<AudioContext | null>(null), streamRef = useRef<MediaStream | null>(null);
-  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null), micFrame = useRef(0), soundFrame = useRef(0);
+  const inputNodes = useRef<AudioNode[]>([]), micFrame = useRef(0), soundFrame = useRef(0);
   const requestRef = useRef(0), soundToken = useRef(0), notesRef = useRef<OscillatorNode[]>([]);
-  const heldRef = useRef<number | null>(null), candidateRef = useRef<number | null>(null);
-  const stableRef = useRef(0), quietRef = useRef(0);
+  const reader = useRef(createNoteReader());
+  const [meter, setMeter] = useState(0), [signal, setSignal] = useState("waiting"), [detected, setDetected] = useState("");
+  const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]), [inputName, setInputName] = useState(""), [selected, setSelected] = useState("");
+  const micFeedback = signal === "paused" ? "Se pausó el audio. Reiniciá el micrófono." :
+    signal === "muted" ? "La entrada está silenciada. Revisá el micrófono o elegí otro." :
+    signal === "silent" ? "Todavía no llega sonido." :
+    detected ? "Escucho " + detected :
+    signal === "sound" ? "Llega sonido. Tocá una sola nota y sostenela un poquito." :
+    "Tocá una nota para probar el sonido.";
   const round = ROUNDS[level], sequence = round.sequence, busy = phase === "model" || phase === "practice";
   const changePhase = (next: Phase) => { phaseRef.current = next; setPhase(next); };
   function resetDetector() {
-    candidateRef.current = null; heldRef.current = null; stableRef.current = 0; quietRef.current = 0;
+    reader.current.reset();
   }
   function cancelSound() {
     soundToken.current++;
@@ -54,11 +62,11 @@ export default function PianoEcho() {
     cancelAnimationFrame(micFrame.current);
     streamRef.current?.getTracks().forEach(track => track.stop());
     streamRef.current = null;
-    sourceRef.current?.disconnect(); sourceRef.current = null;
+    inputNodes.current.forEach(node => node.disconnect()); inputNodes.current = [];
     resetDetector();
   }
   function disableMic() {
-    releaseMic(); setMic("off"); setHeard("");
+    releaseMic(); setMic("off"); setHeard(""); setMeter(0); setSignal("waiting"); setDetected("");
   }
   function stop() {
     cancelSound(); disableMic();
@@ -81,10 +89,19 @@ export default function PianoEcho() {
     };
     // Cleanup only operates on refs; it does not depend on rendered state.
   }, []);
+  async function resumeAudio(ctx: AudioContext) {
+    if (ctx.state === "running") return;
+    let timer = 0;
+    try {
+      await Promise.race([ctx.resume(), new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error("Audio paused")), 4000);
+      })]);
+      if (String(ctx.state) !== "running") throw new Error("Audio unavailable");
+    } finally { window.clearTimeout(timer); }
+  }
   async function audioContext() {
     const ctx = ctxRef.current ?? (ctxRef.current = new AudioContext({ latencyHint: "interactive" }));
-    if (ctx.state !== "running") await ctx.resume();
-    if (ctx.state !== "running") throw new Error("audio unavailable");
+    await resumeAudio(ctx);
     return ctx;
   }
   function acceptNote(midi: number) {
@@ -106,72 +123,114 @@ export default function PianoEcho() {
       track("eco_level_" + (levelRef.current + 1));
       setMessage("¡Exacto! La melodía está completa. ¿Probamos una más?");
       // Keep the opt-in mic ready between rounds, but do not examine samples
-      // outside the student's turn. Release it after the last round.
+      // during reference playback. Release it after the last round.
       if (levelRef.current === ROUNDS.length - 1) disableMic();
     } else {
       setMessage(next + " de " + current.length + " notas. ¡Seguí a tu ritmo!");
     }
   }
-  async function enableMic() {
-    if (mic !== "off" || busy) return;
+  function refreshInputs() {
+    const attempt = requestRef.current;
+    void navigator.mediaDevices?.enumerateDevices?.().then(list => {
+      if (attempt === requestRef.current) setInputs(list.filter(d => d.kind === "audioinput" && d.deviceId));
+    }).catch(() => {});
+  }
+  useEffect(() => {
+    if (mic !== "on") return;
+    const devices = navigator.mediaDevices;
+    devices.addEventListener?.("devicechange", refreshInputs);
+    return () => devices.removeEventListener?.("devicechange", refreshInputs);
+  }, [mic]);
+  async function enableMic(deviceId = "") {
+    if (mic === "asking" || busy) return;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      setError("Este navegador no permite usar el micrófono aquí. Podés practicar con el teclado de la página.");
+      setError("Abrí el enlace directamente en Chrome o Safari para usar el micrófono. También podés tocar en pantalla.");
       return;
     }
-    const request = ++requestRef.current; setMic("asking"); setError("");
-    const isHidden = () => document.visibilityState === "hidden";
-    let stream: MediaStream | null = null;
+    releaseMic();
+    const request = requestRef.current;
+    const current = () => requestRef.current === request && !document.hidden;
+    setMeter(0); setMic("asking"); setError(""); setSignal("waiting"); setDetected(""); setHeard("");
+    let input: MediaStream | null = null;
     try {
       const ctx = await audioContext();
-      if (requestRef.current !== request || isHidden()) return;
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        video: false,
-      });
-      if (requestRef.current !== request || isHidden()) {
-        stream.getTracks().forEach(t => t.stop()); return;
+      if (!current()) return;
+      const preferred: MediaTrackConstraints = {
+        ...(deviceId ? {deviceId: {exact: deviceId}} : {}),
+        channelCount: {ideal: 1}, echoCancellation: {ideal: false},
+        noiseSuppression: {ideal: false}, autoGainControl: {ideal: false}
+      };
+      try {
+        input = await navigator.mediaDevices.getUserMedia({audio: preferred, video: false});
+      } catch (e) {
+        if (!current()) return;
+        // Retry unsupported constraints only, never a permission denial.
+        if (deviceId || !["TypeError","OverconstrainedError"].includes((e as Error).name)) throw e;
+        input = await navigator.mediaDevices.getUserMedia({audio: true, video: false});
       }
+      if (!current()) { input.getTracks().forEach(t => t.stop()); return; }
+      const stream = input;
       streamRef.current = stream;
-      const analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
-      const source = ctx.createMediaStreamSource(stream); sourceRef.current = source;
-      source.connect(analyser); // Never connected to speakers, recorder, or network.
+      const trackIn = stream.getAudioTracks()[0];
+      if (!trackIn || trackIn.readyState !== "live") throw new DOMException("No input", "NotFoundError");
+      await resumeAudio(ctx);
+      if (!current()) return;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = ctx.sampleRate > 55000 ? 4096 : 2048;
+      const source = ctx.createMediaStreamSource(stream);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "highpass"; filter.frequency.value = 80; filter.Q.value = 0.7;
+      const mute = ctx.createGain(); mute.gain.value = 0;
+      inputNodes.current = [source, filter, analyser, mute];
+      // Keep the graph rendering even when the example is silent. No monitoring.
+      source.connect(filter); filter.connect(analyser); analyser.connect(mute); mute.connect(ctx.destination);
+      setSelected(trackIn.getSettings?.().deviceId || deviceId);
+      setInputName(trackIn.label || "Entrada predeterminada");
       setMic("on"); resetDetector(); track("eco_mic_on");
-      setHeard(""); setError("");
-      stream.getAudioTracks().forEach(t => {
-        t.onended = () => {
-          if (requestRef.current === request && streamRef.current) {
-            disableMic(); setError("El micrófono se desconectó. Podés seguir con el teclado de la página.");
-          }
-        };
-      });
-      const buffer = new Float32Array(analyser.fftSize);
-      let last = 0;
-      const listen = (now: number) => {
-        if (requestRef.current !== request || !streamRef.current) return;
-        micFrame.current = requestAnimationFrame(listen);
-        // During the model, ignore the program's own sound.
-        if (phaseRef.current !== "turn" || now - last < 65) return;
-        last = now; analyser.getFloatTimeDomainData(buffer);
-        const pitch = detectPitch(buffer, ctx.sampleRate);
-        if (!pitch) {
-          candidateRef.current = null; stableRef.current = 0;
-          if (++quietRef.current >= 2) heldRef.current = null;
-          return;
+      refreshInputs();
+      trackIn.onended = () => {
+        if (current()) {
+          disableMic(); setSelected(""); refreshInputs(); setError("El micrófono se desconectó. Activá otra entrada o seguí con el teclado de pantalla.");
         }
-        quietRef.current = 0;
-        const note = pitch.midi % 12;
-        if (candidateRef.current === note) stableRef.current++;
-        else { candidateRef.current = note; stableRef.current = 1; }
-        if (stableRef.current < 2 || heldRef.current === note) return;
-        heldRef.current = note;
-        acceptNote(pitch.midi);
+      };
+      const buffer = new Float32Array(analyser.fftSize);
+      let last = -Infinity, painted = -Infinity, lastLevel = -Infinity, lastPitch = -Infinity;
+      let since = performance.now(), previous = "";
+      const listen = (now: number) => {
+        if (!current()) return;
+        micFrame.current = requestAnimationFrame(listen);
+        const mode = phaseRef.current;
+        if (mode !== previous) {
+          resetDetector(); setDetected(""); setMeter(0); setSignal("waiting");
+          previous = mode; since = now; lastLevel = lastPitch = -Infinity;
+        }
+        // Reference and joint playback cannot contribute to the answer.
+        if ((mode !== "idle" && mode !== "turn") || now - last < 32) return;
+        last = now;
+        if (ctx.state !== "running" || trackIn.muted) {
+          setSignal(ctx.state !== "running" ? "paused" : "muted");
+          resetDetector(); setMeter(0); setDetected(""); since = now; return;
+        }
+        analyser.getFloatTimeDomainData(buffer);
+        const result = reader.current.read(buffer, ctx.sampleRate);
+        if (result.level > 14) lastLevel = now;
+        if (result.midi !== null) {
+          lastPitch = now; setDetected(chromatic[result.midi % 12]);
+        }
+        if (now - painted >= 85) {
+          setMeter(result.level); painted = now;
+          if (now - lastPitch > 1400) setDetected("");
+          setSignal(now - lastPitch < 1400 ? "note" : now - lastLevel < 900 ? "sound" :
+            now - since > 3200 ? "silent" : "waiting");
+        }
+        if (mode === "turn" && result.attack !== null) acceptNote(result.attack);
       };
       micFrame.current = requestAnimationFrame(listen);
-    } catch {
-      stream?.getTracks().forEach(t => t.stop());
-      if (requestRef.current !== request) return;
-      disableMic(); track("eco_mic_unavailable");
-      setError("No pudimos activar el micrófono. Revisá el permiso del navegador o usá el teclado de la página.");
+    } catch (e) {
+      input?.getTracks().forEach(t => t.stop());
+      if (!current()) return;
+      disableMic(); track("eco_mic_unavailable"); setError(micMessage(e)); setSelected("");
+      refreshInputs();
     }
   }
   async function playSchedule(tones: Tone[], total: number, kind: "model" | "practice") {
@@ -228,13 +287,14 @@ export default function PianoEcho() {
   function next() {
     if (levelRef.current >= ROUNDS.length - 1) return;
     cancelSound(); resetDetector();
+    setHeard("");
     const nextLevel = ++levelRef.current;
     setLevel(nextLevel); positionRef.current = 0; setPosition(0); setVisual(-1);
     changePhase("idle");
     setMessage("Una melodía un poquito más larga. Escuchala primero.");
   }
   function first() {
-    cancelSound(); resetDetector(); levelRef.current = 0; positionRef.current = 0;
+    cancelSound(); resetDetector(); setHeard(""); levelRef.current = 0; positionRef.current = 0;
     setLevel(0); setHighest(-1); setPosition(0); setVisual(-1); changePhase("idle");
     setMessage("Volvemos al primer ejercicio. Esta vez, probá con la otra mano.");
   }
@@ -284,6 +344,8 @@ export default function PianoEcho() {
       .eco-black{position:absolute;pointer-events:none;top:5px;width:10%;height:47%;background:linear-gradient(#202c25,#101a13);border-radius:0 0 5px 5px;box-shadow:0 3px 4px #0008}
       .eco-status{border-left:3px solid #a6f1ce;padding:10px 13px;margin:17px 0 12px;background:#173629;border-radius:6px;color:#f2f9ef;min-height:58px}
       .eco-status strong{font-size:16px}.eco-status p{font-size:14px;margin:4px 0 0}
+      .eco-input{display:block;margin:12px 0;color:#ccdfd1;font-size:14px;overflow-wrap:anywhere}
+      .eco-input select{display:block;width:100%;max-width:100%;margin-top:5px;padding:10px 8px;font-size:16px;background:#203d30;color:#f5f5ea;border:1px solid #658571;border-radius:8px}
       .eco-error{color:#ffd39b!important}
       .eco-tempo{height:8px;background:#355745;overflow:hidden;border-radius:6px}.eco-tempo div{background:#a6f1ce;height:100%;transition:width .2s}
       @media(max-width:430px){.piano-eco{padding:17px}.eco-primary{flex:1}.eco-keys{min-height:145px}.eco-second{font-size:14px!important}}
@@ -304,14 +366,29 @@ export default function PianoEcho() {
 
     <div className="eco-panel">
       <h3>¿Tenés un piano o teclado cerca?</h3>
-      <p>Activá el micrófono para que la página reconozca una nota por vez. Si no tenés instrumento, jugá con las cinco teclas de abajo.</p>
+      <p>Activá el micrófono y tocá un Do cerca del centro del teclado. Si aparece «Escucho Do», ya podés empezar. También podés jugar con las teclas de la pantalla.</p>
       <div className="eco-flex">
-        {mic === "off" ? <button type="button" className="eco-second" disabled={busy} onClick={() => void enableMic()}>Activar micrófono</button> :
-          <button type="button" className="eco-second" onClick={disableMic}>{mic === "asking" ? "Cancelar permiso" : "Apagar micrófono"}</button>}
-        <span className="eco-signal"><span className={"eco-dot" + (mic === "on" ? " on" : "")}/>{mic === "on" ? "Micrófono activo" : mic === "asking" ? "Esperando permiso…" : "Teclado de pantalla"}</span>
+        {mic === "off" ? <button type="button" className="eco-second" disabled={busy} onClick={() => void enableMic(selected)}>Activar micrófono</button> :
+          <button type="button" className="eco-second" onClick={disableMic}>{mic === "asking" ? "Cancelar" : "Apagar micrófono"}</button>}
+        <span className="eco-signal"><span className={"eco-dot" + (mic === "on" ? " on" : "")}/>{mic === "on" ? "Micrófono activo" : mic === "asking" ? "Esperando permiso del navegador…" : "Teclado de pantalla"}</span>
       </div>
-      <p className="eco-privacy">El audio se analiza solamente en tu dispositivo. No se graba ni se envía. No activamos la cámara. El micrófono solo analiza durante tu turno y se apaga al completar los cuatro ejercicios, al pausar, al tocar juntos, al salir de la página o cuando lo pidas.</p>
+      {(mic === "on" || error) && (inputs.length > 1 || (inputs.length > 0 && mic === "off")) ?
+        <label className="eco-input">Entrada de audio
+          <select value={selected} disabled={busy || mic === "asking"} onChange={event => void enableMic(event.target.value)}>
+            {!inputs.some(d => d.deviceId === selected) && <option value={selected}>{mic === "on" ? inputName : "Elegí un micrófono"}</option>}
+            {inputs.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Micrófono " + (i + 1)}</option>)}
+          </select>
+        </label> : mic === "on" && <p className="eco-input">{inputName}</p>}
+      {mic === "on" && (phase === "idle" || phase === "turn") && <>
+        <div className="eco-tempo" role="meter" aria-label="Nivel del micrófono" aria-valuenow={meter} aria-valuemin={0} aria-valuemax={100}><div style={{width: meter + "%"}}/></div>
+        <p><strong>{micFeedback}</strong></p>
+        {signal === "silent" && <p>¿Se mueve la barra si hablás? Si queda quieta, revisá el botón de silencio y la entrada de audio de la PC. Si se mueve, acercá el micrófono al piano y comprobá que suene por los parlantes.</p>}
+        {["paused","muted","silent"].includes(signal) && <button type="button" className="eco-second" onClick={() => void enableMic(selected)}>Reiniciar micrófono</button>}
+        {phase === "idle" && detected && <p>Para empezar, tocá «Escuchar y repetir».</p>}
+      </>}
+      {mic === "on" && phase === "model" && <p>Mientras suena el ejemplo, la escucha está en pausa.</p>}
       {error && <p className="eco-error" role="alert">{error}</p>}
+      <p className="eco-privacy">El micrófono analiza el sonido en tu dispositivo al probar la entrada y durante tu turno. No se graba ni se envía audio. No usamos la cámara. Se apaga al pausar, salir, cambiar de pestaña, tocar juntos o completar los cuatro ejercicios.</p>
     </div>
     <div className="eco-progress" aria-label={"Ejercicio " + (level + 1) + " de 4"}>
       {ROUNDS.map((_, i) => <span key={i} className={i <= highest ? "ok" : i === level ? "current" : ""}/>)}
@@ -336,6 +413,10 @@ export default function PianoEcho() {
         phase === "turn" ? `${position}/${sequence.length} notas${heard ? " · Última nota: " + heard : ""}` :
         phase === "success" ? "¡Lo hiciste! Podés repetir, seguir o tocar con acompañamiento." : " "}</p>
     </div>
+    {phase === "turn" && mic === "on" && <div className="eco-flex">
+      <span className="eco-signal">{micFeedback}</span>
+      <button type="button" className="eco-second" onClick={disableMic}>Usar teclado en pantalla</button>
+    </div>}
     {(phase === "practice" || phase === "finished") && <div className="eco-panel"><h3>{phase === "finished" ? "¡Terminaste la práctica!" : `${remaining} s · ${bpm} BPM`}</h3>
       <div className="eco-tempo" role="progressbar" aria-label="Avance del acompañamiento" aria-valuenow={40 - remaining} aria-valuemin={0} aria-valuemax={40}><div style={{width:((40-remaining)/40*100)+"%"}}/></div>
       <p>El ejemplo empieza lento, aumenta suavemente y vuelve a bajar. El micrófono está apagado: tu objetivo es disfrutar y coordinar los dedos, no conseguir un puntaje.</p></div>}

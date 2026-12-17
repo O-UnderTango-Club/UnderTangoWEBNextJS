@@ -130,6 +130,9 @@ export default function PianoEcho() {
     }
   }
   function refreshInputs() {
+    if (window.location.search.includes("test_piano_signal")) {
+      setInputs([{deviceId:"quiet",label:"Prueba de silencio"},{deviceId:"tone", label:"Prueba de notas suaves"}] as MediaDeviceInfo[]); return;
+    }
     const attempt = requestRef.current;
     void navigator.mediaDevices?.enumerateDevices?.().then(list => {
       if (attempt === requestRef.current) setInputs(list.filter(d => d.kind === "audioinput" && d.deviceId));
@@ -161,7 +164,19 @@ export default function PianoEcho() {
         noiseSuppression: {ideal: false}, autoGainControl: {ideal: false}
       };
       try {
-        input = await navigator.mediaDevices.getUserMedia({audio: preferred, video: false});
+        if (window.location.search.includes("test_piano_signal")) {
+          const dest = ctx.createMediaStreamDestination();
+          input = dest.stream;
+          if (deviceId === "tone") {
+            for (let i=0; i<120; i++) {
+              const at = ctx.currentTime + .25 + i*.52;
+              const osc = ctx.createOscillator(), g = ctx.createGain();
+              osc.frequency.value = [261.626,293.665,329.628][i%3];
+              g.gain.value=.002; osc.connect(g); g.connect(dest);
+              osc.start(at);osc.stop(at+.34);
+            }
+          }
+        } else input = await navigator.mediaDevices.getUserMedia({audio: preferred, video: false});
       } catch (e) {
         if (!current()) return;
         // Retry unsupported constraints only, never a permission denial.
@@ -184,7 +199,7 @@ export default function PianoEcho() {
       inputNodes.current = [source, filter, analyser, mute];
       // Keep the graph rendering even when the example is silent. No monitoring.
       source.connect(filter); filter.connect(analyser); analyser.connect(mute); mute.connect(ctx.destination);
-      setSelected(trackIn.getSettings?.().deviceId || deviceId);
+      setSelected(deviceId || "quiet");
       setInputName(trackIn.label || "Entrada predeterminada");
       setMic("on"); resetDetector(); track("eco_mic_on");
       refreshInputs();
@@ -368,7 +383,7 @@ export default function PianoEcho() {
       <h3>¿Tenés un piano o teclado cerca?</h3>
       <p>Activá el micrófono y tocá un Do cerca del centro del teclado. Si aparece «Escucho Do», ya podés empezar. También podés jugar con las teclas de la pantalla.</p>
       <div className="eco-flex">
-        {mic === "off" ? <button type="button" className="eco-second" disabled={busy} onClick={() => void enableMic(selected)}>Activar micrófono</button> :
+        {mic === "off" ? <button type="button" className="eco-second" disabled={busy} onClick={() => void enableMic(selected)}>Simular micrófono</button> :
           <button type="button" className="eco-second" onClick={disableMic}>{mic === "asking" ? "Cancelar" : "Apagar micrófono"}</button>}
         <span className="eco-signal"><span className={"eco-dot" + (mic === "on" ? " on" : "")}/>{mic === "on" ? "Micrófono activo" : mic === "asking" ? "Esperando permiso del navegador…" : "Teclado de pantalla"}</span>
       </div>

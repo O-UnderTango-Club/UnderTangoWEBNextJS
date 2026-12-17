@@ -31,7 +31,7 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
   gl.bindAttribLocation(p,0,'point');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
  }
  const sky=gl&&program('attribute vec2 point; varying vec2 ray;uniform vec2 field; void main(){ray=point*field;gl_Position=vec4(point,.99,1.);}',
- 'varying vec2 ray;uniform vec4 gaze;uniform sampler2D img;void main(){float y=ray.y*gaze.w+gaze.z;float z=gaze.w-ray.y*gaze.z;vec2 uv=vec2(fract(.25+gaze.x+atan(ray.x,z)*.15915494),.5-atan(y,length(vec2(ray.x,z)))*.31831);uv.y=clamp(uv.y*.52,0.,.13);gl_FragColor=vec4(texture2D(img,uv).rgb*.96,1.);}');
+ 'varying vec2 ray;uniform vec4 gaze;uniform sampler2D img;void main(){float y=ray.y*gaze.w+gaze.z;float z=gaze.w-ray.y*gaze.z;vec2 uv=vec2(fract(.25+gaze.x+atan(ray.x,z)*.15915494),.5-atan(y,length(vec2(ray.x,z)))*.31831);uv.y=clamp(uv.y,0.,.5);gl_FragColor=vec4(texture2D(img,uv).rgb*.96,1.);}');
  const scene=gl&&program('attribute vec3 point;attribute vec2 uv;varying vec2 st;varying vec3 rel;uniform vec3 eye;uniform vec4 spin;uniform vec2 field;uniform float flip;void main(){vec3 p=point*vec3(1.,flip,1.)-eye;rel=p;float x=p.x*spin.y-p.z*spin.x;float z=p.z*spin.y+p.x*spin.x;float y=p.y*spin.w-z*spin.z;float d=z*spin.w+p.y*spin.z;gl_Position=vec4(x/field.x,y/field.y,d*1.002-.08,d);st=uv;}',
  'varying vec2 st;varying vec3 rel;uniform sampler2D img; uniform float ground;uniform float flip;void main(){vec4 c=texture2D(img,st);if(c.a<.04)discard; float fade=smoothstep(6.,28.,length(rel));vec3 rgb=mix(c.rgb,vec3(.027,.061,.112),fade*.66);if(flip<0.)rgb*=.62; if(ground>0.)c.a=mix(.95,.55,pow(1.-abs(normalize(rel).y),1.3));gl_FragColor=vec4(rgb,c.a);}');
  function pack(values){if(!gl)return values;let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return b}
@@ -173,8 +173,8 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
  // in perspective, and depth-test the fragments. Works without GPU acceleration.
  const cpu=gl?null:cv.getContext('2d',{alpha:false});
  let pixels,depth;
- function raster(){
-  const scale=min(1,Math.sqrt(585000/(innerWidth*innerHeight))),width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
+ function raster(moving){
+  const scale=min(1,Math.sqrt((moving?205000:1120000)/(innerWidth*innerHeight))),width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
   if(!pixels||width!==cv.width||height!==cv.height){
    cv.width=width;cv.height=height;pixels=cpu.createImageData(width,height);depth=new Float32Array(width*height)
   }
@@ -187,8 +187,8 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
     const v=(my-y-.5)/sc,vy=sp+v*cp,vz=cp-v*sp;
     if(vy<.115)break;
     for(let x=0;x<width;x++){
-     let side=(x-mx+.5)/sc,tx=(.25+(yaw+Math.atan2(side,vz))/(2*PI)),ty=(.5-Math.atan2(vy,sqrt(side*side+vz*vz))/PI)*.52;
-     pix[y*width+x]=sky.data[(min(.129,ty)*sh|0)*sw+((tx-Math.floor(tx))*sw|0)]
+     let side=(x-mx+.5)/sc,tx=(.25+(yaw+Math.atan2(side,vz))/(2*PI)),ty=(.5-Math.atan2(vy,sqrt(side*side+vz*vz))/PI);
+     pix[y*width+x]=sky.data[(min(.499,ty)*sh|0)*sw+((tx-Math.floor(tx))*sw|0)]
     }
    }
   }
@@ -229,7 +229,7 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
     for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],tex[k],flip)
    }
   }
-  if(pitch<.9)surfacesCPU(-1);
+  if(pitch<.9&&!moving)surfacesCPU(-1);
   const fl=tex.floor;
   for(let j=0;j<height;j++){
    const v=(my-j-.5)/sc,vy=sp+v*cp;if(vy>=0)continue;
@@ -244,8 +244,9 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
   surfacesCPU(1);cpu.putImageData(pixels,0,0)
  }
 
- function draw(){
-  if(!dirty)return;dirty=false;if(!gl){raster();return}
+ let inMotion=false;
+ function draw(moving=false){
+  if(!dirty&&moving===inMotion)return;inMotion=moving;dirty=false;if(!gl){raster(moving);return}
   let scale=min(devicePixelRatio||1,1.65,1700/innerWidth,1550/innerHeight);
   let width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
   if(cv.width!==width||cv.height!==height){cv.width=width;cv.height=height}
@@ -266,7 +267,21 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
   gl.uniform1f(mirror,1);gl.uniform1f(base,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);face('floor',pavement);
   gl.disable(gl.BLEND);gl.uniform1f(base,0);for(let q of facets)face(...q);gl.disableVertexAttribArray(uv)
  }
- function picture(img){source=img;let n=min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):2048,img.width);art('sky',n,n/2,g=>g.drawImage(img,0,0,n,n/2));surfaces();dirty=true}
+ function picture(img){source=img;let n=min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):3072,img.width);
+  art('sky',n,n/2,(g,w,h)=>{
+   // Preserve the original zenith. A second, fainter arc meets the horizon.
+   const strip=img.height*.124;
+   g.drawImage(img,0,0,img.width,strip,0,0,w,h*.24+1);
+   g.save();g.translate(0,h*.52);g.scale(1,-1);
+   g.drawImage(img,0,0,img.width,strip,0,0,w,h*.28+1);g.restore();
+   let shade=g.createLinearGradient(0,h*.22,0,h*.48);
+   shade.addColorStop(0,'#00061400');shade.addColorStop(.58,'#02091b98');shade.addColorStop(1,'#010717f7');
+   g.fillStyle=shade;g.fillRect(0,0,w,h);
+   let seed=860;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+   for(let j=0;j<5200;j++){let x=rand()*w,y=(.04+rand()*.46)*h,r=(.17+rand()**5*1.32)*w/3100;
+    if(r>1.02)glow(g,x,y,6*r,'#82d4ff77');
+    g.fillStyle=j%7?'#e0f2ffdf':'#ffdb93f5';g.beginPath();g.arc(x,y,r,0,PI*2);g.fill()}
+  });surfaces();dirty=true}
  construct();panorama=new Image();panorama.onload=()=>{picture(panorama);const big=new Image();big.onload=()=>picture(big);big.src='/inmersion/sala.webp'};panorama.src='/inmersion/inicio.webp';
  return {pos,go,aim,walk,draw,wall,invalidate:()=>dirty=true,where:()=>{let {i,v}=room(pos.x,pos.z);return v>R?i:9},direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

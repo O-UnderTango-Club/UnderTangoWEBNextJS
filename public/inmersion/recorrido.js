@@ -208,10 +208,10 @@ window.onresize=world.invalidate;
 cv.onwebglcontextlost=e=>{e.preventDefault();map()};cv.onwebglcontextrestored=()=>location.reload();
 const key=k=>held.has(k)?1:0;
 function loop(ms){
- const dt=Math.min(.06,(ms-since)/1000);since=ms;
+ const dt=Math.min(.14,(ms-since)/1000);since=ms;
  if(!panel.open&&!out.open){
-  if(held.size)world.walk(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt);
-  world.draw();hud()
+  if(held.size)for(let tick=0;tick<Math.ceil(dt/.055);tick++)world.walk(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055));
+  world.draw(held.size>0||!!drag);hud()
  }
  requestAnimationFrame(loop)
 }

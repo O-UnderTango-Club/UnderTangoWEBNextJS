@@ -7,8 +7,8 @@ const beat = 600;
 // This includes the browser's estimate of output-device delay when supported.
 function audibleAt(ctx: AudioContext, when: number) {
   const ts = ctx.getOutputTimestamp?.();
-  if (ts && Number.isFinite(ts.performanceTime) && ts.performanceTime > 0 &&
-      Number.isFinite(ts.contextTime) && ts.contextTime > 0) {
+  if (ts && typeof ts.performanceTime === "number" && Number.isFinite(ts.performanceTime) && ts.performanceTime > 0 &&
+      typeof ts.contextTime === "number" && Number.isFinite(ts.contextTime) && ts.contextTime > 0) {
     return ts.performanceTime + (when - ts.contextTime) * 1000;
   }
   const out = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0;

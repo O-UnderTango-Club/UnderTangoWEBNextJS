@@ -144,7 +144,7 @@ export default function UnderTangoTracker() {
       const key = (event as CustomEvent).detail;
       const music = window.location.pathname === "/musica/aprender-piano";
       if ((!music && window.location.pathname !== "/tienda") || typeof key !== "string" ||
-        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues)|piano_(start|finish))$/.test(key)) return;
+        !/^(pulso_(view|start|repeat|finish|timeout)|guia_offer|survey_open|reason_(solo|ritmo|pago|precio|video|idioma|despues)|piano_(start|finish)|lectura_(start|finish))$/.test(key)) return;
       send({
         eventId: id("ue"), event: "shop_activity", destination: music ? "musica_piano_v1" : "tienda_pulso_v1",
         intent: music ? "" : "aprender_tango", subintent: key, cta: key, ...base(),

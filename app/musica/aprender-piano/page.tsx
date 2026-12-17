@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   title: "Aprendé a leer partituras y tocá piano | Pablo Cieslik",
   description: "Practicá lectura de partituras y tus primeras notas, sin cronómetro. Ejercicios interactivos gratuitos para comenzar a leer música, sin instrumento ni registro.",
   alternates: {canonical:"/musica/aprender-piano"},
+  openGraph:{title:"Aprendé a leer partituras y tocá piano",description:"Ejercicios de música gratuitos, desde cero y a tu ritmo.",url:"/musica/aprender-piano",images:[{url:"/musica/portadas/piano-v1",width:1200,height:630,alt:"Aprendé a leer partituras. Desde cero. Con Pablo Cieslik."}]},
+  twitter:{card:"summary_large_image",title:"Aprendé a leer partituras y tocá piano",description:"Ejercicios de música gratuitos, desde cero y a tu ritmo.",images:["/musica/portadas/piano-v1"]},
 };
 export default function Page(){
   return <><Header/><main className="ut-music-learning" lang="es-AR" style={{background:"radial-gradient(ellipse at top,#244938,#111c17 48%,#0a100d)",color:"#f5f3ec",minHeight:"90vh",padding:"clamp(110px,14vw,155px) 5% 70px",fontFamily:"var(--font-undertango-sans),Arial,sans-serif",lineHeight:1.6}}>

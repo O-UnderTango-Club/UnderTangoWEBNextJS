@@ -3,6 +3,13 @@
 let cv=document.getElementById('view');const $=s=>document.getElementById(s),panel=$('panel'),content=$('content'),out=$('outside'),params=new URLSearchParams(location.search);
 const en=(params.get('lang')||navigator.language).startsWith('en'),T=(a,b)=>en?b:a;
 document.documentElement.lang=en?'en':'es';
+if(en){
+ document.title='Ø 360 · The work of works — UnderTango Club';
+ $('home').title='Centre';
+ $('close').setAttribute('aria-label','Close');
+ document.querySelector('meta[name="description"]').content='Explore the UnderTango archive in 8 and leave an idea for a new work in the other rooms.';
+}
+$('help').setAttribute('aria-label',T('Cómo recorrer','How to explore'));
 const names=T(['Órganon','Literatura','Poesía','Ensayos','Visuales','Teatro','Música','Comunidad','UnderTango','El mapa'],['Organon','Literature','Poetry','Essays','Visuals','Theatre','Music','Community','UnderTango','The map']);
 const dept=T(['Programación','Escena','Moda','Academia','Comunicación','Técnica','Música','Economía','Gobernanza','Equipo'],['Code','Stage','Fashion','Academy','Media','Stagecraft','Music','Economics','Governance','Team']);
 const questions=T(['','¿Qué palabra abre el próximo capítulo?','¿Cómo se dobla un verso?','¿Qué regla aprendimos sin leerla?','¿Qué imagen falta en esta pared?','¿A quién le toca decidir?','¿Cómo suena lo que hacemos juntos?','¿Qué te gustaría intercambiar?','¿Cuántos bailan en un abrazo?','¿Dónde estás en el mapa?'],['','What word opens the next chapter?','How do you fold a verse?','Which rule did we learn without reading it?','What is missing from this wall?','Whose turn is it to decide?','What do we sound like together?','What would you exchange?','How many people dance in an embrace?','Where are you on this map?']);
@@ -100,7 +107,7 @@ function detail(i){
 }
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
- add('p',T('Flechas arriba y abajo para caminar, izquierda y derecha para girar. También podés usar WASD, arrastrar para mirar y tocar una puerta para entrar. Avanzá hasta el fondo o volvé por el arco.','Use up and down to walk, left and right to turn. You can also use WASD, drag to look and tap a door to enter. Walk to the far wall or back out through the arch.'));
+ add('p',T('Flechas arriba y abajo para caminar, izquierda y derecha para girar. También podés usar WASD, arrastrar para mirar y tocar una puerta para entrar. Tocá el arco de regreso para volver al centro y elegir otra puerta.','Use up and down to walk, left and right to turn. You can also use WASD, drag to look and tap a door to enter. Tap the arch you entered through to return to the centre and choose another door.'));
  add('p',T('M abre el mapa. E abre lo que mirás. N abre las estelas. Mirá hacia abajo para encontrar el 0 y hacia arriba para salir. Volvé al centro con Ø o Inicio.','M opens the map, E explores, N opens traces. Look down to find 0 or up to leave. Use Ø or Home to return to the centre.'));
  btn(T('Entrar al 8','Visit 8'),()=>jump(8),content,'gold');btn(T('Mapa','Map'),map);link('360 Proto','/360-proto')
 }
@@ -163,20 +170,21 @@ let last='';function hud(){
  let old=active;active=world.where();dir=world.direction();hit=world.aim();
  if(active!==old)request(active).catch(()=>{});
  let k=[active,dir,hit].join('/');if(k===last)return;last=k;
- const skyward=hit==='sky',wall=typeof hit==='string'&&!skyward&&active!==8;
+ const skyward=hit==='sky',returning=hit==='center',wall=typeof hit==='string'&&hit.startsWith('w')&&active!==8;
  $('over').textContent=skyward?T('Más allá de Ø','Beyond Ø'):active===9?T('La obra de las obras','The work of works'):active+'  /  '+names[active];
- $('enter').textContent=skyward?T('Salir al mundo','Step outside'):hit===0?'0 · '+names[0]:wall?T('Leer las estelas','Read traces'):hit>=80?hit+' · '+dept[hit-80]:active===9?T('Entrar · ','Enter · ')+(hit||dir)+' '+names[hit||dir]:T('Explorar ','Explore ')+active;
+ $('enter').textContent=returning?T('Volver al centro','Return to centre'):skyward?T('Salir al mundo','Step outside'):hit===0?'0 · '+names[0]:wall?T('Leer las estelas','Read traces'):hit>=80?hit+' · '+dept[hit-80]:active===9?T('Entrar · ','Enter · ')+(hit||dir)+' '+names[hit||dir]:T('Explorar ','Explore ')+active;
  $('pen').hidden=skyward||hit===0||wall;
  $('pen').textContent='✎ '+T('Estela','Trace')+' · '+active
 }
 function action(h=hit){
  if(!world)return map();
+ if(h==='center')return center();
  if(h==='sky')return outside();
  if(h==='w8'&&arguments.length===0)return detail(8);
  if(typeof h==='string')return notes(+h.slice(1));
  if(h===0||h>=80)return detail(h);
  if(active===9)return jump(h||dir);
- if(h&&h!==active)return jump(h);
+ if(h&&h!==active)return center();
  detail(active)
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;$('sky').onclick=sky;$('enter').onclick=()=>action();$('pen').onclick=()=>notes(active);$('close').onclick=close;

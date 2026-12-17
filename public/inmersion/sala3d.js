@@ -155,14 +155,18 @@ function createWorld(cv,labels,departments,questions,en,forceCPU=false){
   const vx=side*cos(yaw)+forward*sin(yaw),vz=forward*cos(yaw)-side*sin(yaw);
   let result=vy>0?'sky':0,best=vy>0?(H-1.7)/vy:-1.7/vy;
   if(!isFinite(best)||best<0)best=100;
+  // The arch is a two-sided navigation boundary. From inside a gallery
+  // even a visible note or panel beyond the doorway belongs to the next click.
+  const here=room(pos.x,pos.z);
+  const current=here.v>R?here.i:9;
   for(let {a,l,r,b,t,z,z2,hit} of tags){
+    if(current!==9&&order[Math.round(a/A)]!==current)continue;
     let [u,d]=project(pos.x,pos.z,a),[du,dd]=project(vx,vz,a),s=l===r?(l-u)/du:(z-d)/dd;
     if(!isFinite(s)||s<=0||s>best)continue;
     let horizontal=u+du*s,h=1.7+vy*s,depth=d+dd*s;
     if(h<b||h>t||horizontal<l-.001||horizontal>r+.001||depth<min(z,z2)-.001||depth>max(z,z2)+.001)continue;
-    if(z===R&&d>R)continue;
-    if(z===R&&abs(horizontal)<1.68&&h<2.57+sqrt(max(0,1.68**2-horizontal**2))){if(room(pos.x,pos.z).v>R)continue}
-    best=s;result=hit
+    best=s;
+    result=z===R&&current!==9?'center':hit
   }
   if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>3.1)return null;
   if(result==='sky'&&vy<.49)return null;

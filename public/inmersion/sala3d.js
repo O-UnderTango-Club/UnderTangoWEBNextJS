@@ -6,30 +6,33 @@ function createWorld(cv,describe,en,forceCPU=false){
  const {cos,sin,PI,sqrt,abs,max,min}=Math, A=PI/4,H=5.4,R=6,W=R*Math.tan(A/2);
  const order=[8,2,3,4,1,7,6,5];
  const palette=['','#e8bd88','#64dbff','#e3bcff','#ffaf6c','#fe8691','#69ffe7','#bfc9ff','#ffd387','#b4e5ff'];
- const pos={x:0,y:1.7,z:0,yaw:0,pitch:.06}, tex={}, facets=[], tags=[];
+ const pos={x:0,y:1.7,z:0,yaw:0,pitch:0,bank:0}, tex={}, facets=[], tags=[];
  let dirty=true, panorama, source, path='', tilt=0;
  const clamp=(x,a,b)=>max(a,min(b,x));
  const E=1.7, half=PI/2, ease=u=>u*u*(3-2*u);
+ const radius=2.03;
  const archWidth=1.64, spring=2.06;
  const angle=i=>order.indexOf(i)*A;
  // The top of each preview is the direction of its own digit.
  const entryYaw=code=>code?PI+angle(+code.slice(-1)):0;
  function project(x,z,a){return [x*cos(a)-z*sin(a),z*cos(a)+x*sin(a)]}
  function room(x,z){let n=Math.round(Math.atan2(x,z)/A),[u,v]=project(x,z,n*A);return {i:order[(n+8)%8],a:n*A,u,v}}
- function go(next='',pitch=.06){
+ // In local door coordinates (right, up, forward), crossing turns the
+ // forward axis into height. Reverse the same rotation on the way out.
+ const hole=1.43;
+ let retrace=false;
+ function go(next='',pitch=0){
   if(typeof next!=='string'||!/^[1-8]{0,2}$/.test(next))return false;
   if(path!==next){path=next;surfaces()}
-  Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path),pitch});
-  tilt=0;dirty=true;return true
+  Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path)-(path&&pitch===-half?PI:0),pitch,bank:0});
+  retrace=false;tilt=0;dirty=true;return true
  }
- function face(i){
-  go(path);pos.yaw=angle(i)
- }
- // The third digit identifies a display in this room, never another octagon.
+ function face(i){go(path);pos.yaw=angle(i)}
  function enter(i,instant=false){
   if(!order.includes(i))return;
   if(path.length===2)return path+i;
   go(path+i,instant?0:half);
+  retrace=true;
   if(!instant)tilt=.58
  }
  function back(){
@@ -37,13 +40,45 @@ function createWorld(cv,describe,en,forceCPU=false){
   const i=+path.slice(-1);
   go(path.slice(0,-1));pos.yaw=angle(i)
  }
- // A click gives a brief view of the zenith. All controls take over immediately.
  function advance(dt){
+  if(pos.bank){
+   // Roll back to level as we leave the threshold, not during the crossing.
+   const distance=min(pos.y,R-room(pos.x,pos.z).v);
+   const weight=ease(clamp((distance-.25)/1.1,0,1));
+   if(!weight)return;
+   pos.bank*=Math.exp(-dt*weight*4);
+   if(abs(pos.bank)<.001)pos.bank=0;
+   dirty=true
+  }
   if(!tilt)return;
   tilt=max(0,tilt-dt);pos.pitch=half*ease(tilt/.58);dirty=true
  }
- function settle(){tilt=0}
+ function settle(){tilt=0;retrace=false}
+ function point(a,u,h,d){
+  return [u*cos(a)+d*sin(a),h,d*cos(a)-u*sin(a)]
+ }
+ function cross(i,u,h,d,leaving){
+  const a=angle(i),b=PI+a;
+  const [side,along]=project(sin(pos.yaw)*cos(pos.pitch),cos(pos.yaw)*cos(pos.pitch),leaving?b:a);
+  const up=sin(pos.pitch);
+  const [x,y,z]=leaving?point(a,u,E-h,R+d):point(b,u,d,-h);
+  const [vx,vy,vz]=leaving?point(a,side,-along,up):point(b,side,along,-up);
+  const horizontal=Math.hypot(vx,vz);
+  // Carry the camera's right vector as well as its gaze. Yaw alone is
+  // indeterminate at the zenith and could turn a slanted view upside down.
+  const yaw=horizontal<1e-6?b:Math.atan2(vx,vz),pitch=Math.atan2(vy,horizontal);
+  const c=cos(pos.bank),s=sin(pos.bank),p=pos.pitch,q=pos.yaw;
+  const [right,depth]=project(c*cos(q)-s*sin(q)*sin(p),-c*sin(q)-s*cos(q)*sin(p),leaving?b:a);
+  const [rx,ry,rz]=leaving?point(a,right,-depth,s*cos(p)):point(b,right,depth,-s*cos(p));
+  const [flat,front]=project(rx,rz,yaw);
+  const bank=Math.atan2(ry*cos(pitch)-front*sin(pitch),flat);
+  go(leaving?path.slice(0,-1):path+i);
+  Object.assign(pos,{x,y,z,yaw,pitch,bank:abs(bank)<1e-6?0:bank})
+ }
  function walk(f,s,r,t,dt){
+  // Immediately reversing a click retraces its approach, including the
+  // automatic tilt. A manual look or a new course cancels this shortcut.
+  if(retrace&&f<0&&!s&&!r&&!t)pos.pitch=half;
   settle();
   pos.yaw+=r*dt*1.65;pos.pitch=clamp(pos.pitch+t*dt*1.35,-half,half);
   dirty=true;
@@ -52,16 +87,32 @@ function createWorld(cv,describe,en,forceCPU=false){
   const forward=f*cos(pos.pitch);
   const x=pos.x+m*(forward*sin(a)+s*cos(a)),z=pos.z+m*(forward*cos(a)-s*sin(a));
   const y=pos.y+m*f*sin(pos.pitch);
-  if(y<.26&&f>0&&path&&Math.hypot(x,z)<1.48){back();return}
-  pos.y=clamp(y,.26,H-.33);
+  const radial=Math.hypot(x,z);
+  if(path&&radial<hole){
+   if(y<=0){
+    const [u,h]=project(x,z,entryYaw(path));
+    cross(+path.slice(-1),u,h,min(-.002,y),true);
+    return
+   }
+   pos.y=min(y,H-.33)
+  }else pos.y=clamp(y,.16,H-.33);
   const {i,u,v}=room(x,z);
-  if(v<R-.31){pos.x=x;pos.z=z;return}
-  // Only fly through the open part of the arch, never through its masonry.
-  const inArch=Math.hypot(u,max(0,pos.y-spring))<archWidth-.08;
-  if(inArch&&forward>.01&&cos(a-angle(i))>.4){
-   if(path.length===2)return path+i;
-   go(path+i,half);pos.y=.38
-  }
+  const h=pos.y-E;
+  const inArch=Math.hypot(u,max(0,pos.y-spring))<archWidth-.035;
+  if(path.length===2){
+   if(v>=R-.31){
+    if(inArch&&forward>.01&&cos(a-angle(i))>.4)return path+i;
+    return
+   }
+  }else if(v>=R){
+   if(inArch){
+    // The corners of the rectangular side converge on the circular rim.
+    const scale=min(1,(hole-.01)/max(.001,Math.hypot(u,h)));
+    cross(i,u*scale,h*scale,max(.002,v-R),false)
+   }
+   return
+  }else if(v>R-.12&&!inArch)return;
+  pos.x=x;pos.z=z
  }
  function program(v,f){
   let p=gl.createProgram();
@@ -70,10 +121,44 @@ function createWorld(cv,describe,en,forceCPU=false){
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
   gl.bindAttribLocation(p,0,'point');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
  }
- const sky=gl&&program('attribute vec2 point; varying vec2 ray;uniform vec2 field; void main(){ray=point*field;gl_Position=vec4(point,.99,1.);}',
+ const sky=gl&&program('attribute vec2 point; varying vec2 ray;uniform vec2 field,bank; void main(){vec2 p=point*field;ray=mat2(bank.x,bank.y,-bank.y,bank.x)*p;gl_Position=vec4(point,.99,1.);}',
  'varying vec2 ray;uniform vec4 gaze;uniform sampler2D img;void main(){float y=ray.y*gaze.w+gaze.z;float z=gaze.w-ray.y*gaze.z;vec2 uv=vec2(fract(.25+gaze.x+atan(ray.x,z)*.15915494),.5-atan(y,length(vec2(ray.x,z)))*.31831);uv.y=clamp(uv.y,0.,.5);gl_FragColor=vec4(texture2D(img,uv).rgb*.96,1.);}');
- const scene=gl&&program('attribute vec3 point;attribute vec2 uv;varying vec2 st;varying vec3 rel;uniform vec3 eye;uniform vec4 spin;uniform vec2 field;uniform float flip;void main(){vec3 p=point*vec3(1.,flip,1.)-eye;rel=p;float x=p.x*spin.y-p.z*spin.x;float z=p.z*spin.y+p.x*spin.x;float y=p.y*spin.w-z*spin.z;float d=z*spin.w+p.y*spin.z;gl_Position=vec4(x/field.x,y/field.y,d*1.002-.08,d);st=uv;}',
- 'varying vec2 st;varying vec3 rel;uniform sampler2D img; uniform float ground;uniform float flip;void main(){vec4 c=texture2D(img,st);if(c.a<.04)discard; float fade=smoothstep(6.,28.,length(rel));vec3 rgb=mix(c.rgb,vec3(.027,.061,.112),fade*.66);if(flip<0.)rgb*=.62; if(ground>0.)c.a=mix(.95,.55,pow(1.-abs(normalize(rel).y),1.3));gl_FragColor=vec4(rgb,c.a);}');
+ const scene=gl&&program('attribute vec3 point;attribute vec2 uv;varying vec2 st;varying vec3 rel;uniform vec3 eye;uniform vec4 spin;uniform vec2 field,bank;uniform float flip;void main(){vec3 p=point*vec3(1.,flip,1.)-eye;rel=p;float x=p.x*spin.y-p.z*spin.x;float z=p.z*spin.y+p.x*spin.x;float y=p.y*spin.w-z*spin.z;float d=z*spin.w+p.y*spin.z;gl_Position=vec4((x*bank.x+y*bank.y)/field.x,(y*bank.x-x*bank.y)/field.y,d*1.00004-.0016,d);st=uv;}',
+ `varying vec2 st;
+ varying vec3 rel;
+ uniform sampler2D img,cosmos,dial;
+ uniform float ground,flip,rimRadius;
+ uniform vec3 eye;
+ uniform vec4 gate;
+ void main(){
+  vec4 c=texture2D(img,st);
+  // Reflections belong to the solid annulus only. Leave the centre's
+  // depth untouched for the geometry on the other side.
+  if(rimRadius>0. && (flip<0. || ground>0.) && rel.y<0.){
+   vec2 q=eye.xz-rel.xz*(eye.y/rel.y);
+   if(dot(q,q)<rimRadius*rimRadius)discard;
+  }
+  if(c.a<.04){
+   if(gate.z<=0.)discard;
+   // Reproject the ray into the next room. Sample its ceiling at its
+   // physical distance, and the stars at infinity.
+   vec2 xy=vec2((st.x-.5)*${2*W},(1.-st.y)*${H}-${E});
+   vec2 slope=(xy-gate.xy)/gate.z;
+   vec2 tc=vec2(.5)+vec2(1.,-1.)*(xy+${H}*slope)/${2*radius};
+   if(all(greaterThanEqual(tc,vec2(0.)))&&all(lessThanEqual(tc,vec2(1.)))){
+    vec4 mapColor=texture2D(dial,tc);
+    if(mapColor.a>.04){gl_FragColor=vec4(mapColor.rgb,1.);return;}
+   }
+   vec2 uv=vec2(fract(gate.w+atan(slope.x,-slope.y)*.15915494),atan(length(slope))*.31830989);
+   gl_FragColor=vec4(texture2D(cosmos,uv).rgb*.96,1.);
+   return;
+  }
+  float fade=smoothstep(6.,28.,length(rel));
+  vec3 rgb=mix(c.rgb,vec3(.027,.061,.112),fade*.66);
+  if(flip<0.)rgb*=.62;
+  if(ground>0.)c.a=mix(.95,.55,pow(1.-abs(normalize(rel).y),1.3));
+  gl_FragColor=vec4(rgb,c.a);
+ }`);
  function pack(values){if(!gl)return values;let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return b}
  const screen=pack([-1,-1,1,-1,-1,1,1,1]);
  const loc=(p,n)=>gl.getUniformLocation(p,n),uv=gl&&gl.getAttribLocation(scene,'uv');
@@ -91,7 +176,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function quad(k,a,l,r,b,t,z,z2=z,hit=null){
   const world=(x,y,d,u,v)=>[x*cos(a)+d*sin(a),y,d*cos(a)-x*sin(a),u,v];
   const q=[world(l,b,z,0,1),world(r,b,z2,1,1),world(l,t,z,0,0),world(r,t,z2,1,0)];
-  facets.push([k,pack(q.flat())]);if(hit)tags.push({a,l,r,b,t,z,z2,hit})
+  mesh(k,q.flat());if(hit)tags.push({a,l,r,b,t,z,z2,hit})
  }
  function floor(){const v=[];for(let [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8]])v.push(x,0,z,x/16+.5,z/16+.5);
  return pack(v)}
@@ -115,7 +200,8 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   g.restore()
  }
- function floorArt(){art('floor',2048,2048,(g,w)=>{
+ function worldPath(){return path}
+ function floorArt(key='floor',path=worldPath()){art(key,2048,2048,(g,w)=>{
   g.fillStyle='#061321';g.fillRect(0,0,w,w);g.translate(1024,1024);
   for(let j=0;j<8;j++){
    let i=order[j];g.save();g.rotate(-j*A);
@@ -130,9 +216,11 @@ function createWorld(cv,describe,en,forceCPU=false){
   g.fillStyle='#030e1d';g.beginPath();g.arc(0,0,180,0,PI*2);g.fill();
   // The floor UVs run along +Z. Looking down reverses the vertical axis.
   g.rotate(-entryYaw(path));g.scale(1,-1);
-  for(let j=0;j<4;j++){g.rotate(half);title(g,'0',0,-135,34,50,color)}
-  title(g,path?'0':'Ø',0,31,119,140,'#ffdfa1');
-  if(path)title(g,short(path+'0')+(path==='87'?' · '+describe('870'):''),0,87,32,251,color)
+  if(path){
+   for(let j=0;j<4;j++){
+    g.rotate(half);g.fillStyle='#03101f';g.fillRect(-35,-220,70,24);title(g,path+'0',0,-201,22,66,color)
+   }
+  }else title(g,'Ø',0,31,119,140,'#ffdfa1')
  })}
  const short=s=>s.length>6?'…'+s.slice(-5):s;
  function arch(i){art('a'+i,1024,1024,(g,w,h)=>{
@@ -151,7 +239,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function dome(key,prefix){art(key,768,768,(g,w,h)=>{
   const color=hue(+prefix.slice(-1));
   g.translate(384,384);
-  if(key==='dome'&&prefix)g.rotate(-angle(+prefix.slice(-1)));
+  if((key==='dome'||key==='previousMap')&&prefix)g.rotate(-angle(+prefix.slice(-1)));
   function orbit(level){
    const r=340;
    g.fillStyle='#051328';g.beginPath();g.arc(0,0,r,0,2*PI);g.fill();
@@ -170,7 +258,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   orbit(0)
  })}
- function plaque(i){art('label'+i,768,300,(g,w,h)=>{
+ function plaque(i,path=worldPath(),key='label'+i){art(key,768,300,(g,w,h)=>{
   const color=hue(i),address=path+i;
   g.fillStyle='#020b19e8';g.fillRect(0,0,w,h);
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
@@ -178,7 +266,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   title(g,describe(address),384,207,55,724,'#fff0d4');
   title(g,path.length===2?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  })}
- const radius=2.03;
  let exhibits={};
  const covers=new Map();
  function poster(i){
@@ -223,43 +310,89 @@ function createWorld(cv,describe,en,forceCPU=false){
   exhibits=items;
   if(path.length===2)for(const i of order){plaque(i);poster(i)}
  }
+ const below=[];
+ function mesh(key,values){facets.push([key,pack(values),values])}
+ // A second, rotated view of the parent room sits underneath the aperture.
+ // Reuse the same walls, labels and sky. Omit only the plane we came through.
+ function connectParent(){
+  if(gl)for(const [,buffer] of below)gl.deleteBuffer(buffer);
+  below.length=0;
+  if(!path)return;
+  const digit=+path.slice(-1),a=angle(digit),b=PI+a,parent=path.slice(0,-1);
+  function beneath(key,values){
+   const out=[];
+   for(let j=0;j<20;j+=5){
+    const [u,v]=project(values[j],values[j+2],a);
+    out.push(...point(b,u,v-R,E-values[j+1]),values[j+3],values[j+4])
+   }
+   below.push([key,pack(out)])
+  }
+  for(const [k,,values] of facets){
+   if(k==='dome'){beneath('previousMap',values);continue}
+   const i=+k.slice(-1);
+   if(i===digit||k.startsWith('show'))continue;
+   beneath(k.startsWith('label')?'prevLabel'+i:k,values)
+  }
+  // Cut the ceiling and floor at the octagon boundary.
+  for(const i of order){
+   const edge=(u,y)=>{
+    const [x,,z]=point(angle(i),u,y,R);
+    return [x,y,z,y ? .5+x/13:.5+x/16,y ? .18+z/37:.5+z/16]
+   };
+   for(const y of [0,H+.03]){
+    const mid=[0,y,0,.5,y ? .18:.5];
+    beneath(y?'sky':'previousFloor',[...mid,...mid,...edge(-W,y),...edge(W,y)])
+   }
+   plaque(i,parent,'prevLabel'+i);
+   if(i!==digit)dome('prevDial'+i,parent+i)
+  }
+  floorArt('previousFloor',parent);dome('previousMap',parent)
+ }
+ // Eye coordinates and sky longitude in each arch's own frame.
+ function gateFor(k,other,flip){
+  if(k[0]!=='a'||(!other&&path.length===2)||flip<0)return null;
+  const a=angle(+k[1]);
+  let {x,y,z}=pos;
+  if(other){
+   const b=entryYaw(path),[u,h]=project(x,z,b);
+   [x,y,z]=point(b-PI,u,E-h,R+y)
+  }
+  const [u,d]=project(x,z,a);
+  return [u,y-E,max(.00001,R-d),.25+(PI+a)/(2*PI),tex[(other?'prevDial':'b')+k[1]]]
+ }
  function surfaces(){
   floorArt();dome('dome',path);
   for(const i of order){
    plaque(i);
    if(path.length===2)poster(i);else dome('b'+i,path+i)
   }
+  connectParent()
  }
  function construct(){
-  art('night',64,64,(g,w,h)=>{g.fillStyle='#030918';g.fillRect(0,0,w,h)});
+  art('sky',64,32,g=>{g.fillStyle='#061323';g.fillRect(0,0,64,32)});
   for(let j=0;j<8;j++){
    let a=j*A,i=order[j];arch(i);
    quad('a'+i,a,-W,W,0,H,R,R,i);
    quad('label'+i,a,-1.62,1.62,3.89,5.13,R-.025);
-   quad('show'+i,a,-1.69,1.69,0,3.92,R+.11);
-   quad('b'+i,a,-radius,radius,.02,.02+2*radius,R+H);
-   quad('night',a,-W,W,0,H,R+H+.04);
-   for(const x of [-W,W])quad('night',a,x,x,0,H,R,R+H+.05)
+   quad('show'+i,a,-1.69,1.69,0,3.92,R+.11)
   }
   const r=radius;
-  facets.push(['dome',pack([r,H,-r,0,1,-r,H,-r,1,1,r,H,r,0,0,-r,H,r,1,0])]);
+  mesh('dome',[r,H,-r,0,1,-r,H,-r,1,1,r,H,r,0,0,-r,H,r,1,0]);
   surfaces()
  }
- function visible(k){
-  if(k.startsWith('show'))return path.length===2;
-  if(k[0]==='b')return path.length<2;
-  return true
- }
+ function visible(k){return !k.startsWith('show')||path.length===2}
  function fields(){
   const ratio=cv.width/cv.height,base=clamp(.96/ratio,.645,1.04);
   // Fit the whole disc on portrait screens, easing out only near the poles.
   const span=pos.pitch<0?1.02:.66;
-  const y=base+max(0,span/ratio-base)*ease(clamp((abs(pos.pitch)-.82)/.75,0,1));
+  const distance=path?ease(clamp(pos.y/E,0,1)):1;
+  const y=base+distance*max(0,span/min(1,ratio)-base)*ease(clamp((abs(pos.pitch)-.82)/.75,0,1));
   return [ratio*y,y]
  }
  function aim(x=.5,y=.5){
   const [fx,fy]=fields(),{yaw,pitch}=pos;
-  const side=(x*2-1)*fx, up=(1-y*2)*fy,vy=up*cos(pitch)+sin(pitch), forward=cos(pitch)-up*sin(pitch);
+  const sx=(x*2-1)*fx,sy=(1-y*2)*fy,cr=cos(pos.bank),sr=sin(pos.bank);
+  const side=sx*cr-sy*sr,up=sy*cr+sx*sr,vy=up*cos(pitch)+sin(pitch), forward=cos(pitch)-up*sin(pitch);
   const vx=side*cos(yaw)+forward*sin(yaw),vz=forward*cos(yaw)-side*sin(yaw);
   const altitude=pos.y;
   let result=vy>0?'sky':0,best=vy>0?(H-altitude)/vy:vy<0?-altitude/vy:Infinity;
@@ -270,7 +403,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    if(t<0||t>=best||u+du*t<l-.001||u+du*t>r+.001)continue;
    result=hit;best=t
   }
-  if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>1.69)return null;
+  if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>(path?hole:1.69))return null;
   return result
  }
  
@@ -284,20 +417,34 @@ function createWorld(cv,describe,en,forceCPU=false){
    cv.width=width;cv.height=height;pixels=cpu.createImageData(width,height);depth=new Float32Array(width*height)
   }
   const pix=new Uint32Array(pixels.data.buffer),{x,z,yaw,pitch}=pos,[fx,fy]=fields(),cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);
-  const mx=width/2,my=height/2,sc=mx/fx,altitude=pos.y,sky=tex.sky;
+  const mx=width/2,my=height/2,sc=mx/fx,altitude=pos.y,sky=tex.sky,cr=cos(pos.bank),sr=sin(pos.bank);
   depth.fill(0);pix.fill(0xff180904);
   if(sky){
    const sw=sky.w,sh=sky.h;
    for(let y=0;y<height;y++){
-    const v=(my-y-.5)/sc,vy=sp+v*cp,vz=cp-v*sp;
-    if(vy<.115)break;
+    const row=(my-y-.5)/sc;
+    if(!sr&&sp+row*cp<.115)break;
     for(let x=0;x<width;x++){
-     let side=(x-mx+.5)/sc,tx=(.25+(yaw+Math.atan2(side,vz))/(2*PI)),ty=(.5-Math.atan2(vy,sqrt(side*side+vz*vz))/PI);
+     const col=(x-mx+.5)/sc,v=row*cr+col*sr,vy=sp+v*cp,vz=cp-v*sp;
+     if(vy<.115)continue;
+     let side=col*cr-row*sr,tx=(.25+(yaw+Math.atan2(side,vz))/(2*PI)),ty=(.5-Math.atan2(vy,sqrt(side*side+vz*vz))/PI);
      pix[y*width+x]=sky.data[(min(.499,ty)*sh|0)*sw+((tx-Math.floor(tx))*sw|0)]
     }
    }
   }
-  function triangle(a,b,c,texture,flip){
+  // Same ray projection as the fragment shader, including parallax of the dial.
+  function portalPixel(gate,s,t){
+   const x=(s-.5)*2*W,y=(1-t)*H-E;
+   const dx=(x-gate[0])/gate[2],dy=(y-gate[1])/gate[2];
+   const tx=.5+(x+dx*H)/(2*radius),ty=.5-(y+dy*H)/(2*radius),map=gate[4];
+   if(tx>=0&&tx<1&&ty>=0&&ty<1){
+    const col=map.data[(ty*map.h|0)*map.w+(tx*map.w|0)];
+    if((col>>>24)>=110)return col
+   }
+   const lon=gate[3]+Math.atan2(dx,-dy)/(2*PI);
+   return sky.data[(Math.atan(sqrt(dx*dx+dy*dy))/PI*sky.h|0)*sky.w+((lon-Math.floor(lon))*sky.w|0)]
+  }
+  function triangle(a,b,c,texture,flip,gate){
    let [ax,ay,ad,au,av]=a,[bx,by,bd,bu,bv]=b,[cx,cy,cd,cu,cv]=c;
    let xmin=max(0,Math.floor(min(ax,bx,cx))),xmax=min(width,Math.ceil(max(ax,bx,cx)));
    let ymin=max(0,Math.floor(min(ay,by,cy))),ymax=min(height,Math.ceil(max(ay,by,cy)));
@@ -311,43 +458,48 @@ function createWorld(cv,describe,en,forceCPU=false){
      let w=1-u-v;if(u<-.000001||v<-.000001||w<-.000001)continue;
      let d=ad*u+bd*v+cd*w;if(d<=depth[p])continue;
      let s=clamp(((au*u+bu*v+cu*w)*tw/d)|0,0,tw-1),t=clamp(((av*u+bv*v+cv*w)*th/d)|0,0,th-1);
-     let col=src[t*tw+s];if((col>>>24)<110)continue;
+     let col=src[t*tw+s];if((col>>>24)<110){if(!gate)continue;col=portalPixel(gate,(s+.5)/tw,(t+.5)/th)}
      pix[p]=flip<0?(((col>>>1)&0x7f7f7f)|0xff000000):col;depth[p]=d;
     }
    }
   }
-  function surfacesCPU(flip){
-   for(const [k,vertices] of facets){
+  function surfacesCPU(flip,other=false){
+   for(const [k,vertices] of other?below:facets){
     if(!visible(k))continue;
+    const gate=gateFor(k,other,flip);
     let poly=[];
     for(let idx of [0,5,15,10]){
      let dx=vertices[idx]-x,dy=vertices[idx+1]*flip-altitude,dz=vertices[idx+2]-z,fwd=dz*cy+dx*sy;
-     poly.push([dx*cy-dz*sy,dy*cp-fwd*sp,dy*sp+fwd*cp,vertices[idx+3],vertices[idx+4]])
+     const px=dx*cy-dz*sy,py=dy*cp-fwd*sp;
+     poly.push([px*cr+py*sr,py*cr-px*sr,dy*sp+fwd*cp,vertices[idx+3],vertices[idx+4]])
     }
     let cut=[];
     for(let j=0;j<4;j++){
-     let a=poly[j],b=poly[(j+1)%4],front=a[2]>.055;
+     let a=poly[j],b=poly[(j+1)%4],front=a[2]>.0008;
      if(front)cut.push(a);
-     if(front!==(b[2]>.055)){let f=(.055-a[2])/(b[2]-a[2]);cut.push(a.map((n,i)=>n+(b[i]-n)*f))}
+     if(front!==(b[2]>.0008)){let f=(.0008-a[2])/(b[2]-a[2]);cut.push(a.map((n,i)=>n+(b[i]-n)*f))}
     }
     if(cut.length<3)continue;
     let p=cut.map(([u,v,d,s,t])=>[mx+sc*u/d,my-sc*v/d,1/d,s/d,t/d]);
-    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],tex[k],flip)
+    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],tex[k],flip,gate)
    }
   }
   if(pitch<.9&&!moving)surfacesCPU(-1);
   const fl=tex.floor;
   for(let j=0;j<height;j++){
-   const v=(my-j-.5)/sc,vy=sp+v*cp;if(vy>=0)continue;
-   const d=-altitude/vy,fwd=d*(cp-v*sp);
+   const row=(my-j-.5)/sc;
+   if(!sr&&sp+row*cp>=0)continue;
    for(let i=0;i<width;i++){
-    const side=d*(i-mx+.5)/sc,tx=((x+side*cy+fwd*sy)/16+.5)*fl.w,ty=((z-side*sy+fwd*cy)/16+.5)*fl.h;
+    const colX=(i-mx+.5)/sc,v=row*cr+colX*sr,vy=sp+v*cp;if(vy>=0)continue;
+    const d=-altitude/vy,fwd=d*(cp-v*sp);
+    const side=d*(colX*cr-row*sr),tx=((x+side*cy+fwd*sy)/16+.5)*fl.w,ty=((z-side*sy+fwd*cy)/16+.5)*fl.h;
     if(tx<0||ty<0||tx>=fl.w||ty>=fl.h)continue;
     let p=j*width+i,col=fl.data[(ty|0)*fl.w+(tx|0)],ref=pix[p];
+    if(path&&(tx-fl.w/2)**2+(ty-fl.h/2)**2<(hole*fl.w/16)**2){depth[p]=0;continue}
     pix[p]=0xff000000|((((col>>>2)&0x3f3f3f)*3)+((ref>>>2)&0x3f3f3f));depth[p]=1/d
    }
   }
-  surfacesCPU(1);cpu.putImageData(pixels,0,0)
+  surfacesCPU(1);if(path&&pitch<.95)surfacesCPU(1,true);cpu.putImageData(pixels,0,0)
  }
 
  let inMotion=false;
@@ -360,18 +512,35 @@ function createWorld(cv,describe,en,forceCPU=false){
   gl.viewport(0,0,width,height);gl.clearColor(.015,.04,.085,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enableVertexAttribArray(0);
   if(tex.sky){
-   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.uniform2f(loc(sky,'field'),fx,fy);
+   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.uniform2f(loc(sky,'bank'),cos(pos.bank),sin(pos.bank));gl.uniform2f(loc(sky,'field'),fx,fy);
    gl.uniform4f(loc(sky,'gaze'),yaw/(2*PI),0,sp,cp);gl.bindTexture(gl.TEXTURE_2D,tex.sky);gl.bindBuffer(gl.ARRAY_BUFFER,screen);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
    gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
-  gl.enable(gl.DEPTH_TEST);gl.useProgram(scene);gl.enableVertexAttribArray(uv);gl.uniform3f(loc(scene,'eye'),x,pos.y,z);
+  gl.enable(gl.DEPTH_TEST);gl.useProgram(scene);gl.uniform2f(loc(scene,'bank'),cos(pos.bank),sin(pos.bank));gl.enableVertexAttribArray(uv);gl.uniform3f(loc(scene,'eye'),x,pos.y,z);
   gl.uniform4f(loc(scene,'spin'),sin(yaw),cos(yaw),sp,cp);gl.uniform2f(loc(scene,'field'),fx,fy);
   const mirror=loc(scene,'flip'),base=loc(scene,'ground');
-  function face(k,v){if(!visible(k))return;gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,12);
-   gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-  gl.uniform1f(base,0);gl.uniform1f(mirror,-1);if(pitch<.88)for(let q of facets)face(...q);
+  const gateUniform=loc(scene,'gate');
+  gl.uniform1f(loc(scene,'rimRadius'),path?hole:0);
+  gl.uniform1i(loc(scene,'cosmos'),1);gl.uniform1i(loc(scene,'dial'),2);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.sky);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex.dome);
+  gl.activeTexture(gl.TEXTURE0);
+  function face(k,v,other=false,flip=1){
+   if(!visible(k))return;
+   const gate=gateFor(k,other,flip);
+   if(gate){
+    gl.uniform4f(gateUniform,gate[0],gate[1],gate[2],gate[3]);
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gate[4]);gl.activeTexture(gl.TEXTURE0)
+   }else gl.uniform4f(gateUniform,0,0,0,0);
+   gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,12);
+   gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+  }
+  gl.uniform1f(base,0);gl.uniform1f(mirror,-1);if(pitch<.88)for(const [k,v] of facets)face(k,v,false,-1);
   gl.uniform1f(mirror,1);gl.uniform1f(base,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);face('floor',pavement);
-  gl.disable(gl.BLEND);gl.uniform1f(base,0);for(let q of facets)face(...q);gl.disableVertexAttribArray(uv)
+  gl.disable(gl.BLEND);gl.uniform1f(base,0);
+  for(const [k,v] of facets)face(k,v);
+  if(pitch<.95)for(const [k,v] of below)face(k,v,true);
+  gl.disableVertexAttribArray(uv)
  }
  function picture(img){source=img;let n=min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):3072,img.width);
   art('sky',n,n/2,(g,w,h)=>{
@@ -390,5 +559,5 @@ function createWorld(cv,describe,en,forceCPU=false){
   });for(const i of order)arch(i);dirty=true}
  construct();panorama=new Image();panorama.onload=()=>{picture(panorama);const big=new Image();big.onload=()=>picture(big);big.src='/inmersion/sala.webp'};panorama.src='/inmersion/inicio.webp';
  return {pos,go,face,enter,back,advance,settle,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
-  where:()=>path,moving:()=>tilt>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
+  where:()=>path,moving:()=>tilt>0||!!pos.bank&&min(pos.y,R-room(pos.x,pos.z).v)>.25,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

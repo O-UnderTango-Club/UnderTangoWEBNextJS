@@ -246,6 +246,29 @@ assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
 // A single continuous route. Visits do not depend on the camera location.
+for(const [w,h] of [[1280,720],[390,844]]){
+ const stage=factory({width:w,height:h,getContext:()=>gl},String,false);
+ assert.equal(stage.filmPlane(2,false,w,h),null);
+ stage.go('81');
+ for(let i=1;i<=8;i++)for(const tall of [false,true]){
+  stage.face(i);
+  const a=stage.angle(i);
+  Object.assign(stage.pos,{x:.28,z:.41,yaw:a+.19,pitch:.08,bank:.14});
+  const m=stage.filmPlane(i,tall,w,h);
+  assert(m&&m.length===16);
+  for(const u of [0,.5,1])for(const v of [0,1]){
+   const x=(tall?360:640)*u,y=(tall?640:360)*v;
+   const scale=m[3]*x+m[7]*y+m[15];
+   const side=3.38*((tall?222+324*u:54+660*u)/768-.5);
+   const high=3.92*(1-(tall?175+576*v:235+371*v)/896);
+   const p=stage.screenPoint(side*Math.cos(a)+6.11*Math.sin(a),high,6.11*Math.cos(a)-side*Math.sin(a),w,h);
+   assert(Math.abs((m[0]*x+m[4]*y+m[12])/scale-p.x)<1e-6);
+   assert(Math.abs((m[1]*x+m[5]*y+m[13])/scale-p.y)<1e-6)
+  }
+  stage.pos.yaw+=Math.PI;
+  assert.equal(stage.filmPlane(i,tall,w,h),null)
+ }
+}
 const petSource=fs.readFileSync('public/inmersion/mota.js','utf8');
 const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',{});
 const angle=d=>[8,2,3,4,1,7,6,5].indexOf(d)*Math.PI/4;
@@ -284,6 +307,11 @@ const pet=createMota({after:e=>nodes.push(e)},{
  pos:{yaw:0},where:()=>roomCode
 },false,()=>false,n=>counts.push(n));
 pet.step(.04);
+assert(pet.belly(640,527));
+assert(!pet.belly(640,477));
+assert(pet.hit(640,477));
+for(let i=0;i<24;i++){pet.scratch(640+8*Math.sin(i),527);pet.step(.04)}
+assert.equal(counts.length,0,'belly strokes never simulate taps');
 for(let n=1;n<=17;n++){
  assert(pet.hit(640,514));
  pet.play();pet.step(.08);
@@ -293,4 +321,4 @@ assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, projection, 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, projected films, 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

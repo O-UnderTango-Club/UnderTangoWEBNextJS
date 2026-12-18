@@ -378,6 +378,28 @@ function createWorld(cv,describe,en,forceCPU=false){
  },target)}
  let exhibits={};
  const covers=new Map();
+ // Poster pixels and the playing iframe occupy exactly the same wall quad.
+ const filmArea=portrait=>portrait?[222,175,324,576]:[54,235,660,371];
+ function filmPlane(i,portrait,w,h){
+  if(path.length!==2||!order.includes(i))return null;
+  const a=angle(i),[l,t,width,height]=filmArea(portrait);
+  const [fx,fy]=fields(w/h);
+  // Keep homogeneous depth. CSS clips the plane at the eye, even when
+  // only one corner is still on screen as the visitor turns away.
+  function vertex(u,v){
+   const [x,y,z]=point(a,3.38*(u/768-.5),3.92*(1-v/896),R+.11);
+   const [side,front]=project(x-pos.x,z-pos.z,pos.yaw);
+   const [up,d]=project(y-pos.y,front,pos.pitch);
+   const [dx,dy]=project(side,up,-pos.bank);
+   return [w*.5*(d+dx/fx),h*.5*(d-dy/fy),0,d]
+  }
+  const o=vertex(l,t),right=vertex(l+width,t),down=vertex(l,t+height);
+  const corners=[o,right,down,vertex(l+width,t+height)];
+  if(corners.every(p=>p[3]<.025)||corners.every(p=>p[0]<0)||corners.every(p=>p[1]<0)||
+     corners.every(p=>p[0]>w*p[3])||corners.every(p=>p[1]>h*p[3]))return null;
+  const edge=(v,n)=>v.map((x,j)=>(x-o[j])/n);
+  return [...edge(right,portrait?360:640),...edge(down,portrait?640:360),0,0,1,0,...o]
+ }
  function poster(target,i){
   const code=target.code+i,work=exhibits[code],ink=hue(i);
   const film=work?.film;
@@ -396,25 +418,29 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
-   title(g,code,384,178,89,420,ink);
+   const portrait=!!work?.portrait;
+   const frame=filmArea(portrait);
+   title(g,code,384,portrait?137:178,portrait?68:89,420,ink);
    const cover=covers.get(film);
    if(cover){
     const cropH=cover.height*.75;
-    g.drawImage(cover,0,(cover.height-cropH)/2,cover.width,cropH,54,235,660,371)
+    const cropW=portrait?cropH*9/16:cover.width;
+    g.drawImage(cover,(cover.width-cropW)/2,(cover.height-cropH)/2,cropW,cropH,...frame)
    }else if(work){
-    crop(g,i,54,235,660,371);g.fillStyle='#05112898';g.fillRect(54,235,660,371);
-    title(g,work.title,384,440,53,606,ink)
+    crop(g,i,...frame);g.fillStyle='#05112898';g.fillRect(...frame);
+    title(g,work.title,384,440,53,frame[2]-20,ink)
    }else{
     title(g,'Ø',384,470,149,244,ink)
    }
-   g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(54,235,660,371);
+   g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(...frame);
    const caption=work?.title||describe(code);
    const lines=[''];
    for(const word of caption.split(' ')){
     if((lines.at(-1)+' '+word).length>28&&lines.at(-1))lines.push('');
     lines[lines.length-1]=(lines.at(-1)+' '+word).trim()
    }
-   lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
+   if(portrait)title(g,caption,384,799,35,650,'#fff1ce');
+   else lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
    title(g,film?(en?'▶  WATCH':'▶  VER VIDEO'):work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
   },target)
  }
@@ -888,6 +914,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,screenPoint,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,screenPoint,filmPlane,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

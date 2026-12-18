@@ -9,7 +9,7 @@ const names:Record<string,string>={
  "11":"Novelas","12":"Poesía","13":"Ensayos","14":"Cine y guiones","15":"Teatro","16":"Música",
  "17":"Criptografía, finanzas y programación","18":"Cruces con otros","10":"Diez dimensiones",
  "81":"Shows","82":"Moda","83":"Academia","84":"Audiovisual y marketing","85":"Escenario y teatro",
- "86":"Música","87":"Finanzas","88":"Equipo y gobierno","80":"Programación y vínculos"
+ "86":"Música","87":"Sistemas","870":"Programación","877":"Finanzas","89":"Extensión","88":"Equipo y gobierno","80":"Piso · Volver"
 };
 const digit=(x:string)=>x==="0"?"9/0":x;
 function code(x:string){
@@ -17,7 +17,7 @@ function code(x:string){
  if(x.length===1) return digit(x);
  if(x==="00") return "9/0";
  if(x==="10") return "1.9 / 1.0";
- if(x==="80") return "89 / 80";
+
  return digit(x[0])+(x[0]==="8"?"":".")+x.slice(1);
 }
 function label(x:string){return code(x)+(names[x]?" · "+names[x]:"")}
@@ -36,7 +36,7 @@ function Picker({value,set,third,title}:{value:string;set:(x:string)=>void;third
     <option value="">Elegí el interior</option>{order.map(d=><option key={d} value={d}>{label(first+d)}</option>)}
   </select>}
   {third&&second&&<select aria-label="Posición dentro del casillero" value={last} onChange={e=>set(first+second+e.target.value)}>
-    <option value="">Sin subdivisión</option>{order.map(d=><option value={d} key={d}>{code(first+second+d)}{d==="0"?" · centro":""}</option>)}
+    <option value="">Sin subdivisión</option>{order.map(d=><option value={d} key={d}>{label(first+second+d)}{d==="0"&&first+second!=="87"?" · centro":""}</option>)}
   </select>}
  </fieldset>
 }
@@ -137,7 +137,7 @@ export default function MapView(){
       <h2>{selected.name}</h2>
       {selected.note&&<p>{selected.note}</p>}
       <div className={s.links}>
-       {selected.address&&<button onClick={()=>navigate(selected.address.slice(0,2))}>{code(selected.address)} · {names[selected.address.slice(0,2)]||"Abrir caja"}</button>}
+       {selected.address&&<button onClick={()=>navigate(selected.address.slice(0,2))}>{code(selected.address)} · {names[selected.address]||names[selected.address.slice(0,2)]||"Abrir caja"}</button>}
        {selected.bridge&&<button onClick={()=>navigate(selected.bridge)}>↗ {label(selected.bridge)}</button>}
       </div>
       {message&&<p role="status">{message}</p>}
@@ -154,6 +154,8 @@ export default function MapView(){
      </>:<>
       <p className={s.meta}>{here.length} {here.length===1?"proyecto":"proyectos"}{path?" · incluye vínculos":""}</p>
       <h2>{path?names[path]||code(path):query?"Resultados":filter==="free"?"Sin ubicar":filter==="review"?"Por revisar":"Índice de proyectos"}</h2>
+      {path==="87"&&<p>870 · Programación y automatización · 877 · Finanzas</p>}
+      {path==="80"&&<button onClick={()=>navigate("")}>Volver al origen</button>}
       <p>{!parent?"Abrí un cuadrado para ver sus nueve casilleros. Elegí un proyecto para ubicarlo.":path.length===1?"Abrí un casillero o elegí un punto para entrar a su ficha.":"Los vínculos llevan a la misma ficha desde otra caja."}</p>
       {here.length===0&&<button className={s.back} onClick={()=>reset()}>Ver todos los proyectos</button>}
       <div className={s.list} key={path+filter+q}>{here.map(x=><button key={x.id} onClick={()=>open(x)}>

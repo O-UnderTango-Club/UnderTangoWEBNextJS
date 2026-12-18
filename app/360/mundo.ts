@@ -1,18 +1,18 @@
 export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ø 360 · La obra de las obras — UnderTango Club</title>
-<meta name="description" content="Entrá en el 8, recorré el archivo vivo de UnderTango y dejá tu idea en el espacio de las obras por crear.">
+<meta name="description" content="Ocho puertas en cada sala. Cruzá una y se vuelve piso. Recorré las obras de UnderTango y dejá una estela.">
 <meta property="og:image" content="https://www.undertangoclub.com/inmersion/portada.jpg">
 <link rel="canonical" href="https://www.undertangoclub.com/360">
 <link rel="icon" href="/marca/undertango-busqueda-96.png">
 <link rel="preload" as="image" href="/inmersion/inicio.webp">
-<link rel="stylesheet" href="/inmersion/recorrido.css"></head>
+<link rel="stylesheet" href="/inmersion/recorrido.css?v=oct87"></head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
-<header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><button id="sky">✧ Cielo</button><button id="lang">EN</button><button id="help">?</button></header>
+<header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><button id="floor">↓ 0</button><button id="sky">✧ Cielo</button><button id="lang">EN</button><button id="help">?</button></header>
 <div id="reticle"></div><aside id="pad"><button data-key="arrowup">↑</button><button data-key="arrowleft">←</button><button data-key="arrowdown">↓</button><button data-key="arrowright">→</button></aside>
 <footer><div id="over"></div><button id="enter"></button><button id="pen"></button></footer>
 <div id="hint" role="status"></div>
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script src="/inmersion/sala3d.js"></script><script src="/inmersion/recorrido.js"></script></body></html>`;
+<script src="/inmersion/sala3d.js?v=oct87"></script><script src="/inmersion/recorrido.js?v=oct87"></script></body></html>`;

@@ -39,8 +39,8 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
     "17": t("Ensayos técnicos", "Technical essays"), "18": t("Cruces con otros", "Collaborations"),
     "10": t("Diez dimensiones", "Ten dimensions"), "81": t("Shows", "Shows"), "82": t("Moda", "Fashion"),
     "83": t("Academia", "Academy"), "84": t("Audiovisual y marketing", "Media and marketing"),
-    "85": t("Escenario y teatro", "Stage and theater"), "86": t("Música", "Music"), "87": t("Finanzas", "Finance"),
-    "88": t("Gobernanza", "Governance"), "89": t("Extensión", "Outreach"), "80": t("Programación y vínculos", "Code and connections"),
+    "85": t("Escenario y teatro", "Stage and theater"), "86": t("Música", "Music"), "87": t("Sistemas", "Systems"), "870": t("Programación", "Programming"), "877": t("Finanzas", "Finance"),
+    "88": t("Gobernanza", "Governance"), "89": t("Extensión", "Outreach"), "80": t("Piso · Volver", "Floor · Return"),
   };
   const label = (a: string) => !a ? t("Sin ubicar", "Unplaced") : code(a) + (names[a] ? " · " + names[a] : "");
   const count = (n: number) => n + (n === 1 ? t(" proyecto", " project") : t(" proyectos", " projects"));
@@ -183,7 +183,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
             {selected.address && <p>{label(selected.address[0])} → {label(selected.address.slice(0, 2))}</p>}
             {selected.bridge && <p>{t("Esta obra también aparece en otro casillero. Podés seguir el vínculo para ver con qué otros proyectos se relaciona.", "This work also appears in another square. Follow its cross-link to explore related projects.")}</p>}
             <div className={s.links}>
-              {selected.address && <button onClick={() => { setQ(""); setFilter("all"); go(selected.address.slice(0, 2)); }}>{code(selected.address)} · {names[selected.address.slice(0, 2)] || t("Casillero", "Square")}</button>}
+              {selected.address && <button onClick={() => { setQ(""); setFilter("all"); go(selected.address.slice(0, 2)); }}>{code(selected.address)} · {names[selected.address] || names[selected.address.slice(0, 2)] || t("Casillero", "Square")}</button>}
               {selected.bridge && <button onClick={() => { setQ(""); setFilter("all"); go(selected.bridge!); }}>↗ {label(selected.bridge)}</button>}
             </div>
             <div className={s.docs + " " + p.resources}>
@@ -192,6 +192,8 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
           </> : <>
             <p className={s.meta} role="status">{count(sum(here))}{path ? t(" · incluye vínculos", " · including cross-links") : ""}</p>
             <h2>{path ? names[path] || code(path) : query ? t("Resultados", "Results") : filter === "free" ? label("") : filter === "review" ? t("Ubicaciones propuestas", "Proposed placements") : filter === "open" ? t("Proyectos abiertos", "Open projects") : t("Índice de proyectos", "Project index")}</h2>
+            {path === "87" && <p>{t("870 · Programación y automatización · 877 · Finanzas", "870 · Programming and automation · 877 · Finance")}</p>}
+            {path === "80" && <button onClick={() => go("")}>{t("Volver al origen", "Back to origin")}</button>}
             {path === "89" && <p>{t("Extensión, auditoría y acompañamiento de proyectos.", "Project outreach, auditing and support.")}</p>}
             <p>{!here.length ? (query ? t("Probá con otro título o número.", "Try another title or number.") :
               t("Todavía no hay obras públicas en este casillero.", "This square has no public works yet.")) :
@@ -205,7 +207,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
             <div className={s.list} key={filter + path + q}>
               {visible.map(x => <button key={x.slug} onClick={() => open(x)}>
                 <i data-sure={x.confirmed} data-link={!!path && from(x, path)} />
-                <span><span lang="es">{x.title}</span><small>{statuses[x.status]} · {names[x.address.slice(0, 2)] || label(x.address)}</small></span>
+                <span><span lang="es">{x.title}</span><small>{statuses[x.status]} · {names[x.address] || names[x.address.slice(0, 2)] || label(x.address)}</small></span>
                 <b>{x.address ? code(x.address) : "—"}</b>
               </button>)}
             </div>

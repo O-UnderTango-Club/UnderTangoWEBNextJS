@@ -23,8 +23,10 @@ const gl = mock({
   getUniformLocation:(_,key)=>key,
   uniform1f:(key,value)=>{if(key==='gateLight')lights.push(value)},
   getShaderParameter: () => true, getProgramParameter: () => true });
+const source=fs.readFileSync('public/inmersion/sala3d.js','utf8');
+const routes=vm.runInNewContext(source+'\n({room360,display360,expanded360})',{});
 const factory = vm.runInNewContext(
-  fs.readFileSync('public/inmersion/sala3d.js', 'utf8') + '\ncreateWorld',
+  source + '\ncreateWorld',
   {requestIdleCallback:fn=>idle.push(fn),innerWidth:1440,innerHeight:900,devicePixelRatio:1,
    document:{createElement:()=>({getContext:()=>ctx})},Image:class{}}
 );
@@ -70,6 +72,21 @@ for(const [width,height] of [[1440,900],[390,844]]){
       for(let k=1;k<=8;k++){
         scene.face(k);
         assert.equal(scene.aim(),k);
+        if(room+k==='814'){
+          scene.enter(k);
+          assert.equal(scene.where(),'814');
+          assert.equal(scene.aim(),'sky');
+          for(let n=1;n<=8;n++){
+            scene.face(n);
+            assert.equal(scene.enter(n),'814'+n);
+            assert.equal(scene.go('814'+n),false);
+            assert.equal(scene.where(),'814')
+          }
+          scene.back();
+          assert.equal(scene.where(),'81');
+          assert.equal(scene.aim(),4);
+          continue
+        }
         assert.equal(scene.enter(k),room+k);
         assert.equal(scene.go(room+k),false);
         assert.equal(scene.where(),room);
@@ -86,8 +103,9 @@ for(const [width,height] of [[1440,900],[390,844]]){
   // At the centre only the dome is visible. Beside each arch the
   // neighbouring walls must be drawn before the path changes.
   scene.go('');frame();assert.equal(portals.length,0);
-  for(const parent of ['', '8']){
+  for(const parent of ['', '8','81']){
     for(let digit=1;digit<=8;digit++){
+      if(parent==='81'&&digit!==4)continue;
       scene.go(parent);scene.face(digit);
       const a=scene.pos.yaw;
       scene.pos.x=4.6*Math.sin(a)+1.7*Math.cos(a);
@@ -177,8 +195,9 @@ for(const [width,height] of [[1440,900],[390,844]]){
   assert.equal(scene.where(),'');
   // A change of sign must retrace the same ray, also for diagonal arches
   // and oblique approaches. Do not respawn at the centre on crossing.
-  for(const parent of ['', '8']){
+  for(const parent of ['', '8','81']){
     for(let i=1;i<=8;i++){
+      if(parent==='81'&&i!==4)continue;
       for(const sign of [1,-1]){
         scene.go(parent);scene.face(i);
         scene.pos.yaw+=.08+(sign<0?Math.PI:0);
@@ -239,19 +258,27 @@ const gesture=vm.runInNewContext("let drag={m:0},code=''; const world={where:()=
   ui.slice(ui.indexOf('function fly('),ui.indexOf('function center('))+'\nfly();'+
   '\ndrag',{Math});
 assert(gesture&&gesture.m>=7);
-const arrange=vm.runInNewContext(ui.slice(ui.indexOf('const films='),ui.indexOf('function describe'))+'\narrange',{T:s=>s});
+const arrange=vm.runInNewContext(ui.slice(ui.indexOf('const films='),ui.indexOf('function describe'))+'\narrange',{T:s=>s,...routes});
 const shows={slug:'shows',address:'81'},fixed={slug:'fixed',address:'811'};
 assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
-// A single continuous route. Visits do not depend on the camera location.
+const gallery=arrange([shows,shows,shows,shows,shows,...['8141','8148','8140','8149','8152'].map(address=>({...shows,address}))]);
+assert.equal(gallery['814'],undefined);
+assert.equal(gallery['815'][0].slug,'shows');
+assert.equal(gallery['8141'][0].film,'samrNxK2nNw');
+assert.equal(gallery['8148'][0].slug,'shows');
+for(const code of ['8140','8149','8152'])assert.equal(gallery[code],undefined);
+assert.equal(Object.values(gallery).flat().length,7);
 for(const [w,h] of [[1280,720],[390,844]]){
  const stage=factory({width:w,height:h,getContext:()=>gl},String,false);
  assert.equal(stage.filmPlane(2,false,w,h),null);
- stage.go('81');
- for(let i=1;i<=8;i++)for(const tall of [false,true]){
-  stage.face(i);
+ stage.go('81');stage.face(4);
+ assert.equal(stage.filmPlane(4,false,w,h),null);
+ for(const code of ['81','814'])for(let i=1;i<=8;i++)for(const tall of [false,true]){
+  if(code==='81'&&i===4)continue;
+  stage.go(code);stage.face(i);
   const a=stage.angle(i);
   Object.assign(stage.pos,{x:.28,z:.41,yaw:a+.19,pitch:.08,bank:.14});
   const m=stage.filmPlane(i,tall,w,h);
@@ -270,7 +297,7 @@ for(const [w,h] of [[1280,720],[390,844]]){
  }
 }
 const petSource=fs.readFileSync('public/inmersion/mota.js','utf8');
-const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',{});
+const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',routes);
 const angle=d=>[8,2,3,4,1,7,6,5].indexOf(d)*Math.PI/4;
 let seed=128,rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const walk=makeWalk(angle,rand);
@@ -295,9 +322,11 @@ const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:2000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,73);
+assert.equal(starts.size,74);
+assert(starts.has('814'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
+ ...routes,
  document:{createElement:()=>mock({style:{},getContext:()=>mock({createLinearGradient:()=>mock({})})})},
  window:{},innerWidth:1280,innerHeight:720
 });
@@ -321,4 +350,4 @@ assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, projected films, 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, projected films, 519 displays, 74 rooms including 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

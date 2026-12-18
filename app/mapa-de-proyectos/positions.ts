@@ -83,7 +83,7 @@ function valid(row: Position) {
   return row && typeof row.slug === "string" && typeof row.confirmed === "boolean"
     && ["active", "waiting", "done", "archived"].includes(row.status)
     && Number.isSafeInteger(row.size) && row.size > 0
-    && typeof row.address === "string" && (row.address === "" || /^(?:[0-8]{2}|89)[0-8]?$/.test(row.address))
+    && typeof row.address === "string" && (row.address === "" || /^(?:(?:[0-8]{2}|89)[0-8]?|814[1-8])$/.test(row.address))
     && (row.bridge === null || (typeof row.bridge === "string" && /^(?:[0-8]{2}|89)$/.test(row.bridge)));
 }
 

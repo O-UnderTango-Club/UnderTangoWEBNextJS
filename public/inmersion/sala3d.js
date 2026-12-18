@@ -441,7 +441,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
    if(portrait)title(g,caption,384,799,35,650,'#fff1ce');
    else lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
-   title(g,film?(en?'▶  WATCH':'▶  VER VIDEO'):work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
+   title(g,film?'▶  VIDEO':work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
   },target)
  }
  function refresh(target,i){

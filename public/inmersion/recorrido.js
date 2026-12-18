@@ -218,7 +218,9 @@ function exhibit(code,via='click',index=0){
  requested=null;
  if(exhibits[code]?.[index]?.film&&code!=='777'&&code!=='877'){
   if((via==='direct'||via==='link')&&!world.pos.x&&!world.pos.z&&world.aim()===+code[2]){
-   const distance=innerWidth>innerHeight?3.05:2.65;
+   // Leave the arch number and caption clear of the fixed controls.
+   const distance=innerWidth>innerHeight?2.24:2.65;
+   $('hint').style.opacity=0;
    world.pos.x=distance*Math.sin(world.pos.yaw);world.pos.z=distance*Math.cos(world.pos.yaw);
    world.invalidate()
   }

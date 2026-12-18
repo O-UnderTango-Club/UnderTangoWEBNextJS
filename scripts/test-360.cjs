@@ -5,56 +5,83 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const empty = () => {};
 const mock = (props) => new Proxy(props, {get: (o, key) => o[key] ?? empty});
-const ctx = mock({ createRadialGradient: () => mock({}) });
+let captions=[];
+const ctx = mock({fillText:(txt,x,y)=>captions.push([String(txt),x,y]), createRadialGradient: () => mock({}) });
 const gl = mock({ getShaderParameter: () => true, getProgramParameter: () => true });
 const factory = vm.runInNewContext(
   fs.readFileSync('public/inmersion/sala3d.js', 'utf8') + '\ncreateWorld',
   {document:{createElement:()=>({getContext:()=>ctx})},Image:class{}}
 );
-for (const [width,height] of [[1440,900],[390,844]]) {
-  const scene = factory({width,height,getContext:()=>gl},String,false);
-  const finish=()=>{for(let n=0;n<100&&scene.moving();n++)scene.advance(.05);assert(!scene.moving())};
-  assert.equal(scene.where(),'');
+for(const [width,height] of [[1440,900],[390,844]]){
+  const scene=factory({width,height,getContext:()=>gl},String,false);
+  function previews(){
+    const top=captions.filter(([,x,y])=>x===0&&y===-242).map(([label])=>label);
+    return top.filter(x=>x.length>1).sort()
+  }
+  assert.deepEqual(previews(),['11','22','33','44','55','66','77','88']);
   assert.equal(scene.aim(),8);
   for(let i=1;i<=8;i++){
     scene.face(i);
     assert.equal(scene.aim(),i);
+    captions=[];
     scene.enter(i);
-    for(let t=0;t<20;t++)scene.advance(.05);
     assert.equal(scene.where(),String(i));
     assert.equal(scene.aim(),'sky');
-    assert.equal(scene.pos.pitch,Math.PI/2);
-    finish();
-    assert.equal(scene.pos.pitch,0);
-    assert.equal(scene.aim(),1);
-    scene.pos.yaw+=Math.PI;
-    assert.equal(scene.aim(),8);
+    assert.deepEqual(previews().filter(x=>x.length===3),Array.from({length:8},(_,n)=>String(i)+(n+1)+(n+1)));
+    scene.advance(.6);
+    if(i===8)assert.equal(scene.aim(),1);
     for(let j=1;j<=8;j++){
       scene.face(j);
       assert.equal(scene.aim(),j);
       scene.enter(j,true);
-      assert.equal(scene.where(),String(i)+j);
+      const room=String(i)+j;
+      assert.equal(scene.where(),room);
+      for(let k=1;k<=8;k++){
+        scene.face(k);
+        assert.equal(scene.aim(),k);
+        assert.equal(scene.enter(k),room+k);
+        assert.equal(scene.go(room+k),false);
+        assert.equal(scene.where(),room);
+      }
       scene.pos.pitch=-Math.PI/2;
       assert.equal(scene.aim(),0);
-      scene.back(true);
-      assert.equal(scene.where(),String(i));
+      scene.back();
       assert.equal(scene.aim(),j);
     }
-    scene.pos.pitch=-Math.PI/2;
-    assert.equal(scene.aim(),0);
-    scene.back();finish();
+    scene.back();
     assert.equal(scene.where(),'');
     assert.equal(scene.aim(),i);
   }
-  scene.go();
-  for(let j=0;j<35;j++)scene.walk(1,0,0,0,.05);
-  finish();
+  scene.go('',Math.PI/2);
+  const height0=scene.pos.y;
+  scene.walk(1,0,0,0,.15);
+  assert(scene.pos.y>height0 && Math.abs(scene.pos.z)<1e-6);
+  scene.walk(-1,0,0,0,.15);
+  assert(Math.abs(scene.pos.y-height0)<1e-6);
+  scene.go('',Math.PI/4);
+  scene.walk(1,0,0,0,.1);
+  assert(Math.abs(scene.pos.y-height0-scene.pos.z)<1e-6);
+  scene.go('');scene.pos.y=4.4;
+  for(let n=0;n<42;n++)scene.walk(1,0,0,0,.05);
+  assert.equal(scene.where(),'');
+  scene.go('',0);
+  for(let n=0;n<34;n++)scene.walk(1,0,0,0,.05);
   assert.equal(scene.where(),'8');
-  scene.enter(7,true);scene.enter(7,true);
-  assert.equal(scene.where(),'877');
-  scene.back(true);assert.equal(scene.where(),'87');assert.equal(scene.aim(),7);
-  scene.back(true);assert.equal(scene.where(),'8');
-  for(let i=0;i<20;i++)scene.enter(2,true);
-  assert.equal(scene.where(),'8'+'2'.repeat(20));
+  assert.equal(scene.aim(),'sky');
+  scene.pos.pitch=-Math.PI/2;
+  for(let n=0;n<5;n++)scene.walk(1,0,0,0,.05);
+  assert.equal(scene.where(),'');
+  scene.go('81');scene.face(1);
+  let display;
+  for(let n=0;n<40&&!display;n++)display=scene.walk(1,0,0,0,.05);
+  assert.equal(display,'811');assert.equal(scene.where(),'81');
+  captions=[];
 }
-console.log('360 OK: desktop and mobile, 64 pairings, zenith, horizon, floor, walking and deep returns');
+const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
+const arrange=vm.runInNewContext(ui.slice(ui.indexOf('const films='),ui.indexOf('function describe'))+'\narrange',{T:s=>s});
+const shows={slug:'shows',address:'81'},fixed={slug:'fixed',address:'811'};
+assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
+assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
+assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
+assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
+console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, arch bounds, return and curatorial slots');

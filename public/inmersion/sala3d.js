@@ -6,83 +6,62 @@ function createWorld(cv,describe,en,forceCPU=false){
  const {cos,sin,PI,sqrt,abs,max,min}=Math, A=PI/4,H=5.4,R=6,W=R*Math.tan(A/2);
  const order=[8,2,3,4,1,7,6,5];
  const palette=['','#e8bd88','#64dbff','#e3bcff','#ffaf6c','#fe8691','#69ffe7','#bfc9ff','#ffd387','#b4e5ff'];
- const pos={x:0,z:0,yaw:0,pitch:.06}, tex={}, facets=[], tags=[];
- let step=0,dirty=true, panorama, source, path='', flight=null;
+ const pos={x:0,y:1.7,z:0,yaw:0,pitch:.06}, tex={}, facets=[], tags=[];
+ let dirty=true, panorama, source, path='', tilt=0;
  const clamp=(x,a,b)=>max(a,min(b,x));
  const E=1.7, half=PI/2, ease=u=>u*u*(3-2*u);
- let eye=E;
+ const archWidth=1.64, spring=2.06;
+ const angle=i=>order.indexOf(i)*A;
+ // The top of each preview is the direction of its own digit.
+ const entryYaw=code=>code?PI+angle(+code.slice(-1)):0;
  function project(x,z,a){return [x*cos(a)-z*sin(a),z*cos(a)+x*sin(a)]}
  function room(x,z){let n=Math.round(Math.atan2(x,z)/A),[u,v]=project(x,z,n*A);return {i:order[(n+8)%8],a:n*A,u,v}}
- function locate(next,yaw,pitch){
-  if(path!==next){path=next;surfaces()}
-  Object.assign(pos,{x:0,z:0,yaw,pitch});eye=E;step=0;dirty=true
- }
  function go(next='',pitch=.06){
-  if(!/^[1-8]*$/.test(next))return;
-  flight=null;locate(String(next),next?PI:0,pitch)
+  if(typeof next!=='string'||!/^[1-8]{0,2}$/.test(next))return false;
+  if(path!==next){path=next;surfaces()}
+  Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path),pitch});
+  tilt=0;dirty=true;return true
  }
  function face(i){
-  flight=null;locate(path,order.indexOf(i)*A,.06)
+  go(path);pos.yaw=angle(i)
  }
- // At the aperture the old forward axis becomes local up. The next
- // ceiling and its preview have the same radius and optical distance.
+ // The third digit identifies a display in this room, never another octagon.
  function enter(i,instant=false){
-  if(flight||!order.includes(i))return;
-  const a=order.indexOf(i)*A;
-  if(instant){go(path+i,0);return}
-  flight={i,a,from:{...pos},angle:Math.atan2(sin(a-pos.yaw),cos(a-pos.yaw)),time:0,inside:false}
+  if(!order.includes(i))return;
+  if(path.length===2)return path+i;
+  go(path+i,instant?0:half);
+  if(!instant)tilt=.58
  }
- function back(instant=false){
-  if(flight||!path)return;
-  const i=+path.slice(-1),a=order.indexOf(i)*A;
-  if(instant){go(path.slice(0,-1));face(i);return}
-  flight={leaving:true,a,from:{...pos},time:0,inside:false}
+ function back(){
+  if(!path)return;
+  const i=+path.slice(-1);
+  go(path.slice(0,-1));pos.yaw=angle(i)
  }
+ // A click gives a brief view of the zenith. All controls take over immediately.
  function advance(dt){
-  if(!flight)return;
-  dirty=true;
-  const f=flight,{a,from}=f,t=f.time+=dt;
-  if(f.leaving){
-   if(t<.6){
-    const p=ease(t/.6);
-    pos.x=from.x*(1-p);pos.z=from.z*(1-p);pos.pitch=from.pitch-(half+from.pitch)*p;
-    eye=E-1.54*p;return
-   }
-   if(!f.inside){locate(path.slice(0,-1),a,0);f.inside=true}
-   const p=ease(min(1,(t-.6)/.85));
-   pos.x=R*.98*(1-p)*sin(a);pos.z=R*.98*(1-p)*cos(a);pos.pitch=.06*p;
-   if(p===1)flight=null;
-   return
-  }
-  if(t<.85){
-   const turn=ease(min(1,t/.42)),p=ease(t/.85);
-   pos.yaw=from.yaw+f.angle*turn;pos.pitch=from.pitch*(1-turn);
-   pos.x=from.x+(R*sin(a)-from.x)*p;pos.z=from.z+(R*cos(a)-from.z)*p;
-   return
-  }
-  if(!f.inside){locate(path+f.i,PI,half);f.inside=true}
-  eye=E*ease(min(1,(t-.85)/.58));
-  pos.pitch=half*(1-ease(clamp((t-1.78)/1.36,0,1)));
-  if(t>=3.14)flight=null
+  if(!tilt)return;
+  tilt=max(0,tilt-dt);pos.pitch=half*ease(tilt/.58);dirty=true
  }
- function settle(){
-  if(!flight)return;
-  const f=flight;
-  if(!f.inside)locate(f.leaving?path.slice(0,-1):path+f.i,f.leaving?f.a:PI,0);
-  eye=E;pos.pitch=f.leaving ? .06 : 0;flight=null;dirty=true
- }
- function walk(f,s,r,t,dt,instant=false){
-  if(flight)return;
+ function settle(){tilt=0}
+ function walk(f,s,r,t,dt){
+  settle();
   pos.yaw+=r*dt*1.65;pos.pitch=clamp(pos.pitch+t*dt*1.35,-half,half);
-  if(f||s){
-   const m=3.55*dt/max(1,Math.hypot(f,s)),a=pos.yaw;
-   const x=pos.x+m*(f*sin(a)+s*cos(a)),z=pos.z+m*(f*cos(a)-s*sin(a));
-   const {i,u,v}=room(x,z);
-   if(v<R-.25){pos.x=x;pos.z=z}
-   else if(abs(u)<1.38&&f>0)enter(i,instant);
-   step+=dt*9;if(abs(pos.pitch)>.65)pos.pitch*=Math.exp(-dt*4)
+  dirty=true;
+  if(!f&&!s)return;
+  const m=3.55*dt/max(1,Math.hypot(f,s)),a=pos.yaw;
+  const forward=f*cos(pos.pitch);
+  const x=pos.x+m*(forward*sin(a)+s*cos(a)),z=pos.z+m*(forward*cos(a)-s*sin(a));
+  const y=pos.y+m*f*sin(pos.pitch);
+  if(y<.26&&f>0&&path&&Math.hypot(x,z)<1.48){back();return}
+  pos.y=clamp(y,.26,H-.33);
+  const {i,u,v}=room(x,z);
+  if(v<R-.31){pos.x=x;pos.z=z;return}
+  // Only fly through the open part of the arch, never through its masonry.
+  const inArch=Math.hypot(u,max(0,pos.y-spring))<archWidth-.08;
+  if(inArch&&forward>.01&&cos(a-angle(i))>.4){
+   if(path.length===2)return path+i;
+   go(path+i,half);pos.y=.38
   }
-  dirty=true
  }
  function program(v,f){
   let p=gl.createProgram();
@@ -123,7 +102,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function crop(g,i,x,y,w,h){if(!source)return;const n=order.indexOf(i),s=source.width/8;
   for(let j of [-1,0,1]){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(source,x-(n+1.5+8*j)*w,y-h*.276/.317,8*w,h/.317);g.restore()}}
  function hue(i){return palette[i]||'#ffeebb'}
- // One ring is seen both upright in a wall and flat beneath one's feet.
+ // Inlaid compass on the floor and ceiling.
  function rim(g,x,y,r,color){
   g.save();g.translate(x,y);
   for(const [factor,ink,size] of [[1.08,'#d6ae70',2],[1.045,'#372c24',11],[1.037,'#ffdfa0',2],[1,color,5]]){
@@ -150,7 +129,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   glow(g,0,0,213,color+'40');rim(g,0,0,183,color);
   g.fillStyle='#030e1d';g.beginPath();g.arc(0,0,180,0,PI*2);g.fill();
   // The floor UVs run along +Z. Looking down reverses the vertical axis.
-  if(path)g.scale(-1,1);else g.scale(1,-1);
+  g.rotate(-entryYaw(path));g.scale(1,-1);
   for(let j=0;j<4;j++){g.rotate(half);title(g,'0',0,-135,34,50,color)}
   title(g,path?'0':'Ø',0,31,119,140,'#ffdfa1');
   if(path)title(g,short(path+'0')+(path==='87'?' · '+describe('870'):''),0,87,32,251,color)
@@ -160,22 +139,27 @@ function createWorld(cv,describe,en,forceCPU=false){
   g.fillStyle='#111e30';g.fillRect(0,0,w,h);crop(g,i,0,0,w,h);
   g.fillStyle='#07112355';g.fillRect(0,0,w,h);
   for(let x of [24,41,983,1000]){g.fillStyle='#ebbd73';g.fillRect(x,0,3,h)}
-  g.translate(512,h*(1-E/H));g.scale(w/(2*W),h/H);
-  g.beginPath();g.arc(0,0,1.49,0,2*PI);
-  g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill();g.globalCompositeOperation='source-over';
-  g.scale(1/200,1/200);rim(g,0,0,298,hue(i))
+  g.translate(w/2,h*(1-spring/H));g.scale(w/(2*W),h/H);
+  for(const [gap,ink,line] of [[.14,'#f7cf89',.012],[.065,'#07101c',.12],[.06,'#b08b54',.015],[0,hue(i),.04]]){
+   const r=archWidth+gap;
+   g.beginPath();g.moveTo(-r,spring);g.arc(0,0,r,PI,2*PI);g.lineTo(r,spring);
+   g.lineWidth=line;g.strokeStyle=ink;g.shadowColor=hue(i);g.shadowBlur=gap?0:18;g.stroke()
+  }
+  g.shadowBlur=0;g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill()
  })}
  // The zenith is a miniature of this room. Its centre contains the map again.
  function dome(key,prefix){art(key,768,768,(g,w,h)=>{
   const color=hue(+prefix.slice(-1));
   g.translate(384,384);
+  if(key==='dome'&&prefix)g.rotate(-angle(+prefix.slice(-1)));
   function orbit(level){
    const r=340;
    g.fillStyle='#051328';g.beginPath();g.arc(0,0,r,0,2*PI);g.fill();
    glow(g,0,0,r,color+'39');rim(g,0,0,r,color);
    for(const radius of [164,174,206,312])circle(g,0,0,radius,'#eec48788',2);
    for(let j=0;j<8;j++){
-    const i=order[j],x=-sin(j*A)*256,y=-cos(j*A)*256;
+    const offset=prefix?order.indexOf(+prefix.slice(-1)):0;
+    const i=order[(j+offset)%8],x=-sin(j*A)*256,y=-cos(j*A)*256;
     circle(g,x,y,55,hue(i),2);glow(g,x,y,54,hue(i)+'49');
     title(g,level?i:short(prefix+i),x,y+14,43,94,hue(i))
    }
@@ -192,27 +176,79 @@ function createWorld(cv,describe,en,forceCPU=false){
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
-  title(g,(en?'FLOOR  ':'PISO  ')+short(address+'0'),384,268,32,650,'#b9dae2','system-ui')
+  title(g,path.length===2?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  })}
- const radius=2.22;
+ const radius=2.03;
+ let exhibits={};
+ const covers=new Map();
+ function poster(i){
+  const code=path+i,work=exhibits[code],ink=hue(i);
+  const film=work?.film;
+  if(film&&!covers.has(film)){
+   const image=new Image();covers.set(film,null);
+   image.crossOrigin='anonymous';
+   image.onload=()=>{
+    if(image.naturalWidth<200)return;
+    covers.set(film,image);
+    if(path+i===code)poster(i)
+   };
+   image.src='https://i.ytimg.com/vi/'+film+'/hqdefault.jpg'
+  }
+  art('show'+i,768,896,(g,w,h)=>{
+   g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
+   glow(g,384,170,470,ink+'44');
+   title(g,code,384,178,89,420,ink);
+   const cover=covers.get(film);
+   if(cover){
+    const cropH=cover.height*.75;
+    g.drawImage(cover,0,(cover.height-cropH)/2,cover.width,cropH,54,235,660,371)
+   }else if(work){
+    crop(g,i,54,235,660,371);g.fillStyle='#05112898';g.fillRect(54,235,660,371);
+    title(g,work.title,384,440,53,606,ink)
+   }else{
+    title(g,'Ø',384,470,149,244,ink)
+   }
+   g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(54,235,660,371);
+   const caption=work?.title||describe(code);
+   const lines=[''];
+   for(const word of caption.split(' ')){
+    if((lines.at(-1)+' '+word).length>28&&lines.at(-1))lines.push('');
+    lines[lines.length-1]=(lines.at(-1)+' '+word).trim()
+   }
+   lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
+   title(g,film?(en?'▶  WATCH':'▶  VER VIDEO'):work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
+  })
+ }
+ function setExhibits(items){
+  exhibits=items;
+  if(path.length===2)for(const i of order){plaque(i);poster(i)}
+ }
  function surfaces(){
   floorArt();dome('dome',path);
-  for(const i of order){plaque(i);dome('b'+i,path+i)}
+  for(const i of order){
+   plaque(i);
+   if(path.length===2)poster(i);else dome('b'+i,path+i)
+  }
  }
  function construct(){
   art('night',64,64,(g,w,h)=>{g.fillStyle='#030918';g.fillRect(0,0,w,h)});
   for(let j=0;j<8;j++){
    let a=j*A,i=order[j];arch(i);
    quad('a'+i,a,-W,W,0,H,R,R,i);
-   quad('label'+i,a,-1.68,1.68,3.49,4.81,R-.025);
-   // An actual opening. Its far plane is the child's ceiling, H metres away.
-   quad('b'+i,a,-radius,radius,E-radius,E+radius,R+H);
+   quad('label'+i,a,-1.62,1.62,3.89,5.13,R-.025);
+   quad('show'+i,a,-1.69,1.69,0,3.92,R+.11);
+   quad('b'+i,a,-radius,radius,.02,.02+2*radius,R+H);
    quad('night',a,-W,W,0,H,R+H+.04);
    for(const x of [-W,W])quad('night',a,x,x,0,H,R,R+H+.05)
   }
   const r=radius;
   facets.push(['dome',pack([r,H,-r,0,1,-r,H,-r,1,1,r,H,r,0,0,-r,H,r,1,0])]);
   surfaces()
+ }
+ function visible(k){
+  if(k.startsWith('show'))return path.length===2;
+  if(k[0]==='b')return path.length<2;
+  return true
  }
  function fields(){
   const ratio=cv.width/cv.height,base=clamp(.96/ratio,.645,1.04);
@@ -225,7 +261,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   const [fx,fy]=fields(),{yaw,pitch}=pos;
   const side=(x*2-1)*fx, up=(1-y*2)*fy,vy=up*cos(pitch)+sin(pitch), forward=cos(pitch)-up*sin(pitch);
   const vx=side*cos(yaw)+forward*sin(yaw),vz=forward*cos(yaw)-side*sin(yaw);
-  const altitude=eye+.017*sin(step);
+  const altitude=pos.y;
   let result=vy>0?'sky':0,best=vy>0?(H-altitude)/vy:vy<0?-altitude/vy:Infinity;
   for(const {a,l,r,z,hit} of tags){
    const [u,d]=project(pos.x,pos.z,a),[du,dd]=project(vx,vz,a);
@@ -248,7 +284,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    cv.width=width;cv.height=height;pixels=cpu.createImageData(width,height);depth=new Float32Array(width*height)
   }
   const pix=new Uint32Array(pixels.data.buffer),{x,z,yaw,pitch}=pos,[fx,fy]=fields(),cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);
-  const mx=width/2,my=height/2,sc=mx/fx,altitude=eye+.017*sin(step),sky=tex.sky;
+  const mx=width/2,my=height/2,sc=mx/fx,altitude=pos.y,sky=tex.sky;
   depth.fill(0);pix.fill(0xff180904);
   if(sky){
    const sw=sky.w,sh=sky.h;
@@ -282,6 +318,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   function surfacesCPU(flip){
    for(const [k,vertices] of facets){
+    if(!visible(k))continue;
     let poly=[];
     for(let idx of [0,5,15,10]){
      let dx=vertices[idx]-x,dy=vertices[idx+1]*flip-altitude,dz=vertices[idx+2]-z,fwd=dz*cy+dx*sy;
@@ -327,10 +364,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    gl.uniform4f(loc(sky,'gaze'),yaw/(2*PI),0,sp,cp);gl.bindTexture(gl.TEXTURE_2D,tex.sky);gl.bindBuffer(gl.ARRAY_BUFFER,screen);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
    gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
-  gl.enable(gl.DEPTH_TEST);gl.useProgram(scene);gl.enableVertexAttribArray(uv);gl.uniform3f(loc(scene,'eye'),x,eye+.017*sin(step),z);
+  gl.enable(gl.DEPTH_TEST);gl.useProgram(scene);gl.enableVertexAttribArray(uv);gl.uniform3f(loc(scene,'eye'),x,pos.y,z);
   gl.uniform4f(loc(scene,'spin'),sin(yaw),cos(yaw),sp,cp);gl.uniform2f(loc(scene,'field'),fx,fy);
   const mirror=loc(scene,'flip'),base=loc(scene,'ground');
-  function face(k,v){gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,12);
+  function face(k,v){if(!visible(k))return;gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,12);
    gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   gl.uniform1f(base,0);gl.uniform1f(mirror,-1);if(pitch<.88)for(let q of facets)face(...q);
   gl.uniform1f(mirror,1);gl.uniform1f(base,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);face('floor',pavement);
@@ -352,6 +389,6 @@ function createWorld(cv,describe,en,forceCPU=false){
     g.fillStyle=j%7?'#e0f2ffdf':'#ffdb93f5';g.beginPath();g.arc(x,y,r,0,PI*2);g.fill()}
   });for(const i of order)arch(i);dirty=true}
  construct();panorama=new Image();panorama.onload=()=>{picture(panorama);const big=new Image();big.onload=()=>picture(big);big.src='/inmersion/sala.webp'};panorama.src='/inmersion/inicio.webp';
- return {pos,go,face,enter,back,advance,settle,aim,walk,draw,invalidate:()=>dirty=true,
-  where:()=>path,moving:()=>!!flight,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
+ return {pos,go,face,enter,back,advance,settle,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+  where:()=>path,moving:()=>tilt>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

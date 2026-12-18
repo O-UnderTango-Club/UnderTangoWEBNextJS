@@ -15,7 +15,7 @@ $('help').setAttribute('aria-label',T('Cómo recorrer','How to explore'));
 const names=T(['Órganon','Obra personal','Poesía','Ensayos','Visuales','Teatro','Música','Sistemas','UnderTango','El mapa'],['Organon','Personal work','Poetry','Essays','Visuals','Theatre','Music','Systems','UnderTango','The map']);
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
 const personal=T(['Diez dimensiones','Novelas','Poesía','Ensayos','Cine y guiones','Teatro','Música','Ensayos técnicos','Cruces con otros'],['Ten dimensions','Novels','Poetry','Essays','Film and scripts','Theatre','Music','Technical essays','Collaborations']);
-const places={'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'111':T('Mi perfil','My profile'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const exhibits=Object.create(null);
 const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
 const filmNames={
@@ -29,12 +29,16 @@ function arrange(rows){
  const attach=(code,x)=>{
   (slots[code]??=[]).push({...x,film:films[x.slug],caption:filmNames[x.slug]||x.title})
  };
- for(const x of rows)if(display360(x.address))attach(x.address,x);
+ for(const x of rows){
+  // Also handle a cached catalog from before the move to 116.
+  const address=x.address==='111'&&x.slug==='obra-3'?'116':x.address;
+  if(address!=='111'&&display360(address))attach(address,x)
+ }
  const preferred=['shows','rave','stage','gallery','multiversos','academy','obra-64'];
  const rank=x=>preferred.includes(x.slug)?preferred.indexOf(x.slug):preferred.length;
  const groups=rows.filter(x=>/^[1-8]{2}$/.test(x.address)).sort((a,b)=>rank(a)-rank(b));
  for(const x of groups){
-  const available=[1,2,3,4,5,6,7,8].filter(i=>!['777','877'].includes(x.address+i));
+  const available=[1,2,3,4,5,6,7,8].filter(i=>!['111','777','877'].includes(x.address+i));
   const i=available.sort((a,b)=>(slots[x.address+a]?.length||0)-(slots[x.address+b]?.length||0))[0];
   attach(x.address+i,x)
  }
@@ -43,7 +47,7 @@ function arrange(rows){
  for(const door of expanded360){
   if(!slots[door])continue;
   const parent=door.slice(0,-1);
-  const walls=[1,2,3,4,5,6,7,8].map(i=>parent+i).filter(c=>display360(c)&&!['777','877'].includes(c));
+  const walls=[1,2,3,4,5,6,7,8].map(i=>parent+i).filter(c=>display360(c)&&!['111','777','877'].includes(c));
   const free=walls.sort((a,b)=>(slots[a]?.length||0)-(slots[b]?.length||0))[0];
   if(free)(slots[free]??=[]).push(...slots[door]);
   delete slots[door]
@@ -116,7 +120,8 @@ function btn(txt,fn,box=content,cls=''){let e=add('button',txt,box,cls);e.type='
 function link(txt,url,cls=''){let a=add('a',txt+' ↗',content,cls);a.rel='noopener noreferrer';a.target='_blank';a.href=url}
 function instrument860(){link(T('Abrir la interfaz de 860','Open the 860 interface'),'/860','gold')}
 function stop(){held.clear();drag=null}
-let projection=null,loadingWorks=true,requested=null;
+const projections=new Map();
+let wideFilm=null,loadingWorks=true,requested=null;
 const verticalFilms=new Set([films.shows,films.rave,films.stage]);
 const isPortrait=item=>verticalFilms.has(item.film)||item.orientation==='portrait';
 const footer=$('enter').parentElement;
@@ -126,17 +131,21 @@ endFilm.setAttribute('aria-label',T('Detener video','Stop video'));
 const sheet=add('a',T('Ficha ↗','Details ↗'),footer,'wallLink');
 footer.insertBefore(sheet,endFilm);
 sheet.hidden=true;sheet.target='_blank';sheet.rel='noopener noreferrer';
-function stopFilm(){
- requested=null;
- if(!projection)return;
- projection.host.remove();projection=null;last='';$('reticle').hidden=false;
- endFilm.hidden=sheet.hidden=true;$('pen').hidden=false;
- document.body.classList.remove('wideFilm')
+function aimedFilm(){
+ return projections.get(world.where()+world.aim())
 }
-function enlarge(wide){
- if(!projection)return;
- const {host,screen}=projection;
- projection.wide=wide;stop();
+function stopFilm(p=aimedFilm()){
+ if(!p)return;
+ projections.delete(p.code);
+ if(wideFilm===p){wideFilm=null;document.body.classList.remove('wideFilm')}
+ p.observer.disconnect();
+ p.player?.destroy();
+ p.host.remove();last=''
+}
+function enlarge(wide,p=wideFilm||aimedFilm()){
+ if(!p)return;
+ const {host,screen}=p;
+ wideFilm=wide?p:null;stop();
  host.classList.toggle('cinema',wide);
  host.classList.remove('details');
  document.body.classList.toggle('wideFilm',wide);
@@ -144,30 +153,105 @@ function enlarge(wide){
  const info=host.querySelector('.info');
  info.textContent=T('Detalles','Details');info.setAttribute('aria-expanded','false');
  if(wide)host.querySelector('.backToWall').focus();
- else{projectFilm();cv.focus()}
+ else cv.focus();
+ projectFilms()
 }
-function projectFilm(){
- if(!projection)return;
- const {code,screen,portrait,wide}=projection;
- if(world.where()!==code.slice(0,-1))return stopFilm();
- if(wide)return;
- const m=world.filmPlane(+code.at(-1),portrait,innerWidth,innerHeight);
- screen.hidden=!m;
- if(m)screen.style.transform='matrix3d('+m.join(',')+')'
+// One official API loader, requested only after opening a film.
+let playerAPI;
+function youtube(){
+ if(window.YT?.Player)return Promise.resolve(window.YT);
+ if(!playerAPI)playerAPI=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  window.onYouTubeIframeAPIReady=()=>resolve(window.YT);
+  script.onerror=()=>{playerAPI=null;reject(new Error('YouTube'))};
+  script.src='https://www.youtube.com/iframe_api';
+  document.head.append(script)
+ });
+ return playerAPI
+}
+function bindPlayer(p,frame){
+ p.observer=new IntersectionObserver(entries=>{
+  p.visible=entries.at(-1).intersectionRatio
+ },{threshold:[0,.01,.05,.1,.15,.2,.25,.35,.5,.51,.75,1]});
+ p.observer.observe(p.screen);
+ youtube().then(YT=>{
+  if(!frame.isConnected)return;
+  p.player=new YT.Player(frame,{events:{
+   onReady({target}){
+    if(!frame.isConnected)return;
+    p.ready=true;
+    p.level=target.getVolume()??100;
+    mixFilm(p,performance.now())
+   },
+   onStateChange({data}){
+    if(!frame.isConnected)return;
+    if(data===1){p.start=false;p.playing=true;p.suspended=false}
+    if(data===0||data===2){p.playing=false;if(data===0)p.suspended=false}
+    if(data===1)mixFilm(p,performance.now())
+   }
+  }})
+ }).catch(()=>{if(frame.isConnected)p.unmanaged=true})
+}
+function mixFilm(p,now){
+ const hidden=document.hidden||out.open||panel.open||p.screen.hidden||!p.visible||
+  (wideFilm&&(wideFilm!==p||(p.host.classList.contains('details')&&window.matchMedia('(max-width:680px),(max-aspect-ratio:4/5)').matches)));
+ if(!p.ready){
+  if(p.unmanaged&&hidden)stopFilm(p);
+  return
+ }
+ const player=p.player;
+ if(hidden){
+  if(p.playing||player.getPlayerState()===3){
+   p.suspended=true;p.playing=false;player.pauseVideo()
+  }
+  return
+ }
+ if(now-p.updated<45)return;
+ p.updated=now;
+ // Let a manual change on the YouTube slider set a new ceiling. Never
+ // unmute a player, and ignore delayed echoes from our own volume writes.
+ const volume=player.getVolume();
+ if(p.sent!==undefined&&now-p.written>700&&volume!=null&&Math.abs(volume-p.sent)>1){
+  p.level=volume;p.sent=undefined
+ }
+ const gain=wideFilm===p?1:world.filmGain(p.digit,p.portrait)*Math.min(1,p.visible*4);
+ const target=Math.round(gain*p.level);
+ const v=p.sent===undefined?target:p.sent+Math.sign(target-p.sent)*Math.ceil(Math.abs(target-p.sent)*.42);
+ if(v!==p.sent&&!player.isMuted()){
+  player.setVolume(v);p.sent=v;p.written=now
+ }
+ if((p.start||p.suspended)&&p.visible>.5){
+  p.suspended=p.start=false;player.playVideo()
+ }
+}
+function projectFilms(now=performance.now()){
+ for(const p of projections.values()){
+  if(world.where()!==p.room){stopFilm(p);continue}
+  if(!wideFilm){
+   const m=world.filmPlane(p.digit,p.portrait,innerWidth,innerHeight);
+   p.screen.hidden=!m;
+   if(m){
+    const transform='matrix3d('+m.join(',')+')';
+    if(p.transform!==transform||!p.screen.style.transform)p.screen.style.transform=p.transform=transform
+   }
+  }
+  mixFilm(p,now)
+ }
 }
 function startFilm(code,index,autoplay){
- if(projection?.code===code&&projection.index===index)return;
- stopFilm();
  if(panel.open)close();
+ const old=projections.get(code);
+ if(old?.index===index)return old;
+ stopFilm(old||null);
  const entries=exhibits[code],item=entries[index],portrait=isPortrait(item);
  const host=document.createElement('section');
- host.id='projection';host.className=portrait?'portrait':'';
+ host.className=portrait?'projection portrait':'projection';host.dataset.wall=code;
  host.setAttribute('aria-label',item.caption);cv.after(host);
  const screen=add('div','',host,'screen');
  const frame=add('iframe','',screen);
  frame.title=item.caption;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
- frame.src='https://www.youtube.com/embed/'+item.film+'?playsinline=1&autoplay='+(autoplay?1:0)+'&rel=0';
+ frame.src='https://www.youtube.com/embed/'+item.film+'?playsinline=1&enablejsapi=1&rel=0&origin='+encodeURIComponent(location.origin);
  const programme=add('div','',host,'programme');
  add('small',T('Muestra ','Exhibit ')+code+'   /   '+describe(code.slice(0,-1)),programme);
  add('h1',item.caption,programme);
@@ -176,11 +260,11 @@ function startFilm(code,index,autoplay){
  youtube.href='https://www.youtube.com/watch?v='+item.film;youtube.target='_blank';youtube.rel='noopener noreferrer';
  if(item.title!==item.caption)add('p',item.title,box);
  const a=add('a',T('Ficha de la obra ↗','Project details ↗'),box,'gold');
- sheet.href=a.href=publicMap+'&project='+encodeURIComponent(item.slug);a.target='_blank';a.rel='noopener noreferrer';
+ a.href=publicMap+'&project='+encodeURIComponent(item.slug);a.target='_blank';a.rel='noopener noreferrer';
  if(entries.length>1)btn(T('Siguiente obra','Next work')+' · '+(index+1)+' / '+entries.length,()=>{
   const next=(index+1)%entries.length;
-  if(entries[next].film){startFilm(code,next,true);enlarge(true)}
-  else exhibit(code,'next',next)
+  if(entries[next].film)enlarge(true,startFilm(code,next,true));
+  else{stopFilm(p);exhibit(code,'next',next)}
  },box);
  btn(T('Volver a la pared','Back to the wall'),()=>enlarge(false),programme);
  btn(T('Mapa','Map'),map,programme);
@@ -192,11 +276,16 @@ function startFilm(code,index,autoplay){
   info.textContent=shown?T('Volver al video','Back to video'):T('Detalles','Details')
  },host,'info');
  info.setAttribute('aria-expanded','false');
- projection={code,index,host,screen,portrait,wide:false};
- endFilm.hidden=false;last='';projectFilm();hud()
+ const p={code,index,host,screen,portrait,room:code.slice(0,-1),digit:+code.at(-1),
+  href:a.href,start:autoplay,visible:0,updated:-Infinity};
+ projections.set(code,p);
+ bindPlayer(p,frame);
+ last='';projectFilms();hud();
+ return p
 }
 function clearFilm(){
- stopFilm();
+ requested=null;
+ if(wideFilm)enlarge(false);
  panel.classList.remove('award')
 }
 function open(k,title){clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
@@ -219,6 +308,7 @@ function exhibit(code,via='click',index=0){
  const parent=code.slice(0,-1);
  if(world.where()!==parent)world.go(parent);
  if(via==='direct'||via==='jump')world.face(+code.at(-1));
+ if(code==='111')return coins.profile();
  if(loadingWorks&&code!=='777'&&code!=='877'){
   if(requested?.code===code)return;
   const req=requested={code};
@@ -382,7 +472,7 @@ function detail(i){
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
- add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. El video se reproduce en la pared. Podés acercarte o seguir caminando.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. The video plays on the wall. Walk closer or keep exploring.'));
+ add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si dejás de verla, el video queda en pausa.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when out of view.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. El 9 del techo abre el mapa de esta sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. The 9 above opens the local map.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
  btn(T('Entrar al 8','Visit 8'),()=>visit('8'),content,'gold');btn(T('Mapa','Map'),map);link('360 Proto','/360-proto')
@@ -450,10 +540,12 @@ function hud(){
  $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
  $('floor').title=T('Mirar el piso','Look down');
  $('floor').setAttribute('aria-label',$('floor').title+' '+path+'0')
- const playing=projection&&projection.code===path+hit;
+ const playing=projections.get(path+hit);
+ endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
  if(playing){
-  $('over').textContent=projection.code+'  /  '+exhibits[projection.code][projection.index].caption;
+  sheet.href=playing.href;
+  $('over').textContent=playing.code+'  /  '+exhibits[playing.code][playing.index].caption;
   $('enter').textContent=T('⛶  Ampliar','⛶  Enlarge');
   return
  }
@@ -461,7 +553,7 @@ function hud(){
  $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
  $('enter').textContent=skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(path.slice(0,-1))||'Ø'):'0 · '+names[0]):
-  hit?(display360(path+hit)?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Mirar el piso','Look down');
+  hit?(path+hit==='111'?T('Ver mi perfil','My profile'):display360(path+hit)?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Mirar el piso','Look down');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');
 
 }
@@ -472,13 +564,13 @@ function action(h=world.aim()){
  jump(h,'click')
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;
-$('floor').onclick=()=>look(-Math.PI/2);$('sky').onclick=sky;$('enter').onclick=()=>projection&&projection.code===world.where()+world.aim()?enlarge(true):action();
+$('floor').onclick=()=>look(-Math.PI/2);$('sky').onclick=sky;$('enter').onclick=()=>aimedFilm()?enlarge(true):action();
 $('pen').onclick=()=>world.where()==='87'?branch('870'):collection();$('close').onclick=close;
 $('map').textContent=T('Mapa','Map');$('sky').textContent=T('✧ Cielo','✧ Sky');$('lang').textContent=T('EN','ES');
 $('lang').onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',T('en','es'));if(world.where())url.searchParams.set('sala',world.where());else url.searchParams.delete('sala');location.assign(url.href)};
 panel.onclose=()=>{if(!panel.open){panel.classList.remove('award');seq++;wallRoom=0;content.replaceChildren()}};
 panel.addEventListener('click',e=>{let r=panel.getBoundingClientRect();if(e.target===panel&&(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom))close()});
-window.onblur=stop;document.onvisibilitychange=()=>{if(document.hidden){stop();if(out.open)out.close();cameraOff()}};
+window.onblur=stop;document.onvisibilitychange=()=>{if(document.hidden){stop();projectFilms();if(out.open)out.close();cameraOff()}};
 
 document.querySelectorAll('[data-key]').forEach(b=>{
  b.setAttribute('aria-label',b.dataset.key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(b.dataset.key)};
@@ -486,8 +578,8 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  b.onclick=e=>{if(e.detail===0){held.add(b.dataset.key);setTimeout(()=>held.delete(b.dataset.key),175)}}
 });
 window.onkeydown=e=>{
- if(projection&&e.key==='Escape'){if(projection.wide)enlarge(false);else stopFilm();return}
- if(projection?.wide||panel.open||out.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(!panel.open&&!out.open&&e.key==='Escape'){if(wideFilm)enlarge(false);else stopFilm();return}
+ if(wideFilm||panel.open||out.open||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright','a','d','w','s','q','z','pageup','pagedown'].includes(k)){held.add(k);e.preventDefault();return}
  if(e.repeat)return;
@@ -512,11 +604,13 @@ cv.onwebglcontextlost=e=>{e.preventDefault();map()};cv.onwebglcontextrestored=()
 const key=k=>held.has(k)?1:0;
 function loop(ms){
  const dt=Math.min(.14,(ms-since)/1000);since=ms;
- if(!panel.open&&!out.open&&!projection?.wide){
+ if(!panel.open&&!out.open&&!wideFilm){
   world.advance(dt);
   if(held.size)for(let tick=0;!panel.open&&tick<Math.ceil(dt/.055);tick++)fly(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055));
-  world.draw(world.moving()||held.size>0||!!drag);projectFilm();mota?.step(dt);hud()
+  world.draw(world.moving()||held.size>0||!!drag);mota?.step(dt)
  }
+ if(projections.size)projectFilms(ms);
+ if(!panel.open&&!out.open&&!wideFilm)hud()
  requestAnimationFrame(loop)
 }
 center();

@@ -264,6 +264,10 @@ assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
+const novel=arrange([{slug:'obra-3',address:'111'},{slug:'story',address:'11'}]);
+assert.equal(novel['111'],undefined);
+assert.equal(novel['116'][0].slug,'obra-3');
+assert.equal(novel['112'][0].slug,'story');
 const gallery=arrange([shows,shows,shows,shows,shows,...['8141','8148','8140','8149','8152'].map(address=>({...shows,address}))]);
 assert.equal(gallery['814'],undefined);
 assert.equal(gallery['815'][0].slug,'shows');
@@ -295,6 +299,51 @@ for(const [w,h] of [[1280,720],[390,844]]){
   stage.pos.yaw+=Math.PI;
   assert.equal(stage.filmPlane(i,tall,w,h),null)
  }
+}
+// Two independent players on adjacent walls. Exercise the real distance
+// calculation, without making network requests or changing an account.
+{
+ const world=factory({width:1280,height:720,getContext:()=>gl},String,false);
+ world.go('81');
+ const projections=new Map(),panel={open:false},out={open:false},document={hidden:false};
+ const context={world,projections,panel,out,document,innerWidth:1280,innerHeight:720,wideFilm:null,last:''};
+ const render=vm.runInNewContext(ui.slice(ui.indexOf('function aimedFilm('),ui.indexOf('function startFilm('))+'\nprojectFilms',context);
+ function start(code){
+  const player={plays:0,pauses:0,volume:100,muted:false,isMuted(){return this.muted},
+   getVolume(){return this.volume},setVolume(v){this.volume=v},getPlayerState(){return 1},
+   playVideo(){this.plays++},pauseVideo(){this.pauses++},destroy(){this.closed=true}};
+  const p={code,digit:+code.at(-1),room:'81',portrait:true,screen:{style:{}},host:{remove(){}},
+   observer:{disconnect(){}},ready:true,playing:true,level:100,updated:-Infinity,visible:1,player};
+  projections.set(code,p);return p
+ }
+ const a=start('813'),b=start('812');
+ const face=(i,d=0)=>{
+  const yaw=world.angle(i);
+  Object.assign(world.pos,{yaw,x:d*Math.sin(yaw),z:d*Math.cos(yaw)})
+ };
+ face(3);render(0);
+ const centre=a.player.volume;
+ assert(centre>0&&centre<60);
+ assert.equal(b.player.volume,centre);
+ face(3,2);world.pos.yaw-=Math.PI/6;
+ for(let ms=50;ms<=600;ms+=50)render(ms);
+ assert(a.player.volume>centre&&b.player.volume<a.player.volume);
+ assert.equal(b.player.pauses,0);
+ face(3,-4);for(let ms=650;ms<=1400;ms+=50)render(ms);
+ assert.equal(a.player.volume,0);
+ face(3);render(1450);
+ assert(a.player.volume>0&&a.player.volume<centre);
+ b.playing=false; // user paused
+ face(6);render(1500);
+ assert.equal(a.player.pauses,1);assert.equal(b.player.pauses,0);
+ face(3);render(1550);
+ assert.equal(a.player.plays,1);assert.equal(b.player.plays,0);
+ a.playing=true;a.player.muted=true;const before=a.player.volume;
+ face(3,3);render(1600);assert.equal(a.player.volume,before);
+ document.hidden=true;render(1650);assert.equal(a.player.pauses,2);
+ document.hidden=false;world.go('814');render(1700);
+ assert.equal(projections.size,0);
+ assert(a.player.closed&&b.player.closed)
 }
 const petSource=fs.readFileSync('public/inmersion/mota.js','utf8');
 const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',routes);
@@ -350,4 +399,4 @@ assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, projected films, 519 displays, 74 rooms including 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 519 displays, 74 rooms including 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

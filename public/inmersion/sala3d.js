@@ -383,12 +383,19 @@ function createWorld(cv,describe,en,forceCPU=false){
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
-  title(g,!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
+  title(g,address==='111'?(en?'ACHIEVEMENTS':'LOGROS'):!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
  const covers=new Map();
  // Poster pixels and the playing iframe occupy exactly the same wall quad.
  const filmArea=portrait=>portrait?[222,175,324,576]:[54,235,660,371];
+ // Distance to the centre of this particular screen, independent of yaw.
+ function filmGain(i,portrait){
+  const [,t,,h]=filmArea(portrait);
+  const [x,y,z]=point(angle(i),0,3.92*(1-(t+h/2)/896),R+.11);
+  const d=Math.hypot(x-pos.x,y-pos.y,z-pos.z);
+  return 1-ease(clamp((d-1.6)/7.7,0,1))
+ }
  function filmPlane(i,portrait,w,h){
   if(!order.includes(i)||room360(path+i))return null;
   const a=angle(i),[l,t,width,height]=filmArea(portrait);
@@ -450,7 +457,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
    if(portrait)title(g,caption,384,799,35,650,'#fff1ce');
    else lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
-   title(g,film?'▶  VIDEO':work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
+   title(g,code==='111'?(en?'MY PROFILE':'MI PERFIL'):film?'▶  VIDEO':work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
   },target)
  }
  function refresh(target,i){
@@ -924,6 +931,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,screenPoint,filmPlane,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

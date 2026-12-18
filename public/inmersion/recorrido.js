@@ -14,7 +14,33 @@ const names=T(['Órganon','Obra personal','Poesía','Ensayos','Visuales','Teatro
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
 const personal=T(['Diez dimensiones','Novelas','Poesía','Ensayos','Cine y guiones','Teatro','Música','Ensayos técnicos','Cruces con otros'],['Ten dimensions','Novels','Poetry','Essays','Film and scripts','Theatre','Music','Technical essays','Collaborations']);
 const places={'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const exhibits=Object.create(null);
+const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
+const filmNames={
+ shows:T('Tango en pareja','Tango duet'),rave:'Ø Tango Rave',stage:'860 · Multiversos',
+ gallery:T('UnderTango en escena','UnderTango on stage'),multiversos:'Multiversos','obra-64':T('Tango participativo','Participatory tango')
+};
+// Use published placements first. Curate a view of two-digit groups without
+// writing these display choices back to the project map.
+function arrange(rows){
+ const slots=Object.create(null);
+ const attach=(code,x)=>{
+  (slots[code]??=[]).push({...x,film:films[x.slug],caption:filmNames[x.slug]||x.title})
+ };
+ for(const x of rows)if(/^[1-8]{3}$/.test(x.address))attach(x.address,x);
+ const preferred=['shows','rave','stage','gallery','multiversos','academy','obra-64'];
+ const rank=x=>preferred.includes(x.slug)?preferred.indexOf(x.slug):preferred.length;
+ const groups=rows.filter(x=>/^[1-8]{2}$/.test(x.address)).sort((a,b)=>rank(a)-rank(b));
+ for(const x of groups){
+  const available=[1,2,3,4,5,6,7,8].filter(i=>x.address+i!=='877');
+  const i=available.sort((a,b)=>(slots[x.address+a]?.length||0)-(slots[x.address+b]?.length||0))[0];
+  attach(x.address+i,x)
+ }
+ return slots
+}
 function describe(code){
+ if(exhibits[code])return exhibits[code][0].caption;
+ if(code.length===3&&/^[1-8]{3}$/.test(code)&&!places[code])return T('Sala ','Room ')+code;
  if(!code)return T('La obra de las obras','The work of works');
  if(places[code])return places[code];
  if(code.length===1)return names[+code];
@@ -84,19 +110,73 @@ const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const zone=()=>+(world.where()[0]||9);
 const brief=s=>s.length>8?'…'+s.slice(-7):s;
 const publicMap='/mapa-de-proyectos?lang='+T('es','en');
-const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>null);
+const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
+ if(!Array.isArray(data?.works))return null;
+ Object.assign(exhibits,arrange(data.works));
+ world.setExhibits(Object.fromEntries(Object.entries(exhibits).map(([key,[item]])=>[key,{title:item.caption,film:item.film}])));
+ return data
+});
+function exhibit(code){
+ if(!/^[1-8]{3}$/.test(code))return;
+ const parent=code.slice(0,2);
+ if(world.where()!==parent)world.go(parent);
+ world.face(+code[2]);
+ if(code==='877')return branch(code);
+ open(T('Sala ','Room ')+code+'   /   '+describe(parent),describe(code));
+ const box=add('section','',content,'display'),ticket=seq;
+ const pending=add('p','…',box);
+ function paint(data,index=0){
+  if(ticket!==seq||!panel.open)return;
+  const entries=exhibits[code]||[],item=entries[index];
+  box.replaceChildren();
+  if(!item){
+   pending.textContent=data?T('Este espacio todavía no tiene una obra expuesta.','There is no work on display here yet.'):T('No se pudo abrir la selección.','Unable to load the selection.');
+   box.append(pending)
+  }else{
+   content.querySelector('h1').textContent=item.caption;
+   if(item.film){
+    const screen=add('div','',box,'screen');
+    const play=btn('▶  '+T('Reproducir','Play'),()=>{
+     const frame=document.createElement('iframe');
+     frame.title=item.caption;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
+     frame.referrerPolicy='strict-origin-when-cross-origin';
+     frame.src='https://www.youtube.com/embed/'+item.film+'?playsinline=1&autoplay=1&rel=0';
+     screen.replaceChildren(frame)
+    },screen);
+    const cover=document.createElement('img');cover.alt='';cover.src='https://i.ytimg.com/vi/'+item.film+'/hqdefault.jpg';cover.onerror=()=>cover.remove();
+    play.prepend(cover);
+    const youtube=add('a',T('Ver en YouTube ↗','Watch on YouTube ↗'),box);
+    youtube.href='https://www.youtube.com/watch?v='+item.film;youtube.target='_blank';youtube.rel='noopener noreferrer'
+   }
+   if(item.title!==item.caption)add('p',item.title,box);
+   const a=add('a',T('Ficha de la obra ↗','Project details ↗'),box,'gold');
+   a.href=publicMap+'&project='+encodeURIComponent(item.slug);a.target='_blank';a.rel='noopener noreferrer';
+   if(entries.length>1)btn(T('Siguiente obra','Next work')+' · '+(index+1)+' / '+entries.length,()=>paint(data,(index+1)%entries.length),box)
+  }
+ }
+ selection.then(data=>paint(data));
+ btn(T('Volver a ','Back to ')+parent,close);
+ btn(T('Mapa','Map'),map)
+}
+function fly(...args){
+ const previous=world.where(),code=world.walk(...args);
+ if(code)exhibit(code);
+ if(previous!==world.where())drag=null
+}
+
 function center(){
- world.go();close();hint(T('Arrastrá para mirar. Cruzá una puerta y se volverá piso.','Drag to look. Cross a doorway and it becomes the floor.'))
+ world.go();close();hint(T('Arrastrá para mirar. Con ↑ volás hacia donde mirás.','Drag to look. Fly where you look with ↑.'))
 }
 function jump(i){
  if(!i)return leave();
  if(i===9)return map();
- if(world.moving())return;
- close();world.enter(i,reduced())
+ const code=world.enter(i,reduced());
+ if(code)return exhibit(code);
+ close()
 }
 function leave(){
  if(!world.where())return detail(0);
- close();world.back(reduced())
+ close();world.back()
 }
 function look(pitch){
  close();world.settle();world.go(world.where(),pitch)
@@ -108,7 +188,7 @@ function map(){
  world.settle();
  const path=world.where();
  open('Ø  /  '+(path+'9')+'  ·  '+describe(path+'9'),describe(path));
- add('p',T('Cada puerta es el piso de otra sala. El 9 contiene el mapa. El 0 te devuelve por donde entraste.','Each door is the floor of another room. 9 holds its map. 0 takes you back one level.'));
+ add('p',path.length===2?T('Elegí una de las ocho muestras. El 0 te lleva al nivel anterior.','Choose one of eight displays. 0 returns to the previous level.'):T('Cada puerta es el piso de otra sala. El 9 contiene el mapa. El 0 te devuelve por donde entraste.','Each door is the floor of another room. 9 holds its map. 0 takes you back one level.'));
  let grid=add('div','',content,'tiles');
  for(let i of [2,3,4,8,9,1,5,6,7]){
   if(i===9){
@@ -150,14 +230,14 @@ function branch(code){
  open('Ø / 8 / 87 · '+dept[7],code+' · '+places[code]);
  add('p',code==='870'?log[0]:log[7]);
  if(code==='870'){link(T('Código del recorrido','Walkthrough code'),'/inmersion/sala3d.js');link('360 Proto','/360-proto')}
- if(code==='877'&&world.where()!=='877')btn(T('Entrar a 877','Enter 877'),()=>world.where()==='87'?jump(7):visit('877'));
+ if(code==='877')btn(T('Volver a 87','Back to 87'),()=>visit('87'));
  btn('87 · '+dept[7],()=>archive(7));listWorks(code)
 }
 function collection(){
  world.settle();
  const path=world.where();
  if(!path)return detail(9);
- if(path==='877')return branch(path);
+
  if(path.length===2&&path[0]==='8')return archive(+path[1]);
  open('Ø / '+path+' · '+describe(path),path==='86'?'860':describe(path));
  if(path.length===1){btn(works[+path][0],()=>detail(+path))}
@@ -195,7 +275,8 @@ function detail(i){
 }
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
- add('p',T('Arrastrá para mirar, caminá con ↑ ↓ y girá con ← →. Tocá una puerta o cruzala caminando. Al entrar, mirás el techo. Cuando baja la mirada, la puerta 1 queda enfrente y la 8 a tu espalda.','Drag to look, walk with ↑ ↓ and turn with ← →. Tap a door or walk through it. You arrive looking up. As your gaze lowers, door 1 is ahead and 8 behind you.'));
+ add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. ↓ te mueve en sentido contrario y ← → te hacen girar. Podés subir hasta el techo y bajar al piso.','Drag to look and use ↑ to fly in that direction. ↓ reverses and ← → turn. Fly up to the ceiling or down to the floor.'));
+ add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Cerrala para seguir recorriendo 81.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. Close it to continue exploring 81.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. El 9 del techo abre el mapa de esta sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. The 9 above opens the local map.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
  btn(T('Entrar al 8','Visit 8'),()=>visit('8'),content,'gold');btn(T('Mapa','Map'),map);link('360 Proto','/360-proto')
@@ -257,23 +338,20 @@ function notes(i){
 }
 let last='';
 function hud(){
- const path=world.where(),busy=world.moving();
+ const path=world.where();
  active=zone();dir=world.direction();hit=world.aim();
- const key=[path,dir,hit,busy].join('/');if(key===last)return;last=key;
+ const key=[path,dir,hit].join('/');if(key===last)return;last=key;
  const skyward=hit==='sky',down=hit===0;
  $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
- $('enter').disabled=busy;
- $('enter').textContent=busy?T('Cruzando…','Crossing…'):skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
+ $('enter').textContent=skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(path.slice(0,-1))||'Ø'):'0 · '+names[0]):
-  hit?T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit):T('Mirar el piso','Look down');
+  hit?(path.length===2?T('Ver sala ','View room ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Mirar el piso','Look down');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');
- $('pen').hidden=busy;
  $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
  $('floor').title=T('Mirar el piso','Look down');
  $('floor').setAttribute('aria-label',$('floor').title+' '+path+'0')
 }
 function action(h=world.aim()){
- if(world.moving())return;
  if(h==='sky')return map();
  if(h===0)return leave();
  if(!h)return look(-Math.PI/2);
@@ -284,7 +362,7 @@ $('floor').onclick=()=>look(-Math.PI/2);$('sky').onclick=sky;$('enter').onclick=
 $('pen').onclick=()=>world.where()==='87'?branch('870'):collection();$('close').onclick=close;
 $('map').textContent=T('Mapa','Map');$('sky').textContent=T('✧ Cielo','✧ Sky');$('lang').textContent=T('EN','ES');
 $('lang').onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',T('en','es'));if(world.where())url.searchParams.set('sala',world.where());else url.searchParams.delete('sala');location.assign(url.href)};
-panel.onclose=()=>{seq++;wallRoom=0};
+panel.onclose=()=>{if(!panel.open){seq++;wallRoom=0;content.replaceChildren()}};
 panel.addEventListener('click',e=>{let r=panel.getBoundingClientRect();if(e.target===panel&&(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom))close()});
 window.onblur=stop;document.onvisibilitychange=()=>{if(document.hidden){stop();if(out.open)out.close();cameraOff()}};
 
@@ -301,12 +379,12 @@ window.onkeydown=e=>{
  if(k==='m')map();else if(k==='n')notes(active);else if(k==='home')center();else if(k==='e')action();else if(/^[0-9]$/.test(k))jump(+k)
 };
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
-cv.onpointerdown=e=>{if(drag)return;if(world.moving()){world.settle();return}cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0}};
+cv.onpointerdown=e=>{if(drag)return;world.settle();cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0}};
 cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);
  world.pos.yaw-=dx*2.3/Math.max(400,innerWidth);world.pos.pitch=Math.max(-1.565,Math.min(1.565,world.pos.pitch+dy*2.4/innerHeight));world.invalidate()};
 cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=drag.m<7;drag=null;if(click)action(world.aim(e.clientX/innerWidth,e.clientY/innerHeight))};
 cv.onpointercancel=()=>drag=null;
-cv.onwheel=e=>{e.preventDefault();world.walk(-Math.sign(e.deltaY),0,0,0,.13,reduced())};
+cv.onwheel=e=>{e.preventDefault();fly(-Math.sign(e.deltaY),0,0,0,.13)};
 window.onresize=world.invalidate;
 cv.onwebglcontextlost=e=>{e.preventDefault();map()};cv.onwebglcontextrestored=()=>location.reload();
 const key=k=>held.has(k)?1:0;
@@ -314,7 +392,7 @@ function loop(ms){
  const dt=Math.min(.14,(ms-since)/1000);since=ms;
  if(!panel.open&&!out.open){
   world.advance(dt);
-  if(!world.moving()&&held.size)for(let tick=0;tick<Math.ceil(dt/.055);tick++)world.walk(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055),reduced());
+  if(held.size)for(let tick=0;!panel.open&&tick<Math.ceil(dt/.055);tick++)fly(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055));
   world.draw(world.moving()||held.size>0||!!drag);hud()
  }
  requestAnimationFrame(loop)
@@ -324,7 +402,8 @@ const initial=params.get('sala');
 if(initial==='0')detail(0);
 else if(initial==='9')sky();
 else if(initial==='89'){visit('8');archive(9)}
-else if(initial&&/^[1-8]+0?$/.test(initial)){
+else if(initial&&/^[1-8]{3}$/.test(initial))exhibit(initial);
+else if(initial&&/^[1-8]{1,2}0?$/.test(initial)){
  const path=initial.replace(/0$/,'');
  world.go(path,initial.endsWith('0')?-Math.PI/2:0);
  if(initial==='870')branch('870');

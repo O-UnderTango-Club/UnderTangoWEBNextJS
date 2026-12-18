@@ -36,3 +36,37 @@ footer{width:max-content;max-width:95vw}
 .screen button:hover img{opacity:.92}
 .display{margin-bottom:16px}
 .tiles button span{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+
+/* The player keeps its own controls. Only the adjoining programme scrolls. */
+#panel.cinema[open]{
+ --rail:clamp(290px,29vw,420px);
+ position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-height:none;max-width:none;
+ padding:0;border:0;border-radius:0;overflow:hidden;display:grid;
+ grid-template-columns:minmax(0,1fr) var(--rail);grid-template-rows:minmax(0,1fr);
+ justify-content:center;align-items:stretch;
+ background:radial-gradient(ellipse at 48% 42%,#18304bdd,#020815fa 75%)
+}
+#panel.cinema.portrait{grid-template-columns:min(56.25dvh,100vw - var(--rail)) var(--rail)}
+#panel.cinema .screen{grid-area:1/1;aspect-ratio:auto;min-width:0;min-height:0;margin:0;background:#000;border:0;border-radius:0}
+.cinema .screen button{background:#020511;font-size:18px}
+.cinema .screen img{z-index:-2;object-fit:contain;opacity:.85}
+.cinema.portrait .screen img{object-fit:cover}
+.cinema .screen button:before{content:'';position:absolute;z-index:-1;width:175px;height:54px;border:1px solid #f9dd9b9c;border-radius:28px;background:#040f20df;box-shadow:0 6px 40px #0009}
+#panel.cinema #content{grid-area:1/2;align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:64px clamp(24px,3vw,52px) 42px}
+.cinema h1{margin-right:0;font-size:clamp(30px,2.4vw,42px)}
+.cinema .display{margin:22px 0 18px;padding-bottom:22px;border-bottom:1px solid #e5cda63b}
+.cinema #close{z-index:2;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));margin:0}
+.cinema .info{display:none}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ #panel.cinema[open],#panel.cinema.portrait{
+  grid-template-columns:100%;grid-template-rows:calc(60px + env(safe-area-inset-top)) minmax(0,1fr)
+ }
+ #panel.cinema .screen{grid-area:2/1}
+ #panel.cinema .info{display:flex;grid-area:1/1;align-self:end;justify-self:start;margin:0 0 6px 12px}
+ #panel.cinema #content{display:none;grid-area:2/1;padding:18px 24px 36px}
+ #panel.cinema.details #content{display:block}
+ #panel.cinema.details .screen{visibility:hidden}
+}
+
+#mota{position:fixed;width:320px;height:410px;left:0;top:0;transform-origin:160px 350px;pointer-events:none;user-select:none}
+#mota:focus-visible{outline:0;filter:drop-shadow(0 0 7px #ffe69c)}

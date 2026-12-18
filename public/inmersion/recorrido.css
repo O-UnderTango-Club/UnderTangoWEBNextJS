@@ -29,16 +29,24 @@ footer{width:max-content;max-width:95vw}
 @media(max-height:500px){footer{max-width:54vw;left:62%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-.screen{aspect-ratio:16/9;position:relative;overflow:hidden;border:1px solid #cfb48285;background:#040b14;margin-bottom:12px;border-radius:6px}
-.screen button,.screen iframe,.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;margin:0;border-radius:0}
-.screen button{isolation:isolate;background:#061323;font-size:17px;text-shadow:0 1px 6px #000;letter-spacing:.04em}
-.screen img{z-index:-1;opacity:.66;transition:opacity .2s}
-.screen button:hover img{opacity:.92}
+#projection:not(.cinema){position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#projection:not(.cinema)>:not(.screen){display:none}
+#projection:not(.cinema) .screen{position:absolute;top:0;left:0;width:640px;height:360px;transform-origin:0 0;pointer-events:auto}
+#projection.portrait:not(.cinema) .screen{width:360px;height:640px}
+#projection .screen{background:#030713;overflow:hidden;position:relative}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+#projection.cinema{z-index:5}
+#projection .programme>*{overflow-wrap:anywhere}
+#projection .programme button,#projection .programme a{margin:3px 5px 3px 0}
+.stopFilm,.backToWall{width:44px;min-width:44px;padding:0;font-size:23px}
+.backToWall{position:absolute}
+body.wideFilm>:not(#projection){visibility:hidden}
+.wallLink{padding:8px 14px}
 .display{margin-bottom:16px}
 .tiles button span{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
 /* The player keeps its own controls. Only the adjoining programme scrolls. */
-#panel.cinema[open]{
+#projection.cinema{
  --rail:clamp(290px,29vw,420px);
  position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-height:none;max-width:none;
  padding:0;border:0;border-radius:0;overflow:hidden;display:grid;
@@ -46,26 +54,22 @@ footer{width:max-content;max-width:95vw}
  justify-content:center;align-items:stretch;
  background:radial-gradient(ellipse at 48% 42%,#18304bdd,#020815fa 75%)
 }
-#panel.cinema.portrait{grid-template-columns:min(56.25dvh,100vw - var(--rail)) var(--rail)}
-#panel.cinema .screen{grid-area:1/1;aspect-ratio:auto;min-width:0;min-height:0;margin:0;background:#000;border:0;border-radius:0}
-.cinema .screen button{background:#020511;font-size:18px}
-.cinema .screen img{z-index:-2;object-fit:contain;opacity:.85}
-.cinema.portrait .screen img{object-fit:cover}
-.cinema .screen button:before{content:'';position:absolute;z-index:-1;width:175px;height:54px;border:1px solid #f9dd9b9c;border-radius:28px;background:#040f20df;box-shadow:0 6px 40px #0009}
-#panel.cinema #content{grid-area:1/2;align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:64px clamp(24px,3vw,52px) 42px}
+#projection.cinema.portrait{grid-template-columns:min(56.25dvh,100vw - var(--rail)) var(--rail)}
+#projection.cinema .screen{grid-area:1/1;aspect-ratio:auto;min-width:0;min-height:0;margin:0;background:#000;border:0;border-radius:0}
+#projection.cinema .programme{grid-area:1/2;align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:64px clamp(24px,3vw,52px) 42px}
 .cinema h1{margin-right:0;font-size:clamp(30px,2.4vw,42px)}
 .cinema .display{margin:22px 0 18px;padding-bottom:22px;border-bottom:1px solid #e5cda63b}
-.cinema #close{z-index:2;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));margin:0}
+.cinema .backToWall{z-index:2;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));margin:0}
 .cinema .info{display:none}
 @media(max-width:680px),(max-aspect-ratio:4/5){
- #panel.cinema[open],#panel.cinema.portrait{
+ #projection.cinema,#projection.cinema.portrait{
   grid-template-columns:100%;grid-template-rows:calc(60px + env(safe-area-inset-top)) minmax(0,1fr)
  }
- #panel.cinema .screen{grid-area:2/1}
- #panel.cinema .info{display:flex;grid-area:1/1;align-self:end;justify-self:start;margin:0 0 6px 12px}
- #panel.cinema #content{display:none;grid-area:2/1;padding:18px 24px 36px}
- #panel.cinema.details #content{display:block}
- #panel.cinema.details .screen{visibility:hidden}
+ #projection.cinema .screen{grid-area:2/1}
+ #projection.cinema .info{display:flex;grid-area:1/1;align-self:end;justify-self:start;margin:0 0 6px 12px}
+ #projection.cinema .programme{display:none;grid-area:2/1;padding:18px 24px 36px}
+ #projection.cinema.details .programme{display:block}
+ #projection.cinema.details .screen{visibility:hidden}
 }
 
 #mota{position:fixed;width:320px;height:410px;left:0;top:0;transform-origin:160px 350px;pointer-events:none;user-select:none}

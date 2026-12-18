@@ -7,11 +7,19 @@ const empty = () => {};
 const mock = (props) => new Proxy(props, {get: (o, key) => o[key] ?? empty});
 let captions=[];
 const ctx = mock({fillText:(txt,x,y)=>captions.push([String(txt),x,y]), createRadialGradient: () => mock({}) });
-const idle=[],lights=[];
+const idle=[],lights=[],portals=[];
+let windowPass=false;
 let uploads=0,allocated=0;
 const gl = mock({
   createTexture:()=>({id:++allocated}),deleteTexture:()=>allocated--,
   texImage2D:()=>uploads++,
+  uniform4f:(key,sin,cos,gap)=>{
+    if(key==='aperture'){
+      windowPass=gap>0;
+      if(windowPass)portals.push({sin,cos,gap,count:0})
+    }
+  },
+  drawArrays:()=>{if(windowPass)portals.at(-1).count++},
   getUniformLocation:(_,key)=>key,
   uniform1f:(key,value)=>{if(key==='gateLight')lights.push(value)},
   getShaderParameter: () => true, getProgramParameter: () => true });
@@ -24,7 +32,7 @@ for(const [width,height] of [[1440,900],[390,844]]){
   const scene=factory({width,height,getContext:()=>gl},String,false);
   function frame(){
     const before=uploads;
-    lights.length=0;scene.draw(true);
+    lights.length=portals.length=0;windowPass=false;scene.draw(true);
     assert.equal(uploads,before,'no texture work in draw');
     assert(idle.length<=1);
     idle.shift()?.({timeRemaining:()=>8});
@@ -72,6 +80,41 @@ for(const [width,height] of [[1440,900],[390,844]]){
     assert.equal(scene.where(),'');
     assert.equal(scene.aim(),i);
   }
+  // At the centre only the dome is visible. Beside each arch the
+  // neighbouring walls must be drawn before the path changes.
+  scene.go('');frame();assert.equal(portals.length,0);
+  for(const parent of ['', '8']){
+    for(let digit=1;digit<=8;digit++){
+      scene.go(parent);scene.face(digit);
+      const a=scene.pos.yaw;
+      scene.pos.x=4.6*Math.sin(a)+1.7*Math.cos(a);
+      scene.pos.z=4.6*Math.cos(a)-1.7*Math.sin(a);
+      scene.pos.yaw-=.85;frame();
+      const view=portals.find(p=>Math.abs(p.sin-Math.sin(a))+Math.abs(p.cos-Math.cos(a))<1e-6);
+      assert(view&&view.count>=2&&Math.abs(view.gap-1.4)<.001);
+      assert.equal(scene.where(),parent);
+      scene.pos.yaw=a+Math.PI;scene.invalidate();frame();
+      assert(!portals.some(p=>Math.abs(p.sin-Math.sin(a))+Math.abs(p.cos-Math.cos(a))<1e-6));
+    }
+  }
+  // A turn should pan at the zenith and supersede the automatic tilt.
+  scene.go('');scene.enter(8);
+  scene.turn(.25,0);
+  assert(Math.abs(scene.pos.pitch-Math.PI/2+.25)<1e-6);
+  const heldPitch=scene.pos.pitch;
+  scene.advance(.4);
+  assert.equal(scene.pos.pitch,heldPitch);
+  scene.turn(.1,-.4);
+  assert(scene.pos.pitch<heldPitch);
+  scene.go('8',-Math.PI/2);scene.back(true);
+  assert.equal(scene.where(),'');assert(scene.pos.z>5.8);
+  scene.walk(1,0,0,0,.1);assert(scene.pos.z<5.6);
+  scene.turn(.25,.15);assert(scene.pos.pitch>0);
+  scene.go('');scene.enter(8);scene.advance(1);
+  scene.walk(-1,0,0,0,.025);
+  assert(scene.pos.pitch<.1&&scene.pos.y<1.7);
+  scene.turn(.2,-.25);
+  assert(scene.pos.pitch<0);
   // Approach 8, continue through 81, and reverse. Room preparation must
   // finish before the threshold without rebuilding the previous room.
   scene.go('');
@@ -187,10 +230,16 @@ for(const [width,height] of [[1440,900],[390,844]]){
   allocated=0;captions=[];
 }
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
+// Keep the pointer gesture across a physical crossing. Releasing a
+// stationary drag after flying should not activate the newly aimed door.
+const gesture=vm.runInNewContext("let drag={m:0},code=''; const world={where:()=>code,walk:()=>{code='8'}};"+
+  ui.slice(ui.indexOf('function fly('),ui.indexOf('function center('))+'\nfly();'+
+  '\ndrag',{Math});
+assert(gesture&&gesture.m>=7);
 const arrange=vm.runInNewContext(ui.slice(ui.indexOf('const films='),ui.indexOf('function describe'))+'\narrange',{T:s=>s});
 const shows={slug:'shows',address:'81'},fixed={slug:'fixed',address:'811'};
 assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
-console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, arch bounds, return and curatorial slots');
+console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

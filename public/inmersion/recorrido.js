@@ -105,7 +105,7 @@ function link(txt,url,cls=''){let a=add('a',txt+' ↗',content,cls);a.rel='noope
 function instrument860(){link(T('Abrir la interfaz de 860','Open the 860 interface'),'/860','gold')}
 function stop(){held.clear();drag=null}
 function open(k,title){stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
-function close(){if(panel.open)panel.close();stop();cv.focus()}
+function close(keepMotion=false){if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const zone=()=>+(world.where()[0]||9);
 const brief=s=>s.length>8?'…'+s.slice(-7):s;
@@ -161,22 +161,22 @@ function exhibit(code){
 function fly(...args){
  const previous=world.where(),code=world.walk(...args);
  if(code)exhibit(code);
- if(previous!==world.where())drag=null
+ if(drag&&previous!==world.where())drag.m=Math.max(7,drag.m)
 }
 
 function center(){
  world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'))
 }
 function jump(i){
- if(!i)return leave();
+ if(!i)return leave(true);
  if(i===9)return map();
  const code=world.enter(i,reduced());
  if(code)return exhibit(code);
- close()
+ close(true)
 }
-function leave(){
+function leave(through=false){
  if(!world.where())return detail(0);
- close();world.back()
+ close(true);world.back(through)
 }
 function look(pitch){
  close();world.settle();world.go(world.where(),pitch)
@@ -353,7 +353,7 @@ function hud(){
 }
 function action(h=world.aim()){
  if(h==='sky')return map();
- if(h===0)return leave();
+ if(h===0)return leave(true);
  if(!h)return look(-Math.PI/2);
  jump(h)
 }
@@ -381,7 +381,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
 cv.onpointerdown=e=>{if(drag)return;world.settle();cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0}};
 cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);
- world.pos.yaw-=dx*2.3/Math.max(400,innerWidth);world.pos.pitch=Math.max(-1.565,Math.min(1.565,world.pos.pitch+dy*2.4/innerHeight));world.invalidate()};
+ world.turn(-dx*2.3/Math.max(400,innerWidth),dy*2.4/innerHeight)};
 cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=drag.m<7;drag=null;if(click)action(world.aim(e.clientX/innerWidth,e.clientY/innerHeight))};
 cv.onpointercancel=()=>drag=null;
 cv.onwheel=e=>{e.preventDefault();fly(-Math.sign(e.deltaY),0,0,0,.13)};

@@ -20,12 +20,12 @@ function createWorld(cv,describe,en,forceCPU=false){
  // In local door coordinates (right, up, forward), crossing turns the
  // forward axis into height. Reverse the same rotation on the way out.
  const hole=1.43;
- let retrace=false;
+ let retrace=false,reverseStart=null;
  function go(next='',pitch=0){
   if(typeof next!=='string'||!/^[1-8]{0,2}$/.test(next))return false;
   if(path!==next){path=next;selectRoom()}
   Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path)-(path&&pitch===-half?PI:0),pitch,bank:0});
-  retrace=false;tilt=0;dirty=true;return true
+  settle();dirty=true;return true
  }
  function face(i){go(path);pos.yaw=angle(i)}
  function enter(i,instant=false){
@@ -35,30 +35,59 @@ function createWorld(cv,describe,en,forceCPU=false){
   retrace=true;
   if(!instant)tilt=.58
  }
- function back(){
+ function back(through=false){
   if(!path)return;
   const i=+path.slice(-1);
-  go(path.slice(0,-1));pos.yaw=angle(i)
+  if(through&&pos.pitch<-.35&&aim()===0){
+   // A click through the hole exits right at the arch, with the same gaze.
+   const distance=pos.y/-sin(pos.pitch),b=entryYaw(path);
+   const [u,h]=project(pos.x+distance*sin(pos.yaw)*cos(pos.pitch),pos.z+distance*cos(pos.yaw)*cos(pos.pitch),b);
+   cross(i,u,h,-.12,true);
+  }else{
+   go(path.slice(0,-1));pos.yaw=angle(i)
+  }
  }
  // Near the zenith, levelling an oblique approach can spin the dial by
  // half a turn. Hold its orientation until the gaze leaves the pole.
  function levelWeight(){
   const distance=min(pos.y,R-room(pos.x,pos.z).v);
-  return ease(clamp((distance-.25)/1.1,0,1))*ease(clamp((1.25-pos.pitch)/.65,0,1))
+  return ease(clamp((distance-.25)/1.1,0,1))*ease(clamp((1.25-abs(pos.pitch))/.65,0,1))
  }
  function advance(dt){
   if(pos.bank){
    // Roll back to level as we leave the threshold, not during the crossing.
    const weight=levelWeight();
    if(!weight)return;
-   pos.bank*=Math.exp(-dt*weight*4);
+   // Cap the roll rate, leaving yaw and pitch entirely in the user's hands.
+   pos.bank-=clamp(pos.bank*2.6,-1.45,1.45)*min(dt,.14)*weight;
    if(abs(pos.bank)<.001)pos.bank=0;
    dirty=true
   }
   if(!tilt)return;
   tilt=max(0,tilt-dt);pos.pitch=half*ease(tilt/.58);dirty=true
  }
- function settle(){tilt=0;retrace=false}
+ function settle(){tilt=0;retrace=false;reverseStart=null}
+ // Rotate in screen space at the poles and on a banked horizon. Changing
+ // only yaw at the zenith would spin the view instead of panning it.
+ function turn(dx,dy){
+  settle();dirty=true;
+  const {pitch:p,bank:b}=pos;
+  const local=max(ease(clamp((abs(p)-.7)/.6,0,1)),ease(clamp(abs(b)/.6,0,1)));
+  pos.yaw+=dx*(1-local);
+  if(!local&&abs(p+dy)<half){pos.pitch+=dy;return}
+  const a=pos.yaw,c=cos(dx*local),s=sin(dx*local);
+  const cosP=cos(p),sinP=sin(p),cb=cos(b),sb=sin(b);
+  // Horizontal turn around screen up, then pitch about the new right.
+  const side=s*cb*cos(dy)-sb*sin(dy),up=s*sb*cos(dy)+cb*sin(dy),f=c*cos(dy);
+  const [x,y,z]=point(a,side,f*sinP+up*cosP,f*cosP-up*sinP);
+  const [rx,ry,rz]=point(a,c*cb,c*sb*cosP-s*sinP,-s*cosP-c*sb*sinP);
+  const span=Math.hypot(x,z);
+  pos.pitch=Math.atan2(y,span);
+  pos.yaw=span<1e-7?a:Math.atan2(x,z);
+  const [flat,front]=project(rx,rz,pos.yaw);
+  pos.bank=Math.atan2(ry*cos(pos.pitch)-front*sin(pos.pitch),flat);
+  if(abs(pos.bank)<1e-6)pos.bank=0
+ }
  function point(a,u,h,d){
   return [u*cos(a)+d*sin(a),h,d*cos(a)-u*sin(a)]
  }
@@ -83,15 +112,21 @@ function createWorld(cv,describe,en,forceCPU=false){
  function walk(f,s,r,t,dt){
   // Immediately reversing a click retraces its approach, including the
   // automatic tilt. A manual look or a new course cancels this shortcut.
-  if(retrace&&f<0&&!s&&!r&&!t)pos.pitch=half;
-  settle();
-  pos.yaw+=r*dt*1.65;pos.pitch=clamp(pos.pitch+t*dt*1.35,-half,half);
+  const reversing=retrace&&f<0&&!s&&!r&&!t;
+  if(r||t)turn(r*dt*1.65,t*dt*1.35);
+  if(!reversing){retrace=false;reverseStart=null}
   dirty=true;
   if(!f&&!s)return;
   const m=3.55*dt/max(1,Math.hypot(f,s)),a=pos.yaw;
-  const forward=f*cos(pos.pitch);
-  const x=pos.x+m*(forward*sin(a)+s*cos(a)),z=pos.z+m*(forward*cos(a)-s*sin(a));
-  const y=pos.y+m*f*sin(pos.pitch);
+  if(reversing){
+   tilt=0;
+   if(reverseStart===null)reverseStart=pos.pitch;
+   pos.pitch=reverseStart+(half-reverseStart)*ease(clamp(1-(pos.y+m*f)/E,0,1))
+  }
+  const forward=reversing?0:f*cos(pos.pitch)-s*sin(pos.bank)*sin(pos.pitch);
+  const side=s*cos(pos.bank);
+  const x=pos.x+m*(forward*sin(a)+side*cos(a)),z=pos.z+m*(forward*cos(a)-side*sin(a));
+  const y=pos.y+m*(reversing?f:f*sin(pos.pitch)+s*sin(pos.bank)*cos(pos.pitch));
   const radial=Math.hypot(x,z);
   if(path&&radial<hole){
    if(y<=0){
@@ -131,12 +166,22 @@ function createWorld(cv,describe,en,forceCPU=false){
  const scene=gl&&program('attribute vec3 point;attribute vec2 uv;varying vec2 st;varying vec3 rel;uniform vec3 eye;uniform vec4 spin;uniform vec2 field,bank;uniform float flip;void main(){vec3 p=point*vec3(1.,flip,1.)-eye;rel=p;float x=p.x*spin.y-p.z*spin.x;float z=p.z*spin.y+p.x*spin.x;float y=p.y*spin.w-z*spin.z;float d=z*spin.w+p.y*spin.z;gl_Position=vec4((x*bank.x+y*bank.y)/field.x,(y*bank.x-x*bank.y)/field.y,d*1.00004-.0016,d);st=uv;}',
  `varying vec2 st;
  varying vec3 rel;
- uniform sampler2D img,cosmos,dial;
+ uniform sampler2D img,cosmos,dial,opening;
+ uniform vec4 aperture;
  uniform float ground,flip,rimRadius;
  uniform vec3 eye;
  uniform vec4 gate;
  uniform float gateLight;
  void main(){
+  // Only the rays which pass through the actual alpha cutout can see
+  // the neighbouring shell. Use the same wall UVs as the near room.
+  if(aperture.z>0.){
+   float d=dot(rel.xz,aperture.xy);
+   if(d<=0.)discard;
+   vec3 p=eye+rel*(aperture.z/d);
+   vec2 uv=vec2(.5+dot(p.xz,vec2(aperture.y,-aperture.x))/${2*W},1.-p.y/${H});
+   if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.||texture2D(opening,uv).a>=.04)discard;
+  }
   vec4 c=texture2D(img,st);
   // Reflections belong to the solid annulus only. Leave the centre's
   // depth untouched for the geometry on the other side.
@@ -161,6 +206,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   float fade=smoothstep(6.,28.,length(rel));
   vec3 rgb=mix(c.rgb,vec3(.027,.061,.112),fade*.66);
+  if(aperture.z>0.)rgb*=mix(.68,1.,aperture.w);
   if(flip<0.)rgb*=.62;
   if(ground>0.)c.a=mix(.95,.55,pow(1.-abs(normalize(rel).y),1.3));
   gl_FragColor=vec4(rgb,c.a);
@@ -186,7 +232,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   c.width=w*f;c.height=h*f;
   const g=c.getContext('2d');g.scale(f,f);g.textAlign='center';fn(g,w,h);
   upload(k,c,target);c.width=c.height=1;
-  if(target===tex||target===current||target===parentRoom)dirty=true
+  if(target===tex||target===current||target===parentRoom||views.some(v=>v.code===target.code))dirty=true
  }
  function quad(k,a,l,r,b,t,z,z2=z,hit=null){
   const world=(x,y,d,u,v)=>[x*cos(a)+d*sin(a),y,d*cos(a)-x*sin(a),u,v];
@@ -336,7 +382,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    target.jobs.set('label'+i,()=>plaque(target,i));refresh(target,i)
   }
  }
- const connections={};
+ const connections={},interiors={};
  let below=[];
  function mesh(key,values){facets.push([key,pack(values),values])}
  // A second, rotated view of the parent room sits underneath the aperture.
@@ -368,26 +414,92 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
   }
  }
+ // Inverse of cross(): a point above the child's floor is beyond the
+ // parent's door. The same polygon and texture are used after crossing.
+ function connectChild(digit){
+  const a=angle(digit),b=a+PI,shell=interiors[digit]=[];
+  for(const [k,,vertices] of facets){
+   if(k==='dome')continue; // already projected at its true depth in gateFor
+   const out=[],plane=[];
+   for(let n=0;n<20;n+=5){
+    const [u,h]=project(vertices[n],vertices[n+2],b);
+    const y=E-h,d=vertices[n+1];
+    plane.push(u,y,d);
+    out.push(...point(a,u,y,R+d),vertices[n+3],vertices[n+4])
+   }
+   shell.push([k,pack(out),plane])
+  }
+ }
+ // Reject whole wall sections before submitting triangles. Projecting
+ // their corners to the arch plane also works for a very oblique gaze.
+ function windows(){
+  if(path.length===2)return [];
+  const result=[],[fx,fy]=fields(innerWidth/innerHeight);
+  const cp=cos(pos.pitch),sp=sin(pos.pitch),cr=cos(pos.bank),sr=sin(pos.bank);
+  for(const digit of order){
+   const a=angle(digit),[u,v]=project(pos.x,pos.z,a),gap=max(.00001,R-v);
+   // At large distances the entire view ends on the sky.
+   const reach=1+H/gap;
+   const dx=archWidth*reach+abs(u)*H/gap;
+   const dy=max(E,spring+archWidth-E)*reach+abs(pos.y-E)*H/gap;
+   if(max(dx,dy,(dx+dy)*Math.SQRT1_2)<R)continue;
+   // Test the four corners against the view frustum before drawing a
+   // second room. Only reject when all corners lie beyond the same plane.
+   const c=cos(a-pos.yaw),s=sin(a-pos.yaw);
+   let outside=31;
+   for(const offset of [-archWidth,archWidth]){
+    const side=(offset-u)*c+gap*s,front=gap*c-(offset-u)*s;
+    for(const height of [0,spring+archWidth]){
+     const up=(height-pos.y)*cp-front*sp,depth=front*cp+(height-pos.y)*sp;
+     const sx=side*cr+up*sr,sy=up*cr-side*sr;
+     outside&=(depth<=0?1:0)|(sx<-fx*depth?2:0)|(sx>fx*depth?4:0)|
+       (sy<-fy*depth?8:0)|(sy>fy*depth?16:0)
+    }
+   }
+   if(outside)continue;
+   const faces=[];
+   for(const [key,buf,plane] of interiors[digit]){
+    if(key.startsWith('show')&&path.length!==1)continue;
+    let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+    for(let j=0;j<12;j+=3){
+     const f=gap/(gap+plane[j+2]);
+     const x=u+(plane[j]-u)*f,y=pos.y+(plane[j+1]-pos.y)*f;
+     left=min(left,x);right=max(right,x);bottom=min(bottom,y);top=max(top,y)
+    }
+    if(top<=0||bottom>=spring+archWidth||left>=archWidth||right<=-archWidth)continue;
+    faces.push([key,buf])
+   }
+   if(!faces.length)continue;
+   const [x,y,z]=point(PI+a,u,-gap,E-pos.y);
+   result.push({digit,a,gap,faces,x,y,z,code:path+digit,
+    light:brightness(u,v),distance:Math.hypot(gap,u)})
+  }
+  return result
+ }
+ function brightness(u,d){
+  return .27+.73*ease(clamp(d/R,0,1))*(1-ease(clamp((abs(u)-archWidth)/2.7,0,1)))
+ }
  // Eye coordinates and sky longitude in each arch's own frame.
  function gateFor(k,other,flip){
-  if(k[0]!=='a'||(!other&&path.length===2)||flip<0)return null;
+  if(k[0]!=='a'||(other!==true&&(other?other.code:path).length===2)||flip<0)return null;
   const a=angle(+k[1]);
   let {x,y,z}=pos;
-  if(other){
+  if(other&&other!==true)({x,y,z}=other);
+  if(other===true){
    const b=entryYaw(path),[u,h]=project(x,z,b);
    [x,y,z]=point(b-PI,u,E-h,R+y)
   }
   const [u,d]=project(x,z,a);
   // Aperture brightness follows position, even while strafing or backing
   // away. The whole traversable width reaches full light at the threshold.
-  const light=.27+.73*ease(clamp(d/R,0,1))*(1-ease(clamp((abs(u)-archWidth)/2.7,0,1)));
+  const light=brightness(u,d);
   return [u,y-E,max(.00001,R-d),.25+(PI+a)/(2*PI),texture('b'+k[1],other),light]
  }
 
  // Each room owns only its inscriptions, floor, dial and eight views.
  // Walls, panorama and connection meshes are shared in both directions.
  const rooms=new Map();
- let current,parentRoom,predicted,pending=false,skipped=0;
+ let current,parentRoom,predicted,peek,views=[],pending=false,skipped=0;
  function prepare(code){
   if(rooms.has(code))return rooms.get(code);
   const target={code,jobs:new Map()},jobs=target.jobs;
@@ -406,10 +518,11 @@ function createWorld(cv,describe,en,forceCPU=false){
  function selectRoom(){
   parentRoom=prepare(path.slice(0,-1));current=prepare(path);
   below=connections[path.slice(-1)]||[];
-  predicted=null
+  predicted=peek=null;views=[]
  }
  function texture(k,other=false){
-  const target=other?parentRoom:current;
+  const target=other===true?parentRoom:other?rooms.get(other.code):current;
+  if(!target)return tex[k]||(k.startsWith('show')?tex.panel:tex.clear);
   // A direct jump or sudden change of course never waits for generation.
   // Blank labels are preferable to showing the wrong room's numbers.
   return tex[k]||target[k]||(k==='floor'?rooms.get('').floor:
@@ -430,8 +543,10 @@ function createWorld(cv,describe,en,forceCPU=false){
  // browser actually grants idle time so a turn cancels stale work.
  function schedule(){
   predicted=nextRoom();
+  const side=views.find(view=>view.code!==predicted?.code);
+  peek=side?prepare(side.code):null;
   if(pending)return;
-  if(!current.jobs.size&&!parentRoom.jobs.size&&!predicted?.jobs.size&&rooms.size<=4&&
+  if(!current.jobs.size&&!parentRoom.jobs.size&&!predicted?.jobs.size&&!peek?.jobs.size&&rooms.size<=4&&
      (!details.length||inMotion))return;
   pending=true;
   const step=deadline=>{
@@ -440,14 +555,14 @@ function createWorld(cv,describe,en,forceCPU=false){
    skipped=0;
    if(rooms.size>4){
     for(const [code,target] of rooms){
-     if(!code||target===current||target===parentRoom||target===predicted)continue;
+     if(!code||target===current||target===parentRoom||target===predicted||target===peek)continue;
      rooms.delete(code);
      if(gl)for(const [key,value] of Object.entries(target))
       if(key!=='jobs'&&key!=='code')gl.deleteTexture(value);
      break
     }
    }
-   const target=[current,parentRoom,predicted].find(t=>t?.jobs.size);
+   const target=[current,parentRoom,predicted,peek].find(t=>t?.jobs.size);
    if(target)runOne(target);
    else if(details.length&&!inMotion)details.shift()()
   };
@@ -467,13 +582,13 @@ function createWorld(cv,describe,en,forceCPU=false){
   mesh('dome',[r,H,-r,0,1,-r,H,-r,1,1,r,H,r,0,0,-r,H,r,1,0]);
   art('clear',2,2,()=>{});
   art('panel',2,2,g=>{g.fillStyle='#050e1d';g.fillRect(0,0,2,2)});
-  for(const digit of order)connectParent(digit);
+  for(const digit of order){connectParent(digit);connectChild(digit)}
   selectRoom();
   while(current.jobs.size)runOne(current)
  }
- function visible(k){return !k.startsWith('show')||path.length===2}
- function fields(){
-  const ratio=cv.width/cv.height,base=clamp(.96/ratio,.645,1.04);
+ function visible(k,other){return !k.startsWith('show')||(other&&other!==true?other.code:path).length===2}
+ function fields(ratio=cv.width/cv.height){
+  const base=clamp(.96/ratio,.645,1.04);
   // Fit the whole disc on portrait screens, easing out only near the poles.
   const span=pos.pitch<0?1.02:.66;
   const distance=path?ease(clamp(pos.y/E,0,1)):1;
@@ -501,15 +616,15 @@ function createWorld(cv,describe,en,forceCPU=false){
  // Software path: project the same meshes, clip at the near plane, interpolate UV
  // in perspective, and depth-test the fragments. Works without GPU acceleration.
  const cpu=gl?null:cv.getContext('2d',{alpha:false});
- let pixels,depth;
+ let pixels,depth,openings;
  function raster(moving){
   const scale=min(1,Math.sqrt((moving?205000:1120000)/(innerWidth*innerHeight))),width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
   if(!pixels||width!==cv.width||height!==cv.height){
-   cv.width=width;cv.height=height;pixels=cpu.createImageData(width,height);depth=new Float32Array(width*height)
+   cv.width=width;cv.height=height;pixels=cpu.createImageData(width,height);depth=new Float32Array(width*height);openings=new Uint8Array(width*height)
   }
   const pix=new Uint32Array(pixels.data.buffer),{x,z,yaw,pitch}=pos,[fx,fy]=fields(),cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);
   const mx=width/2,my=height/2,sc=mx/fx,altitude=pos.y,sky=tex.sky,cr=cos(pos.bank),sr=sin(pos.bank);
-  depth.fill(0);pix.fill(0xff180904);
+  depth.fill(0);openings.fill(0);pix.fill(0xff180904);
   if(sky){
    const sw=sky.w,sh=sky.h;
    for(let y=0;y<height;y++){
@@ -539,7 +654,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    const lon=gate[3]+Math.atan2(dx,-dy)/(2*PI);
    return shade(sky.data[(Math.atan(sqrt(dx*dx+dy*dy))/PI*sky.h|0)*sky.w+((lon-Math.floor(lon))*sky.w|0)],gate[5])
   }
-  function triangle(a,b,c,texture,flip,gate){
+  function triangle(a,b,c,texture,flip,gate,door,view){
    let [ax,ay,ad,au,av]=a,[bx,by,bd,bu,bv]=b,[cx,cy,cd,cu,cv]=c;
    let xmin=max(0,Math.floor(min(ax,bx,cx))),xmax=min(width,Math.ceil(max(ax,bx,cx)));
    let ymin=max(0,Math.floor(min(ay,by,cy))),ymax=min(height,Math.ceil(max(ay,by,cy)));
@@ -551,16 +666,24 @@ function createWorld(cv,describe,en,forceCPU=false){
     let u=ux*(xmin+.5-cx)+uy*(j+.5-cy),v=vx*(xmin+.5-cx)+vy*(j+.5-cy),p=j*width+xmin;
     for(let k=xmin;k<xmax;k++,p++,u+=ux,v+=vx){
      let w=1-u-v;if(u<-.000001||v<-.000001||w<-.000001)continue;
+     if(view&&openings[p]!==view.digit)continue;
      let d=ad*u+bd*v+cd*w;if(d<=depth[p])continue;
      let s=clamp(((au*u+bu*v+cu*w)*tw/d)|0,0,tw-1),t=clamp(((av*u+bv*v+cv*w)*th/d)|0,0,th-1);
-     let col=src[t*tw+s];if((col>>>24)<110){if(!gate)continue;col=portalPixel(gate,(s+.5)/tw,(t+.5)/th)}
+     let col=src[t*tw+s];
+     if((col>>>24)<110){
+      if(!gate)continue;
+      if(!view&&door)openings[p]=door;
+      col=portalPixel(gate,(s+.5)/tw,(t+.5)/th)
+     }else if(view)col=shade(col,.68+.32*view.light);
+     else openings[p]=0;
      pix[p]=flip<0?(((col>>>1)&0x7f7f7f)|0xff000000):col;depth[p]=d;
     }
    }
   }
   function surfacesCPU(flip,other=false){
-   for(const [k,vertices] of other?below:facets){
-    if(!visible(k))continue;
+   const view=other&&other!==true?other:null;
+   for(const [k,vertices] of view?view.faces:other?below:facets){
+    if(!visible(k,other))continue;
     const gate=gateFor(k,other,flip);
     let poly=[];
     for(let idx of [0,5,15,10]){
@@ -576,7 +699,7 @@ function createWorld(cv,describe,en,forceCPU=false){
     }
     if(cut.length<3)continue;
     let p=cut.map(([u,v,d,s,t])=>[mx+sc*u/d,my-sc*v/d,1/d,s/d,t/d]);
-    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],texture(k,other),flip,gate)
+    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],texture(k,other),flip,gate,!other&&gate?+k[1]:0,view)
    }
   }
   if(pitch<.9&&!moving)surfacesCPU(-1);
@@ -594,11 +717,17 @@ function createWorld(cv,describe,en,forceCPU=false){
     pix[p]=0xff000000|((((col>>>2)&0x3f3f3f)*3)+((ref>>>2)&0x3f3f3f));depth[p]=1/d
    }
   }
-  surfacesCPU(1);if(path&&pitch<.95)surfacesCPU(1,true);cpu.putImageData(pixels,0,0)
+  surfacesCPU(1);if(path&&pitch<.95)surfacesCPU(1,true);
+  if(views.length){
+   depth.fill(0);
+   for(const view of views)surfacesCPU(1,view)
+  }
+  cpu.putImageData(pixels,0,0)
  }
 
  let inMotion=false;
  function draw(moving=false){
+  if(dirty||moving!==inMotion)views=windows().sort((a,b)=>a.distance-b.distance);
   schedule();
   if(!dirty&&moving===inMotion)return;inMotion=moving;dirty=false;if(!gl){raster(moving);return}
   let scale=min(devicePixelRatio||1,1.65,1700/innerWidth,1550/innerHeight);
@@ -616,13 +745,17 @@ function createWorld(cv,describe,en,forceCPU=false){
   gl.uniform4f(loc(scene,'spin'),sin(yaw),cos(yaw),sp,cp);gl.uniform2f(loc(scene,'field'),fx,fy);
   const mirror=loc(scene,'flip'),base=loc(scene,'ground');
   const gateUniform=loc(scene,'gate'),lightUniform=loc(scene,'gateLight');
+  const aperture=loc(scene,'aperture');
+  gl.uniform4f(aperture,0,0,0,0);
+  gl.uniform1i(loc(scene,'opening'),3);
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tex.clear);
   gl.uniform1f(loc(scene,'rimRadius'),path?hole:0);
   gl.uniform1i(loc(scene,'cosmos'),1);gl.uniform1i(loc(scene,'dial'),2);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.sky);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texture('dome'));
   gl.activeTexture(gl.TEXTURE0);
   function face(k,v,other=false,flip=1){
-   if(!visible(k))return;
+   if(!visible(k,other))return;
    const gate=gateFor(k,other,flip);
    if(gate){
     gl.uniform1f(lightUniform,gate[5]);
@@ -637,6 +770,17 @@ function createWorld(cv,describe,en,forceCPU=false){
   gl.disable(gl.BLEND);gl.uniform1f(base,0);
   for(const [k,v] of facets)face(k,v);
   if(pitch<.95)for(const [k,v] of below)face(k,v,true);
+  if(views.length){
+   // Adjacent rooms share a depth pass. Clipping against the arch in
+   // the fragment shader keeps all other pixels of the first pass intact.
+   gl.clear(gl.DEPTH_BUFFER_BIT);
+   for(const view of views){
+    gl.uniform4f(aperture,sin(view.a),cos(view.a),view.gap,view.light);
+    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tex['a'+view.digit]);
+    gl.activeTexture(gl.TEXTURE0);
+    for(const [k,v] of view.faces)face(k,v,view)
+   }
+  }
   gl.disableVertexAttribArray(uv)
  }
  function picture(img){source=img;let n=min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):3072,img.width);
@@ -663,6 +807,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,go,face,enter,back,advance,settle,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

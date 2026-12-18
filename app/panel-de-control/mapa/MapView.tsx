@@ -87,6 +87,8 @@ export default function MapView(){
  return <main className={s.page}>
   <div className={s.wrap}>
    <nav className={s.nav}><a href="/panel-de-control">← Panel de control</a><span>Archivo privado</span>
+   <a href="/mapa-de-proyectos" target="_blank" rel="noopener noreferrer">Mapa público ↗</a>
+   <a href="/mapa-de-proyectos?lang=en" target="_blank" rel="noopener noreferrer" lang="en">English ↗</a>
    <button disabled={busy} onClick={()=>void refresh()}>{busy?"Consultando…":"Actualizar ↻"}</button></nav>
    <header className={s.head}><h1>Mapa de obras y proyectos</h1>
     {items.length>0&&<span>{items.length-free} de {items.length} ubicados</span>}

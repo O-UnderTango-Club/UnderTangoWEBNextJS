@@ -23,7 +23,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  let retrace=false;
  function go(next='',pitch=0){
   if(typeof next!=='string'||!/^[1-8]{0,2}$/.test(next))return false;
-  if(path!==next){path=next;surfaces()}
+  if(path!==next){path=next;selectRoom()}
   Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path)-(path&&pitch===-half?PI:0),pitch,bank:0});
   retrace=false;tilt=0;dirty=true;return true
  }
@@ -40,11 +40,16 @@ function createWorld(cv,describe,en,forceCPU=false){
   const i=+path.slice(-1);
   go(path.slice(0,-1));pos.yaw=angle(i)
  }
+ // Near the zenith, levelling an oblique approach can spin the dial by
+ // half a turn. Hold its orientation until the gaze leaves the pole.
+ function levelWeight(){
+  const distance=min(pos.y,R-room(pos.x,pos.z).v);
+  return ease(clamp((distance-.25)/1.1,0,1))*ease(clamp((1.25-pos.pitch)/.65,0,1))
+ }
  function advance(dt){
   if(pos.bank){
    // Roll back to level as we leave the threshold, not during the crossing.
-   const distance=min(pos.y,R-room(pos.x,pos.z).v);
-   const weight=ease(clamp((distance-.25)/1.1,0,1));
+   const weight=levelWeight();
    if(!weight)return;
    pos.bank*=Math.exp(-dt*weight*4);
    if(abs(pos.bank)<.001)pos.bank=0;
@@ -130,6 +135,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  uniform float ground,flip,rimRadius;
  uniform vec3 eye;
  uniform vec4 gate;
+ uniform float gateLight;
  void main(){
   vec4 c=texture2D(img,st);
   // Reflections belong to the solid annulus only. Leave the centre's
@@ -147,10 +153,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    vec2 tc=vec2(.5)+vec2(1.,-1.)*(xy+${H}*slope)/${2*radius};
    if(all(greaterThanEqual(tc,vec2(0.)))&&all(lessThanEqual(tc,vec2(1.)))){
     vec4 mapColor=texture2D(dial,tc);
-    if(mapColor.a>.04){gl_FragColor=vec4(mapColor.rgb,1.);return;}
+    if(mapColor.a>.04){gl_FragColor=vec4(mapColor.rgb*mix(.5,1.,gateLight),1.);return;}
    }
    vec2 uv=vec2(fract(gate.w+atan(slope.x,-slope.y)*.15915494),atan(length(slope))*.31830989);
-   gl_FragColor=vec4(texture2D(cosmos,uv).rgb*.96,1.);
+   gl_FragColor=vec4(texture2D(cosmos,uv).rgb*(.96*gateLight),1.);
    return;
   }
   float fade=smoothstep(6.,28.,length(rel));
@@ -162,17 +168,26 @@ function createWorld(cv,describe,en,forceCPU=false){
  function pack(values){if(!gl)return values;let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return b}
  const screen=pack([-1,-1,1,-1,-1,1,1,1]);
  const loc=(p,n)=>gl.getUniformLocation(p,n),uv=gl&&gl.getAttribLocation(scene,'uv');
- function upload(k,c){
-  if(!gl){tex[k]={w:c.width,h:c.height,data:new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)};dirty=true;return}
+ function upload(k,c,tex){
+  if(!gl){tex[k]={w:c.width,h:c.height,data:new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)};return}
   if(!tex[k])tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[k]);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
   if(!(c.width&(c.width-1))&&!(c.height&(c.height-1))){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
-  dirty=true
  }
- function art(k,w,h,fn){let c=document.createElement('canvas');let f=(!gl&&h===1024) ? .625 : 1;c.width=w*f;c.height=h*f;let g=c.getContext('2d');g.scale(f,f);g.textAlign='center';fn(g,w,h);upload(k,c);c.width=c.height=1}
+ function art(k,w,h,fn,target=tex){
+  const c=document.createElement('canvas');
+  // The floor spans 16 units. Keep full resolution at the origin and
+  // downsample the copies inside the smaller rooms to bound upload time.
+  const f=k==='floor'&&target.code ? .5 :
+   (!gl&&h===1024) ? .625 : k[0]==='b'&&target.code ? .625 : 1;
+  c.width=w*f;c.height=h*f;
+  const g=c.getContext('2d');g.scale(f,f);g.textAlign='center';fn(g,w,h);
+  upload(k,c,target);c.width=c.height=1;
+  if(target===tex||target===current||target===parentRoom)dirty=true
+ }
  function quad(k,a,l,r,b,t,z,z2=z,hit=null){
   const world=(x,y,d,u,v)=>[x*cos(a)+d*sin(a),y,d*cos(a)-x*sin(a),u,v];
   const q=[world(l,b,z,0,1),world(r,b,z2,1,1),world(l,t,z,0,0),world(r,t,z2,1,0)];
@@ -200,8 +215,9 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   g.restore()
  }
- function worldPath(){return path}
- function floorArt(key='floor',path=worldPath()){art(key,2048,2048,(g,w)=>{
+ function floorArt(target){
+  const path=target.code;
+  art('floor',2048,2048,(g,w)=>{
   g.fillStyle='#061321';g.fillRect(0,0,w,w);g.translate(1024,1024);
   for(let j=0;j<8;j++){
    let i=order[j];g.save();g.rotate(-j*A);
@@ -221,7 +237,7 @@ function createWorld(cv,describe,en,forceCPU=false){
     g.rotate(half);g.fillStyle='#03101f';g.fillRect(-35,-220,70,24);title(g,path+'0',0,-201,22,66,color)
    }
   }else title(g,'Ø',0,31,119,140,'#ffdfa1')
- })}
+ },target)}
  const short=s=>s.length>6?'…'+s.slice(-5):s;
  function arch(i){art('a'+i,1024,1024,(g,w,h)=>{
   g.fillStyle='#111e30';g.fillRect(0,0,w,h);crop(g,i,0,0,w,h);
@@ -236,10 +252,10 @@ function createWorld(cv,describe,en,forceCPU=false){
   g.shadowBlur=0;g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill()
  })}
  // The zenith is a miniature of this room. Its centre contains the map again.
- function dome(key,prefix){art(key,768,768,(g,w,h)=>{
+ function dome(target,key,prefix){art(key,768,768,(g,w,h)=>{
   const color=hue(+prefix.slice(-1));
   g.translate(384,384);
-  if((key==='dome'||key==='previousMap')&&prefix)g.rotate(-angle(+prefix.slice(-1)));
+  if(key==='dome'&&prefix)g.rotate(-angle(+prefix.slice(-1)));
   function orbit(level){
    const r=340;
    g.fillStyle='#051328';g.beginPath();g.arc(0,0,r,0,2*PI);g.fill();
@@ -257,19 +273,21 @@ function createWorld(cv,describe,en,forceCPU=false){
    }else title(g,'9/0',0,35,97,255,color)
   }
   orbit(0)
- })}
- function plaque(i,path=worldPath(),key='label'+i){art(key,768,300,(g,w,h)=>{
+ },target)}
+ function plaque(target,i){
+  const path=target.code;
+  art('label'+i,768,300,(g,w,h)=>{
   const color=hue(i),address=path+i;
   g.fillStyle='#020b19e8';g.fillRect(0,0,w,h);
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
   title(g,path.length===2?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
- })}
+ },target)}
  let exhibits={};
  const covers=new Map();
- function poster(i){
-  const code=path+i,work=exhibits[code],ink=hue(i);
+ function poster(target,i){
+  const code=target.code+i,work=exhibits[code],ink=hue(i);
   const film=work?.film;
   if(film&&!covers.has(film)){
    const image=new Image();covers.set(film,null);
@@ -277,7 +295,9 @@ function createWorld(cv,describe,en,forceCPU=false){
    image.onload=()=>{
     if(image.naturalWidth<200)return;
     covers.set(film,image);
-    if(path+i===code)poster(i)
+    for(const room of rooms.values())if(room.code.length===2){
+     for(const n of order)if(exhibits[room.code+n]?.film===film)refresh(room,n)
+    }
    };
    image.src='https://i.ytimg.com/vi/'+film+'/hqdefault.jpg'
   }
@@ -304,21 +324,25 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
    lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
    title(g,film?(en?'▶  WATCH':'▶  VER VIDEO'):work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
-  })
+  },target)
+ }
+ function refresh(target,i){
+  const key='show'+i;
+  target.jobs.set(key,()=>poster(target,i))
  }
  function setExhibits(items){
   exhibits=items;
-  if(path.length===2)for(const i of order){plaque(i);poster(i)}
+  for(const target of rooms.values())if(target.code.length===2)for(const i of order){
+   target.jobs.set('label'+i,()=>plaque(target,i));refresh(target,i)
+  }
  }
- const below=[];
+ const connections={};
+ let below=[];
  function mesh(key,values){facets.push([key,pack(values),values])}
  // A second, rotated view of the parent room sits underneath the aperture.
  // Reuse the same walls, labels and sky. Omit only the plane we came through.
- function connectParent(){
-  if(gl)for(const [,buffer] of below)gl.deleteBuffer(buffer);
-  below.length=0;
-  if(!path)return;
-  const digit=+path.slice(-1),a=angle(digit),b=PI+a,parent=path.slice(0,-1);
+ function connectParent(digit){
+  const below=connections[digit]=[],a=angle(digit),b=PI+a;
   function beneath(key,values){
    const out=[];
    for(let j=0;j<20;j+=5){
@@ -328,10 +352,9 @@ function createWorld(cv,describe,en,forceCPU=false){
    below.push([key,pack(out)])
   }
   for(const [k,,values] of facets){
-   if(k==='dome'){beneath('previousMap',values);continue}
    const i=+k.slice(-1);
    if(i===digit||k.startsWith('show'))continue;
-   beneath(k.startsWith('label')?'prevLabel'+i:k,values)
+   beneath(k,values)
   }
   // Cut the ceiling and floor at the octagon boundary.
   for(const i of order){
@@ -341,12 +364,9 @@ function createWorld(cv,describe,en,forceCPU=false){
    };
    for(const y of [0,H+.03]){
     const mid=[0,y,0,.5,y ? .18:.5];
-    beneath(y?'sky':'previousFloor',[...mid,...mid,...edge(-W,y),...edge(W,y)])
+    beneath(y?'sky':'floor',[...mid,...mid,...edge(-W,y),...edge(W,y)])
    }
-   plaque(i,parent,'prevLabel'+i);
-   if(i!==digit)dome('prevDial'+i,parent+i)
   }
-  floorArt('previousFloor',parent);dome('previousMap',parent)
  }
  // Eye coordinates and sky longitude in each arch's own frame.
  function gateFor(k,other,flip){
@@ -358,16 +378,83 @@ function createWorld(cv,describe,en,forceCPU=false){
    [x,y,z]=point(b-PI,u,E-h,R+y)
   }
   const [u,d]=project(x,z,a);
-  return [u,y-E,max(.00001,R-d),.25+(PI+a)/(2*PI),tex[(other?'prevDial':'b')+k[1]]]
+  // Aperture brightness follows position, even while strafing or backing
+  // away. The whole traversable width reaches full light at the threshold.
+  const light=.27+.73*ease(clamp(d/R,0,1))*(1-ease(clamp((abs(u)-archWidth)/2.7,0,1)));
+  return [u,y-E,max(.00001,R-d),.25+(PI+a)/(2*PI),texture('b'+k[1],other),light]
  }
- function surfaces(){
-  floorArt();dome('dome',path);
-  for(const i of order){
-   plaque(i);
-   if(path.length===2)poster(i);else dome('b'+i,path+i)
+
+ // Each room owns only its inscriptions, floor, dial and eight views.
+ // Walls, panorama and connection meshes are shared in both directions.
+ const rooms=new Map();
+ let current,parentRoom,predicted,pending=false,skipped=0;
+ function prepare(code){
+  if(rooms.has(code))return rooms.get(code);
+  const target={code,jobs:new Map()},jobs=target.jobs;
+  rooms.set(code,target);
+  jobs.set('dome',()=>dome(target,'dome',code));
+  jobs.set('floor',()=>floorArt(target));
+  const start=max(0,order.indexOf(+code.slice(-1)));
+  for(const offset of [4,3,5,2,6,1,7,0]){
+   const i=order[(start+offset+8)%8];
+   jobs.set('label'+i,()=>plaque(target,i));
+   if(code.length===2)refresh(target,i);
+   else jobs.set('b'+i,()=>dome(target,'b'+i,code+i))
   }
-  connectParent()
+  return target
  }
+ function selectRoom(){
+  parentRoom=prepare(path.slice(0,-1));current=prepare(path);
+  below=connections[path.slice(-1)]||[];
+  predicted=null
+ }
+ function texture(k,other=false){
+  const target=other?parentRoom:current;
+  // A direct jump or sudden change of course never waits for generation.
+  // Blank labels are preferable to showing the wrong room's numbers.
+  return tex[k]||target[k]||(k==='floor'?rooms.get('').floor:
+   k==='dome'?rooms.get(target.code.slice(0,-1))?.['b'+target.code.slice(-1)]:
+   k.startsWith('show')?tex.panel:null)||tex.clear
+ }
+ function nextRoom(){
+  if(path.length===2)return null;
+  const {i,v}=room(pos.x,pos.z);
+  const digit=v>.85?i:order[(Math.round(pos.yaw/A)%8+8)%8];
+  return prepare(path+digit)
+ }
+ function runOne(target){
+  const [key,paint]=target.jobs.entries().next().value;
+  target.jobs.delete(key);paint()
+ }
+ // One upload per frame at most. Resolve the destination again when the
+ // browser actually grants idle time so a turn cancels stale work.
+ function schedule(){
+  predicted=nextRoom();
+  if(pending)return;
+  if(!current.jobs.size&&!parentRoom.jobs.size&&!predicted?.jobs.size&&rooms.size<=4&&
+     (!details.length||inMotion))return;
+  pending=true;
+  const step=deadline=>{
+   pending=false;
+   if(deadline&&!deadline.didTimeout&&deadline.timeRemaining()<3&&skipped++<2)return;
+   skipped=0;
+   if(rooms.size>4){
+    for(const [code,target] of rooms){
+     if(!code||target===current||target===parentRoom||target===predicted)continue;
+     rooms.delete(code);
+     if(gl)for(const [key,value] of Object.entries(target))
+      if(key!=='jobs'&&key!=='code')gl.deleteTexture(value);
+     break
+    }
+   }
+   const target=[current,parentRoom,predicted].find(t=>t?.jobs.size);
+   if(target)runOne(target);
+   else if(details.length&&!inMotion)details.shift()()
+  };
+  if(typeof requestIdleCallback==='function')requestIdleCallback(step,{timeout:48});
+  else setTimeout(()=>step(null),0)
+ }
+ const details=[];
  function construct(){
   art('sky',64,32,g=>{g.fillStyle='#061323';g.fillRect(0,0,64,32)});
   for(let j=0;j<8;j++){
@@ -378,7 +465,11 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   const r=radius;
   mesh('dome',[r,H,-r,0,1,-r,H,-r,1,1,r,H,r,0,0,-r,H,r,1,0]);
-  surfaces()
+  art('clear',2,2,()=>{});
+  art('panel',2,2,g=>{g.fillStyle='#050e1d';g.fillRect(0,0,2,2)});
+  for(const digit of order)connectParent(digit);
+  selectRoom();
+  while(current.jobs.size)runOne(current)
  }
  function visible(k){return !k.startsWith('show')||path.length===2}
  function fields(){
@@ -433,16 +524,20 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
   }
   // Same ray projection as the fragment shader, including parallax of the dial.
+  function shade(col,light){
+   const scale=Math.round(light*256);
+   return (0xff000000|((((col&0xff00ff)*scale)>>>8)&0xff00ff)|((((col&0xff00)*scale)>>>8)&0xff00))
+  }
   function portalPixel(gate,s,t){
    const x=(s-.5)*2*W,y=(1-t)*H-E;
    const dx=(x-gate[0])/gate[2],dy=(y-gate[1])/gate[2];
    const tx=.5+(x+dx*H)/(2*radius),ty=.5-(y+dy*H)/(2*radius),map=gate[4];
    if(tx>=0&&tx<1&&ty>=0&&ty<1){
     const col=map.data[(ty*map.h|0)*map.w+(tx*map.w|0)];
-    if((col>>>24)>=110)return col
+    if((col>>>24)>=110)return shade(col,.5+.5*gate[5])
    }
    const lon=gate[3]+Math.atan2(dx,-dy)/(2*PI);
-   return sky.data[(Math.atan(sqrt(dx*dx+dy*dy))/PI*sky.h|0)*sky.w+((lon-Math.floor(lon))*sky.w|0)]
+   return shade(sky.data[(Math.atan(sqrt(dx*dx+dy*dy))/PI*sky.h|0)*sky.w+((lon-Math.floor(lon))*sky.w|0)],gate[5])
   }
   function triangle(a,b,c,texture,flip,gate){
    let [ax,ay,ad,au,av]=a,[bx,by,bd,bu,bv]=b,[cx,cy,cd,cu,cv]=c;
@@ -481,11 +576,11 @@ function createWorld(cv,describe,en,forceCPU=false){
     }
     if(cut.length<3)continue;
     let p=cut.map(([u,v,d,s,t])=>[mx+sc*u/d,my-sc*v/d,1/d,s/d,t/d]);
-    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],tex[k],flip,gate)
+    for(let j=2;j<p.length;j++)triangle(p[0],p[j-1],p[j],texture(k,other),flip,gate)
    }
   }
   if(pitch<.9&&!moving)surfacesCPU(-1);
-  const fl=tex.floor;
+  const fl=texture('floor');
   for(let j=0;j<height;j++){
    const row=(my-j-.5)/sc;
    if(!sr&&sp+row*cp>=0)continue;
@@ -504,6 +599,7 @@ function createWorld(cv,describe,en,forceCPU=false){
 
  let inMotion=false;
  function draw(moving=false){
+  schedule();
   if(!dirty&&moving===inMotion)return;inMotion=moving;dirty=false;if(!gl){raster(moving);return}
   let scale=min(devicePixelRatio||1,1.65,1700/innerWidth,1550/innerHeight);
   let width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
@@ -519,21 +615,22 @@ function createWorld(cv,describe,en,forceCPU=false){
   gl.enable(gl.DEPTH_TEST);gl.useProgram(scene);gl.uniform2f(loc(scene,'bank'),cos(pos.bank),sin(pos.bank));gl.enableVertexAttribArray(uv);gl.uniform3f(loc(scene,'eye'),x,pos.y,z);
   gl.uniform4f(loc(scene,'spin'),sin(yaw),cos(yaw),sp,cp);gl.uniform2f(loc(scene,'field'),fx,fy);
   const mirror=loc(scene,'flip'),base=loc(scene,'ground');
-  const gateUniform=loc(scene,'gate');
+  const gateUniform=loc(scene,'gate'),lightUniform=loc(scene,'gateLight');
   gl.uniform1f(loc(scene,'rimRadius'),path?hole:0);
   gl.uniform1i(loc(scene,'cosmos'),1);gl.uniform1i(loc(scene,'dial'),2);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.sky);
-  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex.dome);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texture('dome'));
   gl.activeTexture(gl.TEXTURE0);
   function face(k,v,other=false,flip=1){
    if(!visible(k))return;
    const gate=gateFor(k,other,flip);
    if(gate){
+    gl.uniform1f(lightUniform,gate[5]);
     gl.uniform4f(gateUniform,gate[0],gate[1],gate[2],gate[3]);
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gate[4]);gl.activeTexture(gl.TEXTURE0)
    }else gl.uniform4f(gateUniform,0,0,0,0);
    gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,12);
-   gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+   gl.bindTexture(gl.TEXTURE_2D,texture(k,other));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
   gl.uniform1f(base,0);gl.uniform1f(mirror,-1);if(pitch<.88)for(const [k,v] of facets)face(k,v,false,-1);
   gl.uniform1f(mirror,1);gl.uniform1f(base,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);face('floor',pavement);
@@ -556,8 +653,16 @@ function createWorld(cv,describe,en,forceCPU=false){
    for(let j=0;j<5200;j++){let x=rand()*w,y=(.04+rand()*.46)*h,r=(.17+rand()**5*1.32)*w/3100;
     if(r>1.02)glow(g,x,y,6*r,'#82d4ff77');
     g.fillStyle=j%7?'#e0f2ffdf':'#ffdb93f5';g.beginPath();g.arc(x,y,r,0,PI*2);g.fill()}
-  });for(const i of order)arch(i);dirty=true}
- construct();panorama=new Image();panorama.onload=()=>{picture(panorama);const big=new Image();big.onload=()=>picture(big);big.src='/inmersion/sala.webp'};panorama.src='/inmersion/inicio.webp';
+  });dirty=true}
+ construct();panorama=new Image();panorama.onload=()=>{
+  picture(panorama);for(const i of order)arch(i);
+  const big=new Image();
+  big.onload=()=>{
+   details.push(()=>picture(big));
+   for(const i of order)details.push(()=>arch(i))
+  };
+  big.src='/inmersion/sala.webp'
+ };panorama.src='/inmersion/inicio.webp';
  return {pos,go,face,enter,back,advance,settle,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
-  where:()=>path,moving:()=>tilt>0||!!pos.bank&&min(pos.y,R-room(pos.x,pos.z).v)>.25,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
+  where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

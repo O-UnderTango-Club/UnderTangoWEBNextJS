@@ -7,13 +7,30 @@ const empty = () => {};
 const mock = (props) => new Proxy(props, {get: (o, key) => o[key] ?? empty});
 let captions=[];
 const ctx = mock({fillText:(txt,x,y)=>captions.push([String(txt),x,y]), createRadialGradient: () => mock({}) });
-const gl = mock({ getShaderParameter: () => true, getProgramParameter: () => true });
+const idle=[],lights=[];
+let uploads=0,allocated=0;
+const gl = mock({
+  createTexture:()=>({id:++allocated}),deleteTexture:()=>allocated--,
+  texImage2D:()=>uploads++,
+  getUniformLocation:(_,key)=>key,
+  uniform1f:(key,value)=>{if(key==='gateLight')lights.push(value)},
+  getShaderParameter: () => true, getProgramParameter: () => true });
 const factory = vm.runInNewContext(
   fs.readFileSync('public/inmersion/sala3d.js', 'utf8') + '\ncreateWorld',
-  {document:{createElement:()=>({getContext:()=>ctx})},Image:class{}}
+  {requestIdleCallback:fn=>idle.push(fn),innerWidth:1440,innerHeight:900,devicePixelRatio:1,
+   document:{createElement:()=>({getContext:()=>ctx})},Image:class{}}
 );
 for(const [width,height] of [[1440,900],[390,844]]){
   const scene=factory({width,height,getContext:()=>gl},String,false);
+  function frame(){
+    const before=uploads;
+    lights.length=0;scene.draw(true);
+    assert.equal(uploads,before,'no texture work in draw');
+    assert(idle.length<=1);
+    idle.shift()?.({timeRemaining:()=>8});
+    assert(uploads-before<=1,'at most one room texture per idle slice');
+    return lights[0]
+  }
   function previews(){
     const top=captions.filter(([,x,y])=>x===0&&y===-242).map(([label])=>label);
     return top.filter(x=>x.length>1).sort()
@@ -24,7 +41,10 @@ for(const [width,height] of [[1440,900],[390,844]]){
     scene.face(i);
     assert.equal(scene.aim(),i);
     captions=[];
+    const before=uploads;
     scene.enter(i);
+    assert.equal(uploads,before,'direct jumps do not wait for textures');
+    for(let n=0;n<18;n++)frame();
     assert.equal(scene.where(),String(i));
     assert.equal(scene.aim(),'sky');
     assert.deepEqual(previews().filter(x=>x.length===3),Array.from({length:8},(_,n)=>String(i)+(n+1)+(n+1)));
@@ -52,6 +72,44 @@ for(const [width,height] of [[1440,900],[390,844]]){
     assert.equal(scene.where(),'');
     assert.equal(scene.aim(),i);
   }
+  // Approach 8, continue through 81, and reverse. Room preparation must
+  // finish before the threshold without rebuilding the previous room.
+  scene.go('');
+  for(const code of ['8','81']){
+    const start=uploads;
+    let previous=0;
+    for(let n=0;n<33;n++){
+      scene.walk(1,0,0,0,.05);
+      const brightness=frame();
+      if(code==='8'){
+        if(!n)assert(brightness<.3);
+        assert(brightness>previous);previous=brightness
+      }
+    }
+    if(code==='8')assert(previous>.99);
+    if(code==='81')assert(uploads>start);
+    const warm=uploads;
+    scene.walk(1,0,0,0,.05);
+    assert.equal(scene.where(),code);
+    assert.equal(uploads,warm);
+    if(code==='81'){
+      frame();assert.equal(uploads,warm);
+      scene.walk(-1,0,0,0,.05);
+      assert.equal(scene.where(),'8');assert.equal(uploads,warm)
+    }else scene.face(1)
+  }
+  scene.go('');scene.face(8);
+  scene.walk(1,0,0,0,.8);
+  const bright=frame();
+  scene.walk(-1,0,0,0,.8);
+  assert(frame()<bright);
+  // A lateral approach to 3 must supersede the room facing the camera.
+  captions=[];
+  for(let n=0;n<33;n++){scene.walk(0,1,0,0,.05);frame()}
+  assert(previews().includes('333'));
+  const beforeSide=uploads;
+  scene.walk(0,1,0,0,.05);
+  assert.equal(scene.where(),'3');assert.equal(uploads,beforeSide);
   scene.go('',Math.PI/2);
   const height0=scene.pos.y;
   scene.walk(1,0,0,0,.15);
@@ -83,6 +141,13 @@ for(const [width,height] of [[1440,900],[390,844]]){
         for(let n=0;n<38;n++)scene.walk(sign,0,0,0,.05);
         assert.equal(scene.where(),parent+i);
         assert(scene.pos.y>0&&scene.pos.y<1);
+        // Near the zenith the dial should not roll while we are still
+        // looking up, even if the arrival was slightly off centre.
+        if(sign===1){
+          const roll=scene.pos.bank;
+          scene.advance(.08);
+          assert.equal(scene.pos.bank,roll)
+        }
         for(let n=0;n<38;n++)scene.walk(-sign,0,0,0,.05);
         assert.equal(scene.where(),parent);
         assert(Math.hypot(scene.pos.x,scene.pos.z,scene.pos.y-start.y)<.005);
@@ -117,7 +182,9 @@ for(const [width,height] of [[1440,900],[390,844]]){
   let display;
   for(let n=0;n<40&&!display;n++)display=scene.walk(1,0,0,0,.05);
   assert.equal(display,'811');assert.equal(scene.where(),'81');
-  captions=[];
+  for(let n=0;n<50;n++)frame();
+  assert(allocated<=4*18+11,'bounded texture cache');
+  allocated=0;captions=[];
 }
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
 const arrange=vm.runInNewContext(ui.slice(ui.indexOf('const films='),ui.indexOf('function describe'))+'\narrange',{T:s=>s});
@@ -126,4 +193,4 @@ assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
-console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, two-way portals, arch bounds, return and curatorial slots');
+console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, arch bounds, return and curatorial slots');

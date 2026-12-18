@@ -6,8 +6,8 @@
 .publicMap .title { margin-bottom: 10px; }
 .publicMap p { font-family: inherit; line-height: 1.55; font-size: 15px; }
 .publicMap .intro { margin: 0 0 18px; color: var(--muted); max-width: 77ch; }
-.publicMap section { scroll-margin: 12px; }
-.publicMap section:focus { outline: none; }
+.publicMap [role="region"] { scroll-margin: 12px; }
+.publicMap [role="region"]:focus { outline: none; }
 .publicMap .demo { border-color: #8c714e; color: var(--gold); background: #2e2b25; }
 .publicMap .demo:hover { color: #fff2d9; border-color: var(--gold); }
 .publicMap .resources { justify-items: start; gap: 16px; }

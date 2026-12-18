@@ -151,29 +151,67 @@ export default function ToolNetwork({ compact = false, lang = "es" }: { compact?
       });
       // Keep the hit targets separate while rotating or changing orientation.
       // Resolve collisions on the smaller axis and keep the central node pinned.
-      for (let pass = 0; pass < 18; pass++) {
+      const limits = boxes.map(({ w, h }, i) => i === center ? { x: 0, y: 0 } : {
+        x: Math.max(0, (width - w) / 2 - 8),
+        y: Math.max(0, (height - h) / 2 - 24),
+      });
+      projected.forEach((p, i) => {
+        p.x = Math.min(limits[i].x, Math.max(-limits[i].x, p.x));
+        p.y = Math.min(limits[i].y, Math.max(-limits[i].y, p.y));
+      });
+      for (let pass = 0; pass < 24; pass++) {
         let moved = false;
         for (let i = 0; i < projected.length; i++) {
           const p = projected[i];
-          if (i !== center) {
-            const limitX = Math.max(0, (width - boxes[i].w) / 2 - 8);
-            const limitY = Math.max(0, (height - boxes[i].h) / 2 - 24);
-            p.x = Math.min(limitX, Math.max(-limitX, p.x));
-            p.y = Math.min(limitY, Math.max(-limitY, p.y));
-          }
           for (let j = 0; j < i; j++) {
             const q = projected[j];
             const dx = (boxes[i].w + boxes[j].w) / 2 + 7 - Math.abs(p.x - q.x);
             const dy = (boxes[i].h + boxes[j].h) / 2 + 8 - Math.abs(p.y - q.y);
             if (dx <= 0 || dy <= 0) continue;
-            const axis = dx < dy ? "x" : "y";
-            const shift = (p[axis] >= q[axis] ? 1 : -1) * Math.min(dx, dy);
-            if (i !== center) p[axis] += shift * (j === center ? 1 : .5);
-            if (j !== center) q[axis] -= shift * (i === center ? 1 : .5);
+            // At the edge, give the remaining shift to the other node.
+            // If a long label cannot fit beside the center, stack it vertically.
+            const canFitX = limits[i].x + limits[j].x >= dx + Math.abs(p.x - q.x);
+            const axis = canFitX && dx < dy ? "x" : "y";
+            const sign = p[axis] >= q[axis] ? 1 : -1;
+            const shift = axis === "x" ? dx : dy;
+            const roomP = limits[i][axis] - sign * p[axis];
+            const roomQ = limits[j][axis] + sign * q[axis];
+            const amount = Math.min(roomP, Math.max(shift / 2, shift - roomQ));
+            p[axis] += sign * amount;
+            q[axis] -= sign * Math.min(roomQ, shift - amount);
             moved = true;
           }
         }
         if (!moved) break;
+      }
+      // On small screens, a chain of contacts can block the last few
+      // pixels of movement. Find the nearest free edge of a placed label.
+      const placed = [center];
+      for (let i = 0; i < projected.length; i++) {
+        if (i === center) continue;
+        const p = projected[i];
+        const fits = (x: number, y: number) => placed.every(j =>
+          Math.abs(x - projected[j].x) >= (boxes[i].w + boxes[j].w) / 2 + 2 ||
+          Math.abs(y - projected[j].y) >= (boxes[i].h + boxes[j].h) / 2 + 2
+        );
+        if (!fits(p.x, p.y)) {
+          const xs = [p.x, -limits[i].x, limits[i].x];
+          const ys = [p.y, -limits[i].y, limits[i].y];
+          for (const j of placed) {
+            const dx = (boxes[i].w + boxes[j].w) / 2 + 4;
+            const dy = (boxes[i].h + boxes[j].h) / 2 + 4;
+            xs.push(projected[j].x - dx, projected[j].x + dx);
+            ys.push(projected[j].y - dy, projected[j].y + dy);
+          }
+          let best = Infinity, bx = p.x, by = p.y;
+          for (const x of xs) for (const y of ys) {
+            if (Math.abs(x) > limits[i].x || Math.abs(y) > limits[i].y) continue;
+            const dist = (p.x - x) ** 2 + (p.y - y) ** 2;
+            if (dist < best && fits(x, y)) { best = dist; bx = x; by = y; }
+          }
+          p.x = bx; p.y = by;
+        }
+        placed.push(i);
       }
       const index = (id: string) => nodes.findIndex(node => node.id === id);
       const related = new Set(edges.filter(e => e.from === picked || e.to === picked).flatMap(e => [e.from, e.to]));

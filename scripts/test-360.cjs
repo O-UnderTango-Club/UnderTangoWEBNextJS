@@ -71,6 +71,48 @@ for(const [width,height] of [[1440,900],[390,844]]){
   scene.pos.pitch=-Math.PI/2;
   for(let n=0;n<5;n++)scene.walk(1,0,0,0,.05);
   assert.equal(scene.where(),'');
+  // A change of sign must retrace the same ray, also for diagonal arches
+  // and oblique approaches. Do not respawn at the centre on crossing.
+  for(const parent of ['', '8']){
+    for(let i=1;i<=8;i++){
+      for(const sign of [1,-1]){
+        scene.go(parent);scene.face(i);
+        scene.pos.yaw+=.08+(sign<0?Math.PI:0);
+        scene.pos.pitch=sign*.04;
+        const start={...scene.pos};
+        for(let n=0;n<38;n++)scene.walk(sign,0,0,0,.05);
+        assert.equal(scene.where(),parent+i);
+        assert(scene.pos.y>0&&scene.pos.y<1);
+        for(let n=0;n<38;n++)scene.walk(-sign,0,0,0,.05);
+        assert.equal(scene.where(),parent);
+        assert(Math.hypot(scene.pos.x,scene.pos.z,scene.pos.y-start.y)<.005);
+        assert(Math.abs(Math.sin(scene.pos.yaw-start.yaw))<1e-6);
+        assert(Math.abs(scene.pos.pitch-start.pitch)<1e-6);
+        assert(Math.abs(scene.pos.bank)<1e-6);
+      }
+      scene.go(parent);
+      scene.enter(i);
+      scene.advance(1);
+      for(let n=0;n<11;n++)scene.walk(-1,0,0,0,.05);
+      assert.equal(scene.where(),parent);
+      assert.equal(scene.aim(),i);
+      assert(Math.hypot(scene.pos.x,scene.pos.z)>5);
+    }
+  }
+  scene.go('8',-Math.PI/2);
+  for(let n=0;n<11;n++)scene.walk(1,0,0,0,.05);
+  assert.equal(scene.where(),'');
+  assert.equal(scene.aim(),1);
+  assert.equal(scene.pos.bank,0);
+  scene.go('8',-Math.PI/2);
+  scene.pos.x=1.7;
+  for(let n=0;n<16;n++)scene.walk(1,0,0,0,.05);
+  assert.equal(scene.where(),'8');
+  assert.equal(scene.aim(),null);
+  scene.pos.x=.9;
+  scene.walk(1,0,0,0,.05);
+  assert.equal(scene.where(),'');
+  assert(Math.abs(scene.pos.x+.9)<.001);
   scene.go('81');scene.face(1);
   let display;
   for(let n=0;n<40&&!display;n++)display=scene.walk(1,0,0,0,.05);
@@ -84,4 +126,4 @@ assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
-console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, arch bounds, return and curatorial slots');
+console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, two-way portals, arch bounds, return and curatorial slots');

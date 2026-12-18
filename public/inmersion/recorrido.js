@@ -165,7 +165,7 @@ function fly(...args){
 }
 
 function center(){
- world.go();close();hint(T('Arrastrá para mirar. Con ↑ volás hacia donde mirás.','Drag to look. Fly where you look with ↑.'))
+ world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'))
 }
 function jump(i){
  if(!i)return leave();
@@ -275,7 +275,7 @@ function detail(i){
 }
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
- add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. ↓ te mueve en sentido contrario y ← → te hacen girar. Podés subir hasta el techo y bajar al piso.','Drag to look and use ↑ to fly in that direction. ↓ reverses and ← → turn. Fly up to the ceiling or down to the floor.'));
+ add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
  add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Cerrala para seguir recorriendo 81.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. Close it to continue exploring 81.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. El 9 del techo abre el mapa de esta sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. The 9 above opens the local map.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));

@@ -34,8 +34,8 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  function back(instant=false){
   if(flight||!path)return;
-  const a=order.indexOf(+path.slice(-1))*A;
-  if(instant){go(path.slice(0,-1));face(order[Math.round(a/A)]);return}
+  const i=+path.slice(-1),a=order.indexOf(i)*A;
+  if(instant){go(path.slice(0,-1));face(i);return}
   flight={leaving:true,a,from:{...pos},time:0,inside:false}
  }
  function advance(dt){
@@ -143,16 +143,17 @@ function createWorld(cv,describe,en,forceCPU=false){
    for(let x of [-109,-102,102,109]){g.fillStyle='#cda764';g.fillRect(x,270,1,500)}
    for(let h=300;h<770;h+=35){g.fillStyle='#38526b';g.fillRect(-107,h,214,1)}
    glow(g,0,370,150,hue(i)+'58');glow(g,0,690,104,hue(i)+'75');
-   g.rotate(PI);title(g,''+i,0,-231,34,46);g.restore()
+   g.scale(1,-1);title(g,''+i,0,-231,34,46);g.restore()
   }
   for(let r of [217,260,265,269,520,685])circle(g,0,0,r,r===265?'#5de3ff':'#c08d4f',r===265?3:1.6);
   const color=hue(+path.slice(-1));
   glow(g,0,0,213,color+'40');rim(g,0,0,183,color);
   g.fillStyle='#030e1d';g.beginPath();g.arc(0,0,180,0,PI*2);g.fill();
-  if(!path)g.rotate(PI);
+  // The floor UVs run along +Z. Looking down reverses the vertical axis.
+  if(path)g.scale(-1,1);else g.scale(1,-1);
   for(let j=0;j<4;j++){g.rotate(half);title(g,'0',0,-135,34,50,color)}
   title(g,path?'0':'Ø',0,31,119,140,'#ffdfa1');
-  if(path)title(g,short(path+'0'),0,91,34,225,color)
+  if(path)title(g,short(path+'0')+(path==='87'?' · '+describe('870'):''),0,87,32,251,color)
  })}
  const short=s=>s.length>6?'…'+s.slice(-5):s;
  function arch(i){art('a'+i,1024,1024,(g,w,h)=>{

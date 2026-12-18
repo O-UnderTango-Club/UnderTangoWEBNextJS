@@ -167,7 +167,7 @@ function collection(){
  listWorks(path)
 }
 function archive(j){
- if(!j)return visit('');
+ if(!j)return world.where()==='8'?leave():visit('');
  open('Ø / 8 / '+(80+j),j===6?'86 · '+dept[6]+' → 860':(80+j)+' · '+dept[j]);
  if(j===7){
   add('p',T('Tecnología, automatización y finanzas de UnderTango.','UnderTango technology, automation and finance.'));
@@ -261,14 +261,14 @@ function hud(){
  active=zone();dir=world.direction();hit=world.aim();
  const key=[path,dir,hit,busy].join('/');if(key===last)return;last=key;
  const skyward=hit==='sky',down=hit===0;
- $('over').textContent=path?brief(path+'0')+'  /  '+describe(path):'Ø  /  '+describe('');
+ $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
  $('enter').disabled=busy;
  $('enter').textContent=busy?T('Cruzando…','Crossing…'):skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(path.slice(0,-1))||'Ø'):'0 · '+names[0]):
   hit?T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit):T('Mirar el piso','Look down');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');
  $('pen').hidden=busy;
- $('floor').textContent='↓ '+brief(path+'0');
+ $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
  $('floor').title=T('Mirar el piso','Look down');
  $('floor').setAttribute('aria-label',$('floor').title+' '+path+'0')
 }
@@ -301,7 +301,7 @@ window.onkeydown=e=>{
  if(k==='m')map();else if(k==='n')notes(active);else if(k==='home')center();else if(k==='e')action();else if(/^[0-9]$/.test(k))jump(+k)
 };
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
-cv.onpointerdown=e=>{if(drag)return;if(world.moving())world.settle();cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0}};
+cv.onpointerdown=e=>{if(drag)return;if(world.moving()){world.settle();return}cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0}};
 cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);
  world.pos.yaw-=dx*2.3/Math.max(400,innerWidth);world.pos.pitch=Math.max(-1.565,Math.min(1.565,world.pos.pitch+dy*2.4/innerHeight));world.invalidate()};
 cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=drag.m<7;drag=null;if(click)action(world.aim(e.clientX/innerWidth,e.clientY/innerHeight))};
@@ -327,7 +327,8 @@ else if(initial==='89'){visit('8');archive(9)}
 else if(initial&&/^[1-8]+0?$/.test(initial)){
  const path=initial.replace(/0$/,'');
  world.go(path,initial.endsWith('0')?-Math.PI/2:0);
- if(initial==='870')branch('870')
+ if(initial==='870')branch('870');
+ if(initial==='860')archive(6)
 }
 requestAnimationFrame(loop);
 })();

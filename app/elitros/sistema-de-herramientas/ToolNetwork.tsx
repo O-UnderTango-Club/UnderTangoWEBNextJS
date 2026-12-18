@@ -24,6 +24,7 @@ export default function ToolNetwork({ compact = false, lang = "es" }: { compact?
   const [webGL, setWebGL] = useState(true);
   const details = useRef<HTMLElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
+  const tour = useRef<HTMLElement>(null);
   const [step, setStep] = useState<number | null>(null);
   const renderState = useRef({ selected, filter, motion });
   const active = nodes.find(node => node.id === selected);
@@ -236,7 +237,12 @@ export default function ToolNetwork({ compact = false, lang = "es" }: { compact?
       }
     });
   };
-  const walk = (value: number) => { setStep(value); setSelected(journey[value].id); setFilter("all"); };
+  const walk = (value: number) => {
+    setStep(value);
+    setSelected(journey[value].id);
+    setFilter("all");
+    if (window.innerWidth < 901) requestAnimationFrame(() => tour.current?.scrollIntoView({ block: "end" }));
+  };
 
   return <Container lang={lang} className={`${styles.page} ${compact ? styles.compact : ""}`}>
     {!compact && <>
@@ -259,21 +265,25 @@ export default function ToolNetwork({ compact = false, lang = "es" }: { compact?
           onPointerMove={e => { if (!drag.current) return; view.current.yaw += (e.clientX - drag.current.x) * 0.006; view.current.pitch = Math.max(-0.8, Math.min(0.8, view.current.pitch + (e.clientY - drag.current.y) * 0.006)); drag.current = { x: e.clientX, y: e.clientY }; }}
           onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
           <canvas key={String(webGL)} ref={canvas} aria-hidden="true" />
-          {nodes.map((node, i) => <button key={node.id} data-human={node.id === "direccion"} ref={element => { labels.current[i] = element; }} className={`${styles.node} ${selected === node.id ? styles.selected : ""}`} style={{ "--node-color": groups[node.group].color } as React.CSSProperties} aria-pressed={selected === node.id} onClick={() => choose(node.id)}><strong>{node.name}</strong><span>{node.short}</span></button>)}
+          {nodes.map((node, i) => <button key={node.id} data-human={node.id === "direccion"} ref={element => { labels.current[i] = element; }} className={`${styles.node} ${selected === node.id ? styles.selected : ""}`} style={{
+            "--node-color": groups[node.group].color,
+            "--initial-x": (50 + 33 * node.position[0]) + "%",
+            "--initial-y": (50 + 39 * node.position[1]) + "%",
+          } as React.CSSProperties} aria-pressed={selected === node.id} onClick={() => choose(node.id)}><strong>{node.name}</strong><span>{node.short}</span></button>)}
           <span className={styles.sceneHint}>{t.hint}</span><span className={styles.dimension}>{webGL ? "3D / WEBGL" : "3D"}</span>
         </div>
         {!compact && <div className={styles.filters} aria-label={t.layers}><button aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{t.all}</button>{Object.entries(groups).map(([id, group]) => <button key={id} aria-pressed={filter === id} onClick={() => { setFilter(id as Group); setSelected(""); setStep(null); }}><i style={{ background: group.color }} />{group.name}</button>)}</div>}
         <p className={styles.caption}>{t.caption}</p>
       </div>
-      {!compact && <div className={styles.rail}>
+      {!compact && <div className={styles.rail} data-touring={step !== null}>
         <aside ref={details} aria-label={active ? t.selected : t.explore} className={styles.details} aria-live="polite">
           {active ? <>
             <button className={styles.mobileBack} onClick={overview}>← {t.clear}</button>
             <p className={styles.eyebrow} style={{ color: groups[active.group].color }}>{groups[active.group].name}</p><h2>{active.name}</h2><p className={styles.role}>{active.role}</p><p>{active.detail}</p><h3>{t.connections} · {connections.length}</h3><ul>{connections.map(edge => { const other = nodes.find(node => node.id === (edge.from === selected ? edge.to : edge.from))!; return <li key={`${edge.from}-${edge.to}`}><button onClick={() => choose(other.id)}>{other.name}<span>↗</span></button><p>{edge.label}</p></li>; })}</ul>
           </> : <div className={styles.intro}><p className={styles.eyebrow}>{t.eyebrow}</p><h1>{t.title}<br /><span>{t.subtitle}</span></h1><p>{t.intro}</p></div>}
         </aside>
-        <section className={styles.journey} aria-labelledby="journey-title">
-          <div className={styles.step}><p className={styles.eyebrow}>{step === null ? t.guide : t.step(step + 1, journey.length)}</p><h3 id="journey-title">{step === null ? t.startTitle : journey[step].title}</h3><p>{step === null ? t.startDescription : journey[step].text}</p><div><button disabled={step === null || step === 0} onClick={() => walk((step ?? 1) - 1)}>{t.prev}</button><button onClick={() => walk(step === null || step === journey.length - 1 ? 0 : step + 1)}>{step === null ? t.begin : step === journey.length - 1 ? t.restart : t.next} →</button></div></div>
+        <section ref={tour} className={styles.journey} aria-labelledby="journey-title">
+          <div className={styles.step}>{step !== null && <button className={styles.exitTour} onClick={overview}>← {t.clear}</button>}<p className={styles.eyebrow}>{step === null ? t.guide : t.step(step + 1, journey.length)}</p><h3 id="journey-title">{step === null ? t.startTitle : journey[step].title}</h3><p>{step === null ? t.startDescription : journey[step].text}</p><div><button disabled={step === null || step === 0} onClick={() => walk((step ?? 1) - 1)}>{t.prev}</button><button onClick={() => walk(step === null || step === journey.length - 1 ? 0 : step + 1)}>{step === null ? t.begin : step === journey.length - 1 ? t.restart : t.next} →</button></div></div>
         </section>
       </div>}
     </div>

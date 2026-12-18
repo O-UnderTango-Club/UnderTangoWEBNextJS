@@ -214,7 +214,13 @@ function createWorld(cv,describe,en,forceCPU=false){
   facets.push(['dome',pack([r,H,-r,0,1,-r,H,-r,1,1,r,H,r,0,0,-r,H,r,1,0])]);
   surfaces()
  }
- function fields(){let ratio=cv.width/cv.height,y=clamp(.96/ratio,.645,1.04);return [ratio*y,y]}
+ function fields(){
+  const ratio=cv.width/cv.height,base=clamp(.96/ratio,.645,1.04);
+  // Fit the whole disc on portrait screens, easing out only near the poles.
+  const span=pos.pitch<0?1.02:.66;
+  const y=base+max(0,span/ratio-base)*ease(clamp((abs(pos.pitch)-.82)/.75,0,1));
+  return [ratio*y,y]
+ }
  function aim(x=.5,y=.5){
   const [fx,fy]=fields(),{yaw,pitch}=pos;
   const side=(x*2-1)*fx, up=(1-y*2)*fy,vy=up*cos(pitch)+sin(pitch), forward=cos(pitch)-up*sin(pitch);

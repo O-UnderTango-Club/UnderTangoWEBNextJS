@@ -13,7 +13,7 @@ const message:Record<string,string>={
   fallo:"Meta no confirmó la conexión. Revisá el estado de la cuenta."
 };
 const format=(iso:string)=>new Date(iso).toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric",timeZone:"America/Argentina/Cordoba"});
-const networks=[["X / Twitter","Por integrar"],["Facebook","Desde Chrome"],["YouTube","Desde Chrome"]];
+const networks=[["Facebook","Desde Chrome"],["YouTube","Desde Chrome"]];
 
 function Accounts({instagram=false}:{instagram?:boolean}){
   const endpoint=instagram?api+"/instagram":api;
@@ -107,6 +107,18 @@ export default function Social(){
             <a href="https://www.tiktok.com/tiktokstudio" target="_blank" rel="noopener noreferrer">Abrir TikTok Studio ↗</a>
             <p>Studio usa la sesión de este navegador. Confirmá el usuario en Inicio antes de elegir «Cargar».</p>
             <p>La Central no guarda el acceso a TikTok ni publica al abrir este enlace.</p>
+          </section>
+          <section className={s.card} aria-labelledby="x-title">
+            <div className={s.head}>
+              <h2 id="x-title">X / Twitter</h2>
+              <span className={s.muted}>Desde el navegador</span>
+            </div>
+            <div className={s.actions}>
+              <a href="https://x.com/account/switch" target="_blank" rel="noopener noreferrer">Elegir cuenta ↗</a>
+              <a href="https://x.com/compose/post" target="_blank" rel="noopener noreferrer">Redactar en X ↗</a>
+            </div>
+            <p>X usa la cuenta activa de este navegador. Confirmá el usuario antes de adjuntar el video.</p>
+            <p>El editor se abre vacío. La Central no guarda tu sesión de X ni publica al abrirlo.</p>
           </section>
           <section className={s.card}><h2>Otras redes</h2>
           {networks.map(([net,status])=><div key={net} className={s.row}><strong>{net}</strong><span className={s.muted}>{status}</span></div>)}

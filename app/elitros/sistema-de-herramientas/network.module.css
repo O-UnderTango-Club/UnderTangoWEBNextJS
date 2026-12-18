@@ -15,3 +15,12 @@
 .compact .selection{padding:16px 20px;font-size:13px;min-height:72px;color:var(--muted)}
 .compact .selection strong{color:var(--ink)}
 @media(max-width:600px){.compact .node{padding:5px}.compact .node strong{font-size:9px}.compact .sceneHint{font-size:7px}}
+
+.header {flex-wrap:wrap;row-gap:12px}
+.header .language {margin-left:auto;color:#f4c47b;font-size:13px;font-weight:500;padding:7px 12px;border:1px solid #6f6048;border-radius:18px}
+.header .language:hover {color:#08151c;background:#f4c47b}
+@media(max-width:600px){
+  .header {column-gap:12px}
+  .header .language {font-size:12px}
+  .header>a:last-child {width:100%;color:var(--muted)}
+}

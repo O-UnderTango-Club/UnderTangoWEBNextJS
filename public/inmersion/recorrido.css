@@ -18,3 +18,13 @@ h1,h2,blockquote{font:normal 32px/1.15 Georgia,serif;color:#ffdda7;margin:8px 0 
 @media(max-width:350px){header button{padding:6px 7px}footer button{font-size:12px!important}}
 
 a.gold:hover,a.gold:focus-visible{color:#211709;background:#ffedc9}
+
+#floor{color:#ffd78f}#over{max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#enter,#pen{white-space:normal;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+footer{width:max-content;max-width:95vw}
+.tiles span{overflow-wrap:anywhere}
+#content article a{white-space:normal;height:auto;text-align:left;justify-content:flex-start}
+#content h1{overflow-wrap:anywhere}
+@media(max-width:440px){header{gap:3px}header button{padding:6px 8px}#home i{display:none}#help,#lang{width:37px}#over{letter-spacing:.09em}#pad{bottom:122px}}
+@media(max-height:500px){footer{max-width:54vw;left:62%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

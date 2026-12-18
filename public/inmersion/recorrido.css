@@ -16,3 +16,5 @@ h1,h2,blockquote{font:normal 32px/1.15 Georgia,serif;color:#ffdda7;margin:8px 0 
 @media(max-width:780px){#pad{bottom:92px;left:14px;grid-template-columns:repeat(3,41px);gap:4px}header{gap:4px}header button{padding:6px 11px}#over{bottom:auto;top:-36px}footer{bottom:12px;gap:5px}footer button{padding:9px 12px}#enter{font-size:14px}dialog{padding:22px 17px}h1{font-size:26px}#hint{font-size:12px}#pad{bottom:110px}}
 @media(max-height:500px){#pad{bottom:12px;left:9px}header{top:6px}footer{bottom:6px}#hint{display:none}#over{display:none}}
 @media(max-width:350px){header button{padding:6px 7px}footer button{font-size:12px!important}}
+
+a.gold:hover,a.gold:focus-visible{color:#211709;background:#ffedc9}

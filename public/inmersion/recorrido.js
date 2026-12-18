@@ -65,7 +65,8 @@ try{world=createWorld(cv,names,dept,questions,en)}catch(e){console.warn(e);const
 function hint(s){clearTimeout(timer);$('hint').style.opacity=1;$('hint').textContent=s;timer=setTimeout(()=>$('hint').style.opacity=0,5700)}
 function add(tag,txt,box=content,cls=''){let e=document.createElement(tag);e.textContent=txt;e.className=cls;box.append(e);return e}
 function btn(txt,fn,box=content,cls=''){let e=add('button',txt,box,cls);e.type='button';e.onclick=fn;return e}
-function link(txt,url){let a=add('a',txt+' ↗');a.rel='noopener noreferrer';a.target='_blank';a.href=url}
+function link(txt,url,cls=''){let a=add('a',txt+' ↗',content,cls);a.rel='noopener noreferrer';a.target='_blank';a.href=url}
+function instrument860(){link(T('Abrir la interfaz de 860','Open the 860 interface'),'/860','gold')}
 function stop(){held.clear();drag=null}
 function open(k,title){stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
 function close(){if(panel.open)panel.close();stop();cv.focus()}
@@ -90,7 +91,7 @@ function archive(j){
  if([1,4,9].includes(j))link(T('Ver registros','Watch recordings'),'/galeria');
  if(j===3)link(T('Taller','Workshop'),'/musica/componer-sin-instrumentos');
  if(j===2)btn('2 · '+names[2],()=>detail(2));
- if(j===5||j===6){link(T('Registro de 860','860 footage'),'https://www.youtube.com/shorts/iaROQQy1MxU');link('Multiversos · 12/12/2026','https://misionesonline.net/2026/12/12/festival-multiversos-2026-transita-sus-ultimas-jornadas-con-arte-generativo-animacion-y-experiencias-tecnologicas/');btn('6 · '+names[6],()=>detail(6))}
+ if(j===5||j===6){instrument860();link(T('Registro de 860','860 footage'),'https://www.youtube.com/shorts/iaROQQy1MxU');link('Multiversos · 12/12/2026','https://misionesonline.net/2026/12/12/festival-multiversos-2026-transita-sus-ultimas-jornadas-con-arte-generativo-animacion-y-experiencias-tecnologicas/');btn('6 · '+names[6],()=>detail(6))}
  if(j===7||j===8)btn(j===7?names[7]:names[3],()=>detail(j===7?7:3));
  btn('8 · UnderTango',()=>detail(8));btn(T('Estelas','Traces'),()=>notes(8))
 }
@@ -99,6 +100,7 @@ function detail(i){
  const kind=i===8||i===6||i===4?T('Archivo','Archive'):i===0?T('Referencia','Reference'):i===9?'Ø':T('Por crear','In development');
  open(kind+' / '+i+' · '+names[i],works[i][0]);add('p',works[i][1]);
  if(i===8){let grid=add('div','',content,'dept');dept.forEach((s,j)=>{let b=btn('',()=>archive(j),grid);add('b',80+j,b);add('span',s,b)});link(T('Galería de video','Video gallery'),'/galeria')}
+ if(i===6)instrument860();
  if(i===6||i===4)btn('8  →  86  →  860',()=>archive(6));
  if(i===0)btn('80 · '+dept[0],()=>archive(0));
  if(i===9)link('360 Proto','/360-proto');

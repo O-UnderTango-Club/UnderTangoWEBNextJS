@@ -1,0 +1,30 @@
+.publicMap .brand { font: 21px/1.25 Georgia, serif; color: var(--fg); }
+.publicMap .author { margin-right: auto; }
+.languages { display: flex; gap: 4px; }
+.languages a { border: 1px solid transparent; border-radius: 7px; padding: 6px 10px; }
+.languages a[aria-current] { color: var(--green); border-color: #47615c; background: #203330; }
+.publicMap .title { margin-bottom: 10px; }
+.publicMap p { font-family: inherit; line-height: 1.55; font-size: 15px; }
+.publicMap .intro { margin: 0 0 18px; color: var(--muted); max-width: 77ch; }
+.publicMap section { scroll-margin: 12px; }
+.publicMap section:focus { outline: none; }
+.publicMap .demo { border-color: #8c714e; color: var(--gold); background: #2e2b25; }
+.publicMap .demo:hover { color: #fff2d9; border-color: var(--gold); }
+.publicMap .resources { justify-items: start; gap: 16px; }
+.resources a:first-child { background: var(--green); padding: 11px 15px; border-radius: 8px; color: var(--bg); font-weight: 600; }
+.resources a:first-child:hover { color: var(--bg); background: #d3fff0; }
+.foot { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 26px; padding-top: 17px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.foot span { margin-right: auto; }
+.foot a { color: var(--green); }
+@media (max-width: 800px) {
+  .publicMap .author { display: none; }
+  .publicMap .brand { font-size: 18px; }
+  .publicMap .intro { font-size: 14px; }
+  .languages a { font-size: 13px; padding: 6px; }
+  .foot { gap: 12px; }
+  .foot span { flex-basis: 100%; }
+}
+@media (max-width: 370px) {
+  .publicMap .brand { font-size: 16px; }
+  .languages a { padding: 4px; font-size: 12px; }
+}

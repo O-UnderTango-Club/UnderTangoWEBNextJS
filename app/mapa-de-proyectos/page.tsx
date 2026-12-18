@@ -102,8 +102,8 @@ function valid(row: Position) {
   return row && typeof row.slug === "string" && typeof row.confirmed === "boolean"
     && ["active", "waiting", "done", "archived"].includes(row.status)
     && Number.isSafeInteger(row.size) && row.size > 0
-    && typeof row.address === "string" && (row.address === "" || /^[0-8]{2,3}$/.test(row.address))
-    && (row.bridge === null || (typeof row.bridge === "string" && /^[0-8]{2}$/.test(row.bridge)));
+    && typeof row.address === "string" && (row.address === "" || /^(?:[0-8]{2}|89)[0-8]?$/.test(row.address))
+    && (row.bridge === null || (typeof row.bridge === "string" && /^(?:[0-8]{2}|89)$/.test(row.bridge)));
 }
 
 async function positions(): Promise<Position[]> {
@@ -140,7 +140,7 @@ export default async function Page({ searchParams }: Props) {
     works.push({ slug: "", title: "", address, bridge, confirmed, status, size, links: [] });
   }
   const start = works.find(x => x.slug && x.slug === searchParams?.project);
-  const cell = typeof searchParams?.cell === "string" && /^[0-8]{1,2}$/.test(searchParams.cell) ? searchParams.cell : "";
+  const cell = typeof searchParams?.cell === "string" && /^(?:[0-8]{1,2}|89)$/.test(searchParams.cell) ? searchParams.cell : "";
   return <PublicMap en={en} items={works} snapshot={rows === edition}
     initialId={start?.slug ?? ""} initialPath={start?.address.slice(0, 2) ?? cell} />;
 }

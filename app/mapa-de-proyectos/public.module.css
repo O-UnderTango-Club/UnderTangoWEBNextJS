@@ -39,3 +39,37 @@
   .publicMap .filters button { flex: 1 1 40%; padding-block: 10px; }
   .publicMap .filters .demo { flex-basis: 100%; }
 }
+
+/* Reserve the left track for Outreach without changing the 3 × 3 grid. */
+.publicMap .departments {
+  grid-template-columns: minmax(0,.85fr) repeat(3,minmax(0,1fr));
+  grid-template-areas: ". a b c" "out d e f" ". g h i";
+  aspect-ratio: auto;
+  grid-template-rows: repeat(3, minmax(130px,1fr));
+  min-height: min(44vw,440px);
+}
+.departments [data-department="82"] { grid-area: a; }
+.departments [data-department="83"] { grid-area: b; }
+.departments [data-department="84"] { grid-area: c; }
+.departments [data-department="88"] { grid-area: d; }
+.departments [data-department="80"] { grid-area: e; }
+.departments [data-department="81"] { grid-area: f; }
+.departments [data-department="85"] { grid-area: g; }
+.departments [data-department="86"] { grid-area: h; }
+.departments [data-department="87"] { grid-area: i; }
+.publicMap .departments [data-department="89"] {
+  grid-area: out;
+  border-style: dashed;
+  border-color: var(--green);
+  color: var(--green);
+}
+.publicMap .departments [data-department] { padding: clamp(6px,.7vw,10px); }
+@media (max-width: 540px), (min-width: 801px) and (max-width: 940px) {
+  .publicMap .departments {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    grid-template-areas: "a b c" "d e f" "g h i" "out out out";
+    grid-template-rows: repeat(3,minmax(108px,1fr)) auto;
+  }
+  .departments [data-department="89"] button:first-child { flex-direction: row; align-items: center; gap: 12px; }
+  .departments [data-department="89"] button:first-child > span { width: auto; }
+}

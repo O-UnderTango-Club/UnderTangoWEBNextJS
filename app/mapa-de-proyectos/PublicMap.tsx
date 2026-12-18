@@ -11,7 +11,6 @@ function code(x: string) {
   if (x.length === 1) return digit(x);
   if (x === "00") return "9/0";
   if (x === "10") return "1.9 / 1.0";
-  if (x === "80") return "89 / 80";
   return digit(x[0]) + (x[0] === "8" ? "" : ".") + x.slice(1);
 }
 const clean = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -41,7 +40,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
     "10": t("Diez dimensiones", "Ten dimensions"), "81": t("Shows", "Shows"), "82": t("Moda", "Fashion"),
     "83": t("Academia", "Academy"), "84": t("Audiovisual y marketing", "Media and marketing"),
     "85": t("Escenario y teatro", "Stage and theater"), "86": t("Música", "Music"), "87": t("Finanzas", "Finance"),
-    "88": t("Equipo y gobierno", "Team and governance"), "80": t("Programación y vínculos", "Code and connections"),
+    "88": t("Gobernanza", "Governance"), "89": t("Extensión", "Outreach"), "80": t("Programación y vínculos", "Code and connections"),
   };
   const label = (a: string) => !a ? t("Sin ubicar", "Unplaced") : code(a) + (names[a] ? " · " + names[a] : "");
   const count = (n: number) => n + (n === 1 ? t(" proyecto", " project") : t(" proyectos", " projects"));
@@ -84,7 +83,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
     requestAnimationFrame(() => {
       const el = document.getElementById(target);
       el?.focus({ preventScroll: true });
-      if (window.innerWidth <= 800) el?.scrollIntoView({ block: "start" });
+      if (window.innerWidth <= 800 || (target === "grid" && el && el.getBoundingClientRect().bottom > window.innerHeight)) el?.scrollIntoView({ block: "start" });
     });
   }
   function go(a: string) {
@@ -138,15 +137,15 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
             {parent && <button onClick={() => go(parent)}>{label(parent)}</button>}
             {path.length === 2 && <span>{code(path)}</span>}
           </div>
-          <div key={parent} className={s.grid}>
-            {order.map(d => {
+          <div key={parent} className={parent === "8" ? `${s.grid} ${p.departments}` : s.grid}>
+            {(parent === "8" ? [...order, "9"] : order).map(d => {
               const a = parent + d, rows = found(a);
               const own = sum(rows.filter(x => !from(x, a)));
               const extra = sum(rows) - own;
               const publicRows = rows.filter(x => x.slug);
               const title = label(a) + " · " + count(own) + (extra ? " · " + extra + (extra === 1 ? t(" vínculo", " link") : t(" vínculos", " links")) : "");
               const heading = <>
-                <span className={s.top}><strong>{digit(d)}</strong><small>{own || ""}{extra ? " ↗" + extra : ""}</small></span>
+                <span className={s.top}><strong>{parent === "8" ? a : digit(d)}</strong><small>{own || ""}{extra ? " ↗" + extra : ""}</small></span>
                 <span className={s.name}>{names[a] || ""}</span>
               </>;
               if (!parent) return <button key={d} title={title} aria-label={title}
@@ -158,7 +157,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
                     <i key={x.slug} data-link={from(x, a + c)} data-sure={x.confirmed} />)}</span>;
                 })}</span>
               </button>;
-              return <div key={d} className={s.cell} data-full={!!rows.length} data-center={d === "0"}
+              return <div key={d} data-department={parent === "8" ? a : undefined} className={s.cell} data-full={!!rows.length} data-center={d === "0"}
                 data-active={path === a || !!selected && has(selected, a)}>
                 <button className={s.choose} aria-label={title} title={title} onClick={() => go(a)}>{heading}</button>
                 <div className={s.dots}>{publicRows.slice(0, 3).map(x =>
@@ -193,11 +192,12 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
           </> : <>
             <p className={s.meta} role="status">{count(sum(here))}{path ? t(" · incluye vínculos", " · including cross-links") : ""}</p>
             <h2>{path ? names[path] || code(path) : query ? t("Resultados", "Results") : filter === "free" ? label("") : filter === "review" ? t("Ubicaciones propuestas", "Proposed placements") : filter === "open" ? t("Proyectos abiertos", "Open projects") : t("Índice de proyectos", "Project index")}</h2>
+            {path === "89" && <p>{t("Extensión, auditoría y acompañamiento de proyectos.", "Project outreach, auditing and support.")}</p>}
             <p>{!here.length ? (query ? t("Probá con otro título o número.", "Try another title or number.") :
               t("Todavía no hay obras públicas en este casillero.", "This square has no public works yet.")) :
               filter === "free" ? t("Estos proyectos todavía no tienen un casillero asignado.", "These projects have yet to be placed on the grid.") :
               !visible.length ? t("Este casillero solo contiene proyectos internos.", "This square contains only internal projects.") :
-              !parent ? t("Abrí un cuadrado para ver sus nueve casilleros o elegí una obra de la lista.", "Open a square to see its nine smaller squares, or choose a work from the list.") :
+              !parent ? t("Abrí un cuadrado para ver sus casilleros o elegí una obra de la lista.", "Open a square to see its departments or categories, or choose a work from the list.") :
               path.length === 1 ? t("Elegí un casillero o tocá un punto para abrir una ficha.", "Choose a square or select a dot to open a project.") :
               t("Un rombo señala una obra que también aparece en otro casillero.", "A diamond marks a work that also appears in another square.")}</p>
             {!!hidden && <div className={p.counts}>{visible.length} {t("con título público", "public titles")} · {hidden} {t("solo en el conteo", "counted without titles")}</div>}

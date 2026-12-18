@@ -10,7 +10,7 @@ async function load(name) {
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
 const { F, board } = await load("panel-model");
-const { centralSnapshotTasks, centralActionView } = await load("central-actions");
+const { activationInstant, centralSnapshotTasks, centralActionView } = await load("central-actions");
 const f = F.tasks;
 const day = "2026-11-24";
 const task = (id, fields) => ({ id, fields: {
@@ -76,3 +76,32 @@ assert.deepEqual(weeklyView("2026-11-27").visible[0].members.map(t => t.id), ["f
 const monday = weeklyView("2026-11-30");
 assert.deepEqual(ids(monday.visible), ["fallback"]);
 assert.deepEqual(monday.rest[0].members.map(t => t.id), ["friday","except-monday"]);
+
+
+const beforeMidnight = Date.parse("2026-11-27T02:59:59Z");
+const start = activationInstant("2026-11-27", beforeMidnight);
+assert.equal(start, "2026-11-27T03:00:00.000Z");
+for (const invalid of ["2026-11-26", "2027-02-29", "2026-11-27T00:00", null, undefined, 123]) {
+  assert.equal(activationInstant(invalid, beforeMidnight), null);
+}
+assert.equal(activationInstant("", beforeMidnight), "");
+const deferred = ranked("deferred", 1, { [f.activateAt]: start, [f.gate]: "Acción recurrente",
+  [f.priority]: "Alta", [f.due]: "2026-11-28" });
+function scheduledView(now, date, mode = "overview") {
+  const sample = board({ ...week, tasks: [deferred, ranked("b",2), ranked("c",3), ranked("d",4)] }, now);
+  return centralActionView(sample.tasks, [], sample.fronts, null, mode, date);
+}
+const prior = scheduledView(beforeMidnight, "2026-11-26");
+assert.deepEqual(ids(prior.visible), ["b","c","d"]);
+assert.deepEqual(ids(prior.rest), ["deferred"]);
+for (const mode of ["priority","dates","urgent"]) {
+  assert.deepEqual(ids(scheduledView(beforeMidnight, "2026-11-26", mode).visible), []);
+}
+const resumed = scheduledView(Date.parse(start), "2026-11-27").visible;
+assert.deepEqual(ids(resumed), ["deferred","b","c"]);
+assert.equal(resumed[0].task.stage, "recurring");
+assert.equal(resumed[0].task.rank, 1);
+assert.equal(resumed[0].due, "2026-11-28");
+deferred.fields[f.weekdays] = 1;
+assert.equal(scheduledView(Date.parse(start), "2026-11-27").rest[0].task.nextAvailableAt, "2026-11-30T03:00:00.000Z");
+console.log("OK: activación, medianoche argentina, filtros, recurrencia, días, vencimiento y posición");

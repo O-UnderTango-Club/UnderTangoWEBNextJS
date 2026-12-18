@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { departments } from "../central/departments";
-import { centralActionView, daysUntil, isOpenAction, type CentralMode } from "../../src/lib/central-actions";
-import { ALL_DAYS, validWeekdays, type Board } from "../../src/lib/panel-model";
+import { activationInstant, centralActionView, daysUntil, isOpenAction, type CentralMode } from "../../src/lib/central-actions";
+import { ALL_DAYS, nextAvailableDay, nextPanelDay, validWeekdays, type Board } from "../../src/lib/panel-model";
 import WeekdayPicker from "../panel-de-control/WeekdayPicker";
 import styles from "./control.module.css";
 
 type Task = Board["tasks"][number];
-type ActionOperation = "finish" | "doneToday" | "weekdays";
-type DayEditor = { id: string; value: number; initial: number; revision: string; snapshotRevision: string };
+type ActionOperation = "finish" | "doneToday" | "weekdays" | "activation";
+type Editor = { id: string; revision: string; snapshotRevision: string } & (
+  | { kind: "weekdays"; value: number; initial: number }
+  | { kind: "activation"; value: string; initial: string }
+);
 type LatestChange = { requestId: string; taskId: string; operation: ActionOperation };
 type Data = {
   tasks: Task[];
@@ -22,7 +25,7 @@ type Data = {
   latestChange: LatestChange | null;
 };
 type Intent =
-  | { operation: ActionOperation; requestId: string; taskId: string; revision: string; snapshotRevision: string; weekdays?: number }
+  | { operation: ActionOperation; requestId: string; taskId: string; revision: string; snapshotRevision: string; weekdays?: number; activationDay?: string }
   | { operation: "undo"; requestId: string; originalId: string };
 
 class RequestError extends Error {
@@ -41,7 +44,7 @@ async function controlRequest(intent?: Intent) {
 }
 const colors = ["#cf8369", "#d4aa58", "#8bb0a2", "#948bc1", "#c17891", "#7ba9c1", "#a9ad6e", "#d39b6a", "#a4a7d7", "#83b8af"];
 const stages: Record<Task["stage"], string> = { ready: "Disponible", recurring: "Recurrente", doing: "En curso", scheduled: "Programada", waiting: "En espera", done: "Finalizada", cancelled: "Cancelada" };
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const localDay = (date = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 function dateLabel(value: string, day: string) { if (!value) return "Sin fecha límite"; const d = daysUntil(value, day); return `${new Date(`${value.slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}${d < 0 ? " · vencida" : d === 0 ? " · hoy" : ""}`; }
 
 type Face = { points: [number, number][]; code: string; depth: number; color: string };
@@ -103,7 +106,7 @@ export default function Control() {
   const [openedGroup, setOpenedGroup] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
-  const [dayEditor, setDayEditor] = useState<DayEditor | null>(null);
+  const [editor, setEditor] = useState<Editor | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [changeError, setChangeError] = useState("");
@@ -141,7 +144,7 @@ export default function Control() {
     };
   }, [refresh]);
 
-  async function save(operation: ActionOperation | "undo", task?: Task) {
+  async function save(operation: ActionOperation | "undo", task?: Task, clearDate = false) {
     if (!data || data.readOnly || refreshInFlight.current || saveInFlight.current) return;
     const last = data.latestChange;
     const retry = retryIntent.current;
@@ -152,13 +155,17 @@ export default function Control() {
         ? retry : { operation, originalId: last.requestId, requestId: crypto.randomUUID() };
     } else {
       if (!task || !data.revisions[task.id] || (operation === "finish" && task.baseStage === "recurring")) return;
-      const edit = operation === "weekdays" ? dayEditor : null;
-      if (operation === "weekdays" && (!edit || edit.id !== task.id || !validWeekdays(edit.value))) return;
+      const edit = editor?.kind === operation ? editor : null;
+      if ((operation === "weekdays" || operation === "activation") && edit?.id !== task.id) return;
+      const weekdays = edit?.kind === "weekdays" ? edit.value : undefined;
+      const activationDay = edit?.kind === "activation" ? (clearDate ? "" : edit.value) : undefined;
+      if (operation === "weekdays" && !validWeekdays(weekdays)) return;
+      if (operation === "activation" && (activationInstant(activationDay) === null || (!clearDate && !activationDay))) return;
       const revision = edit?.revision ?? data.revisions[task.id];
       const snapshotRevision = edit?.snapshotRevision ?? data.snapshotRevision;
-      intent = retry?.operation === operation && retry.taskId === task.id && retry.weekdays === edit?.value
+      intent = retry?.operation === operation && retry.taskId === task.id && retry.weekdays === weekdays && retry.activationDay === activationDay
         && (!edit || (retry.revision === revision && retry.snapshotRevision === snapshotRevision))
-        ? retry : { operation, taskId: task.id, revision, snapshotRevision, requestId: crypto.randomUUID(), ...(edit && { weekdays: edit.value }) };
+        ? retry : { operation, taskId: task.id, revision, snapshotRevision, requestId: crypto.randomUUID(), weekdays, activationDay };
     }
 
     saveInFlight.current = true;
@@ -171,9 +178,10 @@ export default function Control() {
       if (receipt.ok !== true || receipt.requestId !== intent.requestId) throw new Error("Volvé a intentar para recuperar la confirmación del cambio.");
       retryIntent.current = undefined;
       setArmed(null);
-      setDayEditor(null);
+      setEditor(null);
       setOpened(null);
-      setNotice(operation === "weekdays" ? `Días de «${task?.name}» guardados.` : operation === "undo" ? "Último cambio deshecho." : operation === "finish" ? `«${task?.name}» quedó finalizada.` : `«${task?.name}» queda para su próximo día habilitado.`);
+      setNotice(operation === "activation" ? (clearDate ? `Se quitó la fecha de reaparición de «${task?.name}».` : `Se guardó la fecha de reaparición de «${task?.name}».`)
+        : operation === "weekdays" ? `Días de «${task?.name}» guardados.` : operation === "undo" ? "Último cambio deshecho." : operation === "finish" ? `«${task?.name}» quedó finalizada.` : `«${task?.name}» queda para su próximo día habilitado.`);
       await refresh(true);
       messageRef.current?.focus();
     } catch (cause) {
@@ -181,7 +189,7 @@ export default function Control() {
       if (cause instanceof RequestError && cause.status < 500) {
         retryIntent.current = undefined;
         setArmed(null);
-        if (cause.status === 409) setDayEditor(null);
+        if (cause.status === 409) setEditor(null);
         await refresh(true);
       }
     } finally {
@@ -190,13 +198,14 @@ export default function Control() {
     }
   }
 
-  const day = today();
+  const day = localDay();
+  const tomorrow = nextPanelDay().slice(0, 10);
   const { visible, rest, total, counts, departmentById } = useMemo(() => centralActionView(
     data?.tasks || [], data?.assignments || [], data?.fronts || [], selected, mode, day,
   ), [data, selected, mode, day]);
   const selectedDept=departments.find(d=>d.number===selected);
   const choose = (code: string | null) => {
-    setDayEditor(null);
+    setEditor(null);
     setSelected(code);
     setShowRest(false);
     setOpenedGroup(null);
@@ -209,11 +218,18 @@ export default function Control() {
     const confirming = armed === task.id;
     const recurring = task.baseStage === "recurring";
     const description = task.description.trim();
+    const activeDate = Date.parse(task.activateAt) > Date.now() ? localDay(new Date(task.activateAt)) : "";
+    const dateEditor = editor?.id === task.id && editor.kind === "activation" ? editor : null;
+    const instant = dateEditor && activationInstant(dateEditor.value);
+    const parent = dateEditor && task.groupId ? data?.tasks.find(row => row.id === task.groupId) : null;
+    const next = instant ? nextAvailableDay(task.weekdays & task.parentWeekdays,
+      Math.max(Date.parse(instant), Date.parse(parent?.activateAt || "") || 0)) : NaN;
+    const nextDay = Number.isFinite(next) ? localDay(new Date(next)) : "";
     const eligibleToday = ["ready", "recurring", "doing"].includes(task.stage)
       && !task.issues.length && !task.blockers.length;
     const department = departments.find(item => item.number === departmentById.get(task.id));
     const toggle = () => {
-      setDayEditor(null);
+      setEditor(null);
       if (task.isGroup) {
         setOpenedGroup(expanded ? null : task.id);
         setOpened(null);
@@ -239,25 +255,50 @@ export default function Control() {
           <span className={due && daysUntil(due, day) <= 7 ? styles.warn : ""}>
             {due !== task.due && "Vence un paso · "}{dateLabel(due, day)}
           </span>
+          {task.stage === "scheduled" && task.nextAvailableAt &&
+            <span className={styles.activation}>Desde el {dateLabel(localDay(new Date(task.nextAvailableAt)), day)}</span>}
           {task.priority && <span>Prioridad {task.priority.toLowerCase()}</span>}
           {!task.groupId && <span>{task.front}{task.rank ? ` · ${task.rank}` : ""}</span>}
         </div>
         {task.owner && <p className={styles.owner}>{task.owner}</p>}
         {task.stage === "waiting" && task.blockers.length > 0 && <p className={styles.owner}>Espera: {task.blockers.join(", ")}</p>}
         {task.issues.length > 0 && <p className={styles.warn}>Revisar: {task.issues.join(" · ")}</p>}
-        {expanded && isOpenAction(task) && (dayEditor?.id === task.id ? (
+        {expanded && isOpenAction(task) && (editor?.id === task.id && editor.kind === "weekdays" ? (
           <form className={styles.dayEditor} aria-label={`Editar días de ${task.name}`}
             onSubmit={event => { event.preventDefault(); void save("weekdays", task); }}>
-            <WeekdayPicker value={dayEditor.value} department={department?.number ?? null} disabled={locked}
-              onChange={value => setDayEditor({ ...dayEditor, value })}/>
-            <div><button type="submit" disabled={locked || !validWeekdays(dayEditor.value) || dayEditor.value === dayEditor.initial}>Guardar días</button>
-              <button type="button" disabled={saving} onClick={() => setDayEditor(null)}>Cancelar</button></div>
+            <WeekdayPicker value={editor.value} department={department?.number ?? null} disabled={locked}
+              onChange={value => setEditor({ ...editor, value })}/>
+            <div><button type="submit" disabled={locked || !validWeekdays(editor.value) || editor.value === editor.initial}>Guardar días</button>
+              <button type="button" disabled={saving} onClick={() => setEditor(null)}>Cancelar</button></div>
           </form>
-        ) : <button className={styles.editDays} type="button" disabled={locked} onClick={() => {
-          const value = task.weekdays ?? ALL_DAYS;
-          setArmed(null);
-          setDayEditor({id: task.id, value, initial: value, revision: data!.revisions[task.id], snapshotRevision: data!.snapshotRevision});
-        }}>Editar días</button>)}
+        ) : dateEditor ? (
+          <form className={styles.dayEditor} aria-label={`Reaparición de ${task.name}`}
+            onSubmit={event => { event.preventDefault(); void save("activation", task); }}>
+            <label>Reaparecer a partir del
+              <input type="date" required min={tomorrow} max="9999-12-31" disabled={locked}
+                value={dateEditor.value} onChange={event => setEditor({ ...dateEditor, value: event.target.value })} />
+            </label>
+            <p>Desde las 00:00 de Argentina. Se mantienen los días habilitados y el vencimiento.</p>
+            {nextDay && nextDay !== dateEditor.value && <p role="status">Próximo día habilitado: {dateLabel(nextDay, day)}.</p>}
+            {task.isGroup && <p>La fecha se aplica a todo el grupo. Cada paso conserva su propia programación.</p>}
+            <div>
+              <button className={styles.saveDate} type="submit" disabled={locked || !instant || dateEditor.value === dateEditor.initial}>Guardar fecha</button>
+              {dateEditor.initial && <button type="button" disabled={locked} onClick={() => void save("activation", task, true)}>Quitar fecha</button>}
+              <button type="button" disabled={saving} onClick={() => setEditor(null)}>Cancelar</button>
+            </div>
+          </form>
+        ) : <div className={styles.scheduleButtons}>
+          <button className={styles.editDays} type="button" disabled={locked} onClick={() => {
+            const value = task.weekdays ?? ALL_DAYS;
+            setArmed(null);
+            setEditor({kind: "weekdays", id: task.id, value, initial: value, revision: data!.revisions[task.id], snapshotRevision: data!.snapshotRevision});
+          }}>Editar días</button>
+          <button className={styles.editDays} type="button" disabled={locked} onClick={() => {
+            setArmed(null);
+            setEditor({kind: "activation", id: task.id, initial: activeDate, value: activeDate || tomorrow,
+              revision: data!.revisions[task.id], snapshotRevision: data!.snapshotRevision});
+          }}>Reaparecer</button>
+        </div>)}
         {task.isGroup ? (
           <div id={`controls-${task.id}`} hidden={!expanded}>
             {expanded && (members.length ? (
@@ -302,7 +343,7 @@ export default function Control() {
     <div className={styles.tabs} role="group" aria-label="Perspectiva de acciones">
       {([["overview","Para avanzar"],["urgent","Urgentes"],["dates","Con fecha límite"],["priority","Prioridad alta"]] as [CentralMode,string][]).map(([id,label]) => (
         <button key={id} aria-pressed={mode === id} className={mode === id ? styles.active : ""} onClick={() => {
-          setMode(id); setShowRest(false); setOpenedGroup(null); setOpened(null); setArmed(null); setDayEditor(null);
+          setMode(id); setShowRest(false); setOpenedGroup(null); setOpened(null); setArmed(null); setEditor(null);
         }}>{label}</button>
       ))}
     </div>
@@ -312,7 +353,7 @@ export default function Control() {
       {!visible.length && <p className={styles.empty}>{mode === "overview" ? "No hay acciones ejecutables de los primeros puestos en esta selección." : "No hay acciones que coincidan con esta vista."}</p>}
     </div>
     {rest.length > 0 && <div className={styles.more}>
-      <button onClick={() => { setShowRest(!showRest); setOpened(null); setArmed(null); }} aria-expanded={showRest}>
+      <button onClick={() => { setShowRest(!showRest); setEditor(null); setOpened(null); setArmed(null); }} aria-expanded={showRest}>
         {showRest ? "Ocultar" : "Ver"} {rest.length === 1 ? "otra acción" : `otras ${rest.length} acciones`} del ranking
       </button>
       {showRest && <div className={styles.cards}>{rest.map(entryCard)}</div>}

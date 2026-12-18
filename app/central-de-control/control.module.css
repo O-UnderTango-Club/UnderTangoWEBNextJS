@@ -98,3 +98,16 @@
 .dayEditor p { color: #c7cabf; }
 .dayEditor [role=alert] { color: #ffb6a7; }
 .editDays:disabled, .dayEditor button:disabled { opacity: .55; }
+
+.scheduleButtons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.scheduleButtons button:hover:not(:disabled), .dayEditor button:hover:not(:disabled) { border-color: #e1c58a; }
+.dayEditor label { display: grid; gap: 6px; font-size: 14px; color: #e1c58a; min-width: 0; }
+.dayEditor input[type="date"] {
+  color-scheme: dark; background: #181a1a; color: #f4f1e9; border: 1px solid #78796e;
+  border-radius: 8px; font: inherit; font-size: 16px; padding: 8px 10px;
+  width: 100%; min-width: 0; max-width: 16rem; min-height: 44px;
+}
+.dayEditor input:focus-visible { outline: 2px solid #efce8f; outline-offset: 2px; }
+.dayEditor .saveDate { background: #e1c58a; border-color: #e1c58a; color: #151614; font-weight: 600; }
+.dayEditor p { font-size: 14px; margin: 0; }
+.activation { color: #e1c58a; }

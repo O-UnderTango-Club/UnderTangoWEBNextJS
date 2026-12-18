@@ -14,6 +14,16 @@ export function centralSnapshotTasks(tasks: Task[]) {
   return tasks.filter(task => isOpenAction(task) || openGroups.has(task.groupId));
 }
 
+// Dates in the Central follow the same Argentine midnight as nextPanelDay.
+export function activationInstant(day: unknown, now = Date.now()): string | null {
+  if (day === "") return ""; // explicit removal
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const time = Date.parse(day + "T00:00:00-03:00");
+  if (!Number.isFinite(time) || time <= now) return null;
+  const iso = new Date(time).toISOString();
+  return iso.slice(0, 10) === day ? iso : null;
+}
+
 export function daysUntil(due: string, today: string) {
   return (Date.parse(due.slice(0, 10) + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000;
 }
@@ -25,7 +35,7 @@ export function centralActionView(tasks: Task[], assignments: Assignment[], fron
   const departmentOf = (row: Task) => departmentById.get(row.id) || "unassigned";
   const byDate = mode === "urgent" || mode === "dates";
   const dayBit = 1 << ((new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7);
-  const appearsToday = (row: Task) => !!((row.weekdays & row.parentWeekdays) & dayBit);
+  const appearsToday = (row: Task) => row.stage !== "scheduled" && !!((row.weekdays & row.parentWeekdays) & dayBit);
   const highlighted = new Set(fronts.flatMap(front => front.tasks));
   const counts: Record<string, number> = {};
   const visible: Entry[] = [];

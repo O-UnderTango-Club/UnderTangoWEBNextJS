@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { centralSnapshotTasks, isOpenAction } from "../../../src/lib/central-actions";
+import { activationInstant, centralSnapshotTasks, isOpenAction } from "../../../src/lib/central-actions";
 import { readControlDepartments } from "../../../src/lib/control-departments";
-import { validWeekdays } from "../../../src/lib/panel-model";
+import { F, validWeekdays } from "../../../src/lib/panel-model";
 import { sameOrigin } from "../../../src/lib/panel-access";
 import { authorize, mutate, PanelError, responseBoard, snapshot } from "../../../src/lib/panel-server";
 import { operationsConfig, operationsSelected } from "../../../src/lib/panel-operations";
@@ -50,7 +50,10 @@ export async function GET(request: Request) {
     ]);
     const board = responseBoard(data);
     if (board.source !== "supabase" || !board.snapshotRevision) throw new PanelError("La central necesita una lectura completa de Supabase.", 503);
-    const tasks = centralSnapshotTasks(board.tasks);
+    // A step may inherit a later group date. Edit its own date only.
+    const ownDates = new Map(data.tasks.map(row => [row.id, row.fields[F.tasks.activateAt]]));
+    const tasks = centralSnapshotTasks(board.tasks).map(task => task.groupId
+      ? { ...task, activateAt: ownDates.get(task.id) || "" } : task);
     const revisions = Object.fromEntries(tasks.filter(isOpenAction).map(task => [task.id, board.revisions[task.id]]));
     return NextResponse.json({
       tasks, revisions, snapshotRevision: board.snapshotRevision, readOnly: board.readOnly,
@@ -83,7 +86,7 @@ export async function POST(request: Request) {
       return NextResponse.json(receipt, { headers });
     }
 
-    if (!["finish", "doneToday", "weekdays"].includes(input.operation) ||
+    if (!["finish", "doneToday", "weekdays", "activation"].includes(input.operation) ||
         typeof input.taskId !== "string" || !input.taskId || input.taskId.length > 150 ||
         typeof input.revision !== "string" || !revision.test(input.revision) ||
         typeof input.snapshotRevision !== "string" || !snapshotRevision.test(input.snapshotRevision)) {
@@ -93,7 +96,11 @@ export async function POST(request: Request) {
     if (input.operation === "weekdays" && !validWeekdays(input.weekdays)) {
       throw new PanelError("Elegí al menos un día de la semana.");
     }
-    const changes = input.operation === "weekdays" ? { weekdays: input.weekdays } : input.operation === "finish"
+    const activateAt = input.operation === "activation" ? activationInstant(input.activationDay) : null;
+    if (input.operation === "activation" && activateAt === null) {
+      throw new PanelError("Elegí una fecha válida a partir de mañana.");
+    }
+    const changes = activateAt !== null ? { activateAt } : input.operation === "weekdays" ? { weekdays: input.weekdays } : input.operation === "finish"
       ? { stage: "done", evidence: "Finalización confirmada desde la Central de control." }
       : { doneToday: true };
     const receipt = await mutate({

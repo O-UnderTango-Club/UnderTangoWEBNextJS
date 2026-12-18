@@ -26,22 +26,49 @@ type Row={handle:string; verified:string; expires:string};
 async function rpc<T>(op:string,data:Record<string,string>={}):Promise<T>{
   const {url,key}=operationsConfig();
   const targets=op==="targets";
-  const res=await fetch(url+"/rest/v1/rpc/"+(targets?"ut_social_targets_v1":"ut_social_threads_v1"),{
-    method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(targets?{}:{op,data}),
-    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(6500)
-  });
-  if(!res.ok) throw new Error("storage");
-  return res.json();
+  // Retry only idempotent reads. Never replay an OAuth code or a mutation.
+  for(let i=0;i<2;i++){
+    try {
+      const res=await fetch(url+"/rest/v1/rpc/"+(targets?"ut_social_targets_v1":"ut_social_threads_v1"),{
+        method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(targets?{}:{op,data}),
+        cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)
+      });
+      if(!res.ok) {
+        console.warn("Threads storage",op,res.status);
+        throw new Error("storage");
+      }
+      return await res.json();
+    }catch{
+      if(i>0 || !(targets || op==="list" || op==="read")){
+        console.warn("Threads storage failed",op);
+        throw new Error("storage");
+      }
+    }
+  }
+  throw new Error("storage");
 }
 
 async function graph(path:string,token?:string,form?:URLSearchParams){
-  const res=await fetch("https://graph.threads.net/"+path,{
-    method:form?"POST":"GET",body:form,
-    headers:token?{Authorization:"Bearer "+token}:{},
-    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)
-  });
-  if(!res.ok) throw new Error("provider");
-  return res.json();
+  const endpoint=path.split("?")[0];
+  const dest=new URL("https://graph.threads.com/"+path);
+  if(token) dest.searchParams.set("access_token",token);
+  const body=form?new FormData():undefined;
+  form?.forEach((value,key)=>body!.set(key,value));
+  // Only emit a fixed endpoint name and numeric status, never a URL or payload.
+  try{
+    const res=await fetch(dest,{
+      method:body?"POST":"GET",body,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(9000)
+    });
+    const result=await res.json();
+    if(!res.ok || result.error) {
+      console.warn("Threads response",endpoint,res.status,Number(result.error?.code)||0,Number(result.error?.error_subcode)||0);
+      throw new Error("provider");
+    }
+    return result;
+  } catch {
+    console.warn("Threads request failed",endpoint);
+    throw new Error("provider");
+  }
 }
 
 async function identity(token:string,handle:string){
@@ -76,7 +103,7 @@ async function complete(req:Request,url:URL){
   const short=await graph("oauth/access_token",undefined,new URLSearchParams({
     client_id:id!,client_secret:secret!,grant_type:"authorization_code",redirect_uri:callback,code
   }));
-  if(!short.access_token) return finish("fallo");
+  if(!short.access_token) { console.warn("Threads missing credential"); return finish("fallo"); }
   const uid=await identity(short.access_token,handle);
   if(!uid) return finish("identidad");
   const params=new URLSearchParams({grant_type:"th_exchange_token",client_secret:secret!});
@@ -111,7 +138,7 @@ export async function POST(req:Request){
       const state=nonce(),binding=nonce();
       await rpc("start",{handle,actor,digest:digest(state,binding)});
       const params=new URLSearchParams({client_id:id!,redirect_uri:callback,response_type:"code",scope:"threads_basic,threads_content_publish",state});
-      const response=json({url:"https://threads.com/oauth/authorize?"+params});
+      const response=json({url:"https://www.threads.com/oauth/authorize?"+params});
       response.cookies.set(cookie,binding,{...options,maxAge:600});
       return response;
     }

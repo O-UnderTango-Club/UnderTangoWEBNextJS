@@ -1,7 +1,60 @@
 "use strict";
 // Mota is drawn on a small transparent canvas so a footstep never forces
 // a redraw of the room. Position, scale and roll come from the 3D camera.
-function createMota(view,world,en,reduced){
+// A single walker with its own clock. Each leg ends at the same
+// physical point where the following leg starts, in either direction.
+function createWalk(angle,rand=Math.random){
+ const {PI,sin,cos,abs}=Math;
+ const digit=()=>1+Math.floor(rand()*8);
+ const level=rand();
+ let room=level<.22?'':level<.6?String(digit()):String(digit())+digit();
+ let a=rand()*2*PI,r=3.5+rand(),y=0,wait=1+rand()*3,legs=[],direction=1;
+ function leg(toA,toR,toY,duration,then){
+  legs.push({a:toA,r:toR,y:toY,duration,then,time:0})
+ }
+ function plan(){
+  const back=room.length===2||(room.length===1&&rand()<.47);
+  const n=back?+room.at(-1):digit();
+  let end=angle(n)+(back?PI:0);
+  let delta=Math.atan2(sin(end-a),cos(end-a));
+  if(abs(delta)<.65)delta+=delta>0?-2*PI:2*PI;
+  end=a+delta;
+  direction=Math.sign(delta);
+  const mid=a+delta*.5;
+  leg(mid,4.1,0,Math.hypot(delta*r*.5,4.1-r)/.58,()=>wait=1+rand()*3);
+  leg(end,4.1,0,abs(delta)*2.05/.58);
+  // The little leap clears the lip where gravity turns by 90 degrees.
+  if(back){
+   leg(end,2.05,0,3.6);
+   leg(end,1.5,.36,.69);
+   leg(end,1.12,0,.51,()=>{room=room.slice(0,-1);a-=PI;r=6;y=.58});
+   leg(end-PI,5.25,0,1.04);
+   leg(end-PI,4.25,0,1.75,()=>wait=1+rand()*3)
+  }else{
+   leg(end,5.25,0,2);
+   leg(end,6,.58,1.04,()=>{room+=n;a+=PI;r=1.12;y=0});
+   leg(end+PI,1.5,.36,.51);
+   leg(end+PI,2.05,0,.69);
+   leg(end+PI,3.9,0,3.2,()=>wait=1+rand()*3)
+  }
+ }
+ return function advance(dt){
+  const moving=wait<=0;
+  if(!moving)wait-=dt;
+  else{
+   if(!legs.length)plan();
+   const l=legs[0],remain=l.duration-l.time,t=Math.min(1,dt/remain);
+   a+=(l.a-a)*t;r+=(l.r-r)*t;y+=(l.y-y)*t;l.time+=dt;
+   if(l.time>=l.duration){legs.shift();l.then?.()}
+  }
+  return {room,x:r*sin(a),y,z:r*cos(a),bearing:a,direction,moving}
+ }
+}
+function createMota(view,world,en,reduced,reward=()=>{}){
+ const walk=createWalk(world.angle);
+ const speech=document.createElement('div');
+ speech.id='motaSpeech';speech.setAttribute('role','status');speech.hidden=true;
+ view.after(speech);
  const canvas=document.createElement('canvas');
  canvas.id='mota';canvas.width=640;canvas.height=820;canvas.hidden=true;
  canvas.tabIndex=0;canvas.setAttribute('role','button');
@@ -9,15 +62,8 @@ function createMota(view,world,en,reduced){
  view.after(canvas);
  const g=canvas.getContext('2d'),{sin,cos,PI,min,max}=Math;
  const rand=Math.random,clamp=x=>min(1,max(0,x)),rooms=new Map();
- let here,cat,box,audio,elapsed=0,last=-1,quiet=false;
- function encounter(path){
-  const sign=rand()<.5?-1:1;
-  // One friendly first encounter. Later rooms have independent hideouts.
-  const bearing=path?rand()*2*PI:sign*min(.48,.32*innerWidth/innerHeight)*(.72+.28*rand());
-  return {bearing,ring:4.25+.55*rand(),dir:path?(rand()<.5?1:-1):-sign,
-   phase:0,wait:1.8+rand()*2,travel:0,age:0,delay:path?.6+rand()*3:1.1,
-   blink:2+rand()*2,hop:0,visits:0}
- }
+ const cat={phase:0,age:0,hop:0,blink:3};
+ let here,box,audio,elapsed=0,last=-1,quiet=false,taps=0,rest=0,bubble=0;
  function chirp(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return;
@@ -37,8 +83,14 @@ function createMota(view,world,en,reduced){
   }catch{/* The jump and the sparks also work with audio disabled. */}
  }
  function play(){
-  if(!box||here!==world.where()||cat.hop>.64)return;
-  cat.hop=.84;cat.wait=1.15;cat.travel=0;last=-1;chirp()
+  if(!box||here!==world.where())return;
+  rest=5;last=-1;taps++;
+  if(cat.hop<.65){cat.hop=.84;chirp()}
+  if(taps===11){
+   speech.textContent=en?'Oh, come on.':'Bueno, che.';bubble=3.6
+  }
+  reward(taps);
+  if(taps===17){taps=0;bubble=0;speech.hidden=true}
  }
  canvas.onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)play()}
@@ -48,9 +100,11 @@ function createMota(view,world,en,reduced){
   if(!box||here!==world.where())return false;
   const dx=(x-box.x)/box.s,dy=(y-box.y)/box.s;
   const u=(dx*box.c+dy*box.b)*box.f,v=dy*box.c-dx*box.b+box.lift;
-  const pad=max(0,22/box.s-34);
-  return (u/(47+pad))**2+((v+62)/(72+pad))**2<=1||
-    ((u+55)/(28+pad))**2+((v+38)/(38+pad))**2<=1
+  const pad=max(0,22/box.s-30);
+  const onCat=h=>((u-2)/(65+pad))**2+((h+42)/(50+pad))**2<=1||
+    ((u+70)/(30+pad))**2+((h+51)/(42+pad))**2<=1;
+  // Keep the spot under the paws tappable throughout a jump.
+  return onCat(v)||(cat.hop>0&&onCat(v-box.lift))
  }
  function oval(x,y,w,h,ink,angle=0){
   g.fillStyle=ink;g.beginPath();g.ellipse(x,y,w,h,angle,0,2*PI);g.fill()
@@ -74,30 +128,32 @@ function createMota(view,world,en,reduced){
   g.lineCap='round';g.lineJoin='round';g.scale(facing,1);
   oval(0,0,46-lift*.15,8,'#01071799');oval(0,0,32,3,'#6bdffa44');
   g.translate(0,-lift);
-  const sway=quiet?0:wave*6;
-  // The tail draws a question mark in the air.
-  const curve=[-14,-21,-68,-1,-88,-48,-64+sway,-62,-48+sway,-72,-41,-51,-55,-48];
-  line(ice,13,...curve);line('#20294e',10,...curve);
-  g.shadowColor=gold;g.shadowBlur=16;star(-55,-48,10,gold);g.shadowBlur=0;
-  for(const side of [-1,1]){
-   const step=walk*side*sin(p),h=walk*max(0,side*cos(p));
-   const x=side*(happy?21:13)+step*9,y=-5-h*9-(happy?5:0);
-   line('#5383af',13,side*12,-25,side*15,-20,x,-8,x,y);
-   line(fur,10,side*12,-25,side*15,-20,x,-8,x,y);
-   oval(x+1,y,8,4,'#caeeff')
+  const sway=quiet?0:wave*(taps>10?13:6);
+  const tail=[-36,-34,-87,-17,-95,-49,-83+sway,-67,-77+sway,-78,-68,-74,-70,-65];
+  line('#778ba9',10,...tail);line('#142039',8,...tail);
+  g.shadowColor=gold;g.shadowBlur=9;star(-70,-65,5,gold);g.shadowBlur=0;
+  const coat=g.createLinearGradient(0,-62,0,-10);
+  coat.addColorStop(0,'#596987');coat.addColorStop(.28,'#212f4a');coat.addColorStop(1,'#090f20');
+  // Four paws follow a walking gait. The near legs occlude the far pair.
+  for(const far of [true,false]){
+   for(const front of [false,true]){
+    const x=front?27:-29,phase=p+(far?PI:0)+(front?PI*.78:0);
+    const paw=x+walk*11*sin(phase)+(happy?(front?9:-6):0);
+    const knee=x+(front?-4:9)+walk*4*sin(phase);
+    const y=-4-8*walk*max(0,cos(phase))-(happy?7:0);
+    line(far?'#101a33':'#384862',front?9:12,x,-36,knee,-24,knee,-17,paw,y);
+    oval(paw+2,y,7,3.4,far?'#7891a4':'#d7e0e6')
+   }
+   if(far){
+    g.translate(0,quiet?0:-1.3*wave-1.6*walk*Math.abs(sin(p)));
+    oval(-4,-36,46,21,coat);oval(-31,-33,18,21,coat);oval(29,-45,18,23,coat,.42);
+    oval(36,-40,8,15,'#acb8c9',.4)
+   }
   }
-  g.translate(0,quiet?0:-2*wave-3*walk*Math.abs(sin(p)));
-  oval(0,-37,25,30,ice);oval(0,-37,23.3,29,'#111a39');
-  oval(3,-33,16,19,'#233052');
-  for(const side of [-1,1]){
-   const x=side*(happy?41:21),y=happy?-59:-26+walk*side*6*sin(p);
-   line('#89bce4',12,side*16,-48,side*23,-45,x,y+4,x,y);
-   line(fur,9,side*16,-48,side*23,-45,x,y+4,x,y);
-   oval(x,y,5,4,'#deefff')
-  }
-  g.save();g.translate(3,-32);g.scale(facing,1);g.rotate(.12);g.strokeStyle=gold;g.lineWidth=2.3;
-  g.beginPath();g.arc(0,0,8,0,2*PI);g.stroke();line(gold,2.2,-7,10,-3,5,3,-6,7,-10);g.restore();
-  g.translate(3,-79);g.rotate(quiet?0:happy?-.16:.04*sin(t*2)+.05*walk*sin(p));
+  g.save();g.translate(34,-39);g.scale(facing,1);g.rotate(.12);
+  oval(0,0,7,7,fur);g.strokeStyle=gold;g.lineWidth=1.55;
+  g.beginPath();g.arc(0,0,5,0,2*PI);g.stroke();line(gold,1.7,-5,6,-3,3,3,-3,5,-6);g.restore();
+  g.translate(37,-64);g.scale(.68,.72);g.rotate(quiet?0:happy?-.15:.055*sin(t*2)+.045*walk*sin(p));
   const sheen=g.createLinearGradient(-25,-40,12,34);
   sheen.addColorStop(0,'#425784');sheen.addColorStop(.5,'#101830');sheen.addColorStop(1,'#080d21');
   g.beginPath();g.moveTo(-37,-6);
@@ -105,21 +161,21 @@ function createMota(view,world,en,reduced){
   g.quadraticCurveTo(0,-31,13,-28);g.lineTo(35,-44);
   g.quadraticCurveTo(41,-49,37,-6);
   g.bezierCurveTo(55,45,-55,45,-37,-6);
-  g.closePath();g.fillStyle=sheen;g.fill();g.strokeStyle=ice;g.lineWidth=2;g.stroke();
+  g.closePath();g.fillStyle=sheen;g.fill();g.strokeStyle='#899fc8';g.lineWidth=1.4;g.stroke();
   for(const side of [-1,1]){
    g.save();g.scale(side,1);
    g.beginPath();g.moveTo(20,-24);g.lineTo(34,-36);g.lineTo(33,-14);g.fillStyle='#c38899';g.fill();
-   if(happy||cat.blink<.115)line(gold,4,8,3,12,-6,22,-6,26,3);
+   if((happy&&taps<=11)||cat.blink<.115)line(gold,4,8,3,12,-6,22,-6,26,3);
    else{
-    g.shadowBlur=11;g.shadowColor='#ffaf49';oval(17,1,10,12,gold);g.shadowBlur=0;
-    oval(17+side*2,1,5,10,'#090f22');oval(15, -4,2.6,3,'white')
+    g.shadowBlur=5;g.shadowColor='#ffaf49';oval(17,1,9,taps>10?4:8,gold);g.shadowBlur=0;
+    oval(17+side*2,1,3,taps>10?4:8,'#090f22');oval(15,-2,2.1,2,'white')
    }
-   oval(27,12,5,2,'#f0929f88');
+   oval(6,13,7,6,'#64728c');
    for(const d of [0,6])line('#c6e5ff',1.2,30,9+d,38,7+d,45,7+d,49,6+2*d);
    g.restore()
   }
   star(0,-18,5,gold);oval(0,9,3.8,2.4,'#ffbcaf');
-  if(happy)oval(0,16,6,5,'#ff9789');
+  if(happy&&taps<=11)oval(0,16,6,5,'#ff9789');
   else line('#f7dfc7',1.7,-7,14,-6,17,-1,16,0,12,2,17,5,17,7,14);
   if(happy){
    const u=1-cat.hop/.84;
@@ -129,47 +185,38 @@ function createMota(view,world,en,reduced){
    }
   }
  }
- function hide(){canvas.hidden=true;box=null}
+ function hide(){canvas.hidden=speech.hidden=true;box=null}
  function step(dt){
-  elapsed+=dt;
-  if(here!==world.where()){
-   here=world.where();hide();
-   if(!rooms.has(here))rooms.set(here,encounter(here));
-   cat=rooms.get(here);cat.hop=0;
-   if(here&&cat.visits++)cat.delay=cat.age+.35;
-   last=-1
-  }
-  cat.age+=dt;
-  if(cat.age<cat.delay)return;
+  elapsed+=dt;cat.age+=dt;
   if(last<0)quiet=reduced();
+  rest=max(0,rest-dt);bubble=max(0,bubble-dt);
   cat.hop=max(0,cat.hop-dt);
-  if(!quiet){
-   cat.blink-=dt;if(cat.blink<0)cat.blink=2+rand()*4;
-   if(cat.wait>0)cat.wait-=dt;
-   else{
-    if(cat.travel<=0){cat.travel=2.4+rand()*4.2;if(rand()<.25)cat.dir*=-1}
-    cat.travel-=dt;cat.phase+=dt*9;
-    cat.bearing+=cat.dir*dt*.63/cat.ring;
-    if(cat.travel<=0)cat.wait=1.2+rand()*2.3
-   }
-  }
-  const x=sin(cat.bearing)*cat.ring,z=cos(cat.bearing)*cat.ring;
-  const p=world.screenPoint(x,0,z,innerWidth,innerHeight);
-  if(!p||p.depth<.65)return hide();
-  const q=world.screenPoint(x,1,z,innerWidth,innerHeight);
-  if(!q)return hide();
-  const s=p.scale/120,angle=Math.atan2(q.x-p.x,p.y-q.y);
-  if(p.x < -140*s||p.x>innerWidth+140*s||p.y < -130*s||p.y>innerHeight+240*s)return hide();
-  const opacity=clamp((cat.age-cat.delay)*2.5)*clamp((p.depth-.65)/1.25);
+  cat.blink-=dt;if(cat.blink<0)cat.blink=2+rand()*4;
+  const state=walk(rest?0:dt),moving=state.moving&&!rest;
+  if(moving)cat.phase+=dt*7.6;
+  if(here!==world.where()){here=world.where();taps=0;bubble=0;hide()}
+  const frame=world.petFrame(state.room,state.x,state.y,state.z,innerWidth,innerHeight);
+  if(!frame||frame.p.depth<.38)return hide();
+  const {p,q,visibility}=frame;
+  const s=p.scale/139,angle=Math.atan2(q.x-p.x,p.y-q.y);
+  if(p.x < -132*s||p.x>innerWidth+132*s||p.y < -110*s||p.y>innerHeight+225*s)return hide();
+  const opacity=visibility*clamp((p.depth-.38)/.6);
   if(opacity<=0)return hide();
-  const f=cat.dir*cos(cat.bearing-world.pos.yaw)<0?-1:1;
-  const lift=quiet?0:98*sin(PI*clamp((.84-cat.hop)/.69));
+  let f=box?.f||1;
+  if(box&&Math.abs(p.x-box.x)>.05&&moving)f=p.x>box.x?1:-1;
+  const lift=quiet?0:(taps>10?22:51)*sin(PI*clamp((.84-cat.hop)/.69));
   const redraw=!box||last<0||box.f!==f||box.lift!==lift||elapsed-last>1/30;
   box={x:p.x,y:p.y,s,c:cos(angle),b:sin(angle),f,lift};
   canvas.hidden=false;
   canvas.style.opacity=opacity;
   canvas.style.transform='translate3d('+(p.x-160)+'px,'+(p.y-350)+'px,0) rotate('+angle+'rad) scale('+s+')';
-  if(redraw){paint(lift,cat.wait<=0&&!quiet?1:0,f);last=elapsed}
+  speech.hidden=bubble<=0;
+  if(bubble>0){
+   speech.style.left=max(66,min(innerWidth-66,p.x))+'px';
+   speech.style.top=max(54,min(innerHeight-54,p.y-110*s-12))+'px'
+  }
+  if(redraw){paint(lift,moving&&!quiet?1:0,f);last=elapsed}
  }
- return {step,hit,play}
+ function interrupt(){taps=0;bubble=0;speech.hidden=true}
+ return {step,hit,play,interrupt}
 }

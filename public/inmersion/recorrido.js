@@ -1,7 +1,9 @@
 "use strict";
 (()=>{
 let cv=document.getElementById('view');const $=s=>document.getElementById(s),panel=$('panel'),content=$('content'),out=$('outside'),params=new URLSearchParams(location.search);
-const en=(params.get('lang')||navigator.language).startsWith('en'),T=(a,b)=>en?b:a;
+let recoveredLang;
+if(params.has('premio'))try{recoveredLang=JSON.parse(sessionStorage.getItem('ut360-award')).en?'en':'es'}catch{}
+const en=(recoveredLang||params.get('lang')||navigator.language).startsWith('en'),T=(a,b)=>en?b:a;
 document.documentElement.lang=en?'en':'es';
 if(en){
  document.title='Ø 360 · The work of works — UnderTango Club';
@@ -10,7 +12,7 @@ if(en){
  document.querySelector('meta[name="description"]').content='Explore the UnderTango archive in 8 and leave an idea for a new work in the other rooms.';
 }
 $('help').setAttribute('aria-label',T('Cómo recorrer','How to explore'));
-const names=T(['Órganon','Obra personal','Poesía','Ensayos','Visuales','Teatro','Música','Comunidad','UnderTango','El mapa'],['Organon','Personal work','Poetry','Essays','Visuals','Theatre','Music','Community','UnderTango','The map']);
+const names=T(['Órganon','Obra personal','Poesía','Ensayos','Visuales','Teatro','Música','Sistemas','UnderTango','El mapa'],['Organon','Personal work','Poetry','Essays','Visuals','Theatre','Music','Systems','UnderTango','The map']);
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
 const personal=T(['Diez dimensiones','Novelas','Poesía','Ensayos','Cine y guiones','Teatro','Música','Ensayos técnicos','Cruces con otros'],['Ten dimensions','Novels','Poetry','Essays','Film and scripts','Theatre','Music','Technical essays','Collaborations']);
 const places={'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
@@ -32,7 +34,7 @@ function arrange(rows){
  const rank=x=>preferred.includes(x.slug)?preferred.indexOf(x.slug):preferred.length;
  const groups=rows.filter(x=>/^[1-8]{2}$/.test(x.address)).sort((a,b)=>rank(a)-rank(b));
  for(const x of groups){
-  const available=[1,2,3,4,5,6,7,8].filter(i=>x.address+i!=='877');
+  const available=[1,2,3,4,5,6,7,8].filter(i=>!['777','877'].includes(x.address+i));
   const i=available.sort((a,b)=>(slots[x.address+a]?.length||0)-(slots[x.address+b]?.length||0))[0];
   attach(x.address+i,x)
  }
@@ -40,13 +42,13 @@ function arrange(rows){
 }
 function describe(code){
  if(exhibits[code])return exhibits[code][0].caption;
- if(code.length===3&&/^[1-8]{3}$/.test(code)&&!places[code])return T('Sala ','Room ')+code;
+ if(code.length===3&&/^[1-8]{3}$/.test(code)&&!places[code])return T('Muestra ','Exhibit ')+code;
  if(!code)return T('La obra de las obras','The work of works');
  if(places[code])return places[code];
  if(code.length===1)return names[+code];
  if(code.length===2&&code[0]==='8')return dept[+code[1]];
  if(code.length===2&&code[0]==='1'&&code[1]!=='9')return personal[+code[1]];
- return code.endsWith('9')?names[9]:code.endsWith('0')?T('Piso','Floor'):T('Sala ','Room ')+code.slice(-1)
+ return code.endsWith('9')?names[9]:code.endsWith('0')?T('Piso','Floor'):T('Sala ','Room ')+code
 }
 const questions=T(['','¿Qué palabra abre el próximo capítulo?','¿Cómo se dobla un verso?','¿Qué regla aprendimos sin leerla?','¿Qué imagen falta en esta pared?','¿A quién le toca decidir?','¿Cómo suena lo que hacemos juntos?','¿Qué te gustaría intercambiar?','¿Cuántos bailan en un abrazo?','¿Dónde estás en el mapa?'],['','What word opens the next chapter?','How do you fold a verse?','Which rule did we learn without reading it?','What is missing from this wall?','Whose turn is it to decide?','What do we sound like together?','What would you exchange?','How many people dance in an embrace?','Where are you on this map?']);
 const works=T([
@@ -105,13 +107,14 @@ function link(txt,url,cls=''){let a=add('a',txt+' ↗',content,cls);a.rel='noope
 function instrument860(){link(T('Abrir la interfaz de 860','Open the 860 interface'),'/860','gold')}
 function stop(){held.clear();drag=null}
 function clearFilm(){
- panel.classList.remove('cinema','portrait','details');
+ panel.classList.remove('award','cinema','portrait','details');
  panel.querySelector('.screen')?.remove();panel.querySelector('.info')?.remove()
 }
 function open(k,title){clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
 function close(keepMotion=false){if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mota=typeof createMota==='function'?createMota(cv,world,en,reduced):null;
+const coins=createCoins({world,panel,content,open,close,btn,add,T,en});
+const mota=createMota(cv,world,en,reduced,coins.tap);
 const zone=()=>+(world.where()[0]||9);
 const brief=s=>s.length>8?'…'+s.slice(-7):s;
 const publicMap='/mapa-de-proyectos?lang='+T('es','en');
@@ -126,8 +129,9 @@ function exhibit(code){
  const parent=code.slice(0,2);
  if(world.where()!==parent)world.go(parent);
  world.face(+code[2]);
+ if(code==='777')return coins.visit();
  if(code==='877')return branch(code);
- open(T('Sala ','Room ')+code+'   /   '+describe(parent),describe(code));
+ open(T('Muestra ','Exhibit ')+code+'   /   '+describe(parent),describe(code));
  const box=add('section','',content,'display'),ticket=seq;
  const pending=add('p','…',box);
  function paint(data,index=0){
@@ -361,7 +365,7 @@ function hud(){
  $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
  $('enter').textContent=skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(path.slice(0,-1))||'Ø'):'0 · '+names[0]):
-  hit?(path.length===2?T('Ver sala ','View room ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Mirar el piso','Look down');
+  hit?(path.length===2?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Mirar el piso','Look down');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');
  $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
  $('floor').title=T('Mirar el piso','Look down');
@@ -400,6 +404,7 @@ cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy
  world.turn(-dx*2.3/Math.max(400,innerWidth),dy*2.4/innerHeight)};
 cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=drag.m<7,pet=drag.pet;drag=null;
  if(click&&pet)return mota.play();
+ if(click)mota.interrupt();
  if(click)action(world.aim(e.clientX/innerWidth,e.clientY/innerHeight))};
 cv.onpointercancel=()=>drag=null;
 cv.onwheel=e=>{e.preventDefault();fly(-Math.sign(e.deltaY),0,0,0,.13)};
@@ -417,7 +422,8 @@ function loop(ms){
 }
 center();
 const initial=params.get('sala');
-if(initial==='0')detail(0);
+if(coins.resume(params.get('premio'))){/* restored in place */}
+else if(initial==='0')detail(0);
 else if(initial==='9')sky();
 else if(initial==='89'){visit('8');archive(9)}
 else if(initial&&/^[1-8]{3}$/.test(initial))exhibit(initial);

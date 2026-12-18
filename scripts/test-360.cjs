@@ -245,22 +245,49 @@ assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
-// Touch follows the jump, and old hitboxes expire the instant we leave.
-const createMota=vm.runInNewContext(fs.readFileSync('public/inmersion/mota.js','utf8')+'\ncreateMota',{
-  document:{createElement:()=>mock({style:{},getContext:()=>mock({createLinearGradient:()=>mock({})})})},
-  window:{},innerWidth:1280,innerHeight:720
+// A single continuous route. Visits do not depend on the camera location.
+const petSource=fs.readFileSync('public/inmersion/mota.js','utf8');
+const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',{});
+const angle=d=>[8,2,3,4,1,7,6,5].indexOf(d)*Math.PI/4;
+let seed=128,rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+const walk=makeWalk(angle,rand);
+let prev=walk(0),crossings=0;
+for(let i=0;i<60000;i++){
+ const next=walk(.05);
+ let {x,y,z}=next;
+ if(next.room!==prev.room){
+  crossings++;
+  const child=next.room.length>prev.room.length;
+  const digit=+(child?next:prev).room.slice(-1);
+  assert.equal((child?prev:next).room,(child?next:prev).room.slice(0,-1));
+  const a=angle(digit);
+  if(child){const r=Math.hypot(x,z);x=6*Math.sin(a);z=6*Math.cos(a);y=1.7-r}
+  else{x=-1.12*Math.sin(a);z=-1.12*Math.cos(a);y=0}
+ }
+ assert(Math.hypot(x-prev.x,z-prev.z,y-prev.y)<.067,'no jumps between frames');
+ prev=next
+}
+assert(crossings>40);
+const starts=new Set(Array.from({length:2000},()=>makeWalk(angle,rand)(0).room));
+assert.equal(starts.size,73);
+const nodes=[];
+const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
+ document:{createElement:()=>mock({style:{},getContext:()=>mock({createLinearGradient:()=>mock({})})})},
+ window:{},innerWidth:1280,innerHeight:720
 });
-let roomCode='';
-const pet=createMota({after:empty},{
-  screenPoint:(x,y,z)=>({x:640,y:560-120*y,scale:120,depth:5}),
-  pos:{yaw:0},where:()=>roomCode
-},false,()=>false);
-pet.step(1.5);
-assert(pet.hit(640,500));
-pet.play();pet.step(.34);
-assert(pet.hit(640,405)&&!pet.hit(640,550));
-pet.step(1);
-assert(pet.hit(640,500));
-roomCode='8';
-assert(!pet.hit(640,500));
+let roomCode='',counts=[];
+const pet=createMota({after:e=>nodes.push(e)},{
+ angle,petFrame:()=>roomCode?null:{p:{x:640,y:560,scale:139,depth:5},q:{x:640,y:421},visibility:1},
+ pos:{yaw:0},where:()=>roomCode
+},false,()=>false,n=>counts.push(n));
+pet.step(.04);
+for(let n=1;n<=17;n++){
+ assert(pet.hit(640,514));
+ pet.play();pet.step(.08);
+ if(n===11)assert(nodes.some(el=>el.textContent==='Bueno, che.'&&!el.hidden));
+}
+assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
+pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
+roomCode='8';pet.step(.1);
+assert(!pet.hit(640,514));
 console.log('360 OK: Mota, projection, 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

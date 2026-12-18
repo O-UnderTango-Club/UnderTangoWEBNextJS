@@ -261,10 +261,8 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   g.restore()
  }
- // Hand-drawn tag on the pavement between 5 and 8. It stays in the
- // room texture, so it shares the floor's perspective and reflections.
  function graffiti(g){
-  g.save();g.translate(-214,-496);g.rotate(-.48);g.scale(1.18,1.52);g.translate(-139,-83);
+  g.save();g.translate(188,-563);g.rotate(.34);g.scale(.53,.59);g.globalAlpha=.79;g.translate(-139,-83);
   g.lineCap='round';g.lineJoin='round';
   // Alter Espacio
   const lines=[
@@ -329,7 +327,8 @@ function createWorld(cv,describe,en,forceCPU=false){
    for(let j=0;j<4;j++){
     g.rotate(half);g.fillStyle='#03101f';g.fillRect(-35,-220,70,24);title(g,path+'0',0,-201,22,66,color)
    }
-  }else{title(g,'Ø',0,31,119,140,'#ffdfa1');graffiti(g)}
+   if(path===String.fromCharCode(51,54))graffiti(g)
+  }else title(g,'Ø',0,31,119,140,'#ffdfa1')
  },target)}
  const short=s=>s.length>6?'…'+s.slice(-5):s;
  function arch(i){art('a'+i,1024,1024,(g,w,h)=>{
@@ -650,6 +649,29 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(depth<.04)return null;
   return {x:w*.5*(1+dx/(fx*depth)),y:h*.5*(1-dy/(fy*depth)),depth,scale:h/(2*fy*depth)}
  }
+ // Project the same traveller through a neighbouring opening. Use the
+ // inverse door transform, testing line of sight at the threshold.
+ function petFrame(code,x,y,z,w,h){
+  let foot=[x,y,z],up=[x,y+1,z],visibility=1;
+  if(path!==code){
+   if(code.length===path.length+1&&code.startsWith(path)){
+    const a=angle(+code.at(-1)),[u,r]=project(x,z,PI+a);
+    const [side,v]=project(pos.x,pos.z,a),gap=max(0,R-v),t=gap/(gap+y||1);
+    const l=side+(u-side)*t,k=pos.y+(E-r-pos.y)*t;
+    visibility=clamp(min(archWidth-Math.hypot(l,max(0,k-spring)),k)/.24,0,1);
+    foot=point(a,u,E-r,R+y);up=point(a,u,E-r,R+y+1)
+   }else if(path.length===code.length+1&&path.startsWith(code)){
+    const a=angle(+path.at(-1)),[u,v]=project(x,z,a),gap=max(0,R-v);
+    const [side,front]=project(pos.x,pos.z,PI+a),t=pos.y/(pos.y+gap||1);
+    const l=side+(u-side)*t,k=front+(E-y-front)*t;
+    visibility=clamp((hole-Math.hypot(l,k))/.26,0,1);
+    foot=point(PI+a,u,-gap,E-y);up=point(PI+a,u,-gap,E-y-1)
+   }else return null
+  }
+  if(!visibility)return null;
+  const p=screenPoint(...foot,w,h),q=screenPoint(...up,w,h);
+  return p&&q?{p,q,visibility}:null
+ }
  function aim(x=.5,y=.5){
   const [fx,fy]=fields(),{yaw,pitch}=pos;
   const sx=(x*2-1)*fx,sy=(1-y*2)*fy,cr=cos(pos.bank),sr=sin(pos.bank);
@@ -862,6 +884,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,screenPoint,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,screenPoint,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

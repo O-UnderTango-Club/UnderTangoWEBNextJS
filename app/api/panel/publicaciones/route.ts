@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const origin = "https://www.undertangoclub.com";
-const callback = origin + "/api/panel/publicaciones?callback=threads";
+const callback = origin + "/api/panel/publicaciones/threads";
 const page = origin + "/central-de-control/publicaciones";
 const cookie = "__Host-ut-threads";
 const headers = { "Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer", "X-Robots-Tag":"noindex, nofollow", Vary:"Cookie" };
@@ -88,7 +88,7 @@ async function complete(req:Request,url:URL){
 
 export async function GET(req:Request){
   const u=new URL(req.url);
-  const returning=u.searchParams.get("callback")==="threads";
+  const returning=u.pathname==="/api/panel/publicaciones/threads";
   try{
     if(!available(req)) return json({error:"Abrí la Central en www.undertangoclub.com."},403);
     if(returning) return await complete(req,u);

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { editions, type Language } from "./studio-copy";
-import Waves from "./Waves";
+import Vitral from "./Vitral";
 import s from "./studio.module.css";
 
 function Arrow({turn=0}:{turn?:number}){
@@ -142,10 +142,6 @@ export default function Studio({lang}:{lang:Language}){
   return <main className={s.site} id="inicio" lang={lang}>
     <a className={s.skip} href="#obras">{t.skip}</a>
     <div className={s.hero}>
-      <div className={s.stage}>
-        <img className={s.dancers} src="/assets/images/grupal1.png" alt={t.image} width="978" height="687"/>
-        <Waves labels={t.motion}/>
-      </div>
       <div className={s.bar} onKeyDown={e=>{if(e.key==="Escape"){setMenu(false);toggle.current?.focus()}}}>
         <a href="#inicio" className={s.brand} onClick={()=>setMenu(false)}><span aria-hidden="true">Ø</span>UnderTango Club</a>
         <button type="button" ref={toggle} className={s.toggle} aria-expanded={menu} aria-label={t.menu} aria-controls="studio-nav" onClick={()=>setMenu(!menu)}>
@@ -156,6 +152,7 @@ export default function Studio({lang}:{lang:Language}){
         </nav>
         <div className={s.lang} aria-label={t.language} role="group">{langs.map(l=><a key={l} href={"?lang="+l} lang={l} hrefLang={l} aria-current={l===lang?"page":undefined} onClick={()=>remember(l)}>{l.toUpperCase()}</a>)}</div>
       </div>
+      <div className={s.opening}>
       <div className={s.lead}>
         <div className={s.label}><i/>{t.origin}</div>
         <h1>{t.art} <span>+</span><br/><em>{t.tech}</em></h1>
@@ -163,6 +160,8 @@ export default function Studio({lang}:{lang:Language}){
         <div className={s.actions}>
           <a href="#obras" className={s.primary}>{t.see}<Arrow turn={90}/></a>
         </div>
+      </div>
+      <Vitral lang={lang}/>
       </div>
     </div>
     <section id="obras" className={s.block}>
@@ -185,7 +184,7 @@ export default function Studio({lang}:{lang:Language}){
           <a href={profile} className={s.director} title={t.profile}><small>{t.director}</small>Pablo Cieslik <Arrow turn={-45}/></a>
         </div>
         <div>
-          <img className={s.duet} loading="lazy" width="582" height="632" src="/assets/images/clasesImage1.png" alt={t.image}/>
+          <img className={s.duet} loading="lazy" width="978" height="687" src="/assets/images/grupal1.png" alt={t.image}/>
           <ol>{t.years.map((event,i)=><li key={dates[i]}><b>{dates[i]}</b>{event}</li>)}</ol>
           <a className={s.inline} href="/club">{t.local} <Arrow turn={-45}/></a>
         </div>

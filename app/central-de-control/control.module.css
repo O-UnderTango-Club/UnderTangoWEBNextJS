@@ -111,3 +111,5 @@
 .dayEditor .saveDate { background: #e1c58a; border-color: #e1c58a; color: #151614; font-weight: 600; }
 .dayEditor p { font-size: 14px; margin: 0; }
 .activation { color: #e1c58a; }
+
+@media(max-width:850px){.header{height:auto;min-height:80px;flex-wrap:wrap;padding:14px 0;gap:12px 16px}}

@@ -29,24 +29,24 @@ footer{width:max-content;max-width:95vw}
 @media(max-height:500px){footer{max-width:54vw;left:62%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-#projection:not(.cinema){position:fixed;inset:0;overflow:hidden;pointer-events:none}
-#projection:not(.cinema)>:not(.screen){display:none}
-#projection:not(.cinema) .screen{position:absolute;top:0;left:0;width:640px;height:360px;transform-origin:0 0;pointer-events:auto}
-#projection.portrait:not(.cinema) .screen{width:360px;height:640px}
-#projection .screen{background:#030713;overflow:hidden;position:relative}
+.projection:not(.cinema){position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.projection:not(.cinema)>:not(.screen){display:none}
+.projection:not(.cinema) .screen{position:absolute;top:0;left:0;width:640px;height:360px;transform-origin:0 0;pointer-events:auto}
+.projection.portrait:not(.cinema) .screen{width:360px;height:640px}
+.projection .screen{background:#030713;overflow:hidden;position:relative}
 .screen iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
-#projection.cinema{z-index:5}
-#projection .programme>*{overflow-wrap:anywhere}
-#projection .programme button,#projection .programme a{margin:3px 5px 3px 0}
+.projection.cinema{z-index:5}
+.projection .programme>*{overflow-wrap:anywhere}
+.projection .programme button,.projection .programme a{margin:3px 5px 3px 0}
 .stopFilm,.backToWall{width:44px;min-width:44px;padding:0;font-size:23px}
 .backToWall{position:absolute}
-body.wideFilm>:not(#projection){visibility:hidden}
+body.wideFilm>:not(.projection.cinema){visibility:hidden}
 .wallLink{padding:8px 14px}
 .display{margin-bottom:16px}
 .tiles button span{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
 /* The player keeps its own controls. Only the adjoining programme scrolls. */
-#projection.cinema{
+.projection.cinema{
  --rail:clamp(290px,29vw,420px);
  position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-height:none;max-width:none;
  padding:0;border:0;border-radius:0;overflow:hidden;display:grid;
@@ -54,22 +54,22 @@ body.wideFilm>:not(#projection){visibility:hidden}
  justify-content:center;align-items:stretch;
  background:radial-gradient(ellipse at 48% 42%,#18304bdd,#020815fa 75%)
 }
-#projection.cinema.portrait{grid-template-columns:min(56.25dvh,100vw - var(--rail)) var(--rail)}
-#projection.cinema .screen{grid-area:1/1;aspect-ratio:auto;min-width:0;min-height:0;margin:0;background:#000;border:0;border-radius:0}
-#projection.cinema .programme{grid-area:1/2;align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:64px clamp(24px,3vw,52px) 42px}
+.projection.cinema.portrait{grid-template-columns:min(56.25dvh,100vw - var(--rail)) var(--rail)}
+.projection.cinema .screen{grid-area:1/1;aspect-ratio:auto;min-width:0;min-height:0;margin:0;background:#000;border:0;border-radius:0}
+.projection.cinema .programme{grid-area:1/2;align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:64px clamp(24px,3vw,52px) 42px}
 .cinema h1{margin-right:0;font-size:clamp(30px,2.4vw,42px)}
 .cinema .display{margin:22px 0 18px;padding-bottom:22px;border-bottom:1px solid #e5cda63b}
 .cinema .backToWall{z-index:2;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));margin:0}
 .cinema .info{display:none}
 @media(max-width:680px),(max-aspect-ratio:4/5){
- #projection.cinema,#projection.cinema.portrait{
+ .projection.cinema,.projection.cinema.portrait{
   grid-template-columns:100%;grid-template-rows:calc(60px + env(safe-area-inset-top)) minmax(0,1fr)
  }
- #projection.cinema .screen{grid-area:2/1}
- #projection.cinema .info{display:flex;grid-area:1/1;align-self:end;justify-self:start;margin:0 0 6px 12px}
- #projection.cinema .programme{display:none;grid-area:2/1;padding:18px 24px 36px}
- #projection.cinema.details .programme{display:block}
- #projection.cinema.details .screen{visibility:hidden}
+ .projection.cinema .screen{grid-area:2/1}
+ .projection.cinema .info{display:flex;grid-area:1/1;align-self:end;justify-self:start;margin:0 0 6px 12px}
+ .projection.cinema .programme{display:none;grid-area:2/1;padding:18px 24px 36px}
+ .projection.cinema.details .programme{display:block}
+ .projection.cinema.details .screen{visibility:hidden}
 }
 
 #mota{position:fixed;width:320px;height:410px;left:0;top:0;transform-origin:160px 350px;pointer-events:none;user-select:none}
@@ -96,3 +96,13 @@ body.wideFilm>:not(#projection){visibility:hidden}
 @keyframes toss{0%{transform:rotateY(-14deg) rotateX(8deg)}38%{transform:translateY(-6px) rotateY(18deg)}58%{transform:rotateY(350deg)}86%{transform:translateY(-5px) rotateY(368deg)}100%{transform:rotateY(346deg) rotateX(8deg)}}
 .collected .coinMotion,.utcoin:hover .coinMotion{animation:none}
 @media(prefers-reduced-motion:reduce){.coinMotion{animation:none}}
+
+.profile360 button{margin:6px 6px 0 0}
+.profile360 .achievementLabel{margin:18px 0 2px;color:#aadbe9;font-size:13px;letter-spacing:.05em}
+.coinTotal{font:normal 24px Georgia;color:#ffe0a3}
+.coinList{list-style:none;padding:0;margin:16px 0}
+.coinList li{display:flex;align-items:center;gap:16px;border-top:1px solid #d8b27540;padding:14px 0}
+.coinList strong,.coinList time,.coinList span{display:block}
+.coinList strong{color:#ffe0a3;font-size:16px}
+.coinList time{color:#a0cadb;font-size:12px;margin-top:3px}
+.coinList .miniCoin{flex:none;width:52px;height:52px;border-radius:50%;text-align:center;font:30px/46px Georgia;border:3px double #fff0bf;color:#724317;background:linear-gradient(130deg,#be7924,#ffeeb1 48%,#d39741);box-shadow:inset 0 0 0 3px #a76a2b,0 0 17px #ffbe402b;text-shadow:0 1px #fff7da}

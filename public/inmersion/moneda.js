@@ -79,10 +79,6 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
      button?.remove();disc.disabled=true;disc.classList.add('collected');
      label.textContent=data.already?T('Esta moneda ya está en tu colección.','This coin is already in your collection.'):T('Tu Under Tango Coin quedó guardada en tu cuenta.','Your Under Tango Coin was saved to your account.');
      btn(T('Seguir explorando','Keep exploring'),close,area,'gold');
-     btn(T('Salir de la cuenta de Ø 360','Sign out of Ø 360'),async e=>{
-      e.currentTarget.disabled=true;
-      try{await send('logout');if(area.isConnected)close()}catch{if(area.isConnected)label.textContent=T('No se pudo cerrar la sesión.','Could not sign out.')}
-     },area);
     }else action(T('Esta moneda es un recuerdo de tu visita.','This coin is a souvenir of your visit.'),T('Guardar en mi cuenta','Save to my account'),()=>claim(true));
    }catch{
     action(T('No pudimos confirmar el premio. Podés volver a intentarlo.','We couldn’t confirm your prize. Try again.'),T('Reintentar','Retry'),()=>{
@@ -100,11 +96,66 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
   else if(!fromCat)claim(false);
   else label.textContent=T('Tocá la moneda para recogerla.','Tap the coin to collect it.')
  }
+ async function profile(){
+  open(T('111   /   Mi perfil','111   /   My profile'),T('Mis logros','My achievements'));
+  const box=add('div','',content,'profile360');
+  const message=add('p',T('Buscando tus monedas…','Looking for your coins…'),box);
+  const explore=()=>btn(T('Seguir explorando','Keep exploring'),close,box,'gold');
+  try{
+   const data=await send('profile');
+   if(!box.isConnected||!panel.open)return;
+   if(data.login){
+    message.textContent=T('Entrá con Google para ver tus monedas y recordar dónde las encontraste.','Sign in with Google to see your coins and remember where you found them.');
+    const login=btn(T('Continuar con Google','Continue with Google'),async()=>{
+     login.disabled=true;
+     try{
+      const {url}=await send('profileLogin');
+      if(!box.isConnected||!panel.open)return;
+      if(new URL(url).origin!=='https://lqsnrqnmmeyzcnurfpos.supabase.co')throw Error();
+      sessionStorage.setItem(pending,JSON.stringify({source:'111',room:'11',en,pos:world.pos,cat:pet().save()}));
+      location.assign(url)
+     }catch{
+      login.disabled=false;
+      message.textContent=T('No se pudo abrir Google. Volvé a intentar.','Could not open Google. Try again.')
+     }
+    },box,'gold');
+    btn(T('Seguir explorando','Keep exploring'),close,box);
+    return
+   }
+   const count=data.coins.length;
+   content.querySelector('h1').textContent=data.name||T('Mi perfil','My profile');
+   message.textContent=T('Logros desbloqueados','Unlocked achievements');
+   message.className='achievementLabel';
+   add('strong',count+' Under Tango Coin'+(count===1?'':'s'),box,'coinTotal');
+   if(!count)add('p',T('Tu colección está vacía. Cuando reclames tu primera moneda, vas a encontrarla acá.','Your collection is empty. Your first coin will appear here once you claim it.'),box);
+   const list=add('ul','',box,'coinList');
+   for(const coin of data.coins){
+    const row=add('li','',list);
+    add('span','Ø',row,'miniCoin').setAttribute('aria-hidden','true');
+    const copy=add('div','',row);
+    const cat=coin.source==='mota';
+    add('strong',cat?'Mota':T('Muestra 777','Exhibit 777'),copy);
+    add('span',cat?T('Le hiciste 17 caricias.','You petted Mota 17 times.'):T('Descubriste la moneda en la sala 77.','You found the coin in room 77.'),copy);
+    const date=new Date(coin.earnedAt);
+    if(Number.isFinite(+date))add('time',date.toLocaleDateString(en?'en':'es-AR',{day:'numeric',month:'short',year:'numeric'}),copy).dateTime=date.toISOString()
+   }
+   explore()
+  }catch{
+   if(!box.isConnected)return;
+   message.textContent=T('No pudimos consultar tu colección.','We couldn’t load your collection.');
+   btn(T('Reintentar','Retry'),profile,box);explore()
+  }
+ }
  function resume(result){
   if(!result)return false;
   history.replaceState(null,'',location.pathname+(en?'?lang=en':''));
   try{
    const data=JSON.parse(sessionStorage.getItem(pending));
+   if(data?.source==='111'){
+    sessionStorage.removeItem(pending);
+    world.go('11');world.face(1);pet().restore(data.cat);
+    profile();return true
+   }
    if(!data?.ticket||!['mota','777'].includes(data.source)||!room360(data.room))return false;
    world.go(data.room);pet().restore(data.cat);
    for(const k of ['x','y','z','yaw','pitch','bank'])if(Number.isFinite(data.pos?.[k]))world.pos[k]=data.pos[k];
@@ -112,5 +163,5 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
    return true
   }catch{return false}
  }
- return {tap,resume,visit:()=>offer('777',send('visit').then(r=>r.ticket).catch(()=>null))}
+ return {tap,resume,profile,visit:()=>offer('777',send('visit').then(r=>r.ticket).catch(()=>null))}
 }

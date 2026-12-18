@@ -70,8 +70,9 @@ export async function POST(req:NextRequest) {
       out.cookies.set(session,"",{...cookie,maxAge:0});
       return out;
     }
-    if(!proof || !((proof.kind==="777"&&proof.count===1)||(proof.kind==="mota"&&proof.count===17)))return json({},403);
-    if(op==="login"){
+    const valid=proof&&((proof.kind==="777"&&proof.count===1)||(proof.kind==="mota"&&proof.count===17));
+    if(op!=="profile"&&op!=="profileLogin"&&!valid)return json({},403);
+    if(op==="login"||op==="profileLogin"){
       const secret=randomBytes(48).toString("base64url");
       const url=new URL(operationsConfig().url+"/auth/v1/authorize");
       url.search=new URLSearchParams({provider:"google",redirect_to:site+path,prompt:"select_account",
@@ -80,7 +81,7 @@ export async function POST(req:NextRequest) {
       response.cookies.set(verifier,secret,{...cookie,maxAge:600});
       return response;
     }
-    if(op!=="claim" && op!=="status")return json({},400);
+    if(op!=="claim" && op!=="status" && op!=="profile")return json({},400);
     const token=req.cookies.get(session)?.value;
     if(!token)return json({login:true});
     const identity=await auth("user",{headers:{Authorization:"Bearer "+token}});
@@ -90,6 +91,22 @@ export async function POST(req:NextRequest) {
     if(!user.id||user.app_metadata?.provider!=="google")return json({login:true});
     if(op==="status")return json({login:false});
     const {url,key}=operationsConfig();
+    if(op==="profile"){
+      // Identity comes only from the validated HttpOnly session. Never accept
+      // a user_id from the browser or return email, token or internal IDs.
+      const query=new URLSearchParams({user_id:"eq."+user.id,select:"discovery,earned_at",order:"earned_at.desc"});
+      const res=await fetch(url+"/rest/v1/ut360_discoveries?"+query,{
+        headers:{apikey:key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8500)
+      });
+      if(!res.ok)throw Error();
+      const rows=await res.json();
+      if(!Array.isArray(rows))throw Error();
+      const displayName=user.user_metadata?.full_name||user.user_metadata?.name;
+      const name=typeof displayName==="string"?displayName.trim().slice(0,80):"";
+      return json({name,coins:rows.filter(row=>["777","mota"].includes(row.discovery))
+        .map(row=>({source:row.discovery,earnedAt:row.earned_at}))});
+    }
+    if(!proof||!valid)return json({},403);
     const saved=await fetch(url+"/rest/v1/ut360_discoveries?on_conflict=user_id,discovery&select=discovery",{
       method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8500),
       headers:{apikey:key,"Content-Type":"application/json",Prefer:"resolution=ignore-duplicates,return=representation"},

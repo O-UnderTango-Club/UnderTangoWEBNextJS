@@ -43,7 +43,7 @@ export const edition: Position[] = [
   {slug: "obra-18", address: "870", bridge: null, confirmed: false, status: "done", size: 1},
   {slug: "obra-23", address: "870", bridge: null, confirmed: false, status: "active", size: 1},
   {slug: "obra-24", address: "870", bridge: null, confirmed: false, status: "waiting", size: 1},
-  {slug: "obra-3", address: "111", bridge: null, confirmed: true, status: "active", size: 1},
+  {slug: "obra-3", address: "116", bridge: null, confirmed: true, status: "active", size: 1},
   {slug: "obra-32", address: "81", bridge: null, confirmed: false, status: "active", size: 1},
   {slug: "obra-4", address: "117", bridge: null, confirmed: true, status: "active", size: 1},
   {slug: "obra-46", address: "81", bridge: null, confirmed: false, status: "active", size: 1},
@@ -83,7 +83,7 @@ function valid(row: Position) {
   return row && typeof row.slug === "string" && typeof row.confirmed === "boolean"
     && ["active", "waiting", "done", "archived"].includes(row.status)
     && Number.isSafeInteger(row.size) && row.size > 0
-    && typeof row.address === "string" && (row.address === "" || /^(?:(?:[0-8]{2}|89)[0-8]?|814[1-8])$/.test(row.address))
+    && typeof row.address === "string" && (row.address === "" || /^(?:[0-8]{2}|89)[0-8]?$/.test(row.address))
     && (row.bridge === null || (typeof row.bridge === "string" && /^(?:[0-8]{2}|89)$/.test(row.bridge)));
 }
 

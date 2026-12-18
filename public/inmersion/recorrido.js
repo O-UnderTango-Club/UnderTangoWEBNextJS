@@ -113,7 +113,7 @@ function clearFilm(){
 function open(k,title){clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
 function close(keepMotion=false){if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const coins=createCoins({world,panel,content,open,close,btn,add,T,en});
+const coins=createCoins({world,panel,content,open,close,btn,add,T,en,pet:()=>mota});
 const mota=createMota(cv,world,en,reduced,coins.tap);
 const zone=()=>+(world.where()[0]||9);
 const brief=s=>s.length>8?'…'+s.slice(-7):s;

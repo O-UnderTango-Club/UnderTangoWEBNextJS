@@ -652,20 +652,24 @@ function createWorld(cv,describe,en,forceCPU=false){
  // Project the same traveller through a neighbouring opening. Use the
  // inverse door transform, testing line of sight at the threshold.
  function petFrame(code,x,y,z,w,h){
-  let foot=[x,y,z],up=[x,y+1,z],visibility=1;
+  // Rotate the animal's up vector progressively across the bend.
+  const radius=Math.hypot(x,z);
+  const turn=PI/4*(radius>5.25?(radius-5.25)/.75:radius<1.5?(radius-1.5)/.38:0);
+  const dr=sin(turn)/max(.01,radius),dy=cos(turn);
+  let foot=[x,y,z],up=[x+x*dr,y+dy,z+z*dr],visibility=1;
   if(path!==code){
    if(code.length===path.length+1&&code.startsWith(path)){
     const a=angle(+code.at(-1)),[u,r]=project(x,z,PI+a);
     const [side,v]=project(pos.x,pos.z,a),gap=max(0,R-v),t=gap/(gap+y||1);
     const l=side+(u-side)*t,k=pos.y+(E-r-pos.y)*t;
     visibility=clamp(min(archWidth-Math.hypot(l,max(0,k-spring)),k)/.24,0,1);
-    foot=point(a,u,E-r,R+y);up=point(a,u,E-r,R+y+1)
+    foot=point(a,u,E-r,R+y);up=point(a,u*(1+dr),E-r*(1+dr),R+y+dy)
    }else if(path.length===code.length+1&&path.startsWith(code)){
     const a=angle(+path.at(-1)),[u,v]=project(x,z,a),gap=max(0,R-v);
     const [side,front]=project(pos.x,pos.z,PI+a),t=pos.y/(pos.y+gap||1);
     const l=side+(u-side)*t,k=front+(E-y-front)*t;
     visibility=clamp((hole-Math.hypot(l,k))/.26,0,1);
-    foot=point(PI+a,u,-gap,E-y);up=point(PI+a,u,-gap,E-y-1)
+    foot=point(PI+a,u,-gap,E-y);up=point(PI+a,u*(1+dr),-gap+v*dr,E-y-dy)
    }else return null
   }
   if(!visibility)return null;

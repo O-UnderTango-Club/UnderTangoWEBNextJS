@@ -1,5 +1,5 @@
 "use strict";
-function createCoins({world,panel,content,open,close,btn,add,T,en}){
+function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
  const pending='ut360-award';
  let taps=[];
  async function send(op,ticket){
@@ -70,7 +70,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en}){
         const {url}=await send('login',ticket);
         if(!area.isConnected)return;
         if(new URL(url).origin!=='https://lqsnrqnmmeyzcnurfpos.supabase.co')throw Error();
-        sessionStorage.setItem(pending,JSON.stringify({ticket,source,room:world.where(),en,pos:world.pos}));
+        sessionStorage.setItem(pending,JSON.stringify({ticket,source,room:world.where(),en,pos:world.pos,cat:pet().save()}));
         location.assign(url)
        }catch{busy=false;button.disabled=disc.disabled=false;label.textContent=T('No pudimos abrir Google. Volvé a intentar.','Could not open Google. Try again.')}
       });
@@ -106,7 +106,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en}){
   try{
    const data=JSON.parse(sessionStorage.getItem(pending));
    if(!data?.ticket||!['mota','777'].includes(data.source)||!/^[1-8]{0,2}$/.test(data.room))return false;
-   world.go(data.room);
+   world.go(data.room);pet().restore(data.cat);
    for(const k of ['x','y','z','yaw','pitch','bank'])if(Number.isFinite(data.pos?.[k]))world.pos[k]=data.pos[k];
    offer(data.source,Promise.resolve(data.ticket),result);
    return true

@@ -268,6 +268,9 @@ for(let i=0;i<60000;i++){
  prev=next
 }
 assert(crossings>40);
+const continued=makeWalk(angle,rand);
+continued.restore(JSON.parse(JSON.stringify(walk.save())));
+assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:2000},()=>makeWalk(angle,rand)(0).room));
 assert.equal(starts.size,73);
 const nodes=[];
@@ -277,7 +280,7 @@ const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
 });
 let roomCode='',counts=[];
 const pet=createMota({after:e=>nodes.push(e)},{
- angle,petFrame:()=>roomCode?null:{p:{x:640,y:560,scale:139,depth:5},q:{x:640,y:421},visibility:1},
+ angle,petFrame:()=>roomCode?null:{p:{x:640,y:560,scale:171,depth:5},q:{x:640,y:421},visibility:1},
  pos:{yaw:0},where:()=>roomCode
 },false,()=>false,n=>counts.push(n));
 pet.step(.04);

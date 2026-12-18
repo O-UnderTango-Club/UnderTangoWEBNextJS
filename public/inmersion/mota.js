@@ -21,34 +21,49 @@ function createWalk(angle,rand=Math.random){
   end=a+delta;
   direction=Math.sign(delta);
   const mid=a+delta*.5;
-  leg(mid,4.1,0,Math.hypot(delta*r*.5,4.1-r)/.58,()=>wait=1+rand()*3);
+  leg(mid,4.1,0,Math.hypot(delta*r*.5,4.1-r)/.58,'pause');
   leg(end,4.1,0,abs(delta)*2.05/.58);
   // The little leap clears the lip where gravity turns by 90 degrees.
   if(back){
    leg(end,2.05,0,3.6);
    leg(end,1.5,.36,.69);
-   leg(end,1.12,0,.51,()=>{room=room.slice(0,-1);a-=PI;r=6;y=.58});
+   leg(end,1.12,0,.51,'back');
    leg(end-PI,5.25,0,1.04);
-   leg(end-PI,4.25,0,1.75,()=>wait=1+rand()*3)
+   leg(end-PI,4.25,0,1.75,'pause')
   }else{
    leg(end,5.25,0,2);
-   leg(end,6,.58,1.04,()=>{room+=n;a+=PI;r=1.12;y=0});
+   leg(end,6,.58,1.04,n);
    leg(end+PI,1.5,.36,.51);
    leg(end+PI,2.05,0,.69);
-   leg(end+PI,3.9,0,3.2,()=>wait=1+rand()*3)
+   leg(end+PI,3.9,0,3.2,'pause')
   }
  }
- return function advance(dt){
+ function advance(dt){
   const moving=wait<=0;
   if(!moving)wait-=dt;
   else{
    if(!legs.length)plan();
    const l=legs[0],remain=l.duration-l.time,t=Math.min(1,dt/remain);
    a+=(l.a-a)*t;r+=(l.r-r)*t;y+=(l.y-y)*t;l.time+=dt;
-   if(l.time>=l.duration){legs.shift();l.then?.()}
+   if(l.time>=l.duration){
+    legs.shift();
+    if(l.then==='pause')wait=1+rand()*3;
+    else if(l.then==='back'){room=room.slice(0,-1);a-=PI;r=6;y=.58}
+    else if(l.then){room+=l.then;a+=PI;r=1.12;y=0}
+   }
   }
   return {room,x:r*sin(a),y,z:r*cos(a),bearing:a,direction,moving}
  }
+ advance.save=()=>({room,a,r,y,wait,legs,direction});
+ advance.restore=data=>{
+  if(!data||typeof data.room!=='string'||!/^[1-8]{0,2}$/.test(data.room)||
+    ![data.a,data.r,data.y,data.wait,data.direction].every(Number.isFinite)||
+    !Array.isArray(data.legs)||data.legs.length>7||!data.legs.every(l=>l&&
+     [l.a,l.r,l.y,l.duration,l.time].every(Number.isFinite)&&l.duration>l.time&&
+     [undefined,'pause','back',1,2,3,4,5,6,7,8].includes(l.then)))return;
+  ({room,a,r,y,wait,legs,direction}=data)
+ };
+ return advance
 }
 function createMota(view,world,en,reduced,reward=()=>{}){
  const walk=createWalk(world.angle);
@@ -101,7 +116,8 @@ function createMota(view,world,en,reduced,reward=()=>{}){
   const dx=(x-box.x)/box.s,dy=(y-box.y)/box.s;
   const u=(dx*box.c+dy*box.b)*box.f,v=dy*box.c-dx*box.b+box.lift;
   const pad=max(0,22/box.s-30);
-  const onCat=h=>((u-2)/(65+pad))**2+((h+42)/(50+pad))**2<=1||
+  const onCat=h=>((u-37)/(34+pad))**2+((h+64)/(36+pad))**2<=1||
+    ((u-2)/(65+pad))**2+((h+42)/(50+pad))**2<=1||
     ((u+70)/(30+pad))**2+((h+51)/(42+pad))**2<=1;
   // Keep the spot under the paws tappable throughout a jump.
   return onCat(v)||(cat.hop>0&&onCat(v-box.lift))
@@ -198,7 +214,7 @@ function createMota(view,world,en,reduced,reward=()=>{}){
   const frame=world.petFrame(state.room,state.x,state.y,state.z,innerWidth,innerHeight);
   if(!frame||frame.p.depth<.38)return hide();
   const {p,q,visibility}=frame;
-  const s=p.scale/139,angle=Math.atan2(q.x-p.x,p.y-q.y);
+  const s=p.scale/171,angle=Math.atan2(q.x-p.x,p.y-q.y);
   if(p.x < -132*s||p.x>innerWidth+132*s||p.y < -110*s||p.y>innerHeight+225*s)return hide();
   const opacity=visibility*clamp((p.depth-.38)/.6);
   if(opacity<=0)return hide();
@@ -218,5 +234,5 @@ function createMota(view,world,en,reduced,reward=()=>{}){
   if(redraw){paint(lift,moving&&!quiet?1:0,f);last=elapsed}
  }
  function interrupt(){taps=0;bubble=0;speech.hidden=true}
- return {step,hit,play,interrupt}
+ return {step,hit,play,interrupt,save:walk.save,restore:walk.restore}
 }

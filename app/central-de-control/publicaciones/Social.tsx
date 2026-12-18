@@ -13,7 +13,7 @@ const message:Record<string,string>={
   fallo:"Meta no confirmó la conexión. Revisá el estado de la cuenta."
 };
 const format=(iso:string)=>new Date(iso).toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric",timeZone:"America/Argentina/Cordoba"});
-const networks=[["Instagram","Próxima etapa"],["X / Twitter","Por integrar"],["TikTok","Por integrar"],["Facebook","Desde Chrome"],["YouTube","Desde Chrome"]];
+const networks=[["Instagram","Próxima etapa"],["X / Twitter","Por integrar"],["Facebook","Desde Chrome"],["YouTube","Desde Chrome"]];
 
 export default function Social(){
   const [data,setData]=useState<Setup|null>(null);
@@ -57,7 +57,7 @@ export default function Social(){
     <nav><a href="/central-de-control">← Central de control</a><a href="/central-de-control/731">731 · Conversaciones</a></nav>
     <div className={s.hero}><small>84 &nbsp; / &nbsp; COMUNICACIÓN</small>
     <h1>Central de <em>publicaciones</em></h1>
-    <p>Etapa 1 · Conexión de cuentas. Desde esta pantalla todavía no se publica contenido.</p></div>
+    <p>Verificá tus conexiones y abrí las herramientas de publicación de cada red.</p></div>
     {error&&<div className={s.alert} role="alert">{error} <button disabled={!!busy} onClick={()=>void refresh()}>Actualizar</button></div>}
     {!data&&!error&&<p role="status">Consultando acceso…</p>}
     {data&&<>
@@ -84,9 +84,20 @@ export default function Social(){
             </div>;
           })}
         </div>
-        <aside className={s.card}><h2>Otras redes</h2>
+        <aside style={{display:"grid", gap:20, alignContent:"start", minWidth:0}}>
+          <section className={s.card} aria-labelledby="tiktok-title">
+            <div className={s.head}>
+              <h2 id="tiktok-title">TikTok</h2>
+              <span className={s.muted}>Desde el navegador</span>
+            </div>
+            <a href="https://www.tiktok.com/tiktokstudio" target="_blank" rel="noopener noreferrer">Abrir TikTok Studio ↗</a>
+            <p>Studio usa la sesión de este navegador. Confirmá el usuario en Inicio antes de elegir «Cargar».</p>
+            <p>La Central no guarda el acceso a TikTok ni publica al abrir este enlace.</p>
+          </section>
+          <section className={s.card}><h2>Otras redes</h2>
           {networks.map(([net,status])=><div key={net} className={s.row}><strong>{net}</strong><span className={s.muted}>{status}</span></div>)}
           <p>Las sesiones de Chrome son independientes de las conexiones de este panel.</p>
+          </section>
         </aside>
       </div>
     </>}

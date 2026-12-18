@@ -132,7 +132,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
         {demo && <button className={p.demo} onClick={() => open(demo, true)}>{t("Explorar 860", "Explore 860")} →</button>}
       </div>
       <div className={s.body}>
-        <section id="grid" tabIndex={-1} aria-label={t("Mapa interactivo", "Interactive map")}>
+        <div role="region" id="grid" tabIndex={-1} aria-label={t("Mapa interactivo", "Interactive map")}>
           <div className={s.crumb}>
             <button onClick={() => go("")}>{parent ? t("← Volver al mapa", "← Back to map") : root}</button>
             {parent && <button onClick={() => go(parent)}>{label(parent)}</button>}
@@ -175,8 +175,8 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
             <span><i /> {t("Propuesta", "Proposed placement")}</span>
             <span><i data-link="true" /> {t("Vínculo", "Cross-link")}</span>
           </div>
-        </section>
-        <section id="works" tabIndex={-1} className={s.detail} aria-label={t("Obras y proyectos", "Works and projects")}>
+        </div>
+        <div role="region" id="works" tabIndex={-1} className={s.detail} aria-label={t("Obras y proyectos", "Works and projects")}>
           {selected ? <>
             <button className={s.back} onClick={() => { setId(""); focusPanel("works"); }}>← {t("Ver lista", "Back to list")}</button>
             <p className={s.meta}>{statuses[selected.status]} · {!selected.address ? label("") : selected.confirmed ? t("Ubicación confirmada", "Confirmed placement") : t("Ubicación propuesta", "Proposed placement")}</p>
@@ -210,14 +210,14 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
               </button>)}
             </div>
           </>}
-        </section>
+        </div>
       </div>
-      <footer className={p.foot}>
+      <div role="contentinfo" className={p.foot}>
         <span>{snapshot ? t("Selección del 17 de diciembre de 2026", "Selection from December 17, 2026") :
           t("Mapa público · Títulos en español", "Public map · Original titles in Spanish")}</span>
         <a href={"https://elitros.undertangoclub.com/elitros/sistema-de-herramientas?lang=" + lang}>{t("El cerebro de UnderTango", "UnderTango’s brain")} ↗</a>
         <a href={"/360?lang=" + lang}>{t("Entrar a Ø 360", "Enter Ø 360")} ↗</a>
-      </footer>
+      </div>
     </div>
   </main>;
 }

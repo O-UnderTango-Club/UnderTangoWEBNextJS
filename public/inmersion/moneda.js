@@ -105,7 +105,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
   history.replaceState(null,'',location.pathname+(en?'?lang=en':''));
   try{
    const data=JSON.parse(sessionStorage.getItem(pending));
-   if(!data?.ticket||!['mota','777'].includes(data.source)||!/^[1-8]{0,2}$/.test(data.room))return false;
+   if(!data?.ticket||!['mota','777'].includes(data.source)||!room360(data.room))return false;
    world.go(data.room);pet().restore(data.cat);
    for(const k of ['x','y','z','yaw','pitch','bank'])if(Number.isFinite(data.pos?.[k]))world.pos[k]=data.pos[k];
    offer(data.source,Promise.resolve(data.ticket),result);

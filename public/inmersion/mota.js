@@ -7,14 +7,15 @@ function createWalk(angle,rand=Math.random){
  const {PI,sin,cos,abs}=Math;
  const digit=()=>1+Math.floor(rand()*8);
  const level=rand();
- let room=level<.22?'':level<.6?String(digit()):String(digit())+digit();
+ let room=level>.994?expanded360[Math.floor(rand()*expanded360.length)]:level<.22?'':level<.6?String(digit()):String(digit())+digit();
  let a=rand()*2*PI,r=3.5+rand(),y=0,wait=1+rand()*3,legs=[],direction=1;
  function leg(toA,toR,toY,duration,then){
   legs.push({a:toA,r:toR,y:toY,duration,then,time:0})
  }
  function plan(){
-  const back=room.length===2||(room.length===1&&rand()<.47);
-  const n=back?+room.at(-1):digit();
+  const doors=[1,2,3,4,5,6,7,8].filter(i=>room360(room+i));
+  const back=room!==''&&(!doors.length||rand()<.47);
+  const n=back?+room.at(-1):doors[Math.floor(rand()*doors.length)];
   let end=angle(n)+(back?PI:0);
   let delta=Math.atan2(sin(end-a),cos(end-a));
   if(abs(delta)<.65)delta+=delta>0?-2*PI:2*PI;
@@ -56,7 +57,7 @@ function createWalk(angle,rand=Math.random){
  }
  advance.save=()=>({room,a,r,y,wait,legs,direction});
  advance.restore=data=>{
-  if(!data||typeof data.room!=='string'||!/^[1-8]{0,2}$/.test(data.room)||
+  if(!data||!room360(data.room)||
     ![data.a,data.r,data.y,data.wait,data.direction].every(Number.isFinite)||
     !Array.isArray(data.legs)||data.legs.length>7||!data.legs.every(l=>l&&
      [l.a,l.r,l.y,l.duration,l.time].every(Number.isFinite)&&l.duration>l.time&&

@@ -1,4 +1,13 @@
 "use strict";
+// An exhibit becomes a room only by explicit invitation. Its eight walls
+// remain exhibits unless individually expanded in turn.
+const expanded360=['814'];
+function room360(code){
+ return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||expanded360.includes(code))
+}
+function display360(code){
+ return typeof code==='string'&&/^[1-8]$/.test(code.slice(-1))&&!room360(code)&&room360(code.slice(0,-1))
+}
 // Reuse a single octagon. The path is a string of doors, never a numeric ID.
 function createWorld(cv,describe,en,forceCPU=false){
  const gl=!forceCPU&&cv.getContext('webgl',{alpha:false,antialias:true});
@@ -22,7 +31,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  const hole=1.43;
  let retrace=false,reverseStart=null;
  function go(next='',pitch=0){
-  if(typeof next!=='string'||!/^[1-8]{0,2}$/.test(next))return false;
+  if(!room360(next))return false;
   if(path!==next){path=next;selectRoom()}
   Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path)-(path&&pitch===-half?PI:0),pitch,bank:0});
   settle();dirty=true;return true
@@ -30,7 +39,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function face(i){go(path);pos.yaw=angle(i)}
  function enter(i,instant=false){
   if(!order.includes(i))return;
-  if(path.length===2)return path+i;
+  if(!room360(path+i))return path+i;
   go(path+i,instant?0:half);
   retrace=true;
   if(!instant)tilt=.58
@@ -139,7 +148,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   const {i,u,v}=room(x,z);
   const h=pos.y-E;
   const inArch=Math.hypot(u,max(0,pos.y-spring))<archWidth-.035;
-  if(path.length===2){
+  if(!room360(path+i)){
    if(v>=R-.31){
     if(inArch&&forward>.01&&cos(a-angle(i))>.4)return path+i;
     return
@@ -374,14 +383,14 @@ function createWorld(cv,describe,en,forceCPU=false){
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
-  title(g,path.length===2?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
+  title(g,!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
  const covers=new Map();
  // Poster pixels and the playing iframe occupy exactly the same wall quad.
  const filmArea=portrait=>portrait?[222,175,324,576]:[54,235,660,371];
  function filmPlane(i,portrait,w,h){
-  if(path.length!==2||!order.includes(i))return null;
+  if(!order.includes(i)||room360(path+i))return null;
   const a=angle(i),[l,t,width,height]=filmArea(portrait);
   const [fx,fy]=fields(w/h);
   // Keep homogeneous depth. CSS clips the plane at the eye, even when
@@ -409,7 +418,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    image.onload=()=>{
     if(image.naturalWidth<200)return;
     covers.set(film,image);
-    for(const room of rooms.values())if(room.code.length===2){
+    for(const room of rooms.values())if(room.code.length>=2){
      for(const n of order)if(exhibits[room.code+n]?.film===film)refresh(room,n)
     }
    };
@@ -450,7 +459,8 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  function setExhibits(items){
   exhibits=items;
-  for(const target of rooms.values())if(target.code.length===2)for(const i of order){
+  for(const target of rooms.values())if(target.code.length>=2)for(const i of order){
+   if(room360(target.code+i))continue;
    target.jobs.set('label'+i,()=>plaque(target,i));refresh(target,i)
   }
  }
@@ -471,7 +481,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   for(const [k,,values] of facets){
    const i=+k.slice(-1);
-   if(i===digit||k.startsWith('show'))continue;
+   if(i===digit)continue;
    beneath(k,values)
   }
   // Cut the ceiling and floor at the octagon boundary.
@@ -505,10 +515,10 @@ function createWorld(cv,describe,en,forceCPU=false){
  // Reject whole wall sections before submitting triangles. Projecting
  // their corners to the arch plane also works for a very oblique gaze.
  function windows(){
-  if(path.length===2)return [];
   const result=[],[fx,fy]=fields(innerWidth/innerHeight);
   const cp=cos(pos.pitch),sp=sin(pos.pitch),cr=cos(pos.bank),sr=sin(pos.bank);
   for(const digit of order){
+   if(!room360(path+digit))continue;
    const a=angle(digit),[u,v]=project(pos.x,pos.z,a),gap=max(.00001,R-v);
    // At large distances the entire view ends on the sky.
    const reach=1+H/gap;
@@ -531,7 +541,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    if(outside)continue;
    const faces=[];
    for(const [key,buf,plane] of interiors[digit]){
-    if(key.startsWith('show')&&path.length!==1)continue;
+    if(key.startsWith('show')&&room360(path+digit+key.at(-1)))continue;
     let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
     for(let j=0;j<12;j+=3){
      const f=gap/(gap+plane[j+2]);
@@ -553,7 +563,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  // Eye coordinates and sky longitude in each arch's own frame.
  function gateFor(k,other,flip){
-  if(k[0]!=='a'||(other!==true&&(other?other.code:path).length===2)||flip<0)return null;
+  if(k[0]!=='a'||flip<0||!room360(viewCode(other)+k[1]))return null;
   const a=angle(+k[1]);
   let {x,y,z}=pos;
   if(other&&other!==true)({x,y,z}=other);
@@ -582,7 +592,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   for(const offset of [4,3,5,2,6,1,7,0]){
    const i=order[(start+offset+8)%8];
    jobs.set('label'+i,()=>plaque(target,i));
-   if(code.length===2)refresh(target,i);
+   if(!room360(code+i))refresh(target,i);
    else jobs.set('b'+i,()=>dome(target,'b'+i,code+i))
   }
   return target
@@ -602,10 +612,9 @@ function createWorld(cv,describe,en,forceCPU=false){
    k.startsWith('show')?tex.panel:null)||tex.clear
  }
  function nextRoom(){
-  if(path.length===2)return null;
   const {i,v}=room(pos.x,pos.z);
   const digit=v>.85?i:order[(Math.round(pos.yaw/A)%8+8)%8];
-  return prepare(path+digit)
+  return room360(path+digit)?prepare(path+digit):null
  }
  function runOne(target){
   const [key,paint]=target.jobs.entries().next().value;
@@ -658,7 +667,8 @@ function createWorld(cv,describe,en,forceCPU=false){
   selectRoom();
   while(current.jobs.size)runOne(current)
  }
- function visible(k,other){return !k.startsWith('show')||(other&&other!==true?other.code:path).length===2}
+ function viewCode(other){return other===true?parentRoom.code:other?other.code:path}
+ function visible(k,other){return !k.startsWith('show')||!room360(viewCode(other)+k.at(-1))}
  function fields(ratio=cv.width/cv.height){
   const base=clamp(.96/ratio,.645,1.04);
   // Fit the whole disc on portrait screens, easing out only near the poles.

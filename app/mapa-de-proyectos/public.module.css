@@ -28,3 +28,14 @@
   .publicMap .brand { font-size: 16px; }
   .languages a { padding: 4px; font-size: 12px; }
 }
+
+.publicMap .counts { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.publicMap .filters button { padding-inline: 10px; }
+@media (max-width: 1080px) {
+  .publicMap .filters input { flex-basis: 100%; }
+  .publicMap .filters button { flex: auto; }
+}
+@media (max-width: 570px) {
+  .publicMap .filters button { flex: 1 1 40%; padding-block: 10px; }
+  .publicMap .filters .demo { flex-basis: 100%; }
+}

@@ -23,6 +23,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
   const [path, setPath] = useState(initialPath);
   const [id, setId] = useState(initialId);
   const [q, setQ] = useState("");
+  const [filter, setFilter] = useState("all");
   const lang = en ? "en" : "es";
   const t = (es: string, english: string) => en ? english : es;
   useEffect(() => {
@@ -42,15 +43,39 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
     "85": t("Escenario y teatro", "Stage and theater"), "86": t("Música", "Music"), "87": t("Finanzas", "Finance"),
     "88": t("Equipo y gobierno", "Team and governance"), "80": t("Programación y vínculos", "Code and connections"),
   };
-  const label = (a: string) => code(a) + (names[a] ? " · " + names[a] : "");
+  const label = (a: string) => !a ? t("Sin ubicar", "Unplaced") : code(a) + (names[a] ? " · " + names[a] : "");
   const count = (n: number) => n + (n === 1 ? t(" proyecto", " project") : t(" proyectos", " projects"));
   const query = clean(q.trim());
-  const matches = items.filter(x => !query || clean([x.title, x.note, x.address, code(x.address),
-    label(x.address[0]), label(x.address.slice(0, 2)), x.bridge ? label(x.bridge) : ""].join(" ")).includes(query));
+  const sum = (rows: Work[]) => rows.reduce((n, x) => n + x.size, 0);
+  const active = sum(items.filter(x => x.status === "active"));
+  const statuses = { active: t("Activo", "Active"), waiting: t("En espera", "On hold"),
+    done: t("Completado", "Completed"), archived: t("Archivado", "Archived") };
+  const pending = (x: Work) => !!x.address && !x.confirmed;
+  const openWork = (x: Work) => x.status === "active" || x.status === "waiting";
+  const free = sum(items.filter(x => !x.address));
+  const filters = [
+    ["all", t("Todos", "All"), sum(items)],
+    ["open", t("Abiertos", "Open"), sum(items.filter(openWork))],
+    ["review", t("Propuestas", "Proposed"), sum(items.filter(pending))],
+    ["free", t("Sin ubicar", "Unplaced"), free],
+  ] as const;
+  const matches = items.filter(x => {
+    if (filter === "open" && !openWork(x)) return false;
+    if (filter === "review" && !pending(x)) return false;
+    if (filter === "free" && x.address) return false;
+    if (!query) return true;
+    if (!x.slug) return false;
+    return clean([x.title, x.address, label(x.address), label(x.address[0] || ""),
+      label(x.address.slice(0, 2)), x.bridge ? label(x.bridge) : "", statuses[x.status],
+      x.slug === "brain" ? "brain cerebro tools herramientas ChatGPT GitHub Vercel Supabase" : "",
+      x.slug === "860" ? "instrument instrumento Web MIDI WebGL Web Audio" : ""].join(" ")).includes(query);
+  });
   const found = (a: string) => matches.filter(x => has(x, a));
   const here = path ? found(path) : matches;
+  const visible = here.filter(x => x.slug);
+  const hidden = sum(here) - visible.length;
   const parent = path[0] || "";
-  const selected = items.find(x => x.slug === id);
+  const selected = items.find(x => !!x.slug && x.slug === id);
   const demo = items.find(x => x.slug === "860");
   const suffix = id ? "&project=" + id : path ? "&cell=" + path : "";
   const root = t("Vista general", "Overview");
@@ -67,12 +92,13 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
     setId("");
     focusPanel(a.length === 2 ? "works" : "grid");
   }
-  function reset() {
+  function reset(value = "all") {
+    setFilter(value);
     setQ("");
     go("");
   }
   function open(x: Work, direct = false) {
-    if (direct) setQ("");
+    if (direct) { setQ(""); setFilter("all"); }
     if (direct || !path || !has(x, path)) setPath(x.address.slice(0, 2));
     setId(x.slug);
     focusPanel("works");
@@ -91,17 +117,18 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
       </nav>
       <header className={s.head + " " + p.title}>
         <h1>{t("Mapa de obras y proyectos", "Map of works and projects")}</h1>
-        <span>{items.length} {t("proyectos activos", "active projects")}</span>
+        <span>{sum(items) - free} {t("de", "of")} {sum(items)} {t("ubicados", "placed")} · {active} {t("activos", "active")}</span>
       </header>
       <p className={p.intro}>
         {t("Pablo Cieslik diseñó esta cuadrícula para vincular su obra personal (1) con las producciones de UnderTango (8). En el centro (9/0) está el propio mapa.",
           "Pablo Cieslik designed this grid to connect his own work (1) with UnderTango’s productions (8). The map itself sits at the center (9/0).")}
       </p>
-      <div className={s.tools}>
+      <div className={s.tools + " " + p.filters}>
         <input aria-label={t("Buscar proyecto o casillero", "Search projects or squares")} type="search"
           placeholder={t("Buscar por título, herramienta o número…", "Search by title, tool or number…")}
           value={q} onChange={e => { setQ(e.target.value); setId(""); setPath(""); }} />
-        <button onClick={reset} aria-pressed={!path && !query}>{t("Todos", "All projects")}</button>
+        {filters.map(([key, name, n]) =>
+          <button key={key} onClick={() => reset(key)} aria-pressed={filter === key}>{name} · {n}</button>)}
         {demo && <button className={p.demo} onClick={() => open(demo, true)}>{t("Explorar 860", "Explore 860")} →</button>}
       </div>
       <div className={s.body}>
@@ -114,8 +141,9 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
           <div key={parent} className={s.grid}>
             {order.map(d => {
               const a = parent + d, rows = found(a);
-              const own = rows.filter(x => !from(x, a)).length;
-              const extra = rows.length - own;
+              const own = sum(rows.filter(x => !from(x, a)));
+              const extra = sum(rows) - own;
+              const publicRows = rows.filter(x => x.slug);
               const title = label(a) + " · " + count(own) + (extra ? " · " + extra + (extra === 1 ? t(" vínculo", " link") : t(" vínculos", " links")) : "");
               const heading = <>
                 <span className={s.top}><strong>{digit(d)}</strong><small>{own || ""}{extra ? " ↗" + extra : ""}</small></span>
@@ -126,18 +154,18 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
                 {heading}
                 <span className={s.mini} aria-hidden="true">{order.map(c => {
                   const inner = found(a + c);
-                  return <span key={c} data-lit={!!inner.length}>{inner.slice(0, 9).map(x =>
+                  return <span key={c} data-lit={!!inner.length}>{inner.filter(x => x.slug).slice(0, 9).map(x =>
                     <i key={x.slug} data-link={from(x, a + c)} data-sure={x.confirmed} />)}</span>;
                 })}</span>
               </button>;
               return <div key={d} className={s.cell} data-full={!!rows.length} data-center={d === "0"}
                 data-active={path === a || !!selected && has(selected, a)}>
                 <button className={s.choose} aria-label={title} title={title} onClick={() => go(a)}>{heading}</button>
-                <div className={s.dots}>{rows.slice(0, 3).map(x =>
+                <div className={s.dots}>{publicRows.slice(0, 3).map(x =>
                   <button key={x.slug} title={x.title} aria-label={x.title} onClick={() => open(x)}>
                     <i data-link={from(x, a)} data-sure={x.confirmed} />
                   </button>)}
-                  {rows.length > 3 && <button className={s.more} onClick={() => go(a)}>+{rows.length - 3}</button>}
+                  {publicRows.length > 3 && <button className={s.more} onClick={() => go(a)}>+{publicRows.length - 3}</button>}
                 </div>
               </div>;
             })}
@@ -151,30 +179,34 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
         <section id="works" tabIndex={-1} className={s.detail} aria-label={t("Obras y proyectos", "Works and projects")}>
           {selected ? <>
             <button className={s.back} onClick={() => { setId(""); focusPanel("works"); }}>← {t("Ver lista", "Back to list")}</button>
-            <p className={s.meta}>{t("Activo", "Active")} · {selected.confirmed ? t("Ubicación confirmada", "Confirmed placement") : t("Ubicación propuesta", "Proposed placement")}</p>
-            <h2>{selected.title}</h2>
-            <p>{selected.note}</p>
+            <p className={s.meta}>{statuses[selected.status]} · {!selected.address ? label("") : selected.confirmed ? t("Ubicación confirmada", "Confirmed placement") : t("Ubicación propuesta", "Proposed placement")}</p>
+            <h2 lang="es">{selected.title}</h2>
+            {selected.address && <p>{label(selected.address[0])} → {label(selected.address.slice(0, 2))}</p>}
+            {selected.bridge && <p>{t("Esta obra también aparece en otro casillero. Podés seguir el vínculo para ver con qué otros proyectos se relaciona.", "This work also appears in another square. Follow its cross-link to explore related projects.")}</p>}
             <div className={s.links}>
-              <button onClick={() => { setQ(""); go(selected.address.slice(0, 2)); }}>{code(selected.address)} · {names[selected.address.slice(0, 2)] || t("Casillero", "Square")}</button>
-              {selected.bridge && <button onClick={() => { setQ(""); go(selected.bridge!); }}>↗ {label(selected.bridge)}</button>}
+              {selected.address && <button onClick={() => { setQ(""); setFilter("all"); go(selected.address.slice(0, 2)); }}>{code(selected.address)} · {names[selected.address.slice(0, 2)] || t("Casillero", "Square")}</button>}
+              {selected.bridge && <button onClick={() => { setQ(""); setFilter("all"); go(selected.bridge!); }}>↗ {label(selected.bridge)}</button>}
             </div>
             <div className={s.docs + " " + p.resources}>
               {selected.links.map(([text, url]) => <a href={url} key={url} target="_blank" rel="noopener noreferrer">{text} ↗</a>)}
             </div>
           </> : <>
-            <p className={s.meta} role="status">{count(here.length)}{path ? t(" · incluye vínculos", " · including cross-links") : ""}</p>
-            <h2>{path ? names[path] || code(path) : query ? t("Resultados", "Results") : t("Índice de proyectos", "Project index")}</h2>
+            <p className={s.meta} role="status">{count(sum(here))}{path ? t(" · incluye vínculos", " · including cross-links") : ""}</p>
+            <h2>{path ? names[path] || code(path) : query ? t("Resultados", "Results") : filter === "free" ? label("") : filter === "review" ? t("Ubicaciones propuestas", "Proposed placements") : filter === "open" ? t("Proyectos abiertos", "Open projects") : t("Índice de proyectos", "Project index")}</h2>
             <p>{!here.length ? (query ? t("Probá con otro título o número.", "Try another title or number.") :
               t("Todavía no hay obras públicas en este casillero.", "This square has no public works yet.")) :
+              filter === "free" ? t("Estos proyectos todavía no tienen un casillero asignado.", "These projects have yet to be placed on the grid.") :
+              !visible.length ? t("Este casillero solo contiene proyectos internos.", "This square contains only internal projects.") :
               !parent ? t("Abrí un cuadrado para ver sus nueve casilleros o elegí una obra de la lista.", "Open a square to see its nine smaller squares, or choose a work from the list.") :
               path.length === 1 ? t("Elegí un casillero o tocá un punto para abrir una ficha.", "Choose a square or select a dot to open a project.") :
               t("Un rombo señala una obra que también aparece en otro casillero.", "A diamond marks a work that also appears in another square.")}</p>
-            {!here.length && <button className={s.back} onClick={reset}>{t("Ver todos los proyectos", "See all projects")}</button>}
-            <div className={s.list} key={path + q}>
-              {here.map(x => <button key={x.slug} onClick={() => open(x)}>
+            {!!hidden && <div className={p.counts}>{visible.length} {t("con título público", "public titles")} · {hidden} {t("solo en el conteo", "counted without titles")}</div>}
+            {!visible.length && <button className={s.back} onClick={() => reset()}>{t("Ver todos los proyectos", "See all projects")}</button>}
+            <div className={s.list} key={filter + path + q}>
+              {visible.map(x => <button key={x.slug} onClick={() => open(x)}>
                 <i data-sure={x.confirmed} data-link={!!path && from(x, path)} />
-                <span>{x.title}<small>{t("Activo", "Active")} · {names[x.address.slice(0, 2)] || code(x.address)}</small></span>
-                <b>{code(x.address)}</b>
+                <span><span lang="es">{x.title}</span><small>{statuses[x.status]} · {names[x.address.slice(0, 2)] || label(x.address)}</small></span>
+                <b>{x.address ? code(x.address) : "—"}</b>
               </button>)}
             </div>
           </>}
@@ -182,7 +214,7 @@ export default function PublicMap({ en, items, initialId, initialPath, snapshot 
       </div>
       <footer className={p.foot}>
         <span>{snapshot ? t("Selección del 17 de diciembre de 2026", "Selection from December 17, 2026") :
-          t("Selección pública del mapa de proyectos activos", "Selected works from the active project map")}</span>
+          t("Mapa público · Títulos en español", "Public map · Original titles in Spanish")}</span>
         <a href={"https://elitros.undertangoclub.com/elitros/sistema-de-herramientas?lang=" + lang}>{t("El cerebro de UnderTango", "UnderTango’s brain")} ↗</a>
         <a href={"/360?lang=" + lang}>{t("Entrar a Ø 360", "Enter Ø 360")} ↗</a>
       </footer>

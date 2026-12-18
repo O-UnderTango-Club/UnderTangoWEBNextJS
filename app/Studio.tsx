@@ -49,6 +49,7 @@ function Performance({lang}:{lang:Language}){
         <p>{t.question}</p>
         <div className={s.event}>Festival Multiversos · Silicon Misiones<br/>Posadas, Argentina · <time dateTime="2026-12-12">{t.date}</time></div>
         <div className={s.actions}>
+          <a className={s.primary} href="/860" target="_blank" rel="noopener noreferrer">{t.open860}<Arrow turn={-45}/></a>
           <a className={s.inline} href={press} target="_blank" rel="noopener noreferrer">{t.press}<Arrow turn={-45}/></a>
         </div>
       </div>

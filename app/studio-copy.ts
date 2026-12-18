@@ -26,6 +26,7 @@ export const editions = {
     study:"De la idea a la escena", date:"12 de diciembre de 2026",
     question:"¿Qué pasa si, en medio de un concierto, la persona que está bailando también decide qué vemos en la pantalla?",
     credits:"Pablo Cieslik · Concepto, dirección artística y tecnológica, programación de la interfaz y teclado en vivo. Realización de UnderTango Club con la participación del público.",
+    open860:"Abrir la interfaz de 860",
     watch:"Ver 860 en YouTube", press:"Leer la nota en Misiones Online",
     diagram:"Cómo funciona 860", phases:[
       ["Teclado","Pablo improvisa en un teclado MIDI. El instrumento que programamos para la web transforma cada nota en sonido e imagen en tiempo real."],
@@ -82,6 +83,7 @@ export const editions = {
     study:"From concept to reality", date:"12 December 2026",
     question:"What happens when someone dancing at a concert gets to decide what everyone sees on screen?",
     credits:"Pablo Cieslik · Concept, artistic and technical direction, interface development and live keyboards. Produced by UnderTango Club with audience participation.",
+    open860:"Open the 860 interface",
     watch:"Watch 860 on YouTube", press:"Read Misiones Online (Spanish)",
     diagram:"How 860 works", phases:[
       ["Keyboard","Pablo improvises on a MIDI keyboard. The instrument we built for the web turns each note into sound and an image in real time."],
@@ -138,6 +140,7 @@ export const editions = {
     study:"Da ideia ao palco", date:"12 de dezembro de 2026",
     question:"O que acontece quando alguém que está dançando em um show também decide o que todo mundo vê na tela?",
     credits:"Pablo Cieslik · Concepção, direção artística e tecnológica, desenvolvimento da interface e teclado ao vivo. Realização do UnderTango Club com a participação do público.",
+    open860:"Abrir a interface do 860",
     watch:"Ver 860 no YouTube", press:"Ler a matéria no Misiones Online (espanhol)",
     diagram:"Como funciona o 860", phases:[
       ["Teclado","Pablo improvisa em um teclado MIDI. O instrumento que criamos para a web transforma cada nota em som e imagem em tempo real."],

@@ -13,9 +13,11 @@ const message:Record<string,string>={
   fallo:"Meta no confirmó la conexión. Revisá el estado de la cuenta."
 };
 const format=(iso:string)=>new Date(iso).toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric",timeZone:"America/Argentina/Cordoba"});
-const networks=[["Instagram","Próxima etapa"],["X / Twitter","Por integrar"],["Facebook","Desde Chrome"],["YouTube","Desde Chrome"]];
+const networks=[["X / Twitter","Por integrar"],["Facebook","Desde Chrome"],["YouTube","Desde Chrome"]];
 
-export default function Social(){
+function Accounts({instagram=false}:{instagram?:boolean}){
+  const endpoint=instagram?api+"/instagram":api;
+  const name=instagram?"Instagram":"Threads";
   const [data,setData]=useState<Setup|null>(null);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
@@ -24,26 +26,26 @@ export default function Social(){
   const refresh=useCallback(async()=>{
     setError("");setBusy("load");
     try{
-      const res=await fetch(api,{cache:"no-store",credentials:"same-origin"});
+      const res=await fetch(endpoint,{cache:"no-store",credentials:"same-origin"});
       const result=await res.json();
       if(!res.ok){setData(null);setError(result.error);return}
       setData(result);
     }catch{setData(null);setError("No pudimos leer las cuentas. Revisá la conexión.")}
     finally{setBusy("")}
-  },[]);
+  },[endpoint]);
   useEffect(()=>{
-    const status=new URLSearchParams(location.search).get("estado");
+    const status=new URLSearchParams(location.search).get(instagram?"instagram":"estado");
     if(status && Object.prototype.hasOwnProperty.call(message,status)){
-      setNotice(message[status]);
+      setNotice(message[status].replace(/Threads/g,name));
       history.replaceState(history.state,"",location.pathname);
     }
     void refresh();
-  },[refresh]);
+  },[refresh,instagram,name]);
   async function action(a:Account,op:"start"|"check"|"remove"){
     if(busy)return;
     setConfirm("");setBusy(a.slot);setNotice("");setError("");
     try{
-      const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({op,handle:a.handle})});
+      const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({op,handle:a.handle})});
       const result=await res.json();
       if(!res.ok){setError(result.error);return}
       if(op==="start"){location.assign(result.url);return}
@@ -53,22 +55,19 @@ export default function Social(){
     finally{setBusy("")}
   }
   const count=data?.accounts.filter(a=>a.expires&&Date.parse(a.expires)>Date.now()).length||0;
-  return <main className={s.main}>
-    <nav><a href="/central-de-control">← Central de control</a><a href="/central-de-control/731">731 · Conversaciones</a></nav>
-    <div className={s.hero}><small>84 &nbsp; / &nbsp; COMUNICACIÓN</small>
-    <h1>Central de <em>publicaciones</em></h1>
-    <p>Verificá tus conexiones y abrí las herramientas de publicación de cada red.</p></div>
-    {error&&<div className={s.alert} role="alert">{error} <button disabled={!!busy} onClick={()=>void refresh()}>Actualizar</button></div>}
+  return <section aria-label={name} className={s.card}>
+    <div className={s.head}><div><h2>{name}</h2>
+      {data&&<p>{count} de {data.accounts.length} conectadas</p>}</div>
+      <button disabled={!!busy} onClick={()=>void refresh()}>Actualizar</button>
+    </div>
+    {error&&<div className={s.alert} role="alert">{error}</div>}
     {!data&&!error&&<p role="status">Consultando acceso…</p>}
+    {notice&&<p role="status" className={s.alert}>{notice}</p>}
     {data&&<>
-      {notice&&<p role="status" className={s.alert}>{notice}</p>}
-      <div className={s.grid}>
-        <div className={s.card}>
-          <div className={s.head}><div><h2>Threads</h2><p>{count} de {data.accounts.length} conectadas</p></div>
-          <button disabled={!!busy} onClick={()=>void refresh()}>Actualizar</button></div>
           <div className={s.track}><span style={{width:(count/(data.accounts.length||1))*100+"%"}}/></div>
-          {!data.configured?<div className={s.note}>Falta completar el alta en Meta y configurar la aplicación en el servidor.
+          {!data.configured?<div className={s.note}>{instagram?"Falta configurar la clave de Meta en el servidor.":"Falta completar el alta en Meta y configurar la aplicación en el servidor."}
             <details><summary>Dirección de retorno para Meta</summary><code>{data.callback}</code></details></div>
+          :instagram?<p>Elegí el perfil indicado en Meta. Se solicitará acceso al perfil, sus fotos y videos y permiso para publicar. Conectar la cuenta no publica contenido.</p>
           :<p>Antes de conectar, abrí <a href="https://www.threads.com/" target="_blank" rel="noreferrer">Threads ↗</a> con el perfil indicado. Se pedirá acceso al perfil y permiso para publicar.</p>}
           {data.accounts.map(a=>{
             const valid=!!a.expires&&Date.parse(a.expires)>Date.now();
@@ -79,11 +78,26 @@ export default function Social(){
                 {confirm===a.handle?<><span>¿Quitar el acceso local?</span><button onClick={()=>setConfirm("")}>Cancelar</button><button onClick={()=>void action(a,"remove")}>Sí, quitar</button></>:<>
                 <button className={s.primary} disabled={!!busy||(!valid&&!data.configured)} onClick={()=>void action(a,valid?"check":"start")}>
                   {busy===a.slot?"Verificando…":valid?"Verificar":a.expires?"Reconectar":"Conectar"}</button>
+                {instagram&&a.expires&&valid&&<button disabled={!!busy} onClick={()=>void action(a,"start")}>Renovar</button>}
                 {a.expires&&<button disabled={!!busy} onClick={()=>setConfirm(a.handle)}>Quitar</button>}</>}
               </div>
             </div>;
           })}
-        </div>
+    </>}
+  </section>
+}
+
+export default function Social(){
+  return <main className={s.main}>
+    <nav><a href="/central-de-control">← Central de control</a><a href="/central-de-control/731">731 · Conversaciones</a></nav>
+    <div className={s.hero}><small>84 &nbsp; / &nbsp; COMUNICACIÓN</small>
+    <h1>Central de <em>publicaciones</em></h1>
+    <p>Verificá tus conexiones y abrí las herramientas de publicación de cada red.</p></div>
+    <div className={s.grid}>
+      <div style={{display:"grid",gap:20,minWidth:0}}>
+        <Accounts/>
+        <Accounts instagram/>
+      </div>
         <aside style={{display:"grid", gap:20, alignContent:"start", minWidth:0}}>
           <section className={s.card} aria-labelledby="tiktok-title">
             <div className={s.head}>
@@ -100,6 +114,5 @@ export default function Social(){
           </section>
         </aside>
       </div>
-    </>}
   </main>
 }

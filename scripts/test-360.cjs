@@ -44,6 +44,9 @@ for(const [width,height] of [[1440,900],[390,844]]){
     return top.filter(x=>x.length>1).sort()
   }
   assert.deepEqual(previews(),['11','22','33','44','55','66','77','88']);
+  const foot=scene.screenPoint(0,0,4.5,width,height);
+  assert(foot.x===width/2&&foot.y>height/2);
+  assert.equal(scene.screenPoint(0,0,-4.5,width,height),null);
   assert.equal(scene.aim(),8);
   for(let i=1;i<=8;i++){
     scene.face(i);
@@ -242,4 +245,22 @@ assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
-console.log('360 OK: 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+// Touch follows the jump, and old hitboxes expire the instant we leave.
+const createMota=vm.runInNewContext(fs.readFileSync('public/inmersion/mota.js','utf8')+'\ncreateMota',{
+  document:{createElement:()=>mock({style:{},getContext:()=>mock({createLinearGradient:()=>mock({})})})},
+  window:{},innerWidth:1280,innerHeight:720
+});
+let roomCode='';
+const pet=createMota({after:empty},{
+  screenPoint:(x,y,z)=>({x:640,y:560-120*y,scale:120,depth:5}),
+  pos:{yaw:0},where:()=>roomCode
+},false,()=>false);
+pet.step(1.5);
+assert(pet.hit(640,500));
+pet.play();pet.step(.34);
+assert(pet.hit(640,405)&&!pet.hit(640,550));
+pet.step(1);
+assert(pet.hit(640,500));
+roomCode='8';
+assert(!pet.hit(640,500));
+console.log('360 OK: Mota, projection, 512 displays, 64 rooms, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

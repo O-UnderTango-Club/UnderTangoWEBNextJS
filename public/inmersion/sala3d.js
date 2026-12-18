@@ -261,6 +261,53 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   g.restore()
  }
+ // Hand-drawn tag on the pavement between 5 and 8. It stays in the
+ // room texture, so it shares the floor's perspective and reflections.
+ function graffiti(g){
+  g.save();g.translate(-214,-496);g.rotate(-.48);g.scale(1.18,1.52);g.translate(-139,-83);
+  g.lineCap='round';g.lineJoin='round';
+  // Alter Espacio
+  const lines=[
+   [40,80,58,48,83,11,104,9,92,28,87,65,94,78],
+   [44,58,68,48,92,44,112,43],
+   [109,62,121,45,148,1,134,10,123,16,101,74,119,68,132,63,141,49,145,41],
+   [164,14,151,31,122,85,157,62],
+   [131,37,144,35,169,32,182,29],
+   [154,57,172,55,187,34,173,37,156,41,146,78,177,61,190,54,196,40,197,37],
+   [198,37,197,45,193,52,190,61,203,40,210,30,223,38],
+   [81,82,48,75,10,117,55,106,22,115,-2,161,68,131],
+   [69,131,90,120,57,117,88,103,103,97,63,91,68,104,71,111,107,118,73,136],
+   [110,95,101,111,93,136,84,159],
+   [101,113,131,67,151,110,102,127],
+   [169,97,163,78,122,126,144,123,153,121,163,101,169,95],
+   [169,95,148,138,177,119,184,111],
+   [204,94,202,79,173,111,183,119,190,124,205,111,212,104],
+   [221,87,202,124,220,119,231,103],
+   [229,71,228,72,227,73,226,75],
+   [249,87,230,84,217,128,244,111,268,89,243,76,242,92,242,105,268,98,276,85],
+   [43,155,101,136,195,122,274,121,249,124,239,127,215,136]
+  ];
+  let seed=877;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<210;i++){
+   g.fillStyle=i%3?'#51ebef88':'#ffecb29c';
+   const x=rand()*270,y=rand()*160;
+   g.fillRect(x,y,rand()*2.6,rand()*2.6)
+  }
+  for(const [width,off,ink] of [[13,3,'#00111f'],[8,2,'#10b0bf'],[5,0,'#ffefbf']]){
+   g.save();g.translate(off,off);g.strokeStyle=ink;
+   for(const [x,y,...p] of lines){
+    g.beginPath();g.moveTo(x,y);
+    for(let j=0;j<p.length;j+=6)g.bezierCurveTo(...p.slice(j,j+6));
+    g.lineWidth=width+rand();g.stroke()
+   }
+   g.restore()
+  }
+  g.fillStyle='#59eaf2';
+  for(const [x,y,h] of [[93,77,11],[144,126,25],[183,130,14],[242,123,28],[57,152,10]]){
+   g.fillRect(x,y,1.7,h);g.beginPath();g.arc(x+.8,y+h,1.7,0,2*PI);g.fill()
+  }
+  g.restore()
+ }
  function floorArt(target){
   const path=target.code;
   art('floor',2048,2048,(g,w)=>{
@@ -282,7 +329,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    for(let j=0;j<4;j++){
     g.rotate(half);g.fillStyle='#03101f';g.fillRect(-35,-220,70,24);title(g,path+'0',0,-201,22,66,color)
    }
-  }else title(g,'Ø',0,31,119,140,'#ffdfa1')
+  }else{title(g,'Ø',0,31,119,140,'#ffdfa1');graffiti(g)}
  },target)}
  const short=s=>s.length>6?'…'+s.slice(-5):s;
  function arch(i){art('a'+i,1024,1024,(g,w,h)=>{
@@ -595,6 +642,14 @@ function createWorld(cv,describe,en,forceCPU=false){
   const y=base+distance*max(0,span/min(1,ratio)-base)*ease(clamp((abs(pos.pitch)-.82)/.75,0,1));
   return [ratio*y,y]
  }
+ // Project a world-space point through the very same lens as the room.
+ function screenPoint(x,y,z,w,h){
+  const [fx,fy]=fields(w/h),[side,fwd]=project(x-pos.x,z-pos.z,pos.yaw);
+  const [up,depth]=project(y-pos.y,fwd,pos.pitch);
+  const [dx,dy]=project(side,up,-pos.bank);
+  if(depth<.04)return null;
+  return {x:w*.5*(1+dx/(fx*depth)),y:h*.5*(1-dy/(fy*depth)),depth,scale:h/(2*fy*depth)}
+ }
  function aim(x=.5,y=.5){
   const [fx,fy]=fields(),{yaw,pitch}=pos;
   const sx=(x*2-1)*fx,sy=(1-y*2)*fy,cr=cos(pos.bank),sr=sin(pos.bank);
@@ -807,6 +862,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,screenPoint,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

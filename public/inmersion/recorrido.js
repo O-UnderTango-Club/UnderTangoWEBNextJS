@@ -15,15 +15,17 @@ $('help').setAttribute('aria-label',T('Cómo recorrer','How to explore'));
 const names=T(['Órganon','Obras','Figurativo','Leyes','Tiempo','Libre albedrío','Vibración','Sistemas','UnderTango','El mapa'],['Organon','Works','Figurative','Laws','Time','Free will','Vibration','Systems','UnderTango','The map']);
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
 const personal=T(['Diez dimensiones','Escritos','Cuadros','Ensayos','Cine','Teatro','Música','','Cruces con otros'],['Ten dimensions','Writings','Paintings','Essays','Film','Theatre','Music','','Collaborations']);
-const places={'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const music='https://www.youtube.com/@undertangomusic';
+const places={'116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','112':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
  '1132':'Sobre la naturaleza de los números','1141':T('Guardaparques y furtivos · Telenovela','Park rangers and poachers · TV serial'),
  '1147':'Øid Mortales','1131':'Ensayo sobre las diez dimensiones de la consciencia',
- '1145':'Tanguedia Nº 2 · La película','1151':'Tanguedia Nº 1','1156':'Conversación en el subsuelo'
+ '1145':'Tanguedia Nº 2 · La película','1156':'Tanguedia Nº 1 · Me han robado el corazón','1151':'Conversación en el subsuelo'
 };
 const exhibits=Object.create(null);
+exhibits['861']=[{slug:'olhos',film:'jKjgHl4xL0A',caption:'Olhos Coloridos',title:T('En vivo con João Aruk','Live with João Aruk')}];
 const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
 const filmNames={
  shows:T('Tango en pareja','Tango duet'),rave:'Ø Tango Rave',stage:'860 · Multiversos',
@@ -31,7 +33,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['111','112','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['116','117','861','866','111','112','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  const slots=Object.create(null);
  const attach=(code,x)=>{
@@ -270,7 +272,9 @@ function startFilm(code,index,autoplay){
  youtube.href='https://www.youtube.com/watch?v='+item.film;youtube.target='_blank';youtube.rel='noopener noreferrer';
  if(item.title!==item.caption)add('p',item.title,box);
  const a=add('a',T('Ficha de la obra ↗','Project details ↗'),box,'gold');
- a.href=publicMap+'&project='+encodeURIComponent(item.slug);a.target='_blank';a.rel='noopener noreferrer';
+ if(code==='861'){a.textContent='UnderTango Music ↗';a.href=music}
+ else a.href=publicMap+'&project='+encodeURIComponent(item.slug);
+ a.target='_blank';a.rel='noopener noreferrer';
  if(entries.length>1)btn(T('Siguiente obra','Next work')+' · '+(index+1)+' / '+entries.length,()=>{
   const next=(index+1)%entries.length;
   if(entries[next].film)enlarge(true,startFilm(code,next,true));
@@ -325,13 +329,26 @@ async function bookSheet(doc,n,width){
  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
  return canvas
 }
-const files={'1131':'113','1145':'114'};
-const pendingBooks=['1132','1141','1147','1151'];
+const files={'1151':'1156','1156':'1156-musical','1131':'113','1145':'114'};
+const pendingBooks=['1132','1141','1147'];
+const intros={
+ '1111':T('Una novela sobre los vínculos familiares y la memoria de la selva. ¿Qué significa volver a casa después de tantos años?','A novel about family ties and the memory of the forest. What does coming home mean after years away?'),
+ '1116':T('El día de su cumpleaños, un hombre se enfrenta al deseo, los celos y los recuerdos de la casa de sus padres.','On his birthday a man confronts desire, jealousy and memories of his childhood home.'),
+ '1117':T('Veinte estaciones para recorrer una vida en dos direcciones. El futuro también puede cambiar el sentido del primer paso.','Twenty stations trace a life in two directions. The future can change the meaning of the first step.'),
+ '1118':T('Una gauchesca futurista. En el sector 8, la historia de Prometeo comienza entre núcleos de alta tensión.','A futuristic gaucho tale. In Sector 8, Prometeo’s story begins among high-voltage cores.'),
+ '112':T('Un poemario donde el lenguaje vuelve sobre sí mismo. ¿Qué pasa cuando un verso se mira mientras lo escribís?','Poems that turn language back on itself. What happens when a verse watches itself being written?'),
+ '1131':T('¿Cuál es la entidad mínima que podemos imaginar? Desde una página en blanco, el ensayo explora cómo damos sentido a lo que percibimos.','What is the smallest thing we can imagine? From a blank page, this essay explores how perception acquires meaning.'),
+ '1145':T('Un viaje en nueve actos desde las primeras clases de tango hasta el escenario. Guion cinematográfico de Noche de Tango Electrónico.','Nine acts lead from the first tango lessons to the stage in this screenplay for Noche de Tango Electrónico.'),
+ '1151':T('Una tragicomedia sobre el ego y la posibilidad de redimirse. En el subsuelo, hasta una cafetera rota tiene algo que decir.','A tragicomedy about ego and redemption. In the basement even a broken coffee maker has something to say.'),
+ '1156':T('Alguien roba un corazón. Morgana, Prudencia y Juan comparten la escena con la Muerte, el Tiempo y un vendedor de corazones.','A heart is stolen. Morgana, Prudencia and Juan share the stage with Death, Time and a seller of hearts.')
+};
 const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code,{
- title,book:true,url:pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
+ title,book:true,intro:intros[code],open:false,
+ notice:T('Antes de continuar, esta novela contiene lenguaje explícito y temática adulta, sea cauto.','Before continuing, this novel contains explicit language and adult themes. Please proceed with caution.'),
+ url:pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
  number:1,total:0,
  async cover(delta=0){
-  if(!this.url||this.busy||(!delta&&this.page))return;
+  if(!this.open||!this.url||this.busy||(!delta&&this.page))return;
   this.busy=true;
   try{
    const doc=await pdf(code);
@@ -339,18 +356,27 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
    const next=Math.max(1,Math.min(this.number+delta,this.total));
    if(this.page&&this.number===next)return;
    this.page=await bookSheet(doc,next,1240);this.number=next;
-   world.repaintBook(code)
+   world.repaintBook(code);last=""
   }catch{
    documents360.delete(code);library=null;
    if(world.where()===code.slice(0,-1))hint(T('No se pudo cargar la página. Tocá la pared para reintentar.','Page unavailable. Tap the wall to retry.'))
   }finally{this.busy=false}
  }
 }]));
+posters['116']={title:places['116'],intro:T('Ópera y ballet inspirados en la leyenda de las cataratas.','An opera and ballet inspired by the legend of the falls.')};
+posters['866']={title:places['866'],intro:T('Escuchá los álbumes de UnderTango Music en YouTube.','Explore the albums of UnderTango Music on YouTube.'),link:true};
+posters['861']={title:'Olhos Coloridos',film:'jKjgHl4xL0A'};
 world.setExhibits(posters);
 function readBook(code,delta=0){
  const book=posters[code];
  if(!book.url)return hint(code==='1132'?T('Por escribir','Not written yet'):T('Guion aún no disponible','Script not yet available'));
- stop();world.focusBook(+code.at(-1));book.cover(delta);
+ if(delta){if(book.open)book.cover(delta);return}
+ if(!book.open){
+  if(code==='1116'&&!book.warning)book.warning=true;
+  else book.open=true;
+  world.repaintBook(code)
+ }
+ stop();world.focusBook(+code.at(-1));if(book.open)book.cover();
  $('hint').style.opacity=0;last='';cv.focus()
 }
 const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
@@ -365,7 +391,16 @@ function exhibit(code,via='click',index=0){
  const parent=code.slice(0,-1);
  if(world.where()!==parent)world.go(parent);
  if(via==='direct'||via==='jump')world.face(+code.at(-1));
- if(books[code]){close();return readBook(code)}
+ if(code==='866'){
+  if(via==='direct')return;
+  close();window.open(music+'/releases','_blank','noopener,noreferrer');return
+ }
+ if(code==='116'||code==='117'){close();return}
+ if(books[code]){
+  close();
+  if(via!=='click'){world.focusBook(+code.at(-1));return}
+  return readBook(code)
+ }
  if(loadingWorks&&code!=='777'&&code!=='877'){
   if(requested?.code===code)return;
   const req=requested={code};
@@ -410,7 +445,7 @@ function exhibit(code,via='click',index=0){
 }
 function fly(...args){
  const previous=world.where(),code=world.walk(...args);
- if(code)exhibit(code);
+ if(code&&!books[code]&&code!=='866')exhibit(code);
  if(drag&&previous!==world.where())drag.m=Math.max(7,drag.m)
 }
 
@@ -529,6 +564,7 @@ function detail(i){
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
+ add('p',T('Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
  add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si dejás de verla, el video queda en pausa.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when out of view.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. El 9 del techo abre el mapa de esta sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. The 9 above opens the local map.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
@@ -601,13 +637,27 @@ function hud(){
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
  if(books[path+hit]){
+  const book=posters[path+hit];
+  if(book.open&&book.url){
+   sheet.textContent='PDF ↗';sheet.href=book.url+'#page='+book.number;sheet.hidden=false;
+   sheet.title=T('Abrir PDF en otra pestaña','Open PDF in a new tab')
+  }
   $('reticle').hidden=true;
   $('over').textContent=path+hit+'  /  '+books[path+hit];
   $('enter').textContent=posters[path+hit].url?T('Leer','Read'):T('Próximamente','Coming soon');
   return
  }
+ if(path+hit==='861'&&!playing){
+  sheet.hidden=false;sheet.href=music;sheet.title=sheet.textContent='UnderTango Music ↗'
+ }
+ if(['866','116','117'].includes(path+hit)){
+  $('over').textContent=path+hit+' / '+describe(path+hit);
+  $('enter').textContent=hit===6&&path==='86'?T('Lanzamientos ↗','Releases ↗'):path+hit==='116'?T('En construcción','In progress'):T('Sin obra','Empty');
+  return
+ }
  if(playing){
-  sheet.href=playing.href;
+  sheet.textContent=playing.code==='861'?'UnderTango Music ↗':T('Ficha ↗','Details ↗');
+  sheet.title=sheet.textContent;sheet.href=playing.href;
   $('over').textContent=playing.code+'  /  '+exhibits[playing.code][playing.index].caption;
   $('enter').textContent=T('⛶  Ampliar','⛶  Enlarge');
   return
@@ -652,22 +702,32 @@ window.onkeydown=e=>{
  if(k==='m')map();else if(k==='n')notes(active);else if(k==='home')center();else if(k==='e')action();else if(/^[0-9]$/.test(k))jump(+k)
 };
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
-cv.onpointerdown=e=>{if(drag)return;world.settle();cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,pet:mota.hit(e.clientX,e.clientY),rub:mota.belly(e.clientX,e.clientY)}};
+cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
+cv.onpointerdown=e=>{if(drag)return;world.settle();cv.setPointerCapture(e.pointerId);
+ if(e.button===1){
+  e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:true,m:0};return
+ }
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,pet:mota.hit(e.clientX,e.clientY),rub:mota.belly(e.clientX,e.clientY)}};
 cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);
+ if(drag.pan){
+  if(!(e.buttons&4)){drag=null;return}
+  const scale=4/Math.max(320,innerHeight);
+  world.pan(dx*scale,-dy*scale);return
+ }
  if(drag.rub){
   if(drag.m>=7)mota.scratch(e.clientX,e.clientY);
   return
  }
  world.turn(-dx*2.3/Math.max(400,innerWidth),dy*2.4/innerHeight)};
-cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=drag.m<7,pet=drag.pet;drag=null;
+cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=!drag.pan&&drag.m<7,pet=drag.pet;drag=null;
  if(click&&pet)return mota.play();
  if(click)mota.interrupt();
  if(click){const x=e.clientX/innerWidth,y=e.clientY/innerHeight,h=world.aim(x,y),code=world.where()+h;
-  if(books[code])return readBook(code,world.pageArrow(h,x,y));
+  if(books[code])return readBook(code,posters[code].page?world.pageArrow(h,x,y):0);
   action(h)
  }};
-cv.onpointercancel=()=>drag=null;
-cv.onwheel=e=>{e.preventDefault();fly(-Math.sign(e.deltaY),0,0,0,.13)};
+cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+cv.onwheel=e=>{e.preventDefault();if(drag?.pan)return;fly(-Math.sign(e.deltaY),0,0,0,.13)};
 window.onresize=world.invalidate;
 cv.onwebglcontextlost=e=>{e.preventDefault();map()};cv.onwebglcontextrestored=()=>location.reload();
 const key=k=>held.has(k)?1:0;
@@ -675,7 +735,10 @@ function loop(ms){
  const dt=Math.min(.14,(ms-since)/1000);since=ms;
  if(!panel.open&&!out.open&&!wideFilm){
   world.advance(dt);
-  if(held.size)for(let tick=0;!panel.open&&tick<Math.ceil(dt/.055);tick++)fly(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055));
+  if(drag?.pan){
+   const dx=key('arrowright')-key('arrowleft'),dy=key('arrowup')-key('arrowdown');
+   if(dx||dy)world.pan(dx*dt*2.2,dy*dt*2.2)
+  }else if(held.size)for(let tick=0;!panel.open&&tick<Math.ceil(dt/.055);tick++)fly(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055));
   world.draw(world.moving()||held.size>0||!!drag);mota?.step(dt)
  }
  if(projections.size)projectFilms(ms);

@@ -47,6 +47,14 @@ for(const [width,height] of [[1440,900],[390,844]]){
   }
   assert.deepEqual(previews(),['11','22','33','44','55','66','77','88']);
   scene.go('111');scene.focusBook(1);
+  const beforePan={...scene.pos};
+  scene.pan(.3,.4);
+  assert.equal(scene.pos.y,beforePan.y+.4);
+  assert.equal(scene.pos.yaw,beforePan.yaw);
+  assert.equal(scene.pos.pitch,beforePan.pitch);
+  assert(Math.abs(scene.pos.z-beforePan.z)<1e-6);
+  assert(Math.abs(scene.pos.x-beforePan.x+.3)<1e-6);
+  scene.focusBook(1);
   for(const side of [-1,0,1]){
     const v=scene.screenPoint(-side*1.42,1.92,-6.11,width,height);
     assert.equal(scene.pageArrow(1,v.x/width,v.y/height),side)
@@ -279,7 +287,17 @@ assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
 const novel=arrange([{slug:'obra-3',address:'111'},{slug:'story',address:'11'}]);
 assert.equal(novel['111'],undefined);
 assert.equal(Object.values(novel).flat().some(x=>x.slug==='obra-3'),false);
-assert.equal(novel['116'][0].slug,'story');
+assert.equal(novel['118'][0].slug,'story');
+assert.equal(novel['117'],undefined);
+const book={number:1,url:'example.pdf',cover(n=0){this.number+=n}};
+let focused=0;
+const read=vm.runInNewContext(ui.slice(ui.indexOf('function readBook('),ui.indexOf('const selection='))+'\nreadBook',{
+ posters:{'1116':book},world:{focusBook(){focused++},repaintBook(){}},stop(){},cv:{focus(){}},$:()=>({style:{}})
+});
+read('1116');assert(book.warning&&!book.open);
+read('1116',1);assert.equal(book.number,1);
+read('1116');assert(book.open);
+read('1116',1);assert.equal(book.number,2);assert.equal(focused,2);
 const gallery=arrange([shows,shows,shows,shows,shows,...['8141','8148','8140','8149','8152'].map(address=>({...shows,address}))]);
 assert.equal(gallery['814'],undefined);
 assert.equal(gallery['815'][0].slug,'shows');

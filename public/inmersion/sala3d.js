@@ -118,6 +118,21 @@ function createWorld(cv,describe,en,forceCPU=false){
   go(leaving?path.slice(0,-1):path+i);
   Object.assign(pos,{x,y,z,yaw,pitch,bank:abs(bank)<1e-6?0:bank})
  }
+ // Slide parallel to the facing wall without changing depth or crossing an arch.
+ function pan(dx,dy){
+  settle();
+  let low=-Infinity,high=Infinity;
+  const vx=cos(pos.yaw),vz=-sin(pos.yaw);
+  for(let j=0;j<8;j++){
+   const normal=sin(j*A)*vx+cos(j*A)*vz;
+   const margin=max(0,R-.1-project(pos.x,pos.z,j*A)[1]);
+   if(normal>1e-6)high=min(high,margin/normal);
+   if(normal< -1e-6)low=max(low,margin/normal)
+  }
+  const step=clamp(dx,low,high);
+  pos.x+=vx*step;pos.z+=vz*step;
+  pos.y=clamp(pos.y+dy,.16,H-.33);dirty=true
+ }
  function walk(f,s,r,t,dt){
   // Immediately reversing a click retraces its approach, including the
   // automatic tilt. A manual look or a new course cancels this shortcut.
@@ -392,7 +407,7 @@ function createWorld(cv,describe,en,forceCPU=false){
 
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
-  title(g,address==='112'?(en?'POETRY':'POEMARIO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
+  title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='112'?(en?'POETRY':'POEMARIO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
  const covers=new Map();
@@ -443,6 +458,23 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
+   if(code==='117')return;
+   if(work?.intro&&!work.open){
+    const warning=work.warning;
+    const tint=warning?'#f0a983':ink;
+    g.strokeStyle=tint;g.lineWidth=2;g.strokeRect(83,123,602,639);
+    g.strokeStyle=tint+'66';g.strokeRect(91,131,586,623);
+    title(g,warning?'!':'Ø',384,229,72,190,tint);
+    title(g,work.title,384,307,44,530,'#fff2d9');
+    const lines=[''];
+    for(const word of (warning?work.notice:work.intro).split(' ')){
+     if((lines.at(-1)+' '+word).length>30)lines.push('');
+     lines[lines.length-1]=(lines.at(-1)+' '+word).trim()
+    }
+    lines.forEach((line,n)=>title(g,line,384,485+(n-(lines.length-1)/2)*44,34,528,'#e7e3d9'));
+    title(g,work.link?'YOUTUBE ↗':work.url?(warning?(en?'CONTINUE':'CONTINUAR'):(en?'READ':'LEER')):(en?'IN PROGRESS':'EN CONSTRUCCIÓN'),384,703,25,490,tint,'system-ui');
+    return
+   }
    if(work?.book){
     if(target===current)work.cover();const page=work.page;
     if(page){
@@ -996,6 +1028,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,repaintBook,focusBook,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,pan,repaintBook,focusBook,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

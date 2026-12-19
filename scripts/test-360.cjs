@@ -71,20 +71,26 @@ for(const [width,height] of [[1440,900],[390,844]]){
       assert.equal(scene.where(),room);
       for(let k=1;k<=8;k++){
         scene.face(k);
+        if(room+k==='111'){
+          assert.equal(scene.aim(),1);
+          scene.pos.pitch=Math.atan((4.5-1.7)/6);
+          assert.equal(scene.aim(),'profile');
+          scene.face(k)
+        }
         assert.equal(scene.aim(),k);
-        if(room+k==='814'){
+        if(routes.expanded360.includes(room+k)){
           scene.enter(k);
-          assert.equal(scene.where(),'814');
+          assert.equal(scene.where(),room+k);
           assert.equal(scene.aim(),'sky');
           for(let n=1;n<=8;n++){
             scene.face(n);
-            assert.equal(scene.enter(n),'814'+n);
-            assert.equal(scene.go('814'+n),false);
-            assert.equal(scene.where(),'814')
+            assert.equal(scene.enter(n),room+k+n);
+            assert.equal(scene.go(room+k+n),false);
+            assert.equal(scene.where(),room+k)
           }
           scene.back();
-          assert.equal(scene.where(),'81');
-          assert.equal(scene.aim(),4);
+          assert.equal(scene.where(),room);
+          assert.equal(scene.aim(),k);
           continue
         }
         assert.equal(scene.enter(k),room+k);
@@ -267,7 +273,7 @@ assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
 const novel=arrange([{slug:'obra-3',address:'111'},{slug:'story',address:'11'}]);
 assert.equal(novel['111'],undefined);
 assert.equal(novel['116'][0].slug,'obra-3');
-assert.equal(novel['112'][0].slug,'story');
+assert.equal(novel['117'][0].slug,'story');
 const gallery=arrange([shows,shows,shows,shows,shows,...['8141','8148','8140','8149','8152'].map(address=>({...shows,address}))]);
 assert.equal(gallery['814'],undefined);
 assert.equal(gallery['815'][0].slug,'shows');
@@ -370,8 +376,8 @@ assert(crossings>40);
 const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
-const starts=new Set(Array.from({length:2000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,74);
+const starts=new Set(Array.from({length:10000},()=>makeWalk(angle,rand)(0).room));
+assert.equal(starts.size,76);
 assert(starts.has('814'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
@@ -399,4 +405,4 @@ assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 519 displays, 74 rooms including 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 533 displays, 76 rooms including 111, 115 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['814'];
+const expanded360=['814','111','115'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||expanded360.includes(code))
 }
@@ -381,9 +381,10 @@ function createWorld(cv,describe,en,forceCPU=false){
   const color=hue(i),address=path+i;
   g.fillStyle='#020b19e8';g.fillRect(0,0,w,h);
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
+  if(address==='111')return title(g,'111',384,193,140,685,color);
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
-  title(g,address==='111'?(en?'ACHIEVEMENTS':'LOGROS'):!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
+  title(g,!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
  const covers=new Map();
@@ -434,6 +435,19 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
+   if(work?.book){
+    work.cover();const page=work.page;
+    if(page){
+     const scale=Math.min(638/page.width,744/page.height),w=page.width*scale,h=page.height*scale;
+     g.fillStyle='#fff';g.fillRect(384-w/2,420-h/2,w,h);
+     g.drawImage(page,384-w/2,420-h/2,w,h)
+    }else{
+     g.strokeStyle=ink;g.strokeRect(96,90,576,658);
+     title(g,'Ø',384,320,90,180,ink);
+     title(g,work.title,384,462,44,530,'#fff1ce')
+    }
+    title(g,work.url?(en?'READ':'LEER'):(en?'SCRIPT PENDING':'GUION PENDIENTE'),384,844,26,650,ink,'system-ui');return
+   }
    const portrait=!!work?.portrait;
    const frame=filmArea(portrait);
    title(g,code,384,portrait?137:178,portrait?68:89,420,ink);
@@ -457,7 +471,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
    if(portrait)title(g,caption,384,799,35,650,'#fff1ce');
    else lines.slice(0,3).forEach((line,n)=>title(g,line,384,676+n*46,41,660,'#fff1ce'));
-   title(g,code==='111'?(en?'MY PROFILE':'MI PERFIL'):film?'▶  VIDEO':work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
+   title(g,film?'▶  VIDEO':work?(en?'VIEW WORK':'VER OBRA'):(en?'DISPLAY':'MUESTRA'),384,842,27,600,ink,'system-ui')
   },target)
  }
  function refresh(target,i){
@@ -731,7 +745,11 @@ function createWorld(cv,describe,en,forceCPU=false){
    if(dd<=0)continue;
    const t=(z-d)/dd;
    if(t<0||t>=best||u+du*t<l-.001||u+du*t>r+.001)continue;
-   result=hit;best=t
+   result=hit;best=t;
+   if(path==='11'&&hit===1){
+    const q=(R-.025-d)/dd,height=altitude+vy*q;
+    if(q>0&&Math.abs(u+du*q)<=1.62&&height>=3.89&&height<=5.13)result='profile'
+   }
   }
   if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>(path?hole:1.69))return null;
   return result

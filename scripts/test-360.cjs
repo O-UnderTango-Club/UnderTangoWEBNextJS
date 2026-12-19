@@ -46,6 +46,12 @@ for(const [width,height] of [[1440,900],[390,844]]){
     return top.filter(x=>x.length>1).sort()
   }
   assert.deepEqual(previews(),['11','22','33','44','55','66','77','88']);
+  scene.go('111');scene.focusBook(1);
+  for(const side of [-1,0,1]){
+    const v=scene.screenPoint(-side*1.42,1.92,-6.11,width,height);
+    assert.equal(scene.pageArrow(1,v.x/width,v.y/height),side)
+  }
+  scene.go('');
   const foot=scene.screenPoint(0,0,4.5,width,height);
   assert(foot.x===width/2&&foot.y>height/2);
   assert.equal(scene.screenPoint(0,0,-4.5,width,height),null);
@@ -272,8 +278,8 @@ assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
 const novel=arrange([{slug:'obra-3',address:'111'},{slug:'story',address:'11'}]);
 assert.equal(novel['111'],undefined);
-assert.equal(novel['116'][0].slug,'obra-3');
-assert.equal(novel['117'][0].slug,'story');
+assert.equal(Object.values(novel).flat().some(x=>x.slug==='obra-3'),false);
+assert.equal(novel['116'][0].slug,'story');
 const gallery=arrange([shows,shows,shows,shows,shows,...['8141','8148','8140','8149','8152'].map(address=>({...shows,address}))]);
 assert.equal(gallery['814'],undefined);
 assert.equal(gallery['815'][0].slug,'shows');
@@ -377,7 +383,7 @@ const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:10000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,76);
+assert.equal(starts.size,78);
 assert(starts.has('814'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
@@ -405,4 +411,4 @@ assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 533 displays, 76 rooms including 111, 115 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 547 displays, 78 rooms including 111, 113, 114, 115 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

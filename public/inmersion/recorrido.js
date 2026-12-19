@@ -12,14 +12,16 @@ if(en){
  document.querySelector('meta[name="description"]').content='Explore the UnderTango archive in 8 and leave an idea for a new work in the other rooms.';
 }
 $('help').setAttribute('aria-label',T('Cómo recorrer','How to explore'));
-const names=T(['Órganon','Inicio','Figurativo','Leyes','Tiempo','Libre albedrío','Vibración','Sistemas','UnderTango','El mapa'],['Organon','Home','Figurative','Laws','Time','Free will','Vibration','Systems','UnderTango','The map']);
+const names=T(['Órganon','Obras','Figurativo','Leyes','Tiempo','Libre albedrío','Vibración','Sistemas','UnderTango','El mapa'],['Organon','Works','Figurative','Laws','Time','Free will','Vibration','Systems','UnderTango','The map']);
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
-const personal=T(['Diez dimensiones','Escritos','Cuadros','Ensayos','Cine y guiones','Teatro','Música','Ensayos técnicos','Cruces con otros'],['Ten dimensions','Writings','Paintings','Essays','Film and scripts','Theatre','Music','Technical essays','Collaborations']);
-const places={'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const personal=T(['Diez dimensiones','Escritos','Cuadros','Ensayos','Cine','Teatro','Música','','Cruces con otros'],['Ten dimensions','Writings','Paintings','Essays','Film','Theatre','Music','','Collaborations']);
+const places={'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','112':'Ø · Poética de la autorreferencialidad',
- '113':'Ensayo sobre las diez dimensiones de la consciencia',
- '114':'Tanguedia Nº 2 · La película','1151':'Tanguedia Nº 1','1156':'Conversación en el subsuelo'
+ '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
+ '1132':'Sobre la naturaleza de los números','1141':T('Guardaparques y furtivos · Telenovela','Park rangers and poachers · TV serial'),
+ '1147':'Øid Mortales','1131':'Ensayo sobre las diez dimensiones de la consciencia',
+ '1145':'Tanguedia Nº 2 · La película','1151':'Tanguedia Nº 1','1156':'Conversación en el subsuelo'
 };
 const exhibits=Object.create(null);
 const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
@@ -29,15 +31,16 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['111','112','113','114','115','1111','1151','1156'].includes(c);
+const reserved=c=>['111','112','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  const slots=Object.create(null);
  const attach=(code,x)=>{
   (slots[code]??=[]).push({...x,film:films[x.slug],caption:filmNames[x.slug]||x.title})
  };
  for(const x of rows){
-  // Also handle a cached catalog from before the move to 116.
-  const address=x.address==='111'&&x.slug==='obra-3'?'116':x.address;
+  // Satúp now has its own reading wall, even with an older live catalog.
+  if(x.slug==='obra-3')continue;
+  const address=x.address;
   if(!reserved(address)&&display360(address))attach(address,x)
  }
  const preferred=['shows','rave','stage','gallery','multiversos','academy','obra-64'];
@@ -322,41 +325,34 @@ async function bookSheet(doc,n,width){
  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
  return canvas
 }
+const files={'1131':'113','1145':'114'};
+const pendingBooks=['1132','1141','1147','1151'];
 const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code,{
- title,book:true,url:code==='1151'?null:'/inmersion/escritos/'+code+'.pdf',
- async cover(){
-  if(this.started||!this.url)return;
-  this.started=true;
-  try{this.page=await bookSheet(await pdf(code),1,640);world.setExhibits(posters)}catch{}
+ title,book:true,url:pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
+ number:1,total:0,
+ async cover(delta=0){
+  if(!this.url||this.busy||(!delta&&this.page))return;
+  this.busy=true;
+  try{
+   const doc=await pdf(code);
+   this.total=doc.numPages;
+   const next=Math.max(1,Math.min(this.number+delta,this.total));
+   if(this.page&&this.number===next)return;
+   this.page=await bookSheet(doc,next,1240);this.number=next;
+   world.repaintBook(code)
+  }catch{
+   documents360.delete(code);library=null;
+   if(world.where()===code.slice(0,-1))hint(T('No se pudo cargar la página. Tocá la pared para reintentar.','Page unavailable. Tap the wall to retry.'))
+  }finally{this.busy=false}
  }
 }]));
 world.setExhibits(posters);
-async function readBook(code){
- open(code,books[code]);
- const ticket=seq,url=posters[code].url;
- if(!url)return add('p',T('El guion todavía no está disponible.','Script not available yet.'));
- panel.classList.add('reading');
- const nav=add('div','',content,'bookbar'),prev=btn('←',()=>turn(-2),nav),count=add('span','…',nav),next=btn('→',()=>turn(2),nav);
- prev.ariaLabel=T('Anterior','Previous');next.ariaLabel=T('Siguiente','Next');
- const zoom=btn('+',()=>{spread.classList.toggle('zoom');zoom.textContent=spread.classList.contains('zoom')?'−':'+'},nav);
- const link=add('a','PDF',nav);link.href=url;link.target='_blank';link.rel='noopener';
- const spread=add('div','',content,'spread');
- let first=1,doc,revision=0;
- async function turn(delta){
-  if(!doc||first+delta<1||first+delta>doc.numPages)return;
-  first+=delta;const stamp=++revision,last=Math.min(first+1,doc.numPages);
-  prev.disabled=first===1;next.disabled=last===doc.numPages;
-  count.textContent=(first===last?first:first+'–'+last)+' / '+doc.numPages;
-  try{
-   const pages=await Promise.all((first===last?[first]:[first,last]).map(n=>bookSheet(doc,n,1500)));
-   if(ticket!==seq||stamp!==revision)return;
-   spread.replaceChildren(...pages);spread.scrollTo(0,0)
-  }catch{if(stamp===revision)spread.textContent=T('Abrí el PDF para leer.','Open PDF to read.')}
- }
- panel.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?2:-2)}};
- try{doc=await pdf(code);if(ticket===seq)turn(0)}catch{spread.textContent=T('Abrí el PDF para leer.','Open PDF to read.')}
+function readBook(code,delta=0){
+ const book=posters[code];
+ if(!book.url)return hint(code==='1132'?T('Por escribir','Not written yet'):T('Guion aún no disponible','Script not yet available'));
+ stop();world.focusBook(+code.at(-1));book.cover(delta);
+ $('hint').style.opacity=0;last='';cv.focus()
 }
-
 const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
  loadingWorks=false;
  if(!Array.isArray(data?.works))return null;
@@ -369,7 +365,7 @@ function exhibit(code,via='click',index=0){
  const parent=code.slice(0,-1);
  if(world.where()!==parent)world.go(parent);
  if(via==='direct'||via==='jump')world.face(+code.at(-1));
- if(books[code])return readBook(code);
+ if(books[code]){close();return readBook(code)}
  if(loadingWorks&&code!=='777'&&code!=='877'){
   if(requested?.code===code)return;
   const req=requested={code};
@@ -604,6 +600,12 @@ function hud(){
  const playing=projections.get(path+hit);
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
+ if(books[path+hit]){
+  $('reticle').hidden=true;
+  $('over').textContent=path+hit+'  /  '+books[path+hit];
+  $('enter').textContent=posters[path+hit].url?T('Leer','Read'):T('Próximamente','Coming soon');
+  return
+ }
  if(playing){
   sheet.href=playing.href;
   $('over').textContent=playing.code+'  /  '+exhibits[playing.code][playing.index].caption;
@@ -643,6 +645,8 @@ window.onkeydown=e=>{
  if(!panel.open&&!out.open&&e.key==='Escape'){if(wideFilm)enlarge(false);else stopFilm();return}
  if(wideFilm||panel.open||out.open||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
+ const book=world.where()+world.aim();
+ if(books[book]&&['pageup','pagedown'].includes(k)){e.preventDefault();readBook(book,k==='pageup'?-1:1);return}
  if(['arrowup','arrowdown','arrowleft','arrowright','a','d','w','s','q','z','pageup','pagedown'].includes(k)){held.add(k);e.preventDefault();return}
  if(e.repeat)return;
  if(k==='m')map();else if(k==='n')notes(active);else if(k==='home')center();else if(k==='e')action();else if(/^[0-9]$/.test(k))jump(+k)
@@ -658,7 +662,10 @@ cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy
 cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=drag.m<7,pet=drag.pet;drag=null;
  if(click&&pet)return mota.play();
  if(click)mota.interrupt();
- if(click)action(world.aim(e.clientX/innerWidth,e.clientY/innerHeight))};
+ if(click){const x=e.clientX/innerWidth,y=e.clientY/innerHeight,h=world.aim(x,y),code=world.where()+h;
+  if(books[code])return readBook(code,world.pageArrow(h,x,y));
+  action(h)
+ }};
 cv.onpointercancel=()=>drag=null;
 cv.onwheel=e=>{e.preventDefault();fly(-Math.sign(e.deltaY),0,0,0,.13)};
 window.onresize=world.invalidate;

@@ -39,7 +39,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
  }
  function offer(source,proof,returning=false){
   const fromCat=source==='mota';
-  const name=fromCat?'Mota':T('Muestra 777','Exhibit 777');
+  const name=fromCat?'Sófocles Discépolo':T('Muestra 777','Exhibit 777');
   open(name+'   /   Under Tango Coin',fromCat?T('«Está bien, ya que sos tan insistente te voy a dar una moneda.»','“All right, since you’re so persistent, I’ll give you a coin.”'):T('¡Felicitaciones! Ganaste una moneda de este universo.','Congratulations! You won a coin from this universe.'));
   panel.classList.add('award');
   const disc=coin(()=>claim(false)),area=add('div','',content,'coinActions');
@@ -97,7 +97,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
   else label.textContent=T('Tocá la moneda para recogerla.','Tap the coin to collect it.')
  }
  async function profile(){
-  open(T('111   /   Mi perfil','111   /   My profile'),T('Mis logros','My achievements'));
+  open('111',T('Tus logros','Your achievements'));
   const box=add('div','',content,'profile360');
   const message=add('p',T('Buscando tus monedas…','Looking for your coins…'),box);
   const explore=()=>btn(T('Seguir explorando','Keep exploring'),close,box,'gold');
@@ -123,8 +123,8 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
     return
    }
    const count=data.coins.length;
-   content.querySelector('h1').textContent=data.name||T('Mi perfil','My profile');
-   message.textContent=T('Logros desbloqueados','Unlocked achievements');
+   content.querySelector('h1').textContent=T('Tus logros','Your achievements');
+   message.textContent=data.name||'';
    message.className='achievementLabel';
    add('strong',count+' Under Tango Coin'+(count===1?'':'s'),box,'coinTotal');
    if(!count)add('p',T('Tu colección está vacía. Cuando reclames tu primera moneda, vas a encontrarla acá.','Your collection is empty. Your first coin will appear here once you claim it.'),box);
@@ -134,8 +134,8 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
     add('span','Ø',row,'miniCoin').setAttribute('aria-hidden','true');
     const copy=add('div','',row);
     const cat=coin.source==='mota';
-    add('strong',cat?'Mota':T('Muestra 777','Exhibit 777'),copy);
-    add('span',cat?T('Le hiciste 17 caricias.','You petted Mota 17 times.'):T('Descubriste la moneda en la sala 77.','You found the coin in room 77.'),copy);
+    add('strong',cat?'Sófocles Discépolo':T('Muestra 777','Exhibit 777'),copy);
+    add('span',cat?T('Le hiciste 17 caricias al gato que cuida la biblioteca.','You petted the cat who guards the library 17 times.'):T('Descubriste la moneda en la sala 77.','You found the coin in room 77.'),copy);
     const date=new Date(coin.earnedAt);
     if(Number.isFinite(+date))add('time',date.toLocaleDateString(en?'en':'es-AR',{day:'numeric',month:'short',year:'numeric'}),copy).dateTime=date.toISOString()
    }

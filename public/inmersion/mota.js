@@ -72,9 +72,9 @@ function createMota(view,world,en,reduced,reward=()=>{}){
  speech.id='motaSpeech';speech.setAttribute('role','status');speech.hidden=true;
  view.after(speech);
  const canvas=document.createElement('canvas');
- canvas.id='mota';canvas.width=640;canvas.height=820;canvas.hidden=true;
+ canvas.id='mota';canvas.style.filter='brightness(.73)';canvas.width=640;canvas.height=820;canvas.hidden=true;
  canvas.tabIndex=0;canvas.setAttribute('role','button');
- canvas.setAttribute('aria-label',en?'Play with Mota':'Jugar con Mota');
+ canvas.setAttribute('aria-label',en?'Play with Sófocles Discépolo':'Jugar con Sófocles Discépolo');
  view.after(canvas);
  const g=canvas.getContext('2d'),{sin,cos,PI,min,max}=Math;
  const rand=Math.random,clamp=x=>min(1,max(0,x));

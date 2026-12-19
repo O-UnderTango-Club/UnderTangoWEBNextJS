@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['814','111','113','114','115'];
+const expanded360=['814','111','113','114','115','148'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||expanded360.includes(code))
 }
@@ -401,10 +401,21 @@ function createWorld(cv,describe,en,forceCPU=false){
  function plaque(target,i){
   const path=target.code;
   art('label'+i,768,300,(g,w,h)=>{
-  const color=hue(i),address=path+i;
+  const address=path+i,color=address==='1481'?'#f5ce78':hue(i);
   g.fillStyle='#020b19e8';g.fillRect(0,0,w,h);
   for(let y of [5,h-6]){g.fillStyle=color;g.fillRect(0,y,w,2)}
 
+  if(address==='1481'){
+   title(g,address,384,95,92,460,color);
+   title(g,'Justicia de frente',384,164,57,600,'#fff0c6');
+   title(g,en?'SHORT FILM · OFFICIAL SELECTION':'CORTOMETRAJE · SELECCIÓN OFICIAL',384,219,26,650,color,'system-ui');
+   title(g,'FESTIVAL MULTIVERSOS 2026',384,269,32,650,color);return
+  }
+  if(address==='148'){
+   title(g,address,384,118,120,670,color);
+   title(g,'Øid Mortales',384,202,66,710,'#fff0d4');
+   title(g,'La gauchesca futurista',384,263,40,680,'#fff0d4');return
+  }
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
   title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='112'?(en?'POETRY':'POEMARIO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
@@ -441,7 +452,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   return [...edge(right,portrait?360:640),...edge(down,portrait?640:360),0,0,1,0,...o]
  }
  function poster(target,i){
-  const code=target.code+i,work=exhibits[code],ink=hue(i);
+  const code=target.code+i,work=exhibits[code],ink=code==='1481'?'#f3ca73':hue(i);
   const film=work?.film;
   if(film&&!covers.has(film)){
    const image=new Image();covers.set(film,null);
@@ -453,7 +464,7 @@ function createWorld(cv,describe,en,forceCPU=false){
      for(const n of order)if(exhibits[room.code+n]?.film===film)refresh(room,n)
     }
    };
-   image.src='https://i.ytimg.com/vi/'+film+'/hqdefault.jpg'
+   image.src=code==='1481'?'/images/multiversos/justicia-de-frente.png':'https://i.ytimg.com/vi/'+film+'/hqdefault.jpg'
   }
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
@@ -499,7 +510,11 @@ function createWorld(cv,describe,en,forceCPU=false){
    const frame=filmArea(portrait);
    title(g,code,384,portrait?137:178,portrait?68:89,420,ink);
    const cover=covers.get(film);
-   if(cover){
+   if(cover&&code==='1481'){
+    g.fillStyle='#090d19';g.fillRect(...frame);
+    const h=frame[2]*cover.height/cover.width;
+    g.drawImage(cover,frame[0],frame[1]+(frame[3]-h)/2,frame[2],h)
+   }else if(cover){
     const cropH=cover.height*.75;
     const cropW=portrait?cropH*9/16:cover.width;
     g.drawImage(cover,(cover.width-cropW)/2,(cover.height-cropH)/2,cropW,cropH,...frame)
@@ -510,6 +525,24 @@ function createWorld(cv,describe,en,forceCPU=false){
     title(g,'Ø',384,470,149,244,ink)
    }
    g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(...frame);
+   if(code==='1481'){
+    for(const side of [-1,1]){
+     g.save();g.translate(384,0);g.scale(side,1);
+     g.strokeStyle='#daa44c';g.lineWidth=3;
+     g.beginPath();g.moveTo(177,719);g.bezierCurveTo(325,560,325,365,193,222);g.stroke();
+     for(let n=1;n<15;n++){
+      const t=n/15,x=177+16*t+420*t*(1-t),y=719-497*t;
+      for(const sign of [-1,1]){
+       g.save();g.translate(x,y);g.rotate(Math.atan((436-840*t)/497)+sign*.68);
+       g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-16,-20,0,-43);g.quadraticCurveTo(13,-23,0,0);
+       g.fillStyle=sign===1?'#ffda83':'#ce9645';g.fill();g.restore()
+      }
+     }
+     g.restore()
+    }
+    title(g,'Justicia de frente',384,805,47,630,ink);
+    title(g,en?'OFFICIAL SELECTION · MULTIVERSOS 2026':'SELECCIÓN OFICIAL · MULTIVERSOS 2026',384,851,26,660,ink,'system-ui');return
+   }
    const caption=work?.title||describe(code);
    const lines=[''];
    for(const word of caption.split(' ')){

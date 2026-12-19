@@ -297,7 +297,7 @@ const read=vm.runInNewContext(ui.slice(ui.indexOf('function readBook('),ui.index
 read('1116');assert(book.warning&&!book.open);
 read('1116',1);assert.equal(book.number,1);
 read('1116');assert(book.open);
-read('1116',1);assert.equal(book.number,2);assert.equal(focused,2);
+read('1116',1);assert.equal(book.number,2);assert.equal(focused,0);
 const gallery=arrange([shows,shows,shows,shows,shows,...['8141','8148','8140','8149','8152'].map(address=>({...shows,address}))]);
 assert.equal(gallery['814'],undefined);
 assert.equal(gallery['815'][0].slug,'shows');
@@ -401,8 +401,8 @@ const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:10000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,78);
-assert(starts.has('814'));
+assert.equal(starts.size,79);
+assert(starts.has('814'));assert(starts.has('148'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
  ...routes,
@@ -429,4 +429,4 @@ assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 547 displays, 78 rooms including 111, 113, 114, 115 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 554 displays, 79 rooms including 111, 113, 114, 115, 148 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

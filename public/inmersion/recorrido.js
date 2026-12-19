@@ -16,7 +16,7 @@ const names=T(['Órganon','Obras','Figurativo','Leyes','Tiempo','Libre albedrío
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
 const personal=T(['Diez dimensiones','Escritos','Cuadros','Ensayos','Cine','Teatro','Música','','Cruces con otros'],['Ten dimensions','Writings','Paintings','Essays','Film','Theatre','Music','','Collaborations']);
 const music='https://www.youtube.com/@undertangomusic';
-const places={'116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','112':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
@@ -25,6 +25,8 @@ const books={
  '1145':'Tanguedia Nº 2 · La película','1156':'Tanguedia Nº 1 · Me han robado el corazón','1151':'Conversación en el subsuelo'
 };
 const exhibits=Object.create(null);
+exhibits['1481']=[{slug:'obra-6',film:'/multiversos/justicia-de-frente.mp4',orientation:'portrait',caption:'Justicia de frente',title:T('Cortometraje · Selección oficial del Festival Multiversos 2026','Short film · Official selection at Festival Multiversos 2026')}];
+exhibits['1484']=[{slug:'oid-capitulo-1',film:'c8xihWA_0L0',caption:T('Øid Mortales · Capítulo 1','Øid Mortales · Chapter 1'),title:'La gauchesca futurista'}];
 exhibits['861']=[{slug:'olhos',film:'jKjgHl4xL0A',caption:'Olhos Coloridos',title:T('En vivo con João Aruk','Live with João Aruk')}];
 const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
 const filmNames={
@@ -33,7 +35,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['116','117','861','866','111','112','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['148','1481','1484','116','117','861','866','111','112','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  const slots=Object.create(null);
  const attach=(code,x)=>{
@@ -186,6 +188,20 @@ function bindPlayer(p,frame){
   p.visible=entries.at(-1).intersectionRatio
  },{threshold:[0,.01,.05,.1,.15,.2,.25,.35,.5,.51,.75,1]});
  p.observer.observe(p.screen);
+ if(frame.tagName==='VIDEO'){
+  p.ready=true;p.level=100;
+  p.player={
+   getVolume:()=>frame.volume*100,setVolume:v=>{frame.volume=Math.min(1,Math.max(0,v/100))},
+   isMuted:()=>frame.muted,getPlayerState:()=>frame.paused?2:1,
+   pauseVideo:()=>frame.pause(),playVideo:()=>frame.play().catch(()=>{p.start=false}),
+   destroy(){frame.pause();frame.removeAttribute('src');frame.load()}
+  };
+  frame.onplay=()=>{p.start=p.suspended=false;p.playing=true};
+  frame.onpause=()=>{p.playing=false};
+  frame.onended=()=>{p.suspended=p.playing=false};
+  if(p.start){p.start=false;p.player.playVideo()}
+  return
+ }
  youtube().then(YT=>{
   if(!frame.isConnected)return;
   p.player=new YT.Player(frame,{events:{
@@ -260,19 +276,29 @@ function startFilm(code,index,autoplay){
  host.className=portrait?'projection portrait':'projection';host.dataset.wall=code;
  host.setAttribute('aria-label',item.caption);cv.after(host);
  const screen=add('div','',host,'screen');
- const frame=add('iframe','',screen);
+ const local=item.film.startsWith('/');
+ const frame=add(local?'video':'iframe','',screen);
+ if(local){
+  frame.title=item.caption;frame.controls=true;frame.playsInline=true;
+  frame.style.cssText='display:block;width:100%;height:100%;object-fit:contain';
+  frame.src=item.film
+ }else{
  frame.title=item.caption;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
  frame.src='https://www.youtube.com/embed/'+item.film+'?playsinline=1&enablejsapi=1&rel=0&origin='+encodeURIComponent(location.origin);
+ }
  const programme=add('div','',host,'programme');
  add('small',T('Muestra ','Exhibit ')+code+'   /   '+describe(code.slice(0,-1)),programme);
  add('h1',item.caption,programme);
  const box=add('section','',programme,'display');
  const youtube=add('a',T('Ver en YouTube ↗','Watch on YouTube ↗'),box);
- youtube.href='https://www.youtube.com/watch?v='+item.film;youtube.target='_blank';youtube.rel='noopener noreferrer';
+ if(local)youtube.textContent=T('Abrir corto ↗','Open film ↗');
+ youtube.href=local?item.film:'https://www.youtube.com/watch?v='+item.film;youtube.target='_blank';youtube.rel='noopener noreferrer';
  if(item.title!==item.caption)add('p',item.title,box);
  const a=add('a',T('Ficha de la obra ↗','Project details ↗'),box,'gold');
- if(code==='861'){a.textContent='UnderTango Music ↗';a.href=music}
+ if(code==='1484'){a.textContent='Øid Mortales ↗';a.href='https://www.youtube.com/@gauchescafuturista'}
+ else if(code==='1481'){a.textContent=T('Afiche del festival ↗','Festival poster ↗');a.href='/images/multiversos/justicia-de-frente.png'}
+ else if(code==='861'){a.textContent='UnderTango Music ↗';a.href=music}
  else a.href=publicMap+'&project='+encodeURIComponent(item.slug);
  a.target='_blank';a.rel='noopener noreferrer';
  if(entries.length>1)btn(T('Siguiente obra','Next work')+' · '+(index+1)+' / '+entries.length,()=>{
@@ -365,6 +391,10 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
 }]));
 posters['116']={title:places['116'],intro:T('Ópera y ballet inspirados en la leyenda de las cataratas.','An opera and ballet inspired by the legend of the falls.')};
 posters['866']={title:places['866'],intro:T('Escuchá los álbumes de UnderTango Music en YouTube.','Explore the albums of UnderTango Music on YouTube.'),link:true};
+for(const code of ['1481','1484']){
+ const item=exhibits[code][0];
+ posters[code]={title:item.caption,film:item.film,portrait:isPortrait(item)}
+}
 posters['861']={title:'Olhos Coloridos',film:'jKjgHl4xL0A'};
 world.setExhibits(posters);
 function readBook(code,delta=0){
@@ -376,7 +406,7 @@ function readBook(code,delta=0){
   else book.open=true;
   world.repaintBook(code)
  }
- stop();world.focusBook(+code.at(-1));if(book.open)book.cover();
+ if(book.open)book.cover();
  $('hint').style.opacity=0;last='';cv.focus()
 }
 const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
@@ -656,7 +686,7 @@ function hud(){
   return
  }
  if(playing){
-  sheet.textContent=playing.code==='861'?'UnderTango Music ↗':T('Ficha ↗','Details ↗');
+  sheet.textContent=playing.code==='1481'?T('Afiche ↗','Poster ↗'):playing.code==='1484'?'Øid Mortales ↗':playing.code==='861'?'UnderTango Music ↗':T('Ficha ↗','Details ↗');
   sheet.title=sheet.textContent;sheet.href=playing.href;
   $('over').textContent=playing.code+'  /  '+exhibits[playing.code][playing.index].caption;
   $('enter').textContent=T('⛶  Ampliar','⛶  Enlarge');

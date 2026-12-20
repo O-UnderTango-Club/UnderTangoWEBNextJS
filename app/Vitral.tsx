@@ -34,7 +34,7 @@ const copy={
 
 function stopTracks(stream:MediaStream){stream.getTracks().forEach(track=>track.stop())}
 
-export default function Vitral({lang}:{lang:Language}){
+function OriginalVitral({lang}:{lang:Language}){
   const t=copy[lang];
   const canvas=useRef<HTMLCanvasElement>(null);
   const song=useRef<HTMLAudioElement>(null);
@@ -190,4 +190,112 @@ export default function Vitral({lang}:{lang:Language}){
       <div role="status">{message}</div>
     </figcaption>
   </figure>;
+}
+
+const labels = {
+ es:["Tocá el video para crear destellos.","Activar música","Silenciar música"],
+ en:["Tap the video to create sparks.","Play music","Mute music"],
+ pt:["Toque no vídeo para criar flashes de luz.","Ativar música","Silenciar música"]
+};
+
+function spark(e:MouseEvent<HTMLButtonElement>){
+ const target=e.currentTarget;
+ const rect=target.getBoundingClientRect();
+ const x=e.detail?e.clientX-rect.left:rect.width/2;
+ const y=e.detail?e.clientY-rect.top:rect.height/2;
+ const calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ for(let i=0;i<(calm?1:13);i++){
+  const el=document.createElement("span");
+  const angle=Math.PI*i/6;
+  const color=["#98ffda","#ffd07e","#a5dfff"][i%3];
+  el.style.cssText=`position:absolute;pointer-events:none;left:${x}px;top:${y}px;width:${i?5:32}px;aspect-ratio:1;border-radius:50%;border:1px solid ${color};background:${i?color:"transparent"};box-shadow:0 0 14px ${color}`;
+  target.appendChild(el);
+  const distance=i?35+Math.random()*65:0;
+  el.animate([{transform:"translate(-50%,-50%)",opacity:1},
+   {transform:`translate(-50%,-50%) translate(${distance*Math.cos(angle)}px,${distance*Math.sin(angle)}px) scale(${calm?1:i?0.25:5})`,opacity:0}],
+   {duration:calm?220:700,easing:"ease-out"}).finished.then(()=>el.remove(),()=>el.remove());
+ }
+}
+
+
+type Movie = {
+ mute():void; unMute():void; playVideo():void; destroy():void;
+ setVolume(value:number):void;
+};
+type Youtube = {Player:new (el:HTMLElement,options:object)=>Movie};
+
+export default function Vitral({lang}:{lang:Language}){
+ const host=useRef<HTMLDivElement>(null);
+ const player=useRef<Movie|null>(null);
+ const [sound,setSound]=useState(false);
+ const [ready,setReady]=useState(false);
+ const [failed,setFailed]=useState(false);
+ const t=labels[lang];
+ useEffect(()=>{
+  const box=host.current;
+  if(!box||failed)return;
+  const url="https://www.youtube.com/iframe_api";
+  if(!document.querySelector('script[src="'+url+'"]')){
+   const script=document.createElement("script");
+   script.src=url;
+   document.head.appendChild(script);
+  }
+  let active=true;
+  const timeout=window.setTimeout(()=>setFailed(true),15000);
+  const timer=window.setInterval(()=>{
+   const api=(window as Window & {YT?:Youtube}).YT;
+   if(!api?.Player)return;
+   window.clearInterval(timer);
+   const id="j_TctP8x9-g";
+   const el=document.createElement("div");
+   box.replaceChildren(el);
+   player.current=new api.Player(el,{
+    videoId:id,width:"100%",height:"100%",
+    playerVars:{controls:0,disablekb:1,playsinline:1,loop:1,playlist:id,rel:0,origin:location.origin},
+    events:{
+     onReady:({target}:{target:Movie})=>{
+      if(!active)return;
+      const frame=box.querySelector("iframe");
+      if(frame){frame.tabIndex=-1;frame.title="Vitral XV · Entre surcos"}
+      target.mute();
+      target.playVideo();
+     },
+     onStateChange:({data,target}:{data:number;target:Movie})=>{
+      if(!active)return;
+      if(data===1){window.clearTimeout(timeout);setReady(true)}
+      if(data===0)target.playVideo();
+     },
+     onAutoplayBlocked:()=>{if(active)setFailed(true)},
+     onError:()=>{if(active)setFailed(true)}
+    }
+   });
+  },100);
+  return ()=>{
+   active=false;
+   window.clearInterval(timer);
+   window.clearTimeout(timeout);
+   player.current?.destroy();
+   player.current=null;
+  };
+ },[failed]);
+ if(failed)return <OriginalVitral lang={lang}/>;
+ function toggle(){
+  const p=player.current;
+  if(!p)return;
+  if(sound)p.mute();
+  else{p.setVolume(100);p.unMute();p.playVideo()}
+  setSound(!sound);
+ }
+ return <figure className={s.instrument} aria-label="Vitral XV · Entre surcos">
+  <div className={s.glass} style={{overflow:"hidden",mixBlendMode:"normal"}}>
+   <div ref={host} style={{position:"absolute",inset:0,pointerEvents:"none"}}/>
+   {!ready&&<img src="/multiversos/vitral-xv.webp" alt={copy[lang].alt}/>}
+   <button type="button" aria-label={t[0]} className={s.key}
+    style={{inset:0,width:"100%",height:"100%"}} onClick={spark}/>
+  </div>
+  <figcaption className={s.caption}>
+   <div className={s.hint}>{t[0]}</div>
+   <div className={s.controls}><button type="button" disabled={!ready} aria-pressed={sound} onClick={toggle}>{t[sound?2:1]}</button></div>
+  </figcaption>
+ </figure>;
 }

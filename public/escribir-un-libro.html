@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tu primer capítulo · Ø UnderTango</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#171321;--ink:#fff9ee;--muted:#d1c8df;--accent:#ffc370;--border:#ffffff28}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 88% 7%,#40283d 0,transparent 46%),var(--bg);font:16px/1.5 system-ui,sans-serif;min-height:100vh}
+main{max-width:720px;margin:auto;padding:28px 20px 64px}header{font-size:12px;color:var(--muted);letter-spacing:2px;display:flex;justify-content:space-between;align-items:center}header strong{color:var(--accent)}h1{font:italic clamp(36px,7vw,58px)/1.05 Georgia,serif;letter-spacing:-1.4px;margin:22px 0 12px}h2{font:29px/1.2 Georgia,serif;margin:8px 0 12px}h3{font:22px Georgia,serif;margin:12px 0}p{margin:10px 0;color:var(--muted)}.progress{display:flex;gap:5px;margin:24px 0 12px}.progress span{height:5px;background:#ffffff18;border-radius:5px;flex:1}.progress span.done{background:var(--accent)}.phase{color:var(--accent);font-size:13px;font-weight:700}.card{margin-top:12px;padding:22px;background:#272137;border:1px solid var(--border);border-radius:20px;box-shadow:0 10px 48px #08060d25}.quote{padding:14px 18px;background:#ffffff09;border-left:3px solid var(--accent);font:italic 20px/1.45 Georgia;margin:16px 0;color:#fff5e1}.options{display:grid;gap:9px;margin:15px 0}.option{text-align:left;border:1px solid var(--border);background:#ffffff07;border-radius:12px;padding:11px 13px;color:inherit;font:inherit;cursor:pointer}.option[aria-pressed=true]{background:#ffc37018;border-color:var(--accent);color:var(--accent)}label{display:block;margin:14px 0 6px;font-size:14px;color:var(--ink);font-weight:600}textarea,input{display:block;width:100%;border:1px solid var(--border);border-radius:12px;padding:13px;background:#181522;color:var(--ink);font:16px/1.5 system-ui;outline:none}textarea{resize:vertical;min-height:108px}textarea:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.hint{font-size:13px;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 0}button,a.action{border:1px solid var(--border);background:#ffffff08;color:var(--ink);border-radius:26px;padding:12px 18px;font:600 15px system-ui;cursor:pointer;text-decoration:none;touch-action:manipulation}button.primary{background:var(--accent);color:#221725;border-color:transparent;flex:1}button:disabled{opacity:.6;cursor:wait}footer{margin-top:28px;font-size:12px;color:#bdb2cc}.status{min-height:1.5em;color:var(--accent);font-size:14px;margin-top:10px}#chapter{min-height:320px;background:#fff4dd;color:#30251f;font:18px/1.55 Georgia,serif;border:0;padding:18px}.form{display:grid;gap:0}dialog{max-width:min(480px,94vw);max-height:90dvh;overflow:auto;border:1px solid var(--border);background:#272137;color:var(--ink);padding:24px;border-radius:20px;box-shadow:0 20px 70px #0007}dialog::backdrop{background:#0c081bdc}dialog button{width:100%}dialog .actions{gap:8px}dialog [hidden],[hidden]{display:none!important}.micro{font-size:12px;color:var(--muted);margin:10px 0}.privacy{font-size:12px;color:var(--muted);margin-top:15px} @media(max-width:480px){main{padding:20px 14px 48px}.card{padding:16px}.quote{font-size:18px}header{letter-spacing:1px}}
+</style>
+</head>
+<body><main>
+<header><strong>Ø　UNDERTANGO CLUB</strong><span>Escritura</span></header>
+<h1>El primer capítulo</h1>
+<p>Convertí tu experiencia en una guía práctica para alguien que necesita tu ayuda. En cuatro pasos vas a escribir una primera página de tu libro.</p>
+<div class="progress" id="progress" aria-label="Progreso"><span></span><span></span><span></span><span></span></div>
+<div class="phase" id="phase"></div>
+<section class="card" id="play" aria-labelledby="heading">
+<h2 id="heading"></h2><p id="intro"></p><div class="quote" id="scenario" hidden></div>
+<div id="fields"></div>
+<p class="status" id="status" role="status"></p>
+<div class="actions"><button id="back" type="button" hidden>Volver</button><button id="next" class="primary" type="button">Empezar</button></div>
+</section>
+<section id="result" class="card" hidden>
+<h2>Tu primer borrador</h2><p>Ya tenés una primera página. Podés editarla y guardarla para seguir escribiendo.</p>
+<label for="chapter">Tu texto</label><textarea id="chapter" spellcheck="true" aria-label="Tu primer borrador editable"></textarea>
+<div class="actions"><button id="copy">Copiar texto</button><button id="download">Guardar borrador</button><button id="invite" class="primary">Inscribirme gratis</button></div><p id="copyStatus" class="status" role="status"></p>
+<button id="edit">Volver a las preguntas</button>
+</section>
+<footer>Tu borrador no se envía. Copialo o guardalo antes de cerrar la página. Solo enviamos los datos que elijas compartir mediante el formulario de inscripción.</footer>
+</main>
+<dialog id="dialog"><h2>¿Te gustó esta forma de empezar a escribir tu libro?</h2><p>Inscribite en nuestro programa de aprendizaje acelerado. Por ahora es gratis.</p><button id="join" class="primary">Quiero inscribirme gratis</button>
+<form id="signup" class="form" hidden>
+<label for="name">Nombre</label><input id="name" name="name" required maxlength="100" autocomplete="name">
+<label for="email">Email</label><input id="email" name="email" type="email" required maxlength="254" autocomplete="email">
+<label for="goals">¿Qué querés aprender y qué dificultades querés solucionar?</label><textarea id="goals" name="goals" required maxlength="2000" rows="4"></textarea>
+<div hidden aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+<p class="micro">Usaremos estos datos para contactarte sobre el programa gratuito.</p><button id="send" class="primary" type="submit">Aceptar</button>
+</form><p id="signupStatus" class="status" aria-live="polite"></p><div class="actions"><button id="close">Ver mi capítulo</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const scenarios=[
+  {title:'Gasté en anuncios y no vendí nada',quote:'«Invertí 50 dólares en publicidad, pero no conseguí ninguna venta. No sé qué estoy haciendo mal.»'},
+  {title:'Quiero anunciar por primera vez',quote:'«Tengo un producto que me gustaría vender. Nunca hice publicidad y no sé por dónde comenzar.»'},
+  {title:'Recibo clics, pero nadie compra',quote:'«Mis anuncios reciben visitas, pero cuando llegan a mi página nadie compra. ¿Qué puedo cambiar?»'}
+];
+const state={caseIndex:0,reader:'',q1:'',q2:'',q3:'',explanation:'',action:'',check:'',title:'',principle:''};
+let step=0;
+const steps=[
+ {heading:'Elegí a quién vas a ayudar',intro:'Un libro útil comienza con un lector concreto. Elegí el problema que querés empezar a resolver.',fields:[['reader','¿Quién es esa persona?','Ej. Una emprendedora que vende sus productos por internet.']]},
+ {heading:'Antes de aconsejar, preguntá',intro:'Imaginá que la persona está enfrente tuyo. Escribí tres preguntas que te permitan entender su situación.',fields:[['q1','Primera pregunta','¿Qué necesitás saber sobre su producto?'],['q2','Segunda pregunta','¿Qué necesitás saber sobre sus anuncios?'],['q3','Tercera pregunta','¿Qué necesitás saber sobre lo que sucede después de un clic?']]},
+ {heading:'Transformá tu conocimiento en un ejercicio',intro:'Ahora respondé como si conversaras con ese lector. Proponé una práctica sencilla que pueda realizar y evaluar.',fields:[['explanation','¿Qué le explicarías primero?','Escribí tu consejo en palabras sencillas.'],['action','¿Qué ejercicio concreto le propondrías?','Una actividad breve que pueda hacer hoy.'],['check','¿Cómo sabrá que avanzó?','Una señal observable que pueda revisar.']]},
+ {heading:'Dale forma de capítulo',intro:'Elegí un título y escribí una frase que resuma la idea principal. Tus respuestas se reunirán en un borrador editable.',fields:[['title','Título del capítulo','Ej. Antes de cambiar tu anuncio, hacé las preguntas correctas.'],['principle','La idea que querés que recuerde tu lector','En una o dos oraciones.']]}
+];
+function textEl(tag,text,className){let x=document.createElement(tag);x.textContent=text;if(className)x.className=className;return x}
+function render(){
+ $('play').hidden=false;$('result').hidden=true;$('phase').textContent='Paso '+(step+1)+' de 4';[...$('progress').children].forEach((n,i)=>n.classList.toggle('done',i<=step));
+ const s=steps[step];$('heading').textContent=s.heading;$('intro').textContent=s.intro;$('status').textContent='';$('scenario').hidden=step===0;$('scenario').textContent=scenarios[state.caseIndex].quote;$('fields').replaceChildren();
+ if(step===0){const options=document.createElement('div');options.className='options';scenarios.forEach((v,i)=>{const b=textEl('button',v.title,'option');b.type='button';b.setAttribute('aria-pressed',i===state.caseIndex);b.onclick=()=>{state.caseIndex=i;[...options.children].forEach((n,j)=>n.setAttribute('aria-pressed',j===i))};options.append(b)});$('fields').append(options)}
+ for(const [key,label,hint] of s.fields){let l=textEl('label',label);l.htmlFor=key;let input=document.createElement(key==='title'?'input':'textarea');input.id=key;input.value=state[key];input.placeholder=hint;input.maxLength=key==='title'?160:2000;input.rows=3;input.addEventListener('input',()=>{state[key]=input.value});$('fields').append(l,input)}
+ $('next').textContent=step===3?'Crear mi capítulo':'Continuar';$('back').hidden=step===0;
+}
+function buildChapter(){
+ const q=[state.q1,state.q2,state.q3].map((x,i)=>(i+1)+'. '+x.trim()).join('\n');
+ return state.title.trim()+'\n\n'+state.principle.trim()+'\n\nEL CASO\n'+scenarios[state.caseIndex].quote+'\nLector: '+state.reader.trim()+'\n\nLAS PREGUNTAS\n'+q+'\n\nLA EXPLICACIÓN\n'+state.explanation.trim()+'\n\nTU EJERCICIO\n'+state.action.trim()+'\n\nCÓMO SABER SI AVANZASTE\n'+state.check.trim();
+}
+function openInvite(){ $('join').hidden=false;$('signup').hidden=true;$('signupStatus').textContent='';if(!$('dialog').open)$('dialog').showModal()}
+function finished(){ $('chapter').value=buildChapter();$('play').hidden=true;$('result').hidden=false;$('phase').textContent='¡Desafío completo!';openInvite()}
+$('next').onclick=()=>{let missing=steps[step].fields.find(([key])=>!state[key].trim());if(missing){$('status').textContent='Completá esta respuesta para continuar.';$(missing[0]).focus();return}if(step===3){finished();return}step++;render();$('heading').scrollIntoView({behavior:'smooth',block:'start'})};
+$('back').onclick=()=>{if(step>0){step--;render()}};$('edit').onclick=()=>{step=3;render()};$('invite').onclick=openInvite;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('chapter').value);$('copyStatus').textContent='Texto copiado.'}catch{ $('chapter').focus();$('chapter').select();$('copyStatus').textContent='Seleccionamos el texto para que puedas copiarlo.'}};
+$('download').onclick=()=>{const blob=new Blob([$('chapter').value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mi-primer-capitulo.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('join').onclick=()=>{$('join').hidden=true;$('signup').hidden=false;$('name').focus()};$('close').onclick=()=>$('dialog').close();
+let sending=false;$('signup').onsubmit=async e=>{e.preventDefault();if(sending)return;sending=true;$('send').disabled=true;$('send').textContent='Enviando…';$('signupStatus').textContent='';const data=Object.fromEntries(new FormData($('signup')));data.style='Escritura';try{const response=await fetch('/api/ritmo-inscripcion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const r=await response.json();if(!response.ok||r.ok!==true)throw Error(r.error||'No pudimos confirmar el envío.');$('signup').reset();$('signup').hidden=true;$('signupStatus').textContent='¡Gracias! Recibimos tu inscripción. Pronto nos pondremos en contacto con vos.'}catch(err){$('signupStatus').textContent=err.message||'No pudimos enviar la inscripción. Probá nuevamente.'}finally{sending=false;$('send').disabled=false;$('send').textContent='Aceptar'}};
+render();
+</script></body></html>

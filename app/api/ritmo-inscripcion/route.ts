@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     if (!name || name.length > 100 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || email.length > 254 ||
         !goals || goals.length > 2000 || data.website)
       return fail("Revisá tu nombre, correo y mensaje.");
-    const style = data.style === "Bachata" ? "Bachata" : "Salsa";
+    const style = data.style === "Escritura" ? "Escritura" : data.style === "Bachata" ? "Bachata" : "Salsa";
     const response = await fetch(url, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, email, goals, style }),

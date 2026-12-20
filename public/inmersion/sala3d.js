@@ -469,6 +469,19 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
+   if(code==='732'){
+    const gold='#ffd693',blue='#93e7ef';
+    g.strokeStyle='#8bd9eb77';g.lineWidth=2;g.strokeRect(72,75,624,742);
+    title(g,'Ø  360',384,193,82,530,gold);
+    title(g,en?'PENDING TASKS':'PENDIENTES',384,274,47,550,blue,'system-ui');
+    for(let n=0;n<3;n++){
+     const y=390+n*98;
+     g.strokeStyle=n===0?gold:blue;g.lineWidth=4;g.strokeRect(184,y-26,38,38);
+     g.beginPath();g.moveTo(260,y-7);g.lineTo(585-n*47,y-7);g.stroke();
+     if(n===0){g.beginPath();g.moveTo(188,y-13);g.lineTo(201,y);g.lineTo(232,y-38);g.stroke()}
+    }
+    title(g,en?'OPEN PANEL':'ABRIR PANEL',384,748,34,530,gold,'system-ui');return
+   }
    if(code==='117')return;
    if(work?.intro&&!work.open){
     const warning=work.warning;

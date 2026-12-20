@@ -825,6 +825,10 @@ function createWorld(cv,describe,en,forceCPU=false){
   pos.x=distance*sin(pos.yaw);pos.z=distance*cos(pos.yaw);pos.y=1.92;
   dirty=true
  }
+ // Only the number on the 1111 plaque. The title, cover and page arrows stay independent.
+ function dummyNumber(x,y){
+  return path==='111' && aim(x,y)===1 && aim(x,y,'digits')===true
+ }
  function pageArrow(i,x,y){return aim(x,y,i)}
  function aim(x=.5,y=.5,arrow=0){
   const [fx,fy]=fields(),{yaw,pitch}=pos;
@@ -839,6 +843,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    const t=(z-d)/dd;
    if(t<0||t>=best||u+du*t<l-.001||u+du*t>r+.001)continue;
    if(arrow){
+    if(arrow==='digits'){
+     const q=(R-.025-d)/dd,height=altitude+vy*q;
+     return hit===1&&q>0&&abs(u+du*q)<=.58&&height>=4.55&&height<=5.04
+    }
     if(hit!==arrow)continue;
     const q=(R+.11-d)/dd,offset=u+q*du,height=altitude+vy*q;
     return height>1.35&&height<2.5&&abs(offset)>1.23&&abs(offset)<1.7?Math.sign(offset):0
@@ -1061,6 +1069,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,pan,repaintBook,focusBook,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

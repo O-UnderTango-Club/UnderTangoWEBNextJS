@@ -47,6 +47,12 @@ for(const [width,height] of [[1440,900],[390,844]]){
   }
   assert.deepEqual(previews(),['11','22','33','44','55','66','77','88']);
   scene.go('111');scene.focusBook(1);
+  scene.go('111');scene.face(1);
+  for(const [y,want] of [[4.78,true],[4.26,false],[2,false]]){
+   const p=scene.screenPoint(0,y,-5.975,width,height);
+   assert.equal(scene.dummyNumber(p.x/width,p.y/height),want,'1111 at height '+y);
+  }
+  scene.focusBook(1);
   const beforePan={...scene.pos};
   scene.pan(.3,.4);
   assert.equal(scene.pos.y,beforePan.y+.4);

@@ -1,5 +1,5 @@
 "use strict";
-function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
+function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}){
  const pending='ut360-award';
  let taps=[];
  async function send(op,ticket){
@@ -99,6 +99,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
  async function profile(){
   open('111',T('Tus logros','Your achievements'));
   const box=add('div','',content,'profile360');
+  encounter?.profile(box);
   const message=add('p',T('Buscando tus monedas…','Looking for your coins…'),box);
   const explore=()=>btn(T('Seguir explorando','Keep exploring'),close,box,'gold');
   try{
@@ -127,7 +128,7 @@ function createCoins({world,panel,content,open,close,btn,add,T,en,pet}){
    message.textContent=data.name||'';
    message.className='achievementLabel';
    add('strong',count+' Under Tango Coin'+(count===1?'':'s'),box,'coinTotal');
-   if(!count)add('p',T('Tu colección está vacía. Cuando reclames tu primera moneda, vas a encontrarla acá.','Your collection is empty. Your first coin will appear here once you claim it.'),box);
+   if(!count&&!box.querySelector("p span"))add('p',T('Tu colección está vacía. Cuando reclames tu primera moneda, vas a encontrarla acá.','Your collection is empty. Your first coin will appear here once you claim it.'),box);
    const list=add('ul','',box,'coinList');
    for(const coin of data.coins){
     const row=add('li','',list);

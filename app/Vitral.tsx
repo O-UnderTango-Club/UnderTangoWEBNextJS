@@ -238,6 +238,21 @@ function hideCaptions(p:Movie){
 
 type Youtube = {Player:new (el:HTMLElement,options:object)=>Movie};
 
+function MusicNote({active,label,disabled=false,onClick}:{
+ active:boolean;label:string;disabled?:boolean;onClick:()=>void
+}){
+ return <button type="button" aria-label={label} aria-pressed={active}
+  disabled={disabled} onClick={onClick}
+  style={{display:"inline-grid",placeItems:"center",width:44,height:44,padding:0,
+   border:0,background:"transparent",borderRadius:"50%",cursor:disabled?"default":"pointer",
+   color:active?"var(--mint)":"#adc4bb",opacity:disabled ? 0.35 : active ? 1 : 0.78,
+   transition:"color .2s, opacity .2s"}}>
+  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+   <path d="M13 2h1c.6 2.4 2.2 3.3 4 4.6 2.5 1.8 3 4.6 1.5 7.1-.4-3-2.9-4.4-5-5.1V17c0 2.7-2.9 5-6.1 5-2.4 0-4.2-1.3-4.2-3.3 0-2.7 3-4.9 6.2-4.9.8 0 1.4.1 2.1.4V2Z"/>
+  </svg>
+ </button>;
+}
+
 export default function Vitral({lang}:{lang:Language}){
  const host=useRef<HTMLDivElement>(null);
  const player=useRef<Movie|null>(null);
@@ -312,8 +327,7 @@ export default function Vitral({lang}:{lang:Language}){
     style={{inset:0,width:"100%",height:"100%"}} onClick={spark}/>
   </div>
   <figcaption className={s.caption}>
-   <div className={s.hint}>{t[0]}</div>
-   <div className={s.controls}><button type="button" disabled={!ready} aria-pressed={sound} onClick={toggle}>{t[sound?2:1]}</button></div>
+   <MusicNote active={sound} disabled={!ready} label={t[sound?2:1]} onClick={toggle}/>
   </figcaption>
  </figure>;
 }

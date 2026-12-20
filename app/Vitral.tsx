@@ -219,9 +219,23 @@ function spark(e:MouseEvent<HTMLButtonElement>){
 
 
 type Movie = {
+ unloadModule?:(name:string)=>void;
+ setOption?:(module:string,option:string,value:object)=>void;
+ getOptions?:()=>string[];
  mute():void; unMute():void; playVideo():void; destroy():void;
  setVolume(value:number):void;
 };
+function hideCaptions(p:Movie){
+ // Embedded players can load the viewer's preferred track after playback starts.
+ try{
+  if(!p.getOptions?.()?.includes("captions"))return;
+  p.setOption?.("captions","track",{});
+  p.unloadModule?.("captions");
+ }catch{
+  // Caption support varies by player version. Keep playback independent.
+ }
+}
+
 type Youtube = {Player:new (el:HTMLElement,options:object)=>Movie};
 
 export default function Vitral({lang}:{lang:Language}){
@@ -251,8 +265,11 @@ export default function Vitral({lang}:{lang:Language}){
    box.replaceChildren(el);
    player.current=new api.Player(el,{
     videoId:id,width:"100%",height:"100%",
-    playerVars:{controls:0,disablekb:1,playsinline:1,loop:1,playlist:id,rel:0,origin:location.origin},
+    playerVars:{cc_load_policy:0,controls:0,disablekb:1,playsinline:1,loop:1,playlist:id,rel:0,origin:location.origin},
     events:{
+     onApiChange:({target}:{target:Movie})=>{
+      if(active)hideCaptions(target);
+     },
      onReady:({target}:{target:Movie})=>{
       if(!active)return;
       const frame=box.querySelector("iframe");
@@ -262,7 +279,7 @@ export default function Vitral({lang}:{lang:Language}){
      },
      onStateChange:({data,target}:{data:number;target:Movie})=>{
       if(!active)return;
-      if(data===1){window.clearTimeout(timeout);setReady(true)}
+      if(data===1){window.clearTimeout(timeout);setReady(true);hideCaptions(target)}
       if(data===0)target.playVideo();
      },
      onAutoplayBlocked:()=>{if(active)setFailed(true)},
@@ -284,6 +301,7 @@ export default function Vitral({lang}:{lang:Language}){
   if(!p)return;
   if(sound)p.mute();
   else{p.setVolume(100);p.unMute();p.playVideo()}
+  hideCaptions(p);
   setSound(!sound);
  }
  return <figure className={s.instrument} aria-label="Vitral XV · Entre surcos">

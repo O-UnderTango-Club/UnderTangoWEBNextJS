@@ -218,25 +218,6 @@ function spark(e:MouseEvent<HTMLButtonElement>){
 }
 
 
-type Movie = {
- unloadModule?:(name:string)=>void;
- setOption?:(module:string,option:string,value:object)=>void;
- getOptions?:()=>string[];
- mute():void; unMute():void; playVideo():void; destroy():void;
- setVolume(value:number):void;
-};
-function hideCaptions(p:Movie){
- // Embedded players can load the viewer's preferred track after playback starts.
- try{
-  if(!p.getOptions?.()?.includes("captions"))return;
-  p.setOption?.("captions","track",{});
-  p.unloadModule?.("captions");
- }catch{
-  // Caption support varies by player version. Keep playback independent.
- }
-}
-
-type Youtube = {Player:new (el:HTMLElement,options:object)=>Movie};
 
 function MusicNote({active,label,disabled=false,onClick}:{
  active:boolean;label:string;disabled?:boolean;onClick:()=>void
@@ -254,80 +235,37 @@ function MusicNote({active,label,disabled=false,onClick}:{
 }
 
 export default function Vitral({lang}:{lang:Language}){
- const host=useRef<HTMLDivElement>(null);
- const player=useRef<Movie|null>(null);
+ const player=useRef<HTMLVideoElement>(null);
  const [sound,setSound]=useState(false);
- const [ready,setReady]=useState(false);
  const [failed,setFailed]=useState(false);
  const t=labels[lang];
- useEffect(()=>{
-  const box=host.current;
-  if(!box||failed)return;
-  const url="https://www.youtube.com/iframe_api";
-  if(!document.querySelector('script[src="'+url+'"]')){
-   const script=document.createElement("script");
-   script.src=url;
-   document.head.appendChild(script);
-  }
-  let active=true;
-  const timeout=window.setTimeout(()=>setFailed(true),15000);
-  const timer=window.setInterval(()=>{
-   const api=(window as Window & {YT?:Youtube}).YT;
-   if(!api?.Player)return;
-   window.clearInterval(timer);
-   const id="j_TctP8x9-g";
-   const el=document.createElement("div");
-   box.replaceChildren(el);
-   player.current=new api.Player(el,{
-    videoId:id,width:"100%",height:"100%",
-    playerVars:{cc_load_policy:0,controls:0,disablekb:1,playsinline:1,loop:1,playlist:id,rel:0,origin:location.origin},
-    events:{
-     onApiChange:({target}:{target:Movie})=>{
-      if(active)hideCaptions(target);
-     },
-     onReady:({target}:{target:Movie})=>{
-      if(!active)return;
-      const frame=box.querySelector("iframe");
-      if(frame){frame.tabIndex=-1;frame.title="Vitral XV · Entre surcos"}
-      target.mute();
-      target.playVideo();
-     },
-     onStateChange:({data,target}:{data:number;target:Movie})=>{
-      if(!active)return;
-      if(data===1){window.clearTimeout(timeout);setReady(true);hideCaptions(target)}
-      if(data===0)target.playVideo();
-     },
-     onAutoplayBlocked:()=>{if(active)setFailed(true)},
-     onError:()=>{if(active)setFailed(true)}
-    }
-   });
-  },100);
-  return ()=>{
-   active=false;
-   window.clearInterval(timer);
-   window.clearTimeout(timeout);
-   player.current?.destroy();
-   player.current=null;
-  };
- },[failed]);
  if(failed)return <OriginalVitral lang={lang}/>;
- function toggle(){
-  const p=player.current;
-  if(!p)return;
-  if(sound)p.mute();
-  else{p.setVolume(100);p.unMute();p.playVideo()}
-  hideCaptions(p);
-  setSound(!sound);
+ async function toggle(){
+  const video=player.current;
+  if(!video)return;
+  video.muted=!video.muted;
+  if(video.paused){
+   try{await video.play()}
+   catch{video.muted=true;setFailed(true)}
+  }
  }
  return <figure className={s.instrument} aria-label="Vitral XV · Entre surcos">
   <div className={s.glass} style={{overflow:"hidden",mixBlendMode:"normal"}}>
-   <div ref={host} style={{position:"absolute",inset:0,pointerEvents:"none"}}/>
-   {!ready&&<img src="/multiversos/vitral-xv.webp" alt={copy[lang].alt}/>}
+   <video ref={player} autoPlay muted playsInline loop disablePictureInPicture
+    poster="/multiversos/vitral-xv.webp" src="/multiversos/entre-surcos-48s.mp4"
+    aria-label={copy[lang].alt}
+    style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",pointerEvents:"none"}}
+    onVolumeChange={e=>setSound(!e.currentTarget.muted)}
+    onError={()=>setFailed(true)}/>
    <button type="button" aria-label={t[0]} className={s.key}
-    style={{inset:0,width:"100%",height:"100%"}} onClick={spark}/>
+    style={{inset:0,width:"100%",height:"100%"}} onClick={e=>{
+     spark(e);
+     const video=player.current;
+     if(video?.paused)void video.play().catch(()=>setFailed(true));
+    }}/>
   </div>
   <figcaption className={s.caption}>
-   <MusicNote active={sound} disabled={!ready} label={t[sound?2:1]} onClick={toggle}/>
+   <MusicNote active={sound} label={t[sound?2:1]} onClick={toggle}/>
   </figcaption>
  </figure>;
 }

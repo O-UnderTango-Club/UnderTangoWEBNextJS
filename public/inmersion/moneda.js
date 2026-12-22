@@ -1,7 +1,18 @@
 "use strict";
 function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}){
  const pending='ut360-award';
- let taps=[];
+ let taps=[],offering=false;
+ const catKey='ut360-mota-offer';
+ let catTicket='';
+ try{catTicket=sessionStorage.getItem(catKey)||''}catch{}
+ function rememberCat(value){
+  catTicket=value;
+  try{if(value)sessionStorage.setItem(catKey,value);else sessionStorage.removeItem(catKey)}catch{}
+ }
+ function currentCat(){
+  if(catTicket&&catTicket!=='saved'&&!(Number(catTicket.split('.')[2])>Date.now()))rememberCat('');
+  return catTicket
+ }
  async function send(op,ticket){
   const res=await fetch('/api/moneda360',{method:'POST',cache:'no-store',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({op,ticket,code:op==='visit'?'777':undefined}),
@@ -11,6 +22,7 @@ function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}
  }
  // Keep the network off the animation path. Every tap depends on its predecessor.
  function tap(n){
+  if(offering||currentCat())return;
   if(n===1)taps=[];
   const previous=taps.at(-1);
   const task=Promise.resolve(previous).then(async prior=>{
@@ -21,7 +33,11 @@ function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}
    return null
   });
   taps.push(task);
-  if(n===17)offer('mota',task)
+  if(n===17){
+   offering=true;
+   task.then(ticket=>{if(ticket)rememberCat(ticket);offering=false});
+   offer('mota',task)
+  }
  }
  function coin(click){
   const button=btn('',click,content,'utcoin');
@@ -59,6 +75,7 @@ function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}
    try{
     const ticket=await proof;
     if(!ticket)throw Error();
+    if(fromCat)rememberCat(ticket);
     const data=await send(auto?'claim':'status',ticket);
     if(!area.isConnected)return;
     if(data.login){
@@ -75,6 +92,7 @@ function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}
        }catch{busy=false;button.disabled=disc.disabled=false;label.textContent=T('No pudimos abrir Google. Volvé a intentar.','Could not open Google. Try again.')}
       });
     }else if(data.saved){
+     if(fromCat)rememberCat('saved');
      try{sessionStorage.removeItem(pending)}catch{}
      button?.remove();disc.disabled=true;disc.classList.add('collected');
      label.textContent=data.already?T('Esta moneda ya está en tu colección.','This coin is already in your collection.'):T('Tu Under Tango Coin quedó guardada en tu cuenta.','Your Under Tango Coin was saved to your account.');
@@ -101,6 +119,8 @@ function createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet}
   const box=add('div','',content,'profile360');
   encounter?.profile(box);
   const message=add('p',T('Buscando tus monedas…','Looking for your coins…'),box);
+  const pendingCat=currentCat();
+  if(pendingCat&&pendingCat!=='saved')btn(T('Recoger la moneda del gato','Collect the cat’s coin'),()=>offer('mota',Promise.resolve(pendingCat)),box,'gold');
   const explore=()=>btn(T('Seguir explorando','Keep exploring'),close,box,'gold');
   try{
    const data=await send('profile');

@@ -457,11 +457,19 @@ for(const [w,h] of [[1280,720],[390,844]]){
  assert.equal(a.player.plays,1);assert.equal(b.player.plays,0);
  a.playing=true;a.player.muted=true;const before=a.player.volume;
  face(3,3);render(1600);assert.equal(a.player.volume,before);
- document.hidden=true;render(1650);assert.equal(a.player.pauses,2);
+ document.hidden=true;render(1650);assert.equal(a.player.pauses,1);
+ a.visible=0;render(1680);assert.equal(a.player.pauses,1);
+ const follow=vm.runInNewContext(ui.slice(ui.indexOf('function watchURL('),ui.indexOf('function aimedFilm('))+'\nhandoff',{});
+ const link={};a.film='jKjgHl4xL0A';a.player.getCurrentTime=()=>69.8;
+ follow(link,a,{});assert.equal(link.href,'https://www.youtube.com/watch?v=jKjgHl4xL0A&t=69s');assert.equal(a.player.pauses,2);
  document.hidden=false;world.go('814');render(1700);
  assert.equal(projections.size,0);
  assert(a.player.closed&&b.player.closed)
 }
+const curated=vm.runInNewContext(ui.slice(ui.indexOf('const exhibits='),ui.indexOf('const films='))+'\nexhibits',{T:s=>s});
+assert.equal(curated['861'][0].orientation,'portrait');
+assert.equal(curated['4271'][0].film,curated['1484'][0].film);
+assert(routes.room360('427')&&routes.display360('4271'));
 const petSource=fs.readFileSync('public/inmersion/mota.js','utf8');
 const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',routes);
 const angle=d=>[8,2,3,4,1,7,6,5].indexOf(d)*Math.PI/4;
@@ -488,7 +496,7 @@ const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:10000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,80);
+assert.equal(starts.size,81);assert(starts.has('427'));
 assert(starts.has('814'));assert(starts.has('148'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
@@ -507,17 +515,39 @@ assert(!pet.belly(640,477));
 assert(pet.hit(640,477));
 for(let i=0;i<24;i++){pet.scratch(640+8*Math.sin(i),527);pet.step(.04)}
 assert.equal(counts.length,0,'belly strokes never simulate taps');
-let spoken='';
+let spoken='';const quotes=new Set();
 for(let n=1;n<=17;n++){
  assert(pet.hit(640,514));
  pet.play();pet.step(.08);
  const current=nodes.find(el=>el.textContent&&!el.hidden)?.textContent||'';
- assert.equal(current!==spoken,[1,4,7,14].includes(n));spoken=current;
+ if(current!==spoken)quotes.add(current);assert.equal(current!==spoken,[1,4,7,14].includes(n));spoken=current;
 }
 assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
 pet.play();pet.play();pet.step(.04);
-assert(nodes.some(el=>el.textContent==='Volviste. ¿Sos el mismo?'&&!el.hidden));
+for(let i=21;i<=63;i++){
+ if(i>21){pet.play();pet.step(.04)}
+ if(i%7===0)quotes.add(nodes.find(el=>el.textContent&&!el.hidden)?.textContent)
+}
+assert.equal(quotes.size,11);assert(!quotes.has(undefined));
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 569 displays, 81 rooms including 111, 112, 113, 114, 115, 148 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+async function testCatCoin(){
+ const coinsSource=fs.readFileSync('public/inmersion/moneda.js','utf8');
+ const storage=new Map();
+ let shown=0,calls=0;
+ const make=vm.runInNewContext(coinsSource+'\ncreateCoins',{
+  sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+  AbortSignal,fetch:async()=>({ok:true,json:async()=>({ticket:'mota.'+(++calls)+'.'+(Date.now()+3600000)})})
+ });
+ const start=()=>make({open:()=>shown++,panel:{classList:{add(){}}},T:s=>s,btn:()=>mock({}),add:()=>mock({style:{}})});
+ const cat=start();
+ for(let i=1;i<=34;i++)cat.tap((i-1)%17+1);
+ await new Promise(r=>setImmediate(r));
+ const refreshed=start();
+ for(let i=1;i<=17;i++)refreshed.tap(i);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(calls,17);assert.equal(shown,1);
+}
+testCatCoin().then(()=>console.log('Mota OK: one offer per valid ticket, including a reload'));
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 427 animation, 11 shuffled quotes and YouTube handoff, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

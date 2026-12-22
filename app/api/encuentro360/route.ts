@@ -20,7 +20,7 @@ export async function POST(req:NextRequest){
    return response;
   }
   const {r,px,py,pz}=await req.json();
-  if(r!==null && (typeof r!=="string"||!/^([1-8]{0,2}|29|40|814|111|112|113|114|115|148|0)$/.test(r) ||
+  if(r!==null && (typeof r!=="string"||!/^([1-8]{0,2}|29|40|814|111|112|113|114|115|148|427|0)$/.test(r) ||
    ![px,py,pz].every(a=>Number.isFinite(a)&&Math.abs(a)<=8)))return reply({},400);
   const response=await fetch(url+"/rest/v1/rpc/ut360_pulse",{
    method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4500),

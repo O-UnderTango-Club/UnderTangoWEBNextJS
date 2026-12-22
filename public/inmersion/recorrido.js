@@ -358,7 +358,11 @@ const encounter=createEncounter({world,cv,hint,T,reduced});
 const coins=createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet:()=>mota});
 const mota=createMota(cv,world,en,reduced,n=>{encounter.record('Mota');coins.tap(n)});
 const hat=createHat777(cv,world,reduced);
-const wallNotes=createWall828({world,cv,hat,T,stop,hint,known:()=>catalogReady&&!exhibits['828']&&!posters['828']});
+const exhibitionWall=code=>display360(code)&&!reserved(code)&&code!=='877';
+const emptyExhibit=code=>exhibitionWall(code)&&!exhibits[code]&&!posters[code];
+const wallNotes=createWallNotes({world,cv,hat,T,stop,hint,known:emptyExhibit,
+ canRead:room=>catalogReady&&[1,2,3,4,5,6,7,8].some(i=>emptyExhibit(room+i)),
+ layoutChanged:()=>updateSelection(true)});
 function support(){
  open('Ø  /  777',places['777']);
  add('p',T('Este universo también se sostiene con los gestos de quienes lo habitan. Si querés, podés dejar una contribución voluntaria.','The gestures of those who visit keep this universe alive. You can leave a voluntary contribution.'));
@@ -469,14 +473,27 @@ function readBook(code,delta=0){
  if(book.open)book.cover();
  $('hint').style.opacity=0;last='';cv.focus()
 }
-const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
- loadingWorks=false;
- if(!Array.isArray(data?.works))return null;
- Object.assign(exhibits,arrange(data.works));
- catalogReady=true;
- world.setExhibits(Object.assign(posters,Object.fromEntries(Object.entries(exhibits).map(([key,[item]])=>[key,{title:item.caption,film:item.film,portrait:isPortrait(item)}]))));
- return data
-});
+const fixedExhibits={...exhibits},fixedPosters={...posters};
+let updating=null,catalogSignature='';
+function updateSelection(fresh=false){
+ if(updating)return updating;
+ updating=fetch('/api/obras360'+(fresh?'?actual=1':''),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
+  loadingWorks=false;
+  if(!Array.isArray(data?.works))return null;
+  const signature=JSON.stringify(data.works);
+  if(signature!==catalogSignature){
+   catalogSignature=signature;
+   for(const code of Object.keys(exhibits))delete exhibits[code];
+   for(const code of Object.keys(posters))delete posters[code];
+   Object.assign(exhibits,fixedExhibits,arrange(data.works));
+   Object.assign(posters,fixedPosters,Object.fromEntries(Object.entries(exhibits).map(([key,[item]])=>[key,{title:item.caption,film:item.film,portrait:isPortrait(item)}])));
+   world.setExhibits(posters);last=''
+  }
+  catalogReady=true;return data
+ }).finally(()=>{updating=null});
+ return updating
+}
+const selection=updateSelection();
 function exhibit(code,via='click',index=0){
  if(!display360(code))return;
  const parent=code.slice(0,-1);
@@ -512,9 +529,9 @@ function exhibit(code,via='click',index=0){
   return
  }
  requested=null;
- if(code==='828'&&!exhibits[code]&&!posters[code]){
+ if(emptyExhibit(code)){
   if(via==='click'){
-   if(catalogReady)wallNotes.open();
+   if(catalogReady)wallNotes.open(code);
    else hint(T('No se pudo consultar la selección.','The catalogue is unavailable.'))
   }
   return
@@ -556,7 +573,7 @@ function exhibit(code,via='click',index=0){
 }
 function fly(...args){
  const previous=world.where(),code=world.walk(...args);
- if(code&&!posters[code]?.plate&&!books[code]&&code!=='866'&&(code!=='828'||exhibits[code]))exhibit(code);
+ if(code&&!posters[code]?.plate&&!books[code]&&code!=='866'&&!emptyExhibit(code))exhibit(code);
  if(drag&&previous!==world.where())drag.m=Math.max(7,drag.m)
 }
 
@@ -826,7 +843,7 @@ function hud(){
  }
  const path=world.where();
  active=zone();dir=world.direction();hit=world.aim();
- const key=[path,dir,hit,wallNotes.available(),wallNotes.hasMessage()].join('/');if(key===last)return;last=key;
+ const key=[path,dir,hit,wallNotes.available(path+hit),wallNotes.hasMessage(path+hit)].join('/');if(key===last)return;last=key;
  $('enter').hidden=hit==='sky';
  $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
  $('floor').title=baseRoom[path]?T('Volver a ','Back to ')+baseRoom[path]:T('Mirar el piso','Look down');
@@ -874,7 +891,7 @@ function hud(){
  }
  const skyward=hit==='sky',down=hit===0;
  $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
- $('enter').textContent=path+hit==='828'&&wallNotes.available()?(wallNotes.hasMessage()?T('Leer mensaje','Read message'):T('Escribir en 828','Write on 828')):skyward?'':down?
+ $('enter').textContent=wallNotes.available(path+hit)?(wallNotes.hasMessage(path+hit)?T('Leer mensaje','Read message'):T('Escribir en ','Write on ')+path+hit):skyward?'':down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(baseRoom[path]||path.slice(0,-1))||'Ø'):'0 · '+names[0]):
   hit==='profile'?'111':hit?(display360(path+hit)?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Arrastrá para mirar','Drag to look');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');

@@ -68,8 +68,8 @@ function createHat777(view,world,reduced){
    g.fillStyle='#613313';g.font='bold '+r*1.4+'px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('Ø',0,0);g.restore()
   }
  }
- function offer(){
-  const {x,y,z}=world.pos,dx=-x,dz=5.98-z,d=Math.max(.01,Math.hypot(dx,dz));
+ function offer(digit){
+  const a=world.angle(digit),{x,y,z}=world.pos,dx=5.98*Math.sin(a)-x,dz=5.98*Math.cos(a)-z,d=Math.max(.01,Math.hypot(dx,dz));
   const reach=Math.min(2.2,d*.60),size=Math.min(.43,reach*.34);
   const side=Math.min(size*1.4,reach*.23*innerWidth/innerHeight);
   offering={room:world.where(),cx:x+reach*dx/d+side*dz/d,cz:z+reach*dz/d-side*dx/d,

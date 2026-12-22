@@ -1,5 +1,7 @@
 # Primera voz en la pared 828
 
+La extensión a todas las paredes libres está documentada en [Paredes de Ø360](./paredes-libres-360.md). Esta página registra el piloto 828.
+
 En Ø 360, entrá por **8 → 82 (Moda) → pared 828**. También podés abrir [/360?sala=828&lang=es](https://www.undertangoclub.com/360?sala=828&lang=es). Tocá la pared, escribí, elegí un alias o dejalo en blanco, marcá el consentimiento y presioná **Publicar gratis**. El texto se pinta en la misma pared. Al tocarlo, otra persona ve la firma y puede reportarlo. La gorra ofrece el aporte libre o la membresía de la página existente.
 
 El piloto admite una publicación visible en esa pared. Si el catálogo de Moda cambia, Supabase suspende lecturas y envíos del piloto hasta revisar la nueva selección. El mapa explícito y los portales del techo siguen disponibles.

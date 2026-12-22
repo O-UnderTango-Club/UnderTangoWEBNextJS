@@ -1,5 +1,5 @@
 // Runs entirely offline. pg_net and Google mail are replaced by local capture queues.
-import {readFile} from "node:fs/promises";
+import {readFile,readdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {createHash,createHmac,randomUUID} from "node:crypto";
 import {runInNewContext} from "node:vm";
@@ -9,7 +9,9 @@ const db=new PGlite();
 const read=(p)=>readFile(new URL(p,import.meta.url),"utf8");
 const rows=async (sql,params=[]) => (await db.query(sql,params)).rows;
 await db.exec(`create role anon; create role authenticated; create role service_role;
-create function public.ut_map_selection_v1() returns jsonb language sql as 'select ''[{"slug":"obra-59","address":"82"}]''::jsonb';
+create table public.test_catalog(works jsonb);
+insert into public.test_catalog values ('[{"slug":"obra-59","address":"82"}]');
+create function public.ut_map_selection_v1() returns jsonb language sql as 'select works from public.test_catalog';
 create schema extensions; create schema net;
 create function extensions.gen_random_bytes(integer) returns bytea language sql as 'select sha256(convert_to(gen_random_uuid()::text,''UTF8''))';
 create table net.http_request_queue(id bigserial primary key, url text, body jsonb);
@@ -19,6 +21,8 @@ create function net.http_post(url text,body jsonb,headers jsonb,timeout_millisec
 await db.exec(await read("../supabase/migrations/20261222201224_ut360_pared_participativa.sql"));
 await db.exec((await read("../supabase/migrations/20261222211043_ut360_pared_aviso.sql")).replace("create extension if not exists pg_net with schema extensions;",""));
 await db.exec(await read("../supabase/migrations/20261222212025_ut360_pared_aviso_privado.sql"));
+const dir=new URL("../supabase/migrations/",import.meta.url);
+await db.exec(await readFile(new URL((await readdir(dir)).find(f=>f.endsWith("_ut360_paredes_libres.sql")),dir),"utf8"));
 const cap="21".repeat(32);
 await rows("insert into ut360_wall.keys values ('live',sha256(convert_to($1,'UTF8'))),('staging',sha256(convert_to('stage','UTF8')))",[cap]);
 async function session(key) {
@@ -26,7 +30,7 @@ async function session(key) {
   await rows("select set_config('request.headers',$1,false)",[JSON.stringify({"x-wall-capability":key})]);
   await db.exec("set role anon");
 }
-const publish=(scope,ref)=>rows("select public.ut360_wall_v1($1,'828','write',$2,repeat('a',64),'Texto privado del ensayo','Firma del ensayo',true)",[scope,ref]);
+const publish=(scope,ref,wall="364")=>rows("select public.ut360_wall_v1($1,$2,'write',$3,repeat('a',64),'Texto privado del ensayo','Firma del ensayo',true)",[scope,wall,ref]);
 await session("stage"); await publish("staging",randomUUID());
 await db.exec("reset role");
 assert.equal((await rows("select id from ut360_wall.mail_events")).length,0);
@@ -83,7 +87,8 @@ assert.equal((await run({...job.body,receipt:"0".repeat(64)})).status,202);
 assert.equal(sent.length,0);
 assert.equal((await run(job.body)).status,202);assert.equal((await run(job.body)).status,202);
 assert.equal(sent.length,1);assert.equal(sent[0].to,"pablocieslik@gmail.com");
-assert.ok(!/Texto privado|Firma del ensayo/.test(sent[0].body));
+assert.equal(sent[0].subject,"Ø 360 · Hay un mensaje nuevo en la pared 364");
+assert.equal(sent[0].body,"22/12/2026 18:00 ART\nhttps://www.undertangoclub.com/360?sala=364&lang=es");
 assert.equal((await rows("select state from ut360_wall.mail_events"))[0].state,"sent");
 const check=(await rows("insert into ut360_wall.mail_events default values returning id"))[0].id;
 const probe=(await rows("select ut360_wall.lease_mail($1,true) as body",[check]))[0].body;
@@ -100,4 +105,47 @@ const normal=new Request("https://www.undertangoclub.com/api/pared360",{method:"
 const response=await entry.POST(normal);assert.equal(response.status,200);
 const visible=await response.json();assert.deepEqual(Object.keys(visible).sort(),["note","staging"]);assert.equal(pending.length,1);
 await Promise.all(pending);assert.equal(sent.length,3);
+await db.exec("reset role");
+const readRoom=(room,scope="staging")=>rows("select public.ut360_wall_v1($1,$2,'room') r",[scope,room]).then(r=>r[0].r.walls);
+await session("stage");
+const prev=(await readRoom("36"))["364"];
+assert.ok(prev?.id);
+assert.equal((await readRoom("82"))["821"],undefined);
+assert.equal((await publish("staging",randomUUID(),"365"))[0].ut360_wall_v1.error,"wait");
+await assert.rejects(rows("select ut360_wall.curate('staging','364',$1,'Edición del autor','Pablo')",[prev.id]),/permission/i);
+await db.exec("reset role");
+await rows("update public.test_catalog set works=works || $1::jsonb",[JSON.stringify([{slug:"shows",address:"364"}])]);
+await session("stage");
+assert.equal((await readRoom("36"))["364"],undefined);
+assert.equal((await publish("staging",randomUUID()))[0].ut360_wall_v1.error,"closed");
+await db.exec("reset role");
+assert.equal((await rows("select id from ut360_wall.notes where id=$1 and withdrawn_at is null",[prev.id])).length,1);
+await rows("update public.test_catalog set works=works-1");
+await session("stage");assert.deepEqual((await readRoom("36"))["364"],prev);
+await db.exec("reset role");
+const beforeMail=(await rows("select count(*) n from ut360_wall.mail_events"))[0].n;
+await assert.rejects(rows("select ut360_wall.curate('staging','364',null,'Edición del autor','Pablo')"),/changed/);
+await rows("select ut360_wall.curate('staging','364',$1,'Edición del autor','Pablo')",[prev.id]);
+await rows("select ut360_wall.curate('live','8148',null,'Edición del autor','Pablo')");
+assert.equal((await rows("select count(*) n from ut360_wall.mail_events"))[0].n,beforeMail);
+assert.equal((await rows("select verdict from ut360_wall.notes where wall='8148'"))[0].verdict,"internal");
+// Compare every numbered surface with the actual renderer, including group overflow
+// onto the 814 doorway. The fixture contains both direct assignments and groups.
+const world=await read("../public/inmersion/sala3d.js"), walk=await read("../public/inmersion/recorrido.js");
+const layout=runInNewContext(world.slice(world.indexOf("const expanded360"),world.indexOf("function createWorld"))+
+  walk.slice(walk.indexOf("const films="),walk.indexOf("function describe"))+
+  "\n({arrange,reserved,display360,expanded360})",{T:x=>x});
+const editionSrc=await read("../app/mapa-de-proyectos/positions.ts");
+const fixture=runInNewContext(editionSrc.slice(editionSrc.indexOf("= [")+2,editionSrc.indexOf("];")+1));
+for(const rowsIn of [fixture,[...fixture,{slug:"new-work",address:"8148"},{slug:"other-work",address:"812"}],[]]){
+  await rows("update public.test_catalog set works=$1::jsonb",[JSON.stringify(rowsIn)]);
+  const slots=layout.arrange(rowsIn.filter(x=>x.slug));
+  const rooms=["29","40",...layout.expanded360];
+  for(let a=1;a<=8;a++)for(let b=1;b<=8;b++)rooms.push(""+a+b);
+  for(const room of rooms){
+    const expected=Array.from({length:8},(_,i)=>room+(i+1)).filter(w=>layout.display360(w)&&!layout.reserved(w)&&w!=="877"&&!slots[w]);
+    const [dbRoom]=await rows("select ut360_wall.free_walls($1) as walls",[room]);
+    assert.deepEqual(dbRoom.walls,expected,room);
+  }
+}
 await db.close();console.log("Staging, rollback, reintento de escritura, nonce, RLS, confirmación, cuota, deduplicación y diagnóstico sin correo: OK");

@@ -6,7 +6,8 @@ import { DEVICE_COOKIE, sameOrigin } from "../../../src/lib/panel-access";
 export const runtime = "nodejs";
 export const maxDuration = 50;
 export const dynamic = "force-dynamic";
-const wall = "828";
+const wallCode = /^[1-8]{3,4}$/;
+const roomCode = /^(?:[1-8]{2,3}|29|40)$/;
 const endpoint = "https://lqsnrqnmmeyzcnurfpos.supabase.co/rest/v1/rpc/ut360_wall_v1";
 const publishable = "sb_publishable__CuXOZuhZBSOJ-DRgaLNag_qAZ6JxlO";
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" };
@@ -25,7 +26,7 @@ function configuration(req: Request) {
   return null;
 }
 
-async function rpc(req: Request, args: Record<string,unknown>) {
+async function rpc(req: Request, wall: string, args: Record<string,unknown>) {
   const cfg = configuration(req);
   if (!cfg) return reply({error:"offline"},503);
   try {
@@ -41,13 +42,20 @@ async function rpc(req: Request, args: Record<string,unknown>) {
     if (cfg.scope === "live" && data._mail) {
       scheduleWallMail(cfg.capability, data._mail);
     }
+    if (args.p_op === "room") {
+      if (cfg.scope === "live") for (const ticket of data._tickets || []) scheduleWallMail(cfg.capability,ticket);
+      return reply({walls:data.walls, staging:cfg.scope === "staging"});
+    }
     return reply({note:data.note, staging:cfg.scope === "staging"});
   } catch { return reply({error:"offline"},503); }
 }
 
 export async function GET(req: Request) {
-  if (new URL(req.url).searchParams.get("wall") !== wall) return reply({error:"closed"},404);
-  return rpc(req,{p_op:"read"});
+  const params = new URL(req.url).searchParams;
+  const room = params.get("room"), wall = params.get("wall");
+  if (room && roomCode.test(room) && !wall) return rpc(req,room,{p_op:"room"});
+  if (wall && wallCode.test(wall) && !room) return rpc(req,wall,{p_op:"read"});
+  return reply({error:"closed"},404);
 }
 
 // Enforce the limit even on chunked requests without Content-Length.
@@ -73,9 +81,9 @@ export async function POST(req: Request) {
   let data;
   try { data = await readBody(req); }
   catch (e) { return reply({error:"invalid"},e instanceof RangeError ? 413 : 400); }
-  if (data?.wall !== wall || !["write","report"].includes(data.op) || typeof data.ref !== "string" || !ref.test(data.ref))
+  if (typeof data?.wall !== "string" || !wallCode.test(data.wall) || !["write","report"].includes(data.op) || typeof data.ref !== "string" || !ref.test(data.ref))
     return reply({error:"invalid"},400);
-  if (data.op === "report") return rpc(req,{p_op:"report",p_ref:data.ref});
+  if (data.op === "report") return rpc(req,data.wall,{p_op:"report",p_ref:data.ref});
   const cfg = configuration(req);
   if (!cfg) return reply({error:"offline"},503);
   const internal = (req.headers.get("cookie") || "").split(";").some(c => c.trim().startsWith(DEVICE_COOKIE+"="));
@@ -90,5 +98,5 @@ export async function POST(req: Request) {
   if (!ip || !isIP(ip)) return reply({error:"offline"},503);
   const day = new Date().toISOString().slice(0,10);
   const rateTag = createHmac("sha256",cfg.capability).update("wall/rate/"+day+"/"+ip).digest("hex");
-  return rpc(req,{p_op:"write",p_ref:data.ref,p_body:body,p_alias:alias,p_consent:true,p_rate:rateTag});
+  return rpc(req,data.wall,{p_op:"write",p_ref:data.ref,p_body:body,p_alias:alias,p_consent:true,p_rate:rateTag});
 }

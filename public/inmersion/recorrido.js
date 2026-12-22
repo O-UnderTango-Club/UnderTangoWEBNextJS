@@ -361,8 +361,8 @@ const hat=createHat777(cv,world,reduced);
 function support(){
  open('Ø  /  777',places['777']);
  add('p',T('Este universo también se sostiene con los gestos de quienes lo habitan. Si querés, podés dejar una contribución voluntaria.','The gestures of those who visit keep this universe alive. You can leave a voluntary contribution.'));
- link(T('Contribuir · Mercado Pago','Contribute · Mercado Pago'),'/contribuir?desde=777','gold');
- link(T('Hacete miembro · $5.000 ARS por mes','Become a member · ARS 5,000 monthly'),window.ut777.member);
+ link(T('Contribución voluntaria','Voluntary contribution'),'/contribuir?desde=777&lang='+T('es','en'),'gold');
+ link(T('Hacete miembro · $5.000 ARS por mes','Become a member · ARS 5,000 monthly'),'/contribuir?desde=777-mensual&lang='+T('es','en'));
  add('p',T('Cada aporte confirmado en nuestro registro enciende una estrella anónima en esta sala.','Each contribution confirmed in our records lights an anonymous star in this room.'));
  btn(T('Ver el QR · 7777','View QR · 7777'),()=>{close();world.face(7)});
  btn(T('Descubrir la moneda gratis · 7771','Discover the free coin · 7771'),()=>coins.visit())
@@ -482,7 +482,7 @@ function exhibit(code,via='click',index=0){
  if(via==='direct')world.face(+code.at(-1));
  if(via==='jump'){close();world.glide({yaw:world.angle(+code.at(-1)),pitch:0,bank:0})}
  if(code==='7777'){
-  if(via!=='direct')window.open('/contribuir?desde=7777','_blank','noopener,noreferrer');
+  if(via!=='direct')window.open('/contribuir?desde=7777-clic&lang='+T('es','en'),'_blank','noopener,noreferrer');
   return
  }
  if(code==='7771')return coins.visit();

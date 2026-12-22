@@ -29,7 +29,7 @@ import { ShowReprise } from "../8602/show-reprise";
 import { supportQR } from "../aportes";
 function ClosingSupport(){
   const svg=supportQR("860").createSvgTag({cellSize:6,margin:24,scalable:true});
-  return <a target="_blank" rel="noopener noreferrer" href="/contribuir?desde=860" style={{position:"absolute",right:"5%",bottom:"10%",zIndex:45,width:"min(34vh,28vw)",display:"grid",gap:8,color:"#fff4da",textAlign:"center",fontSize:"clamp(12px,1.8vh,24px)",textShadow:"0 1px 5px black"}}>
+  return <a target="_blank" rel="noopener noreferrer" href="/contribuir?desde=860-clic" style={{position:"absolute",right:"5%",bottom:"10%",zIndex:45,width:"min(34vh,28vw)",display:"grid",gap:8,color:"#fff4da",textAlign:"center",fontSize:"clamp(12px,1.8vh,24px)",textShadow:"0 1px 5px black"}}>
     <span style={{display:"block",background:"white",aspectRatio:"1"}} dangerouslySetInnerHTML={{__html:svg}}/>
     Contribución voluntaria ↗
   </a>

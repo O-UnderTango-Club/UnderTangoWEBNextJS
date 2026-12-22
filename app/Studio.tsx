@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { editions, type Language } from "./studio-copy";
-import { member } from "./aportes";
 import Vitral from "./Vitral";
 import s from "./studio.module.css";
 
@@ -207,7 +206,7 @@ export default function Studio({lang}:{lang:Language}){
       </div>
       <div className={s.way} style={{maxWidth:"44rem",marginTop:"2rem"}}>
         <h3>{ours}</h3><p>{invitation}</p>
-        <a className={s.inline} href="/contribuir?desde=inicio" target="_blank" rel="noopener noreferrer">{give} <Arrow turn={-45}/></a>
+        <a className={s.inline} href={"/contribuir?desde=inicio&lang="+lang} target="_blank" rel="noopener noreferrer">{give} <Arrow turn={-45}/></a>
       </div>
       <div className={s.actions}>
         <a className={s.inline} href={email}>undertangoclub@gmail.com <Arrow turn={-45}/></a>
@@ -220,8 +219,8 @@ export default function Studio({lang}:{lang:Language}){
       <a href="https://github.com/O-UnderTango-Club">GitHub</a>
       <a href="https://www.instagram.com/undertangoclub/">Instagram</a>
       <a href={profile}>Pablo Cieslik</a>
-      <a href={member} target="_blank" rel="noopener noreferrer">{join} ↗</a>
-      <a href="/contribuir?desde=pie" target="_blank" rel="noopener noreferrer">{gift} ↗</a>
+      <a href={"/contribuir?desde=pie-mensual&lang="+lang} target="_blank" rel="noopener noreferrer">{join} ↗</a>
+      <a href={"/contribuir?desde=pie&lang="+lang} target="_blank" rel="noopener noreferrer">{gift} ↗</a>
       <a href="#inicio" aria-label={t.top}><Arrow turn={-90}/></a>
     </div>
   </main>;

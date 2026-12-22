@@ -95,7 +95,8 @@ export default function UnderTangoTracker() {
   useEffect(() => {
     if (!shouldTrack()) return;
     const pagePath = window.location.pathname;
-    const measured = pagePath === "/musica/aprender-piano" || pagePath === "/musica/componer-sin-instrumentos" || pagePath === "/tienda";
+    const support=pagePath==="/contribuir";
+    const measured = support || pagePath === "/musica/aprender-piano" || pagePath === "/musica/componer-sin-instrumentos" || pagePath === "/tienda";
     // Respect browser-level privacy signals for this optional learning analytics.
     if (measured && (navigator.doNotTrack === "1" ||
       (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl === true)) return;
@@ -105,10 +106,14 @@ export default function UnderTangoTracker() {
     for (const key of ["utm_source","utm_medium","utm_campaign","utm_content"]) {
       const value = currentParams.get(key); if(value) limitedParams.set(key,value.slice(0,200));
     }
+    if(support){
+      const from=currentParams.get("desde")||"";
+      limitedParams.set("desde",/^(inicio|pie|pablo|777|7777|7777-clic|860|860-clic|pie-mensual|pablo-mensual|777-mensual|prueba)$/.test(from)?from:"directo");
+    }
     const capturedPath = measured ? pagePath + (limitedParams.toString() ? "?" + limitedParams.toString() : "") : pagePath + window.location.search;
     let capturedReferrer = document.referrer;
     if (measured && capturedReferrer) {try{capturedReferrer = new URL(capturedReferrer).origin;}catch{capturedReferrer="";}}
-    const destination = pagePath === "/musica/aprender-piano" ? "musica_piano_v1" : pagePath === "/musica/componer-sin-instrumentos" ? "musica_composicion_v1" : "tienda_pulso_v1";
+    const destination = support ? "aportes" : pagePath === "/musica/aprender-piano" ? "musica_piano_v1" : pagePath === "/musica/componer-sin-instrumentos" ? "musica_composicion_v1" : "tienda_pulso_v1";
     let visibleMs = 0, activeSince: number | null = document.visibilityState === "visible" ? performance.now() : null;
     let maxScroll = 0, lastAction = "page_view", lastCheckpoint = 0;
     const elapsed = () => Math.round(Math.min(86400000, visibleMs + (activeSince === null ? 0 : Math.max(0, performance.now() - activeSince))));
@@ -135,9 +140,9 @@ export default function UnderTangoTracker() {
     send({
       eventId: id("ue"),
       event: "page_view",
-      destination: "page",
+      destination: support ? "aportes" : "page",
       intent: inferIntent(window.location.pathname),
-      subintent: "",
+      subintent: support ? limitedParams.get("desde")||"directo" : "",
       cta: "",
       ...base(),
     });

@@ -786,9 +786,9 @@ function hud(){
   $('over').textContent=path+hit+'  /  '+places[path+hit];
   $('enter').textContent=T('Ampliar','Enlarge');return
  }
- if(hit==='key54'||hit==='mirror59'){
-  $('over').textContent=hit==='key54'?'54':'59';
-  $('enter').textContent=hit==='key54'?T('Activar el espejo','Activate mirror'):places['40'];return
+ if(hit==='key54'||hit==='opening59'){
+  $('over').textContent=hit==='key54'?'54':'↑ 40';
+  $('enter').textContent=hit==='key54'?T('Abrir el paso','Open passage'):places['40'];return
  }
  if(path+hit==='732'){$('over').textContent='732  /  '+places['732'];$('enter').textContent=T('Abrir panel','Open panel');$('pen').textContent=T('Obras','Works');return}
  if(books[path+hit]){
@@ -830,8 +830,8 @@ function action(h=world.aim()){
  if(encounter.active())return encounter.back();
  if(h==='profile')return coins.profile();
  if(h==='sky')return map();
- if(h==='key54'){world.unlock();hint(T('Tocá el espejo 59','Tap mirror 59'));return}
- if(h==='mirror59'){close(true);world.travel('40');return}
+ if(h==='key54'){world.unlock();hint(T('Volá por el hueco o tocalo para subir','Fly through the opening or tap it to ascend'));return}
+ if(h==='opening59'){close(true);world.travel('40');return}
  if(h===0)return leave(true);
  if(!h)return;
  jump(h,'click')

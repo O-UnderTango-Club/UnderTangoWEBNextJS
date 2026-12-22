@@ -78,26 +78,31 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  // The ceiling key belongs to this visit to room 5, never to its wall door.
  let unlocked=false;
- const floorRadius=()=>path&&path!=='40'?hole:0;
+ const portal=radius*163/384;
+ const openAbove=()=>path==='5'&&unlocked;
+ const floorRadius=()=>path==='40'?portal:path?hole:0;
  function unlock(){
   if(path!=='5'||unlocked)return;
   unlocked=true;prepare('40');dome(current,'dome','5')
  }
- function throughMirror(dest,done){
-  const yaw=dest==='40'?angle(1):entryYaw('5');
-  glide({x:0,z:0,y:E,pitch:half,bank:0},.55,()=>{
-   glide({y:H-.33},.72,()=>{
-    go(dest,half);Object.assign(pos,{y:H-.33,yaw});
-    glide({y:E},.72,()=>glide({pitch:0},.7,done));
-    if(cv.style)cv.style.opacity='0';
-    motion.fadeIn=true
-   });
-   motion.fadeOut=true
+ // Both sides share the same horizontal coordinates and camera basis.
+ function crossCeiling(up,x,y,z){
+  const {yaw,pitch,bank}=pos;
+  go(up?'40':'5');
+  Object.assign(pos,{x,y:up?max(.001,y-H):min(H-.001,y+H),z,yaw,pitch,bank})
+ }
+ function passOpening(up,done){
+  const pitch=up?half:-half;
+  glide({x:0,z:0,pitch,bank:0},.54,()=>{
+   glide({y:up?H-.001:.001},up?.92:.53,()=>{
+    crossCeiling(up,0,up?H:0,0);
+    glide({y:E},up?.53:.92,()=>glide({pitch:0,yaw:up?angle(1):entryYaw('5')},.76,done))
+   })
   })
  }
  function travel(i,done){
-  if(path==='40'&&i===0)return throughMirror('5',done);
-  if(i==='40')return path==='5'&&unlocked?throughMirror('40',done):undefined;
+  if(path==='40'&&i===0)return passOpening(false,done);
+  if(i==='40')return path==='5'&&unlocked?passOpening(true,done):undefined;
   const leaving=i===0,digit=leaving?+path.slice(-1):i;
   if(leaving?!path:!room360(path+i))return;
   const a=angle(digit),b=PI+a;
@@ -111,7 +116,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(motion){
    const m=motion,t=ease(min(1,(m.time+=min(dt,.06))/m.duration));
    for(const k in m.delta)pos[k]=m.start[k]+m.delta[k]*t;
-   if(cv.style&&(m.fadeIn||m.fadeOut))cv.style.opacity=String(clamp((m.fadeIn?t:1-t)*2,0,1));
+
    dirty=true;
    if(m.time>=m.duration){motion=null;m.done?.()}
    return
@@ -128,7 +133,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(!tilt)return;
   tilt=max(0,tilt-dt);pos.pitch=half*ease(tilt/.58);dirty=true
  }
- function settle(){if(cv.style&&(motion?.fadeIn||motion?.fadeOut))cv.style.opacity='';motion=null;tilt=0;retrace=false;reverseStart=null}
+ function settle(){motion=null;tilt=0;retrace=false;reverseStart=null}
  // Rotate in screen space at the poles and on a banked horizon. Changing
  // only yaw at the zenith would spin the view instead of panning it.
  function turn(dx,dy){
@@ -206,13 +211,15 @@ function createWorld(cv,describe,en,forceCPU=false){
   const x=pos.x+m*(forward*sin(a)+side*cos(a)),z=pos.z+m*(forward*cos(a)-side*sin(a));
   const y=pos.y+m*(reversing?f:f*sin(pos.pitch)+s*sin(pos.bank)*cos(pos.pitch));
   const radial=Math.hypot(x,z);
-  if(path&&path!=='40'&&radial<hole){
+  if(openAbove()&&radial<portal&&y>=H){crossCeiling(true,x,y,z);return}
+  if(path==='40'&&radial<portal&&y<=0){crossCeiling(false,x,y,z);return}
+  if(path&&radial<floorRadius()){
    if(y<=0){
     const [u,h]=project(x,z,entryYaw(path));
     cross(+path.slice(-1),u,h,min(-.002,y),true);
     return
    }
-   pos.y=min(y,H-.33)
+   pos.y=min(y,openAbove()&&radial<portal?H:H-.33)
   }else pos.y=clamp(y,.16,H-.33);
   const {i,u,v}=room(x,z);
   const h=pos.y-E;
@@ -260,7 +267,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    vec2 uv=vec2(.5+dot(p.xz,vec2(aperture.y,-aperture.x))/${2*W},1.-p.y/${H});
    if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.||texture2D(opening,uv).a>=.04)discard;
   }
-  if(flip< -1.5){
+  if(abs(flip)>1.5){
    if(rel.y<=0.)discard;
    vec2 at=eye.xz+rel.xz*((5.4-eye.y)/rel.y);
    if(dot(at,at)>.752)discard;
@@ -316,7 +323,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   c.width=w*f;c.height=h*f;
   const g=c.getContext('2d');g.scale(f,f);g.textAlign='center';fn(g,w,h);
   upload(k,c,target);c.width=c.height=1;
-  if(target===tex||target===current||target===parentRoom||views.some(v=>v.code===target.code))dirty=true
+  if((openAbove()&&target.code==='40')||target===tex||target===current||target===parentRoom||views.some(v=>v.code===target.code))dirty=true
  }
  function quad(k,a,l,r,b,t,z,z2=z,hit=null){
   const world=(x,y,d,u,v)=>[x*cos(a)+d*sin(a),y,d*cos(a)-x*sin(a),u,v];
@@ -411,7 +418,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    for(let j=0;j<4;j++){
     g.rotate(half);g.fillStyle='#03101f';g.fillRect(-35,-220,70,24);title(g,path+'0',0,-201,22,66,color)
    }
-   if(path==='40')title(g,'↑ 5',0,31,104,155,'#ffdf99');
+   if(path==='40')circle(g,0,0,portal*128,'#ffdf99',4);
    if(path===String.fromCharCode(51,54))graffiti(g)
   }else title(g,'Ø',0,31,119,140,'#ffdfa1')
  },target)}
@@ -448,10 +455,11 @@ function createWorld(cv,describe,en,forceCPU=false){
     g.save();g.globalCompositeOperation='destination-out';g.fillStyle='#000';
     g.beginPath();g.arc(0,0,163,0,PI*2);g.fill();g.restore()
     if(prefix==='5'&&unlocked){
-     glow(g,0,0,165,'#ffce6044');rim(g,0,0,160,'#ffdf99');
+     circle(g,0,0,165,'#ffdf99',4);
      circle(g,0,256,59,'#ffdf99',5)
     }
    }
+   if(key==='dome'&&prefix==='5'&&unlocked)return;
    g.save();g.shadowColor='#000';g.shadowBlur=10;
    title(g,short(prefix+'9'),0,28,80,244,color);g.restore()
   }
@@ -654,6 +662,16 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  const connections={},interiors={};
  let below=[];
+ const upper={code:'40',faces:[]},lower=[];
+ function stackRooms(){
+  for(const [k,,points] of facets){
+   upper.faces.push([k,pack(points.map((v,i)=>i%5===1?v+H:v))]);
+   if(k!=='dome')lower.push([k,pack(points.map((v,i)=>i%5===1?v-H:v))])
+  }
+  const base=[];
+  for(const z of [-8,8])for(const x of [-8,8])base.push(x,-H,z,x/16+.5,z/16+.5);
+  lower.push(['floor',pack(base)])
+ }
  function mesh(key,values){facets.push([key,pack(values),values])}
  // A second, rotated view of the parent room sits underneath the aperture.
  // Reuse the same walls, labels and sky. Omit only the plane we came through.
@@ -755,7 +773,8 @@ function createWorld(cv,describe,en,forceCPU=false){
   const a=angle(+k[1]);
   let {x,y,z}=pos;
   if(other&&other!==true)({x,y,z}=other);
-  if(other===true){
+  if(other===true&&path==='40')y+=H;
+  else if(other===true){
    const b=entryYaw(path),[u,h]=project(x,z,b);
    [x,y,z]=point(b-PI,u,E-h,R+y)
   }
@@ -788,7 +807,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function selectRoom(){
   parentRoom=prepare(path==='40'?'5':path.slice(0,-1));current=prepare(path);
   for(const i of order)if(exhibits[path+i]?.book)refresh(current,i);
-  below=connections[path.slice(-1)]||[];
+  below=path==='40'?lower:connections[path.slice(-1)]||[];
   predicted=peek=null;views=[]
  }
  function texture(k,other=false){
@@ -801,7 +820,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    k.startsWith('show')?tex.panel:null)||tex.clear
  }
  function nextRoom(){
-  if(path==='5'&&unlocked&&pos.pitch>.4)return prepare('40');
+  if(openAbove())return prepare('40');
   const {i,v}=room(pos.x,pos.z);
   const digit=v>.85?i:order[(Math.round(pos.yaw/A)%8+8)%8];
   return room360(path+digit)?prepare(path+digit):null
@@ -854,6 +873,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('clear',2,2,()=>{});
   art('panel',2,2,g=>{g.fillStyle='#050e1d';g.fillRect(0,0,2,2)});
   for(const digit of order){connectParent(digit);connectChild(digit)}
+  stackRooms();
   selectRoom();
   while(current.jobs.size)runOne(current)
  }
@@ -950,9 +970,9 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(result==='sky'&&path==='5'&&!arrow){
    const [u,v]=project(-(pos.x+best*vx)*384/radius,-(pos.z+best*vz)*384/radius,angle(5));
    if(Math.hypot(u,v-256)<=55)return 'key54';
-   if(unlocked&&Math.hypot(u,v)<=163)return 'mirror59'
+   if(unlocked&&Math.hypot(u,v)<=163)return 'opening59'
   }
-  if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>(path?hole:1.69))return null;
+  if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>(path?floorRadius():1.69))return null;
   return result
  }
  
@@ -1012,7 +1032,7 @@ function createWorld(cv,describe,en,forceCPU=false){
      if(view&&openings[p]!==view.digit)continue;
      let d=ad*u+bd*v+cd*w;if(d<=depth[p])continue;
      let s=clamp(((au*u+bu*v+cu*w)*tw/d)|0,0,tw-1),t=clamp(((av*u+bv*v+cv*w)*th/d)|0,0,th-1);
-     if(flip===-2){
+     if(abs(flip)===2){
       const dx=(k+.5-mx)/sc,dy=(my-j-.5)/sc,v=dy*cr+dx*sr,ray=sp+v*cp;
       if(ray<=0)continue;
       const distance=(H-altitude)/ray,side=distance*(dx*cr-dy*sr),fwd=distance*(cp-v*sp);
@@ -1030,14 +1050,14 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
   }
   function surfacesCPU(flip,other=false){
-   const view=other&&other!==true?other:null;
-   for(const [k,vertices] of flip===-2?[...facets,['floor',pavement]]:view?view.faces:other?below:facets){
+   const view=other&&other!==true&&other!==upper?other:null;
+   for(const [k,vertices] of flip===-2?[...facets,['floor',pavement]]:other===upper?upper.faces:view?view.faces:other?below:facets){
     if(flip===-2&&k==='dome')continue;
     if(!visible(k,other))continue;
     const gate=gateFor(k,other,flip);
     let poly=[];
     for(let idx of [0,5,15,10]){
-     let dx=vertices[idx]-x,dy=(flip===-2?2*H-vertices[idx+1]:vertices[idx+1]*flip)-altitude,dz=vertices[idx+2]-z,fwd=dz*cy+dx*sy;
+     let dx=vertices[idx]-x,dy=(flip===-2?2*H-vertices[idx+1]:vertices[idx+1]*(flip===2?1:flip))-altitude,dz=vertices[idx+2]-z,fwd=dz*cy+dx*sy;
      const px=dx*cy-dz*sy,py=dy*cp-fwd*sp;
      poly.push([px*cr+py*sr,py*cr-px*sr,dy*sp+fwd*cp,vertices[idx+3],vertices[idx+4]])
     }
@@ -1053,7 +1073,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
   }
   if(pitch<.9&&!moving)surfacesCPU(-1);
-  if(pitch>-.55)surfacesCPU(-2);
+  if(openAbove())surfacesCPU(2,upper);else if(pitch>-.55)surfacesCPU(-2);
   const fl=texture('floor');
   for(let j=0;j<height;j++){
    const row=(my-j-.5)/sc;
@@ -1117,7 +1137,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    gl.bindTexture(gl.TEXTURE_2D,texture(k,other));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
   gl.uniform1f(base,0);gl.uniform1f(mirror,-1);if(pitch<.88)for(const [k,v] of facets)face(k,v,false,-1);
-  if(pitch>-.55){
+  if(openAbove()){
+   gl.uniform1f(mirror,2);
+   for(const [k,v] of upper.faces)face(k,v,upper,2)
+  }else if(pitch>-.55){
    gl.uniform1f(mirror,-2);
    for(const [k,v] of facets)if(k!=='dome')face(k,v,false,-2);
    face('floor',pavement,false,-2)

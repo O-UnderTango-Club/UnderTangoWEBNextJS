@@ -1,7 +1,15 @@
 -- The worker starts requests only after the publishing transaction commits.
+-- Save ownership of the temporary extension for replay on a different database.
+create table ut360_wall.mail_net_setup (introduced boolean not null);
+revoke all on ut360_wall.mail_net_setup from public,anon,authenticated,service_role;
+insert into ut360_wall.mail_net_setup select not exists(select 1 from pg_extension where extname='pg_net');
 create extension if not exists pg_net with schema extensions;
-revoke usage on schema net from public,anon,authenticated;
-revoke select on net.http_request_queue,net._http_response from public,anon,authenticated;
+do $$ begin
+  if (select introduced from ut360_wall.mail_net_setup) then
+    revoke usage on schema net from public,anon,authenticated;
+    revoke select on net.http_request_queue,net._http_response from public,anon,authenticated;
+  end if;
+end $$;
 
 create table ut360_wall.mail_events (
   id uuid primary key default gen_random_uuid(),

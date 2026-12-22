@@ -31,10 +31,10 @@ export async function POST(request: Request) {
     if (!name || name.length > 100 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || email.length > 254 ||
         !goals || goals.length > 2000 || data.website)
       return fail("Revisá tu nombre, correo y mensaje.");
-    const style = data.style === "Escritura" ? "Escritura" : data.style === "Bachata" ? "Bachata" : "Salsa";
+    const style = data.style === "Aprende" ? "Aprende" : data.style === "Escritura" ? "Escritura" : data.style === "Bachata" ? "Bachata" : "Salsa";
     const response = await fetch(url, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, goals, style }),
+      body: JSON.stringify({ name, email, goals: style === "Aprende" ? "Método Aprende · 7 días — " + goals : goals, style }),
       cache: "no-store", signal: AbortSignal.timeout(28000),
     });
     if (!response.ok) return fail("No pudimos enviar la inscripción. Intentá nuevamente.", 502);

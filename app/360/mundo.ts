@@ -13,7 +13,7 @@ export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
 <header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><div id="room-tools">
 <button id="room-toggle" aria-controls="room-actions" aria-expanded="false"><span id="room-label">Ø</span><span class="room-arrow" aria-hidden="true"></span></button>
-<div id="room-actions" hidden><button id="room-share">Compartir la sala</button><button id="floor">Mirar el piso</button><button id="room-back" hidden></button>
+<div id="room-actions" hidden><span id="room-full" hidden></span><button id="room-share">Compartir la sala</button><button id="floor">Mirar el piso</button><button id="room-back" hidden></button>
 <input id="room-link" type="url" readonly hidden aria-label="Enlace a la sala"><span id="share-status" role="status" aria-atomic="true"></span></div>
 </div><button id="sky">✧ Cielo</button><button id="lang">EN</button><button id="help">?</button></header>
 <div id="reticle"></div><aside id="pad"><button data-key="arrowup">↑</button><button data-key="arrowleft">←</button><button data-key="arrowdown">↓</button><button data-key="arrowright">→</button></aside>

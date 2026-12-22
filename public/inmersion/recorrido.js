@@ -869,7 +869,10 @@ roomLink.setAttribute('aria-label',T('Enlace a la sala','Room link'));
 roomToggle.onclick=()=>{
  if(!roomActions.hidden){closeRoomMenu();return}
  stop();roomToggle.focus({preventScroll:true});shareStatus.textContent='';roomLink.hidden=true;roomActions.hidden=false;
- roomToggle.setAttribute('aria-expanded','true')
+ roomToggle.setAttribute('aria-expanded','true');
+ const label=$('room-label'),full=$('room-full');
+ full.textContent=label.textContent;
+ full.hidden=label.scrollWidth<=label.clientWidth+1&&label.scrollHeight<=label.clientHeight+1
 };
 roomTools.addEventListener('keydown',e=>{
  if(roomActions.hidden)return;

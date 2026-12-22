@@ -12,13 +12,13 @@ if(en){
  document.querySelector('meta[name="description"]').content='Explore the UnderTango archive in 8 and leave an idea for a new work in the other rooms.';
 }
 $('help').setAttribute('aria-label',T('Cómo recorrer','How to explore'));
-const names=T(['Órganon','Obras','Figurativo','Leyes','Tiempo','Libre albedrío','Vibración','Sistemas','UnderTango','El mapa'],['Organon','Works','Figurative','Laws','Time','Free will','Vibration','Systems','UnderTango','The map']);
+const names=T(['Órganon','Letras','Figurativo','Leyes','Tiempo','Libre albedrío','Vibración','Sistemas','UnderTango','El mapa'],['Organon','Letters','Figurative','Laws','Time','Free will','Vibration','Systems','UnderTango','The map']);
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
-const personal=T(['Diez dimensiones','Escritos','Cuadros','Ensayos','Cine','Teatro','Música','','Cruces con otros'],['Ten dimensions','Writings','Paintings','Essays','Film','Theatre','Music','','Collaborations']);
+const personal=T(['Diez dimensiones','Escritos','Libros ilustrados','Ensayos','Cine','Teatro','Música','','Cruces con otros'],['Ten dimensions','Writings','Illustrated books','Essays','Film','Theatre','Music','','Collaborations']);
 const music='https://www.youtube.com/@undertangomusic';
-const places={'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
- '1111':'Volviendo a casa','112':'Ø · Poética de la autorreferencialidad',
+ '1111':'Volviendo a casa','123':'Revista sobre las escuelas de magia','1121':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
  '1132':'Sobre la naturaleza de los números','1141':T('Guardaparques y furtivos · Telenovela','Park rangers and poachers · TV serial'),
  '1147':'Øid Mortales','1131':'Ensayo sobre las diez dimensiones de la consciencia',
@@ -35,7 +35,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['732','148','1481','1484','116','117','861','866','111','112','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['732','148','1481','1484','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  const slots=Object.create(null);
  const attach=(code,x)=>{
@@ -267,6 +267,7 @@ function projectFilms(now=performance.now()){
  }
 }
 function startFilm(code,index,autoplay){
+ encounter.record('Video '+code);
  if(panel.open)close();
  const old=projections.get(code);
  if(old?.index===index)return old;
@@ -333,7 +334,7 @@ function close(keepMotion=false){if(panel.open)panel.close();if(keepMotion!==tru
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const encounter=createEncounter({world,cv,hint,T,reduced});
 const coins=createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet:()=>mota});
-const mota=createMota(cv,world,en,reduced,coins.tap);
+const mota=createMota(cv,world,en,reduced,n=>{encounter.record('Mota');coins.tap(n)});
 const zone=()=>+(world.where()[0]||9);
 const brief=s=>s.length>8?'…'+s.slice(-7):s;
 const publicMap='/mapa-de-proyectos?lang='+T('es','en');
@@ -356,14 +357,15 @@ async function bookSheet(doc,n,width){
  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
  return canvas
 }
-const files={'1151':'1156','1156':'1156-musical','1131':'113','1145':'114'};
+const files={'1121':'112','1151':'1156','1156':'1156-musical','1131':'113','1145':'114'};
 const pendingBooks=['1132','1141','1147'];
 const intros={
  '1111':T('Una novela sobre los vínculos familiares y la memoria de la selva. ¿Qué significa volver a casa después de tantos años?','A novel about family ties and the memory of the forest. What does coming home mean after years away?'),
  '1116':T('El día de su cumpleaños, un hombre se enfrenta al deseo, los celos y los recuerdos de la casa de sus padres.','On his birthday a man confronts desire, jealousy and memories of his childhood home.'),
  '1117':T('Veinte estaciones para recorrer una vida en dos direcciones. El futuro también puede cambiar el sentido del primer paso.','Twenty stations trace a life in two directions. The future can change the meaning of the first step.'),
  '1118':T('Una gauchesca futurista. En el sector 8, la historia de Prometeo comienza entre núcleos de alta tensión.','A futuristic gaucho tale. In Sector 8, Prometeo’s story begins among high-voltage cores.'),
- '112':T('Un poemario donde el lenguaje vuelve sobre sí mismo. ¿Qué pasa cuando un verso se mira mientras lo escribís?','Poems that turn language back on itself. What happens when a verse watches itself being written?'),
+ '123':T('3er libro del 111777000. Abrí el libro ilustrado para leerlo en Google Drive.','Third book of 111777000. Open the illustrated book in Google Drive.'),
+ '1121':T('Un poema donde el lenguaje vuelve sobre sí mismo. ¿Qué pasa cuando un verso se mira mientras lo escribís?','A poem that turns language back on itself. What happens when a verse watches itself being written?'),
  '1131':T('¿Cuál es la entidad mínima que podemos imaginar? Desde una página en blanco, el ensayo explora cómo damos sentido a lo que percibimos.','What is the smallest thing we can imagine? From a blank page, this essay explores how perception acquires meaning.'),
  '1145':T('Un viaje en nueve actos desde las primeras clases de tango hasta el escenario. Guion cinematográfico de Noche de Tango Electrónico.','Nine acts lead from the first tango lessons to the stage in this screenplay for Noche de Tango Electrónico.'),
  '1151':T('Una tragicomedia sobre el ego y la posibilidad de redimirse. En el subsuelo, hasta una cafetera rota tiene algo que decir.','A tragicomedy about ego and redemption. In the basement even a broken coffee maker has something to say.'),
@@ -372,7 +374,7 @@ const intros={
 const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code,{
  title,book:true,intro:intros[code],open:false,
  notice:T('Antes de continuar, esta novela contiene lenguaje explícito y temática adulta, sea cauto.','Before continuing, this novel contains explicit language and adult themes. Please proceed with caution.'),
- url:pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
+ url:code==='123'?'https://drive.google.com/file/d/1MUqkavdWDnlbtERNqUyTRazKvHfRwmU4/view':pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
  number:1,total:0,
  async cover(delta=0){
   if(!this.open||!this.url||this.busy||(!delta&&this.page))return;
@@ -382,7 +384,7 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
    this.total=doc.numPages;
    const next=Math.max(1,Math.min(this.number+delta,this.total));
    if(this.page&&this.number===next)return;
-   this.page=await bookSheet(doc,next,1240);this.number=next;
+   this.page=await bookSheet(doc,next,1240);this.number=next;encounter.record('Página '+code+' '+next);
    world.repaintBook(code);last=""
   }catch{
    documents360.delete(code);library=null;
@@ -400,6 +402,8 @@ posters['861']={title:'Olhos Coloridos',film:'jKjgHl4xL0A'};
 world.setExhibits(posters);
 function readBook(code,delta=0){
  const book=posters[code];
+ if(!delta)encounter.record('Leer '+code);
+ if(code==='123'){window.open(book.url,'_blank','noopener,noreferrer');return}
  if(!book.url)return hint(code==='1132'?T('Por escribir','Not written yet'):T('Guion aún no disponible','Script not yet available'));
  if(delta){if(book.open)book.cover(delta);return}
  if(!book.open){
@@ -421,7 +425,8 @@ function exhibit(code,via='click',index=0){
  if(!display360(code))return;
  const parent=code.slice(0,-1);
  if(world.where()!==parent)world.go(parent);
- if(via==='direct'||via==='jump')world.face(+code.at(-1));
+ if(via==='direct')world.face(+code.at(-1));
+ if(via==='jump'){close();world.glide({yaw:world.angle(+code.at(-1)),pitch:0,bank:0})}
  if(code==='732')return pending360();
  if(code==='866'){
   if(via==='direct')return;
@@ -430,7 +435,8 @@ function exhibit(code,via='click',index=0){
  if(code==='116'||code==='117'){close();return}
  if(books[code]){
   close();
-  if(via!=='click'){world.focusBook(+code.at(-1));return}
+  if(via==='direct'){world.focusBook(+code.at(-1));return}
+  if(via==='jump')return;
   return readBook(code)
  }
  if(loadingWorks&&code!=='777'&&code!=='877'){
@@ -483,24 +489,31 @@ function fly(...args){
 
 function center(){
  encounter.leave();
- world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'))
+ visit('',()=>world.glide({x:0,y:1.7,z:0,yaw:0,pitch:0,bank:0}));hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'))
 }
 function jump(i,via='jump'){
  if(!i)return leave(true);
  if(i===9)return map();
+ if(room360(world.where()+i)){close(true);world.travel(i);return}
  const code=world.enter(i,reduced());
  if(code)return exhibit(code,via);
  close(true)
 }
 function leave(through=false){
  if(!world.where()){stop();encounter.plunge();return}
- close(true);world.back(through)
+ close(true);world.travel(0)
 }
 function look(pitch){
- close();world.settle();world.go(world.where(),pitch)
+ close();world.glide({pitch})
 }
-function visit(path){
- close();world.go(path,0)
+function visit(path,done){
+ close();
+ function next(){
+  const here=world.where();
+  if(here===path){done?.();return}
+  world.travel(path.startsWith(here)?Number(path[here.length]):0,next)
+ }
+ next()
 }
 async function pending360(){
  open('7  /  73  /  732',T('Pendientes de Ø 360','Ø 360 tasks'));
@@ -517,6 +530,7 @@ async function pending360(){
   }
   if(!res.ok)throw Error();
   const {tasks}=await res.json();
+  if(panel.open&&box.isConnected)link(T('Visitas de Ø 360','Ø 360 visits'),'/central-de-control/visitas360');
   if(!panel.open||!box.isConnected)return;
   if(!Array.isArray(tasks))throw Error();
   const stages={ready:T('Pendiente','Pending'),waiting:T('En espera','Waiting'),doing:T('En curso','In progress'),recurring:T('Recurrente','Recurring'),scheduled:T('Programada','Scheduled')};
@@ -536,9 +550,10 @@ async function pending360(){
     while(path&&!room360(path))path=path.slice(0,-1);
     const digit=Number(code[path.length]);
     btn(T('Ir a ','Go to ')+(path||'Ø'),()=>{
-     visit(path);
-     if(digit>=1&&digit<=8)world.face(digit);
-     if(digit===0||digit===9)look(digit===0?-Math.PI/2:Math.PI/2)
+     visit(path,()=>{
+      if(digit>=1&&digit<=8)world.glide({yaw:world.angle(digit),pitch:0});
+      if(digit===0||digit===9)look(digit===0?-Math.PI/2:Math.PI/2)
+     })
     },item)
    }
   }
@@ -568,6 +583,7 @@ async function pending360(){
  }
 }
 function map(){
+ encounter.record('Mapa');
  world.settle();
  const path=world.where();
  open('Ø  /  '+(path+'9')+'  ·  '+describe(path+'9'),describe(path));
@@ -583,7 +599,7 @@ function map(){
   const b=btn('',()=>jump(i),grid);add('b',brief(path+i),b);add('span',describe(path+i),b)
  }
  if(!expanded360.includes(path))btn(T('Obras','Works')+' · '+(path||'Ø'),collection,content,'gold');
- if(path==='7')btn('732 · '+places['732'],()=>exhibit('732','direct'),content,'gold');
+ if(path==='7')btn('732 · '+places['732'],()=>visit('73',()=>pending360()),content,'gold');
  if(path==='8')btn('89 · '+dept[9],()=>archive(9));
  if(path==='87'){btn('870 · '+places['870'],()=>branch('870'));btn('877 · '+places['877'],()=>branch('877'))}
  if(path)btn(T('Volver a Ø','Return to Ø'),center);
@@ -662,6 +678,7 @@ function detail(i){
 }
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
+ add('p',T('Al entrar se avisa al autor. Registramos el recorrido, las interacciones, el tiempo activo, país aproximado, idioma, dispositivo, navegador y dominio de referencia con un identificador por visita.','The artist is notified on entry. A per-visit ID records rooms, interactions, active time, approximate country, language, device, browser and referring domain.'));
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
  add('p',T('Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
  add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si dejás de verla, el video queda en pausa.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when out of view.'));
@@ -685,7 +702,7 @@ function outside(){
  btn(T('Volver a Ø','Return to Ø'),()=>out.close(),box)
 }
 function cameraOff(){let v=out.querySelector('video');v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null}
-out.onclose=()=>{cameraOff();if(world){world.pos.pitch=.09;world.invalidate()}};
+out.onclose=()=>{cameraOff();if(world){world.invalidate()}};
 window.addEventListener('pagehide',cameraOff);
 
 try{token=localStorage.getItem('estelas-v1')||''}catch{}
@@ -742,7 +759,8 @@ function hud(){
  if(path+hit==='732'){$('over').textContent='732  /  '+places['732'];$('enter').textContent=T('Abrir panel','Open panel');$('pen').textContent=T('Obras','Works');return}
  if(books[path+hit]){
   const book=posters[path+hit];
-  if(book.open&&book.url){
+  if(path+hit==='123'){sheet.textContent='Drive ↗';sheet.href=book.url;sheet.hidden=false;sheet.title=T('Leer en otra pestaña','Read in a new tab')}
+  else if(book.open&&book.url){
    sheet.textContent='PDF ↗';sheet.href=book.url+'#page='+book.number;sheet.hidden=false;
    sheet.title=T('Abrir PDF en otra pestaña','Open PDF in a new tab')
   }
@@ -770,7 +788,7 @@ function hud(){
  $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
  $('enter').textContent=skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(path.slice(0,-1))||'Ø'):'0 · '+names[0]):
-  hit==='profile'?'111':hit?(display360(path+hit)?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Mirar el piso','Look down');
+  hit==='profile'?'111':hit?(display360(path+hit)?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Arrastrá para mirar','Drag to look');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');
 
 }
@@ -779,7 +797,7 @@ function action(h=world.aim()){
  if(h==='profile')return coins.profile();
  if(h==='sky')return map();
  if(h===0)return leave(true);
- if(!h)return look(-Math.PI/2);
+ if(!h)return;
  jump(h,'click')
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;
@@ -833,6 +851,7 @@ cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=!drag.pan&&drag.
  if(click&&pet)return mota.play();
  if(click)mota.interrupt();
  if(click){const x=e.clientX/innerWidth,y=e.clientY/innerHeight,h=world.aim(x,y),code=world.where()+h;
+  if(h==null||h===0&&!world.where())return;
   if(books[code])return readBook(code,posters[code].page?world.pageArrow(h,x,y):0);
   action(h)
  }};
@@ -860,12 +879,12 @@ function loop(ms){
  if(!panel.open&&!out.open&&!wideFilm)hud()
  requestAnimationFrame(loop)
 }
-center();
+world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'));
 const initial=params.get('sala');
 if(coins.resume(params.get('premio'))){/* restored in place */}
 else if(initial==='0')look(-Math.PI/2);
 else if(initial==='9')sky();
-else if(initial==='89'){visit('8');archive(9)}
+else if(initial==='89'){world.go('8');archive(9)}
 else if(display360(initial))exhibit(initial,'direct');
 else if(initial&&room360(initial.replace(/[09]$/,''))){
  const path=initial.replace(/[09]$/,'');

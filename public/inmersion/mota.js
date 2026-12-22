@@ -99,15 +99,26 @@ function createMota(view,world,en,reduced,reward=()=>{}){
    }
   }catch{/* The jump and the sparks also work with audio disabled. */}
  }
+ let touches=0,sayingIndex=0;
+ const sayings=en?[
+  'Who’s reading whom?','I purr in seven beats.','This sentence has a cat in it.',
+  'Every door is a floor somewhere.','You came back. Was it the same you?',
+  'A pause is music, too.','I left a paw print on the next page.'
+ ]:[
+  '¿Quién está leyendo a quién?','Yo ronroneo en siete tiempos.','Hay un gato en esta frase.',
+  'Toda puerta es el piso de otra sala.','Volviste. ¿Sos el mismo?',
+  'El silencio también se toca.','Dejé una huella en la página que sigue.'
+ ];
  function play(){
   if(!box||here!==world.where())return;
   rest=5;last=-1;taps++;
   if(cat.hop<.65){cat.hop=.84;cat.giggle=0;chirp()}
-  if(taps===11){
-   speech.textContent=en?'Oh, come on.':'Bueno, che.';bubble=3.6
+  touches++;
+  if(touches===1||touches===4||touches%7===0){
+   speech.textContent=sayings[sayingIndex++%sayings.length];bubble=4.2
   }
   reward(taps);
-  if(taps===17){taps=0;bubble=0;speech.hidden=true}
+  if(taps===17)taps=0;
  }
  canvas.onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)play()}

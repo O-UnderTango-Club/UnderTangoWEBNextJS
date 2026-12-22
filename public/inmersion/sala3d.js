@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['814','111','113','114','115','148'];
+const expanded360=['814','111','112','113','114','115','148'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||expanded360.includes(code))
 }
@@ -62,7 +62,34 @@ function createWorld(cv,describe,en,forceCPU=false){
   const distance=min(pos.y,R-room(pos.x,pos.z).v);
   return ease(clamp((distance-.25)/1.1,0,1))*ease(clamp((1.25-abs(pos.pitch))/.65,0,1))
  }
+ let motion=null;
+ function glide(target,duration=.54,done){
+  settle();
+  const start={...pos},delta={};
+  for(const k in target){
+   const d=target[k]-start[k];
+   delta[k]=k==='yaw'||k==='bank'?Math.atan2(sin(d),cos(d)):d
+  }
+  motion={start,delta,duration,time:0,done}
+ }
+ function travel(i,done){
+  const leaving=i===0,digit=leaving?+path.slice(-1):i;
+  if(leaving?!path:!room360(path+i))return;
+  const a=angle(digit),b=PI+a;
+  const edge=leaving?{x:0,y:0,z:0,yaw:b,pitch:-half}:{x:R*sin(a),y:E,z:R*cos(a),yaw:a,pitch:0};
+  glide({...edge,bank:0},.78,()=>{
+   cross(digit,0,0,leaving?-.01:.01,leaving);
+   glide({x:0,y:E,z:0,pitch:0},.68,done)
+  })
+ }
  function advance(dt){
+  if(motion){
+   const m=motion,t=ease(min(1,(m.time+=min(dt,.06))/m.duration));
+   for(const k in m.delta)pos[k]=m.start[k]+m.delta[k]*t;
+   dirty=true;
+   if(m.time>=m.duration){motion=null;m.done?.()}
+   return
+  }
   if(pos.bank){
    // Roll back to level as we leave the threshold, not during the crossing.
    const weight=levelWeight();
@@ -75,7 +102,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(!tilt)return;
   tilt=max(0,tilt-dt);pos.pitch=half*ease(tilt/.58);dirty=true
  }
- function settle(){tilt=0;retrace=false;reverseStart=null}
+ function settle(){motion=null;tilt=0;retrace=false;reverseStart=null}
  // Rotate in screen space at the poles and on a banked horizon. Changing
  // only yaw at the zenith would spin the view instead of panning it.
  function turn(dx,dy){
@@ -134,6 +161,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   pos.y=clamp(pos.y+dy,.16,H-.33);dirty=true
  }
  function walk(f,s,r,t,dt){
+  if(motion&&(f||s||r||t))settle();
   // Immediately reversing a click retraces its approach, including the
   // automatic tilt. A manual look or a new course cancels this shortcut.
   const reversing=retrace&&f<0&&!s&&!r&&!t;
@@ -418,7 +446,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');
-  title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='112'?(en?'POETRY':'POEMARIO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
+  title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='1121'?(en?'POEM':'POEMA'):address==='123'?(en?'ILLUSTRATED BOOK':'LIBRO ILUSTRADO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
  const covers=new Map();
@@ -1082,6 +1110,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
-  where:()=>path,moving:()=>tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
+ return {pos,glide,travel,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+  where:()=>path,moving:()=>!!motion||tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

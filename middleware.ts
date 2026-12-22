@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { eventForPreview, invitationPath, isInvitationEvent } from "./app/360/invitaciones-meta";
 import { academiaRewrite, isAcademiaHost } from "./src/lib/academia-routing";
 
 const APRENDE_GUIDE_PATH = "/APRENDE_7_paginas_para_recordar_mejor.pdf";
@@ -70,6 +71,22 @@ export function middleware(request: NextRequest) {
   }
 
   if (!hostname.startsWith("aprende.")) {
+    // The generated cards are served behind /360. A direct visit still needs
+    // the public query string to point the camera at the event wall.
+    if (pathname.startsWith("/360/vista/")) {
+      const event = pathname.slice("/360/vista/".length);
+      if (isInvitationEvent(event) && eventForPreview(request.nextUrl.searchParams) !== event) {
+        return NextResponse.redirect(new URL(invitationPath(event), request.url));
+      }
+    }
+    if (pathname === "/360") {
+      const event = eventForPreview(request.nextUrl.searchParams);
+      if (event) {
+        const url = new URL(invitationPath(event), request.url);
+        url.pathname = `/360/vista/${event}`;
+        return NextResponse.rewrite(url);
+      }
+    }
     return NextResponse.next();
   }
 

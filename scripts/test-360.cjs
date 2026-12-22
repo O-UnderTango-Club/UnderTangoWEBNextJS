@@ -391,6 +391,26 @@ const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
  assert.equal(legacy('0').pitch,-Math.PI/2);assert.equal(legacy('9').pitch,Math.PI/2);
  assert.equal(legacy('870').event,'870');assert.equal(legacy('860').event,6);
 }
+// The cue starts when the painted flyer is in view and resets when the visitor leaves.
+{
+ const label={style:{},setAttribute(){}};
+ let onVisibilityChange,anchor=null;
+ const document={hidden:false,createElement:()=>label,body:{append(){}},
+  addEventListener:(_,listener)=>{onVisibilityChange=listener}};
+ const source=fs.readFileSync('public/inmersion/invitaciones.js','utf8');
+ const create=vm.runInNewContext(source+'\ncreateInvitationCue',{document,innerWidth:390,innerHeight:760});
+ const cue=create({invitationAnchor:()=>anchor});
+ cue.frame(0,'8146');cue.frame(4000,'8146');assert(label.hidden);
+ anchor={x:110,y:220};cue.frame(4200,'8146');cue.frame(6199,'8146');assert(label.hidden);
+ cue.frame(6200,'8146');assert.equal(label.hidden,false);assert.equal(label.textContent,'¡Haceme clic!');
+ assert.deepEqual(label.style,{left:'110px',top:'220px'});
+ cue.frame(6300,null);assert(label.hidden);
+ cue.frame(6400,'833');cue.frame(8300,'833');assert(label.hidden);
+ document.hidden=true;onVisibilityChange();cue.frame(9000,'833');
+ document.hidden=false;onVisibilityChange();cue.frame(10000,'833');cue.frame(11999,'833');assert(label.hidden);
+ cue.frame(12000,'833');assert.equal(label.hidden,false);assert.equal(label.textContent,'Clique em mim!');
+ cue.clear();assert(label.hidden);
+}
 // Keep the pointer gesture across a physical crossing. Releasing a
 // stationary drag after flying should not activate the newly aimed door.
 const gesture=vm.runInNewContext("let drag={m:0},code=''; const world={where:()=>code,walk:()=>{code='8'}};"+

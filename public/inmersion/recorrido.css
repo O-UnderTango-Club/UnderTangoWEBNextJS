@@ -166,3 +166,10 @@ body.atMilonga :is(#pad,footer,#reticle,#hint){visibility:hidden}
 .milongaStory[lang=pt-BR]{background:#f8edd8;color:#184733}.milongaStory[lang=pt-BR] h2,.milongaStory[lang=pt-BR] p,.milongaStory[lang=pt-BR] small{color:#184733}
 
 .milongaStory[lang=pt-BR] .wallHead button{color:#244939}
+
+.invitationCue{position:fixed;z-index:1;transform:translate(-50%,-50%);pointer-events:none;user-select:none;white-space:nowrap;padding:7px 16px;border:1px solid #f1d7a1;border-radius:3px;background:#183329;color:#fff1cc;font:600 clamp(17px,2.3vw,23px)/1.3 Georgia,serif;box-shadow:0 2px 6px #0008}
+@media(prefers-reduced-motion:no-preference){.invitationCue:not([hidden]){animation:invitationAppear .32s ease-out both}}
+@keyframes invitationAppear{from{opacity:0}to{opacity:1}}
+.milongaLetter h2,.milongaStory>p,.milongaLetter .farewell{text-align:center}
+.milongaStory h2{white-space:pre-line}
+.milongaStory .invitationParagraph{margin:-5px 0 24px;font:normal clamp(24px,5.3vw,34px)/1.18 Georgia,serif;color:inherit}

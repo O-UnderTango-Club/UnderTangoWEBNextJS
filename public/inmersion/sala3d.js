@@ -520,7 +520,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='1121'?(en?'POEM':'POEMA'):address==='123'?(en?'ILLUSTRATED BOOK':'LIBRO ILUSTRADO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
- const covers=new Map();
+ const covers=new Map(), paintedInvitations=new WeakMap();
  // Poster pixels and the playing iframe occupy exactly the same wall quad.
  const filmArea=portrait=>portrait?[222,175,324,576]:[54,235,660,371];
  // Distance to the centre of this particular screen, independent of yaw.
@@ -577,6 +577,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  function poster(target,i){
   const code=target.code+i,work=exhibits[code],ink=code==='1481'?'#f3ca73':hue(i);
+  if(paintedInvitations.get(target)===code)paintedInvitations.delete(target);
   if((under[target.code]||work?.invitation)&&work?.plate&&!covers.has(code)){
    const pic=new Image();covers.set(code,null);
    pic.onload=()=>{
@@ -609,7 +610,8 @@ function createWorld(cv,describe,en,forceCPU=false){
      const scale=min((target.code==='29'||work?.invitation?706:474)/pic.naturalWidth,708/pic.naturalHeight);
      const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=472-ph/2;
      g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(x-7,y-7,pw+14,ph+14);
-     g.drawImage(pic,x,y,pw,ph)
+     g.drawImage(pic,x,y,pw,ph);
+     if(work?.invitation)paintedInvitations.set(target,code)
     }else title(g,work?.plate?'…':'Ø',384,490,100,385,'#c3a272');
     return
    }
@@ -995,6 +997,12 @@ function createWorld(cv,describe,en,forceCPU=false){
   const p=screenPoint(...foot,w,h),q=screenPoint(...up,w,h);
   return p&&q?{p,q,visibility}:null
  }
+ function invitationAnchor(code,w,h){
+  const digit=Number(code.at(-1));
+  if(paintedInvitations.get(current)!==code||aim()!==digit)return null;
+  const a=angle(digit);
+  return screenPoint((R+.11)*sin(a),1.52,(R+.11)*cos(a),w,h)
+ }
  function repaintBook(code,invitation=false){
   const target=rooms.get(code.slice(0,-1));
   if(!target)return;
@@ -1270,6 +1278,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,glide,unlock,opening,activeKey:()=>path==='29'?portraitOn:unlocked,floorRadius,travel,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,glide,unlock,opening,activeKey:()=>path==='29'?portraitOn:unlocked,floorRadius,travel,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,invitationAnchor,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   setWallMessage,where:()=>path,moving:()=>!!motion||tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

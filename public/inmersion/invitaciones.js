@@ -1,7 +1,7 @@
 "use strict";
 const invitationWalls={
- '8146':{event:'milonga',title:'Bailamos tango hasta fin de año',image:'/inmersion/milonga-27-diciembre.webp'},
- '833':{event:'gaia',title:'Tango de Imersão · Espaço Gaia Apometria'}
+ '8146':{event:'milonga',cue:'¡Haceme clic!',title:'Bailamos tango hasta fin de año',image:'/inmersion/milonga-27-diciembre.webp'},
+ '833':{event:'gaia',cue:'Clique em mim!',title:'Tango de Imersão · Espaço Gaia Apometria'}
 };
 function invitationPoster(code){
  const item=invitationWalls[code];
@@ -26,6 +26,30 @@ function invitationPoster(code){
  line(878,'Ø   UnderTango',23,'#544b36');
  item.image=canvas.toDataURL('image/png');return item.image
 }
+// The text follows a point on the painted flyer. Pointer events go through to the wall.
+function createInvitationCue(world){
+ const label=document.createElement('span');
+ label.className='invitationCue';label.hidden=true;label.setAttribute('aria-hidden','true');
+ document.body.append(label);
+ let focusedWall='',showAt=0;
+ function clear(){
+  if(!focusedWall)return;
+  focusedWall='';label.hidden=true
+ }
+ function frame(ms,code){
+  if(!code||document.hidden){clear();return}
+  const p=world.invitationAnchor(code,innerWidth,innerHeight);
+  if(!p||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight){clear();return}
+  if(focusedWall!==code){
+   focusedWall=code;showAt=ms+2000;label.hidden=true;
+   label.textContent=invitationWalls[code].cue;label.lang=code==='833'?'pt-BR':'es'
+  }
+  if(ms<showAt)return;
+  label.style.left=Math.round(p.x)+'px';label.style.top=Math.round(p.y)+'px';label.hidden=false
+ }
+ document.addEventListener('visibilitychange',clear);
+ return {clear,frame}
+}
 function createInvitation({world,cv,translate,stop,wall}) {
  const config=invitationWalls[wall],gaia=wall==='833',room=wall.slice(0,-1);
  const T=(es,en,pt)=>gaia?pt:translate(es,en);
@@ -36,27 +60,22 @@ function createInvitation({world,cv,translate,stop,wall}) {
  const storeKey='ut360-invitacion-2026-12-27-'+wall;
  let state={},busy=false,staging=false,page=0;
  let draft={name:'',comment:'',song:'',consent:false};
- const pages=gaia?[
-  'Um convite especial para você. Sim, para você!',
-  'Neste domingo, 27 de dezembro, tem Tango de Imersão em Foz do Iguaçu.',
-  'Das 16h às 17h no Espaço Gaia Apometria. Contribuição: R$ 15 por aula.',
-  'Se você quiser e puder vir, estaremos esperando por você. Vai ser um prazer nos encontrarmos para dançar e nos divertir!',
-  'Faça-nos saber que você existe. Conte para nós se vem!'
- ]:translate([
-  'Invitación especial para vos. ¡Sí, para vos!',
-  'Este domingo hay milonga en Puerto Iguazú.',
-  'De 20 a 21, clase de tango. De 21 a 23, milonga.',
-  'Va a haber barra. Y es muy probable que haya una intervención visual acompañando este encuentro.',
-  'Si querés y podés venir, te estamos esperando. Va a ser un gusto encontrarnos para bailar un rato y divertirnos.',
-  'Hacenos saber que existís. Hacenos saber que venís.'
- ],[
-  'A special invitation for you. Yes, for you!',
-  'This Sunday there’s a milonga in Puerto Iguazú.',
-  'Tango class from 8 to 9 pm. Milonga from 9 to 11 pm.',
-  'The bar will be open. There will very likely be a visual performance to accompany our gathering.',
-  'If you’d like to come and can make it, we’ll be waiting. It’ll be lovely to meet, dance a while and have fun.',
-  'Let us know you’re out there. Let us know you’re coming.'
- ]);
+ const pages=[
+  {title:T('Este domingo sale milonga','There’s a milonga this Sunday','Neste domingo tem Tango de Imersão')},
+  {
+   title:T('de 20 a 21\nclase de tango\nde 21 a 23\nmilonga','8 to 9 pm\ntango class\n9 to 11 pm\nmilonga','das 16h às 17h\nTango de Imersão'),
+   detail:T('(domingo 27 de diciembre, dir. 1 de mayo 815 - La Estación Cultural - Puerto Iguazú. Contribución voluntaria de 5.000 ARS)',
+    '(Sunday 27 December, 1 de Mayo 815 - La Estación Cultural - Puerto Iguazú. Voluntary contribution of ARS 5,000.)',
+    '(domingo 27 de dezembro · Espaço Gaia Apometria · Rua Joaquim Firmino 1227 · Jardim Eldorado · Foz do Iguaçu · contribuição de R$ 15)')
+  },
+  ...(gaia?[]:[{title:translate('Presuntamente habrá barra, y es muy probable que haya una intervención visual acompañando este punto de encuentro y de diversión compartida.',
+   'We expect there’ll be a bar, and a visual performance will very likely accompany this gathering.')}]),
+  {
+   title:T('Si querés y podés venir, te estamos esperando.','If you’d like to come and can make it, we’ll be waiting for you.','Se você quiser e puder vir, estaremos esperando por você.'),
+   paragraph:T('Va a ser un gusto encontrarnos ahí para bailar un rato y divertirnos.','It’ll be lovely to meet there, dance a while and have fun.','Vai ser um prazer nos encontrarmos para dançar um pouco e nos divertir.')
+  },
+  {title:T('Hacenos saber que existís. Hacenos saber que venís.','Let us know you’re out there. Let us know you’re coming.','Faça-nos saber que você existe. Conte para nós se vem!')}
+ ];
  const thanks=T('Gracias por acompañarnos y por disfrutar del tango. Tal vez esta sea una salida del laberinto y/o la entrada de otro. ¿Quién sabe? Averigüémoslo el domingo. Nos vemos.','Thanks for joining us and enjoying the tango. Perhaps this is a way out of one labyrinth and into another. Who knows? Let’s find out on Sunday. See you there.','Obrigado pela companhia e por curtir o tango. Talvez essa seja a saída de um labirinto ou a entrada de outro. Quem sabe? Vamos descobrir no domingo. Até lá!');
  function turn(delta){
   if(busy||state.number||page+delta<0||page+delta>=pages.length)return;
@@ -119,8 +138,10 @@ function createInvitation({world,cv,translate,stop,wall}) {
    const button=add(card,'button',T('Descargar entrada PNG','Download ticket PNG','Baixar comprovante em PNG'));button.type='button';
    button.className='gold';button.onclick=()=>download(state.number);position();receipt.focus({preventScroll:true});return
   }
-  const title=add(card,'h2',pages[page]);title.tabIndex=-1;
-  if(page===2)add(card,'p',T('Domingo 27 de diciembre · Clase ARS 5.000. La Estación · 1 de Mayo 815, Puerto Iguazú.','Sunday 27 December · Class ARS 5,000. La Estación · 1 de Mayo 815, Puerto Iguazú.','Domingo, 27 de dezembro · Rua Joaquim Firmino 1227, Jardim Eldorado, Foz do Iguaçu.'));
+  const {title:text,detail,paragraph}=pages[page];
+  const title=add(card,'h2',text);title.tabIndex=-1;
+  if(detail)add(card,'p',detail);
+  if(paragraph)add(card,'p',paragraph).className='invitationParagraph';
   if(page<pages.length-1){
    const nav=add(card,'nav');nav.setAttribute('aria-label',T('Tarjetas de la invitación','Invitation cards','Cartões do convite'));
    if(page>0)navButton(nav,T('Tarjeta anterior','Previous card','Cartão anterior'),'←',-1);

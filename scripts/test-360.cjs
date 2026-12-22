@@ -358,6 +358,36 @@ assert.equal(ride.unlock(),false);tick(120);assert.equal(captions.at(-1)[0],'299
 ride.travel(0);tick(180);assert.equal(ride.where(),'2');
 ride.unlock();tick(125);assert.equal(ride.opening(),0);
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
+// A room link must reopen the same physical room, even when its number is
+// also a legacy ceiling/floor shortcut. Exercise the production entry dispatch.
+{
+ const baseRoom={'29':'2','40':'5'};
+ const address=vm.runInNewContext(ui.slice(ui.indexOf('function addressRoom('),ui.indexOf('function closeRoomMenu('))+'\naddressRoom',{baseRoom});
+ const start=ui.indexOf("const initial=params.get('sala')");
+ const entry=new vm.Script(ui.slice(start,ui.indexOf('requestAnimationFrame(loop);',start)));
+ function follow(url){
+  const result={room:'',pitch:0,event:null};
+  entry.runInNewContext({baseRoom,room360:routes.room360,display360:routes.display360,params:url.searchParams,
+   coins:{resume:()=>false},T:s=>s,hint(){},world:{go(room,pitch=0){Object.assign(result,{room,pitch})}},
+   look(pitch){result.pitch=pitch},sky(){result.pitch=Math.PI/2},
+   exhibit(code){result.event=code},branch(code){result.event=code},archive(n){result.event=n}});
+  return result
+ }
+ const rooms=['','29','40',...routes.expanded360];
+ for(let i=1;i<=8;i++){rooms.push(String(i));for(let j=1;j<=8;j++)rooms.push(String(i)+j)}
+ for(const lang of ['es','en'])for(const room of rooms){
+  const url=new URL(address(new URL('https://www.undertangoclub.com/360'),room,lang));
+  assert.equal(url.searchParams.get('lang'),lang);
+  assert.equal(url.searchParams.get('sala'),room||null);
+  assert.equal(url.searchParams.get('entrada'),baseRoom[room]?'directa':null);
+  assert.deepEqual(follow(url),{room,pitch:0,event:null},url.href);
+ }
+ const legacy=sala=>follow(new URL('https://www.undertangoclub.com/360?sala='+sala));
+ for(const code of ['29','292','40','401'])assert.deepEqual(legacy(code),{room:baseRoom[code.slice(0,2)],pitch:Math.PI/2,event:null});
+ assert.equal(legacy('1116').event,'1116');assert.equal(legacy('89').event,9);
+ assert.equal(legacy('0').pitch,-Math.PI/2);assert.equal(legacy('9').pitch,Math.PI/2);
+ assert.equal(legacy('870').event,'870');assert.equal(legacy('860').event,6);
+}
 // Keep the pointer gesture across a physical crossing. Releasing a
 // stationary drag after flying should not activate the newly aimed door.
 const gesture=vm.runInNewContext("let drag={m:0},code=''; const world={where:()=>code,walk:()=>{code='8'}};"+

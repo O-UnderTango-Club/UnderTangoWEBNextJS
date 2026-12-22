@@ -286,6 +286,23 @@ for(const digit of [1,1,2,0,0,0]){
  assert(Math.abs(ride.pos.pitch)<.001)
 }
 assert(routes.display360('1121')&&routes.display360('123'));
+assert(routes.room360('40'));
+for(let n=1;n<=8;n++)assert(routes.display360('40'+n));
+ride.go('4');
+const before40={...ride.pos};
+ride.descend();
+assert.deepEqual({...ride.pos},before40);
+for(let i=0;i<20;i++)ride.advance(1/60);
+assert(ride.floorRadius()>0&&ride.floorRadius()<1.43);
+for(let i=0;i<150;i++)ride.advance(1/60);
+assert.equal(ride.where(),'40');assert.equal(ride.aim(),1);
+assert.equal(ride.floorRadius(),0);
+ride.travel(0);
+for(let i=0;i<170;i++)ride.advance(1/60);
+assert.equal(ride.where(),'4');assert.equal(ride.floorRadius(),0);
+ride.travel(0);
+for(let i=0;i<100;i++)ride.advance(1/60);
+assert.equal(ride.where(),'');
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
 // Keep the pointer gesture across a physical crossing. Releasing a
 // stationary drag after flying should not activate the newly aimed door.
@@ -449,4 +466,4 @@ pet.play();pet.play();pet.step(.04);
 assert(nodes.some(el=>el.textContent==='Volviste. ¿Sos el mismo?'&&!el.hidden));
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 561 displays, 80 rooms including 111, 112, 113, 114, 115, 148 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 569 displays, 81 rooms including 111, 112, 113, 114, 115, 148 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

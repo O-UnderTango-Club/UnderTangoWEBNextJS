@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['814','111','112','113','114','115','148','427'];
+const expanded360=['777','814','111','112','113','114','115','148','427'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||expanded360.includes(code))
 }
@@ -39,9 +39,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    path=next;selectRoom()
   }
   Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path)-(path&&pitch===-half?PI:0),pitch,bank:0});
+  if(path==='777'&&!pitch)Object.assign(pos,{x:3.7,z:0,yaw:angle(6)-.28});
   settle();dirty=true;return true
  }
- function face(i){go(path);pos.yaw=angle(i)}
+ function face(i){go(path);if(path==='777')Object.assign(pos,{x:0,z:0});pos.yaw=angle(i)}
  function enter(i,instant=false){
   if(!order.includes(i))return;
   if(!room360(path+i))return path+i;
@@ -134,7 +135,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   const edge=leaving?{x:0,y:0,z:0,yaw:b,pitch:-half}:{x:R*sin(a),y:E,z:R*cos(a),yaw:a,pitch:0};
   glide({...edge,bank:0},.78,()=>{
    cross(digit,0,0,leaving?-.01:.01,leaving);
-   glide({x:0,y:E,z:0,pitch:0},.68,done)
+   glide(path==='777'?{x:3.7,z:0,y:E,yaw:angle(6)-.28,pitch:0,bank:0}:{x:0,y:E,z:0,pitch:0},.68,done)
   })
  }
  function advance(dt){
@@ -581,6 +582,15 @@ function createWorld(cv,describe,en,forceCPU=false){
      g.drawImage(pic,x,y,pw,ph)
     }else title(g,work?.plate?'…':'Ø',384,490,100,385,'#c3a272');
     return
+   }
+   if(code==='7777'){
+    const rows=window.ut777.rows,step=Math.floor(604/(rows.length+8)),side=step*(rows.length+8);
+    title(g,'7777',384,92,63,600,'#ffdc97');
+    g.fillStyle='#fff';g.fillRect(384-side/2,436-side/2,side,side);
+    g.fillStyle='#000';
+    rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='1')g.fillRect(384-side/2+(4+x)*step,436-side/2+(4+y)*step,step,step)});
+    title(g,en?'VOLUNTARY CONTRIBUTION':'CONTRIBUCIÓN VOLUNTARIA',384,795,35,700,'#ffdc97','system-ui');
+    title(g,'Mercado Pago ↗',384,851,32,600,'white','system-ui');return
    }
    if(code==='732'){
     const gold='#ffd693',blue='#93e7ef';

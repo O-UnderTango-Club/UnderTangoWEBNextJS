@@ -26,6 +26,14 @@ import { clearLastPlayedScene, readLastPlayedScene, saveLastPlayedScene } from "
 import { previousSceneDurations } from "./previous-durations";
 import { CodaCredits, CodaProjection } from "../8602/coda-projection";
 import { ShowReprise } from "../8602/show-reprise";
+import { supportQR } from "../aportes";
+function ClosingSupport(){
+  const svg=supportQR("860").createSvgTag({cellSize:6,margin:24,scalable:true});
+  return <a target="_blank" rel="noopener noreferrer" href="/contribuir?desde=860" style={{position:"absolute",right:"5%",bottom:"10%",zIndex:45,width:"min(34vh,28vw)",display:"grid",gap:8,color:"#fff4da",textAlign:"center",fontSize:"clamp(12px,1.8vh,24px)",textShadow:"0 1px 5px black"}}>
+    <span style={{display:"block",background:"white",aspectRatio:"1"}} dangerouslySetInnerHTML={{__html:svg}}/>
+    Contribución voluntaria ↗
+  </a>
+}
 import { AudienceQr, CLIP_ENTRY_SCENE, FIRST_QR_SCENE, LAST_AUDIENCE_SCENE } from "./audience-qr";
 import { useHostedBallot } from "../860-multiversos/coda-host";
 import { isTarotId } from "../860-multiversos/tarot-links";
@@ -2869,6 +2877,7 @@ function ModuleZero({
         inputs={{mode:cameraDesk.mode, phone:cameraDesk.wifi.stream, files:cameraDesk.files, next:cameraDesk.next,
           pause:paused || !projectionOverlays || (visibleScene!==null && visibleScene>=104)}} onSource={cameraDesk.label}
         visible={projectionOverlays && (visibleScene===null || visibleScene<104)} side={repriseActive} scene={visibleScene} windowed={cameraWindow} interaction={cameraInteraction} onStatus={setCameraStatus} />}
+      {(finished || (coda!==null && coda>=108)) && <ClosingSupport/>}
       {tarotCue && cue && visibleScene!==null &&
         (clipWindow ? receiving && desk.session && desk.view.ready : tarotSession && ballot.session) &&
         <AudienceQr deck={tarotSession??ballot.session??""} session={clipWindow?desk.session:ballot.session!}

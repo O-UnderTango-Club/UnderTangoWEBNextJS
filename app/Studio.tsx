@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { editions, type Language } from "./studio-copy";
+import { member } from "./aportes";
 import Vitral from "./Vitral";
 import s from "./studio.module.css";
 
@@ -122,6 +123,11 @@ export default function Studio({lang}:{lang:Language}){
   const t=editions[lang];
   const room="/360?lang="+(lang==="en"?"en":"es");
   const urls=[room,"#caso-860","https://tarotargentino.ar/"];
+  const [ours,invitation,give,join,gift]={
+    es:["Este también es tu espacio","Si alguna de nuestras obras te conmovió, te hizo pensar o simplemente te hizo bien, podés ayudarnos a seguir creando y compartiendo experiencias de acceso libre.","Hacer una contribución voluntaria","Hacete miembro","Contribución voluntaria"],
+    en:["This is your space too","If a work moved you, made you think or simply brightened your day, you can help us keep making art that everyone can access freely.","Make a voluntary contribution","Become a member","Voluntary contribution"],
+    pt:["Este espaço também é seu","Se alguma obra te emocionou, fez você pensar ou simplesmente te fez bem, você pode nos ajudar a criar e compartilhar experiências de livre acesso.","Fazer uma contribuição voluntária","Seja membro","Contribuição voluntária"]
+  }[lang];
   const profile="/pablo-cieslik"+(lang==="en"?"/en":"");
   useEffect(()=>{
     document.documentElement.lang=lang;
@@ -199,6 +205,10 @@ export default function Studio({lang}:{lang:Language}){
           <a className={s.inline} href={i===0?room:email+"?subject="+encodeURIComponent("Ø UnderTango · "+title)}>{cta}<Arrow turn={i?-45:0}/></a>
         </div>)}
       </div>
+      <div className={s.way} style={{maxWidth:"44rem",marginTop:"2rem"}}>
+        <h3>{ours}</h3><p>{invitation}</p>
+        <a className={s.inline} href="/contribuir?desde=inicio" target="_blank" rel="noopener noreferrer">{give} <Arrow turn={-45}/></a>
+      </div>
       <div className={s.actions}>
         <a className={s.inline} href={email}>undertangoclub@gmail.com <Arrow turn={-45}/></a>
         <a className={s.inline} href="https://github.com/O-UnderTango-Club">GitHub · Ø UnderTango Club <Arrow turn={-45}/></a>
@@ -210,6 +220,8 @@ export default function Studio({lang}:{lang:Language}){
       <a href="https://github.com/O-UnderTango-Club">GitHub</a>
       <a href="https://www.instagram.com/undertangoclub/">Instagram</a>
       <a href={profile}>Pablo Cieslik</a>
+      <a href={member} target="_blank" rel="noopener noreferrer">{join} ↗</a>
+      <a href="/contribuir?desde=pie" target="_blank" rel="noopener noreferrer">{gift} ↗</a>
       <a href="#inicio" aria-label={t.top}><Arrow turn={-90}/></a>
     </div>
   </main>;

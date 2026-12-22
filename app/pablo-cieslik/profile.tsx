@@ -1,3 +1,4 @@
+import { member } from "../aportes";
 import type { Metadata } from "next";
 import Image from "next/image";
 import "./portfolio.css";
@@ -96,6 +97,7 @@ export function Profile({ language }: { language: Language }) {
 <a {...newTab} className="textlink" href="https://cancilleria.gob.ar/es/directorios-argentina-creativa/productoras-artes-escenicas/o-undertango-club">{t("Ficha de UnderTango en Argentina Creativa", "UnderTango’s profile in Argentina Creativa")}</a></div></section>
 </main><footer id="contacto"><div><p className="label">{t("Contacto", "Contact")}</p><h2>{t("Hablemos de tu proyecto.", "Let’s talk about your project.")}</h2><p><a {...newTab} href="mailto:undertangoclub@gmail.com">undertangoclub@gmail.com</a><span className="sep"> · </span><a {...newTab} href="https://www.instagram.com/undertangoclub/">@undertangoclub</a></p></div>
 <a {...newTab} className="button" href="https://wa.me/5493757618270">{t("Contacto por WhatsApp", "Contact me on WhatsApp")}</a>
+<div className="footline"><a {...newTab} href="/contribuir?desde=pablo">{t("Contribución voluntaria","Voluntary contribution")} ↗</a><a {...newTab} href={member}>{t("Hacete miembro","Become a member")} ↗</a></div>
 <div className="footline"><span>© Pablo Cieslik · Ø UnderTango Club</span><span>Puerto Iguazú, Misiones, Argentina</span></div></footer>
 </div>
     </div>

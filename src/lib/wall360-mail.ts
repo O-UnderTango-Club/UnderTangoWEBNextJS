@@ -38,9 +38,12 @@ async function dispatchWallMail(cap: string, data: {id:string;receipt:string}): 
     if (claimed?.state !== "claimed") return 204;
     const check = claimed.check === true;
     const token = createHmac("sha256",cap).update("ut360-wall-828/email-event/v1").digest("hex");
+    const registration = ["milonga","gaia"].includes(claimed.event);
+    const event = registration ? claimed.event + "." + (check ? "check" : "registered") : "wall828." + (check ? "check" : "published");
+    const subject = registration ? {number:claimed.number} : {wall:claimed.wall};
     let state: MailState = "failed";
     try {
-      state = await deliver(url, {event:check ? "wall828.check" : "wall828.published",wall:claimed.wall,
+      state = await deliver(url, {event,...subject,
         id:data.id,when:claimed.created_at,token}, check);
     } catch { /* A later private retry uses the same event ID at the receiver. */ }
     await call(state);

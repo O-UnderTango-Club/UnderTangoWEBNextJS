@@ -23,6 +23,7 @@ await db.exec((await read("../supabase/migrations/20261222211043_ut360_pared_avi
 await db.exec(await read("../supabase/migrations/20261222212025_ut360_pared_aviso_privado.sql"));
 const dir=new URL("../supabase/migrations/",import.meta.url);
 await db.exec(await readFile(new URL((await readdir(dir)).find(f=>f.endsWith("_ut360_paredes_libres.sql")),dir),"utf8"));
+await db.exec(await readFile(new URL((await readdir(dir)).find(f=>f.endsWith("_ut360_invitaciones_diciembre.sql")),dir),"utf8"));
 const cap="21".repeat(32);
 await rows("insert into ut360_wall.keys values ('live',sha256(convert_to($1,'UTF8'))),('staging',sha256(convert_to('stage','UTF8')))",[cap]);
 async function session(key) {
@@ -65,7 +66,7 @@ const fakeFetch=async (url,opts={})=>{
     const [r]=await rows("select public.ut360_wall_mail_v1($1,$2,$3) as result",[p.p_id,p.p_receipt,p.p_op]);await db.exec("reset role");return Response.json(r.result);
   }
   if(String(url).startsWith("https://script.google.com/")){
-    const p=JSON.parse(opts.body);assert.deepEqual(Object.keys(p).sort(),["event","id","token","wall","when"]);
+    const p=JSON.parse(opts.body);assert.deepEqual(Object.keys(p).sort(),!p.event.startsWith("wall828.")?["event","id","number","token","when"]:["event","id","token","wall","when"]);
     reply=receiver(p);return new Response(null,{status:302,headers:{location:"https://script.googleusercontent.com/macros/echo?test=1"}});
   }
   assert.equal(opts.method,undefined);return Response.json(reply);
@@ -79,7 +80,8 @@ async function moduleFrom(file,deps) {
 }
 const mail=await moduleFrom("../src/lib/wall360-mail.ts",{"node:crypto":{createHmac},"@vercel/functions":{waitUntil:job=>pending.push(job)}});
 const api=await moduleFrom("../app/api/pared360/aviso/route.ts",{"../../../../src/lib/wall360-mail":mail});
-const entry=await moduleFrom("../app/api/pared360/route.ts",{"../../../src/lib/wall360-mail":mail,
+const shared=await moduleFrom("../src/lib/wall360-server.ts",{"node:crypto":{createHmac},"node:net":{isIP:()=>1}});
+const entry=await moduleFrom("../app/api/pared360/route.ts",{"../../../src/lib/wall360-mail":mail,"../../../src/lib/wall360-server":shared,
   "node:crypto":{createHmac},"node:net":{isIP:()=>1},"../../../src/lib/panel-access":{sameOrigin:()=>true,DEVICE_COOKIE:"central"},
   "@vercel/functions":{waitUntil:job=>pending.push(job)}});
 const run=async body=>{const data=JSON.stringify(body);const response=await api.POST(new Request(job.url,{method:"POST",body:data,headers:{"content-length":String(data.length)}}));await Promise.all(pending.splice(0));return response;};
@@ -147,5 +149,63 @@ for(const rowsIn of [fixture,[...fixture,{slug:"new-work",address:"8148"},{slug:
     const [dbRoom]=await rows("select ut360_wall.free_walls($1) as walls",[room]);
     assert.deepEqual(dbRoom.walls,expected,room);
   }
+}
+{
+// Event data stays in the manager view. The same private channel receives only a receipt number.
+const register=(scope,id,name="Ensayo local",consent=true,rate="b".repeat(64),wall="8146")=>rows(
+  "select public.ut360_invitacion_v1($1,$6,$2,$3,$4,'Comentario de staging','Tema de staging',$5) as v",[scope,id,rate,name,consent,wall]).then(r=>r[0].v);
+await db.exec("reset role");
+await rows("update public.test_catalog set works='[]'");
+await rows("select ut360_invitacion.set_active('staging','8146',true)");
+await session("stage");assert.equal((await register("staging",randomUUID(),"",false)).error,"invalid");
+const ref=randomUUID(),one=await register("staging",ref);
+assert.equal(one.number,1);assert.equal(one._mail,null);
+assert.deepEqual(await register("staging",ref),one);
+assert.equal((await register("staging",ref,"Otra persona")).error,"changed");
+assert.equal((await register("staging",randomUUID())).number,2);
+assert.equal((await register("staging",randomUUID())).number,3);
+assert.equal((await register("staging",randomUUID())).error,"wait");
+await assert.rejects(register("live",randomUUID()),e=>e.code==="42501");
+await assert.rejects(rows("select * from ut360_invitacion.asistentes"),/permission/i);
+await assert.rejects(rows("select * from ut360_invitacion.entries"),/permission/i);
+await assert.rejects(rows("select ut360_invitacion.set_active('staging','8146',false)"),/permission/i);
+assert.equal((await publish("staging",randomUUID(),"8146"))[0].ut360_wall_v1.error,"closed");
+await db.exec("reset role");
+assert.equal((await rows("select count(*) n from ut360_invitacion.asistentes"))[0].n,0);
+await rows("update public.test_catalog set works='[{\"slug\":\"otro\",\"address\":\"8146\"}]'");
+await session("stage");assert.equal((await register("staging",randomUUID(),"Ensayo",true,"c".repeat(64))).error,"closed");
+await db.exec("reset role");
+await assert.rejects(rows("select ut360_invitacion.set_active('live','8146',true)"),/occupied/);
+await rows("update public.test_catalog set works='[]'");
+await rows("select ut360_wall.curate('live','8146',null,'Ensayo local','Autor')");
+await assert.rejects(rows("select ut360_invitacion.set_active('live','8146',true)"),/occupied/);
+await rows("update ut360_wall.notes set withdrawn_at=now() where scope='live' and wall='8146'");
+await rows("select ut360_invitacion.set_active('live','8146',true)");
+await session(cap);
+const rid=randomUUID(),reg=await register("live",rid);
+assert.ok(reg._mail?.receipt);assert.equal(reg.number,1);assert.equal((await register("live",rid))._mail,null);
+await db.exec("reset role");const before=sent.length;
+assert.equal((await run(reg._mail)).status,202);assert.equal((await run(reg._mail)).status,202);
+assert.equal(sent.length,before+1);assert.equal(sent.at(-1).subject,"Milonga 27/12 · Inscripción Nº 1");
+assert.equal(sent.at(-1).to,"pablocieslik@gmail.com");
+assert.equal(sent.at(-1).body,"Nº 1\n22/12/2026 18:00 ART\nhttps://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/40868?schema=ut360_invitacion");
+const diag=(await rows("insert into ut360_wall.mail_events(event_type) values ('milonga') returning id"))[0].id;
+const diagTicket=(await rows("select ut360_wall.lease_mail($1,true) as v",[diag]))[0].v;
+await run(diagTicket);assert.equal(sent.length,before+1);
+await rows("select ut360_invitacion.set_active('live','8146',false)");await session(cap);
+assert.equal((await register("live",randomUUID())).error,"closed");
+assert.ok(Object.hasOwn(await readRoom("814","live"),"8146"));
+await db.exec("reset role");
+assert.equal((await rows("select count(*) n from ut360_invitacion.asistentes"))[0].n,1);
+await rows("select ut360_invitacion.set_active('live','833',true)");
+await session(cap);
+const gaiaReg=await register("live",randomUUID(),"Ensaio local",true,"b".repeat(64),"833");
+assert.equal(gaiaReg.number,1);
+await db.exec("reset role");const sentBeforeGaia=sent.length;await run(gaiaReg._mail);await run(gaiaReg._mail);
+assert.equal(sent.length,sentBeforeGaia+1);assert.equal(sent.at(-1).subject,"Gaia 27/12 · Inscrição Nº 1");
+assert.ok(sent.at(-1).body.endsWith("https://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/40872?schema=ut360_invitacion"));
+assert.deepEqual((await rows("select evento,numero from ut360_invitacion.asistentes order by evento")),[{evento:"gaia",numero:1},{evento:"milonga",numero:1}]);
+await rows("select ut360_invitacion.set_active('live','833',false)");
+console.log("Milonga: privacidad, numeración, RLS, reintento, límites, obra, voz previa, archivo y correo local OK.");
 }
 await db.close();console.log("Staging, rollback, reintento de escritura, nonce, RLS, confirmación, cuota, deduplicación y diagnóstico sin correo: OK");

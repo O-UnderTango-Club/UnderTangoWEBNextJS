@@ -1,6 +1,6 @@
 "use strict";
 // This card follows a point on the exhibit. The message itself is painted on the room mesh.
-function createWallNotes({world,cv,hat,T,known,canRead,layoutChanged,stop,hint}) {
+function createWallNotes({world,cv,hat,T,known,canRead,roomInfo,layoutChanged,stop,hint}) {
  const url='/api/pared360';
  const notes=new Map();
  const card=document.createElement('section');
@@ -121,6 +121,7 @@ function createWallNotes({world,cv,hat,T,known,canRead,layoutChanged,stop,hint})
    if(version!==sequence||room!==world.where())return;
    const walls=data.walls;
    if(!walls||typeof walls!=='object'||Array.isArray(walls))throw Error();
+   roomInfo(room,data);
    const codes=Array.from({length:8},(_,i)=>room+(i+1));
    if(codes.some(code=>known(code)!==Object.hasOwn(walls,code)))await layoutChanged();
    if(version!==sequence||room!==world.where())return;
@@ -133,6 +134,7 @@ function createWallNotes({world,cv,hat,T,known,canRead,layoutChanged,stop,hint})
    }
   }catch{
    if(version===sequence){
+    roomInfo(room,{});
     for(const code of notes.keys())put(code,undefined);
     if(mode)show('offline')
    }

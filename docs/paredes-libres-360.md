@@ -6,6 +6,14 @@ El catálogo consultado el 22 de diciembre de 2026 tiene 519 paredes habilitadas
 
 El servidor consulta la selección pública al leer y al publicar. La lista se calcula por sala con las mismas prioridades físicas que el recorrido, incluidas las asignaciones de grupo y las puertas expandidas. Cuando entra una obra, el texto anterior queda en el historial y la obra ocupa la superficie. Cada visita pide el estado de las paredes libres en una sola lectura por sala. Se actualiza cada 30 segundos mientras la pestaña está visible. Una sala completamente ocupada no consulta el estado de mensajes. La tabla admite una sola nota visible por pared y entorno.
 
+## Pruebas en staging
+
+Dos perfiles independientes de Chromium recorrieron el servidor Next de la rama en un staging aislado con PostgreSQL (PGlite), las migraciones de la rama y el catálogo público de Supabase. Se publicó sin alias en 364 y desde móvil con alias en 8146. El otro perfil leyó ambos textos. La prueba de 364 también ejercitó segundo envío a pared ocupada, reporte, recarga, foco, salida y la gorra. Una navegación al museo verificó la ausencia del editor de Ø360.
+
+En la traza de red de Chromium, entrar en 36 hizo una consulta de sala. Al adelantar el reloj un intervalo con el estado de pestaña oculta hubo cero. Volver a mostrarla hizo una consulta. Entrar en 86, con todas sus paredes asignadas, hizo cero consultas de mensajes. El aviso por correo parte de la transacción de publicación y funciona con la pestaña cerrada.
+
+[Mensaje y gorra en 364](./paredes-libres/364-gorra.jpg) · [Editor móvil en 8146](./paredes-libres/8146-movil.jpg)
+
 ## Curaduría y edición de Pablo
 
 Pablo puede seguir asignando obras desde el catálogo existente. Para editar un texto de pared por encargo suyo desde el chat, administración usa el SQL Editor del proyecto operativo, con el muro, texto y firma que indique. El SQL se ejecuta como personal autorizado. La siguiente invocación es una plantilla parametrizada.

@@ -15,4 +15,4 @@ export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script src="/inmersion/sala3d.js?v=letras1121"></script><script src="/inmersion/mota.js?v=letras1121"></script><script src="/inmersion/moneda.js?v=letras1121"></script><script src="/inmersion/encuentro.js?v=letras1121"></script><script src="/inmersion/recorrido.js?v=porvenir40"></script></body></html>`;
+<script src="/inmersion/sala3d.js?v=porvenir40"></script><script src="/inmersion/mota.js?v=letras1121"></script><script src="/inmersion/moneda.js?v=letras1121"></script><script src="/inmersion/encuentro.js?v=letras1121"></script><script src="/inmersion/recorrido.js?v=porvenir40"></script></body></html>`;

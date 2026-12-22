@@ -37,6 +37,8 @@ const filmNames={
 // writing these display choices back to the project map.
 const reserved=c=>['732','148','1481','1484','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
+ // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
+ rows=rows.filter(x=>x.slug!=='poetry');
  const slots=Object.create(null);
  const attach=(code,x)=>{
   (slots[code]??=[]).push({...x,film:films[x.slug],caption:filmNames[x.slug]||x.title})

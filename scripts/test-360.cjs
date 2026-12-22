@@ -299,6 +299,7 @@ assert.equal(arrange([shows])['811'][0].film,'samrNxK2nNw');
 assert.equal(arrange([shows,fixed])['811'][0].slug,'fixed');
 assert.equal(arrange([shows,fixed])['812'][0].slug,'shows');
 assert.equal(arrange([{slug:'brain',address:'870'}])['871'],undefined);
+assert.equal(Object.keys(arrange([{slug:'poetry',address:'12'}])).length,0);
 const novel=arrange([{slug:'obra-3',address:'111'},{slug:'story',address:'11'}]);
 assert.equal(novel['111'],undefined);
 assert.equal(Object.values(novel).flat().some(x=>x.slug==='obra-3'),false);

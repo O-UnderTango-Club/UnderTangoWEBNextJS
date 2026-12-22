@@ -585,12 +585,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
    if(code==='7777'){
     const rows=window.ut777.rows,step=Math.floor(604/(rows.length+8)),side=step*(rows.length+8);
-    title(g,'7777',384,92,63,600,'#ffdc97');
-    g.fillStyle='#fff';g.fillRect(384-side/2,436-side/2,side,side);
+    g.fillStyle='#fff';g.fillRect(384-side/2,468-side/2,side,side);
     g.fillStyle='#000';
-    rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='1')g.fillRect(384-side/2+(4+x)*step,436-side/2+(4+y)*step,step,step)});
-    title(g,en?'VOLUNTARY CONTRIBUTION':'CONTRIBUCIÓN VOLUNTARIA',384,795,35,700,'#ffdc97','system-ui');
-    title(g,'Mercado Pago ↗',384,851,32,600,'white','system-ui');return
+    rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='1')g.fillRect(384-side/2+(4+x)*step,468-side/2+(4+y)*step,step,step)});
+    return
    }
    if(code==='732'){
     const gold='#ffd693',blue='#93e7ef';
@@ -921,7 +919,9 @@ function createWorld(cv,describe,en,forceCPU=false){
   while(current.jobs.size)runOne(current)
  }
  function viewCode(other){return other===true?parentRoom.code:other?other.code:path}
- function visible(k,other){return !k.startsWith('show')||!room360(viewCode(other)+k.at(-1))}
+ function visible(k,other){
+  if(k==='label7'&&viewCode(other)==='777')return false;
+  return !k.startsWith('show')||!room360(viewCode(other)+k.at(-1))}
  function fields(ratio=cv.width/cv.height){
   const base=clamp(.96/ratio,.645,1.04);
   // Fit the whole disc on portrait screens, easing out only near the poles.

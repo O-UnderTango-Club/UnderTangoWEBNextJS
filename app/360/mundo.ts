@@ -28,7 +28,7 @@ export function worldResponse(event?: InvitationEvent) {
 <link rel="canonical" href="${canonical}">
 <link rel="icon" href="/marca/undertango-busqueda-96.png">
 <link rel="preload" as="image" href="/inmersion/inicio.webp">
-<link rel="stylesheet" href="/inmersion/recorrido.css?v=invitaciones27b"></head>
+<link rel="stylesheet" href="/inmersion/recorrido.css?v=invitaciones27c"></head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
 <header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><div id="room-tools">
 <button id="room-toggle" aria-controls="room-actions" aria-expanded="false"><span id="room-label">Ø</span><span class="room-arrow" aria-hidden="true"></span></button>
@@ -41,5 +41,5 @@ export function worldResponse(event?: InvitationEvent) {
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=invitaciones27b"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=invitaciones27a"></script><script src="/inmersion/invitaciones.js?v=invitaciones27b"></script><script src="/inmersion/recorrido.js?v=invitaciones27b"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=invitaciones27c"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=invitaciones27a"></script><script src="/inmersion/invitaciones.js?v=invitaciones27c"></script><script src="/inmersion/recorrido.js?v=invitaciones27c"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }

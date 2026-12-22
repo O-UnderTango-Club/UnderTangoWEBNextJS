@@ -1,31 +1,8 @@
 "use strict";
 const invitationWalls={
- '8146':{event:'milonga',cue:'¡Haceme clic!',title:'Bailamos tango hasta fin de año',image:'/inmersion/milonga-27-diciembre.webp'},
- '833':{event:'gaia',cue:'Clique em mim!',title:'Tango de Imersão · Espaço Gaia Apometria'}
+ '8146':{event:'milonga',cue:'¡Haceme clic!',title:'Bailamos tango hasta fin de año',image:'/inmersion/milonga-27-diciembre.png'},
+ '833':{event:'gaia',cue:'Clique em mim!',title:'Tango de Imersão · Espaço Gaia Apometria',image:'/inmersion/gaia-27-diciembre.png'}
 };
-function invitationPoster(code){
- const item=invitationWalls[code];
- if(item.image)return item.image;
- const canvas=document.createElement('canvas');canvas.width=760;canvas.height=940;
- const g=canvas.getContext('2d');
- g.fillStyle='#174333';g.fillRect(0,0,760,940);g.fillStyle='#f9efd9';g.fillRect(14,14,732,912);
- g.strokeStyle='#a98745';g.lineWidth=2;g.strokeRect(27,27,706,886);
- g.textAlign='center';
- function line(y,text,size,color='#153c2a',font='Georgia'){g.fillStyle=color;g.font=size+'px '+font;g.fillText(text,380,y,666)}
- for(const flip of [-1,1]){
-  g.save();g.translate(380,183);g.scale(flip,1);g.strokeStyle='#466940';g.lineWidth=3;
-  g.beginPath();g.moveTo(4,12);g.quadraticCurveTo(63,8,113,-32);g.stroke();
-  for(let i=0;i<4;i++){g.fillStyle=i%2?'#749267':'#476b49';g.beginPath();g.ellipse(23+20*i,2-7*i,15,5,-.75,0,Math.PI*2);g.fill()}
-  g.restore()
- }
- line(111,'DOMINGO 27 DE DEZEMBRO',27,'#683127','sans-serif');
- line(298,'Tango de',76);line(388,'Imersão',99);
- line(473,'Espaço Gaia Apometria',42);line(528,'Foz do Iguaçu',32);
- g.fillStyle='#582532';g.fillRect(56,590,648,101);line(656,'16h às 17h  ·  R$ 15 por aula',37,'#fff1cf');
- line(762,'Rua Joaquim Firmino 1227',30);line(811,'Jardim Eldorado',28);
- line(878,'Ø   UnderTango',23,'#544b36');
- item.image=canvas.toDataURL('image/png');return item.image
-}
 // The text follows a point on the painted flyer. Pointer events go through to the wall.
 function createInvitationCue(world){
  const label=document.createElement('span');
@@ -61,18 +38,19 @@ function createInvitation({world,cv,translate,stop,wall}) {
  let state={},busy=false,staging=false,page=0;
  let draft={name:'',comment:'',song:'',consent:false};
  const pages=[
-  {title:T('Este domingo sale milonga','There’s a milonga this Sunday','Neste domingo tem Tango de Imersão')},
+  {title:T('Este domingo sale milonga','There’s a milonga this Sunday','Neste domingo, tem tango imersivo no Gaia Apometria')},
   {
-   title:T('de 20 a 21\nclase de tango\nde 21 a 23\nmilonga','8 to 9 pm\ntango class\n9 to 11 pm\nmilonga','das 16h às 17h\nTango de Imersão'),
+   title:T('de 20 a 21\nclase de tango\nde 21 a 23\nmilonga','8 to 9 pm\ntango class\n9 to 11 pm\nmilonga','Das 16h às 17h'),
+   paragraph:gaia?'Vamos redescobrir a alegria de movimentar o nosso corpo e aprender com ele, em um estado de relaxamento.':undefined,
    detail:T('(domingo 27 de diciembre, dir. 1 de mayo 815 - La Estación Cultural - Puerto Iguazú. Contribución voluntaria de 5.000 ARS)',
     '(Sunday 27 December, 1 de Mayo 815 - La Estación Cultural - Puerto Iguazú. Voluntary contribution of ARS 5,000.)',
-    '(domingo 27 de dezembro · Espaço Gaia Apometria · Rua Joaquim Firmino 1227 · Jardim Eldorado · Foz do Iguaçu · contribuição de R$ 15)')
+    '(domingo 27 de dezembro · Espaço Gaia Apometria · Rua Joaquim Firmino 1227 · Jardim Eldorado · Foz do Iguaçu. Contribuição de R$ 15 por aula.)')
   },
   ...(gaia?[]:[{title:translate('Presuntamente habrá barra, y es muy probable que haya una intervención visual acompañando este punto de encuentro y de diversión compartida.',
    'We expect there’ll be a bar, and a visual performance will very likely accompany this gathering.')}]),
   {
-   title:T('Si querés y podés venir, te estamos esperando.','If you’d like to come and can make it, we’ll be waiting for you.','Se você quiser e puder vir, estaremos esperando por você.'),
-   paragraph:T('Va a ser un gusto encontrarnos ahí para bailar un rato y divertirnos.','It’ll be lovely to meet there, dance a while and have fun.','Vai ser um prazer nos encontrarmos para dançar um pouco e nos divertir.')
+   title:T('Si querés y podés venir, te estamos esperando.','If you’d like to come and can make it, we’ll be waiting for you.','Se você quiser e puder vir, confirme sua presença. Inscreva-se!'),
+   paragraph:T('Va a ser un gusto encontrarnos ahí para bailar un rato y divertirnos.','It’ll be lovely to meet there, dance a while and have fun.','Vai ser um prazer nos encontrarmos, dançarmos e vivenciarmos esse momento juntos.')
   },
   {title:T('Hacenos saber que existís. Hacenos saber que venís.','Let us know you’re out there. Let us know you’re coming.','Faça-nos saber que você existe. Conte para nós se vem!')}
  ];
@@ -125,6 +103,12 @@ function createInvitation({world,cv,translate,stop,wall}) {
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
   },'image/png')
  }
+ function addFlyerDownload(){
+  const share=add(card,'p',T('¿Querés compartir esta invitación con alguien querido?','Would you like to share this invitation with someone dear to you?','Quer compartilhar este convite com alguém querido?'));
+  share.className='invitationShare';share.append(' ');
+  const flyer=add(share,'a',T('Descargá el flyer.','Download the flyer.','Baixe o flyer.'));
+  flyer.href=config.image;flyer.download=config.event+'-27-12-flyer.png';
+ }
  function render(){
   card.replaceChildren();card.classList.toggle('milongaStory',!state.number && page<pages.length-1);
   const head=add(card,'div');head.className='wallHead';
@@ -136,12 +120,14 @@ function createInvitation({world,cv,translate,stop,wall}) {
    add(card,'p',T('Milonga · Domingo 27/12 · 21 hs · La Estación','Milonga · Sunday 27 Dec · 9 pm · La Estación','Tango de Imersão · Domingo 27/12 · 16h · Espaço Gaia Apometria'));
    add(card,'p',disclaimer);const farewell=add(card,'p',thanks);farewell.className='farewell';
    const button=add(card,'button',T('Descargar entrada PNG','Download ticket PNG','Baixar comprovante em PNG'));button.type='button';
-   button.className='gold';button.onclick=()=>download(state.number);position();receipt.focus({preventScroll:true});return
+   button.className='gold';button.onclick=()=>download(state.number);
+   addFlyerDownload();
+   position();receipt.focus({preventScroll:true});return
   }
   const {title:text,detail,paragraph}=pages[page];
   const title=add(card,'h2',text);title.tabIndex=-1;
-  if(detail)add(card,'p',detail);
   if(paragraph)add(card,'p',paragraph).className='invitationParagraph';
+  if(detail)add(card,'p',detail);
   if(page<pages.length-1){
    const nav=add(card,'nav');nav.setAttribute('aria-label',T('Tarjetas de la invitación','Invitation cards','Cartões do convite'));
    if(page>0)navButton(nav,T('Tarjeta anterior','Previous card','Cartão anterior'),'←',-1);
@@ -157,20 +143,21 @@ function createInvitation({world,cv,translate,stop,wall}) {
   }
   const name=field('nombre',T('Nombre','Name','Nome'),'input',70);name.required=true;name.autocomplete='given-name';
   const comment=field('comentario',T('Un mensajito (opcional)','A little message (optional)','Mensagem (opcional)'),'textarea',240);
-  const song=field('tema',T('¿Qué tema querés que suene sí o sí en la milonga? (Cualquier género)','What song simply has to play at the milonga? (Any genre)','Que música você gostaria de ouvir? (Qualquer gênero)'),'input',100);
+  const song=gaia?null:field('tema',translate('¿Qué tema querés que suene sí o sí en la milonga? (Cualquier género)','What song simply has to play at the milonga? (Any genre)'),'input',100);
   const label=add(form,'label'),consent=add(label,'input');consent.type='checkbox';consent.required=true;
   label.append(document.createTextNode(T('Acepto que la organización guarde estos datos en privado para preparar esta milonga.','I agree that the organisers may keep these details privately to prepare this milonga.','Concordo que a organização guarde estes dados de forma privada para preparar esta aula.')));
-  name.value=draft.name;comment.value=draft.comment;song.value=draft.song;consent.checked=draft.consent;
-  song.placeholder=T('Opcional','Optional','Opcional');
+  name.value=draft.name;comment.value=draft.comment;consent.checked=draft.consent;
+  if(song){song.value=draft.song;song.placeholder=translate('Opcional','Optional')}
+  const fieldsToLock=form.querySelectorAll('input,textarea');
   const submit=add(form,'button',T('Enviar inscripción','Register','Enviar inscrição'));submit.type='submit';submit.className='gold';
   const status=add(form,'output');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const ready=()=>{submit.disabled=busy||!name.value.trim()||!consent.checked};form.oninput=()=>{draft={name:name.value,comment:comment.value,song:song.value,consent:consent.checked};ready()};ready();
+  const ready=()=>{submit.disabled=busy||!name.value.trim()||!consent.checked};form.oninput=()=>{draft={name:name.value,comment:comment.value,song:song?.value||'',consent:consent.checked};ready()};ready();
   form.onsubmit=async e=>{
    e.preventDefault();if(busy||!name.value.trim()||!consent.checked)return;
    state.ref||=crypto.randomUUID();save();
    busy=true;ready();status.textContent=T('Enviando…','Sending…','Enviando…');
-   const fields={wall,name:name.value,comment:comment.value,song:song.value,ref:state.ref,consent:true,test:new URLSearchParams(location.search).has('prueba')};
-   for(const input of [name,comment,song,consent])input.disabled=true;
+   const fields={wall,name:name.value,comment:comment.value,...(song?{song:song.value}:{}),ref:state.ref,consent:true,test:new URLSearchParams(location.search).has('prueba')};
+   for(const input of fieldsToLock)input.disabled=true;
    try{
     const response=await fetch('/api/invitaciones360',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(fields),signal:AbortSignal.timeout(18000)});
     const data=await response.json();
@@ -184,8 +171,9 @@ function createInvitation({world,cv,translate,stop,wall}) {
     };
     status.textContent=messages[data.error]||T('No se pudo confirmar. Volvé a enviar los mismos datos.','Could not confirm. Try sending the same details again.','Não foi possível confirmar. Tente enviar os mesmos dados de novo.')
    }catch{status.textContent=T('No se pudo confirmar. Volvé a enviar los mismos datos.','Could not confirm. Try sending the same details again.','Não foi possível confirmar. Tente enviar os mesmos dados de novo.')}
-   finally{busy=false;for(const input of [name,comment,song,consent])input.disabled=false;ready()}
+   finally{busy=false;for(const input of fieldsToLock)input.disabled=false;ready()}
   };
+  addFlyerDownload();
   position();name.focus({preventScroll:true})
  }
  function open(testing){staging=testing;stop();world.settle();card.hidden=false;document.body.classList.add('atMilonga');render()}

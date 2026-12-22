@@ -16,8 +16,11 @@ export async function POST(req: Request) {
   if (!data || !["8146","833"].includes(data.wall) || data.consent !== true || typeof data.ref !== "string" || !ref.test(data.ref)) return reply({error:"invalid"},400);
   const staff = (req.headers.get("cookie") || "").split(";").some(c => c.trim().startsWith(DEVICE_COOKIE + "="));
   if (cfg.scope === "live" && (staff || data.test === true)) return reply({error:"internal"},403);
-  if ([data.name,data.comment,data.song].some(value=>typeof value !== "string")) return reply({error:"invalid"},400);
-  const [name,comment,song] = [data.name,data.comment,data.song].map(value=>value.normalize("NFC").trim().replace(/\r?\n/g," "));
+  const optionalDefault = data.wall === "833" ? "" : undefined;
+  const { comment: rawComment = optionalDefault, song: rawSong = optionalDefault } = data;
+  const fields = [data.name,rawComment,rawSong];
+  if (fields.some(value=>typeof value !== "string")) return reply({error:"invalid"},400);
+  const [name,comment,song] = fields.map(value=>value.normalize("NFC").trim().replace(/\r?\n/g," "));
   if (!name || [...name].length>70 || [...comment].length>240 || [...song].length>100 || privateText.test([name,comment,song].join(" "))) return reply({error:"invalid"},400);
   const rate = visitorRate(req,cfg.capability,"invitation");
   if (!rate) return reply({error:"offline"},503);

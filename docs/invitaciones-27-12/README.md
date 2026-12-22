@@ -14,7 +14,7 @@ curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=8146&lang=
 curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia' | sed -n '/<title>/,/<link rel="canonical"/p'
 ```
 
-A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. El mensaje y la música son opcionales. La confirmación y el PNG muestran el evento y su número. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. Los campos personales permanecen en memoria mientras se completa el formulario.
+A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. Ambos encuentros admiten un mensaje opcional. En la milonga también se puede pedir un tema musical. La confirmación y la entrada descargable muestran el evento y su número. El PNG original del flyer está disponible en la última tarjeta, antes de registrarse, y en la despedida junto a la entrada. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. Los campos personales permanecen en memoria mientras se completa el formulario.
 
 ## Consultar y archivar
 

@@ -364,7 +364,7 @@ const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
  const baseRoom={'29':'2','40':'5'};
  const address=vm.runInNewContext(ui.slice(ui.indexOf('function addressRoom('),ui.indexOf('function closeRoomMenu('))+'\naddressRoom',{baseRoom});
  const config=fs.readFileSync('public/inmersion/invitaciones.js','utf8');
- const invitationWalls=vm.runInNewContext(config.slice(0,config.indexOf('function invitationPoster'))+'\ninvitationWalls');
+ const invitationWalls=vm.runInNewContext(config+'\ninvitationWalls');
  const start=ui.indexOf("const initial=params.get('sala')");
  const entry=new vm.Script(ui.slice(start,ui.indexOf('requestAnimationFrame(loop);',start)));
  function follow(url){

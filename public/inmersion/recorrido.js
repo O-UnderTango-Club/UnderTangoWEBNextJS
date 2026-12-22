@@ -367,7 +367,7 @@ let currentInvitation;
 function updateInvitation(wall,on,staging){
  const show=on===true&&!exhibits[wall];
  if(show===Boolean(posters[wall]?.invitation))return;
- if(show)posters[wall]={invitation:true,title:invitationWalls[wall].title,plate:invitationPoster(wall)};
+ if(show)posters[wall]={invitation:true,title:invitationWalls[wall].title,plate:invitationWalls[wall].image};
  else if(posters[wall]?.invitation){delete posters[wall];invitations.get(wall)?.close(false)}
  world.repaintBook(wall,true);last=''
 }
@@ -904,7 +904,7 @@ document.addEventListener('pointerdown',e=>{if(!roomActions.hidden&&!roomTools.c
 $('room-share').onclick=async()=>{
  shareStatus.textContent='';roomLink.hidden=true;
  const path=world.where();
- const url=addressRoom(new URL(document.querySelector('link[rel=canonical]').href),path,en?'en':'es');
+ const url=addressRoom(new URL('/360',document.querySelector('link[rel=canonical]').href),path,en?'en':'es');
  const data={title:'Ø 360 · '+roomTitle(path),url};
  const current=()=>!roomActions.hidden&&path===world.where();
  if(navigator.share){

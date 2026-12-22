@@ -1,5 +1,4 @@
-import {waitUntil} from "@vercel/functions";
-import {dispatchWallMail} from "../../../src/lib/wall360-mail";
+import {scheduleWallMail} from "../../../src/lib/wall360-mail";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { DEVICE_COOKIE, sameOrigin } from "../../../src/lib/panel-access";
@@ -40,7 +39,7 @@ async function rpc(req: Request, args: Record<string,unknown>) {
     const status: Record<string,number> = {closed:404, occupied:409, changed:409, wait:429, invalid:400};
     if (data.error) return reply({error:data.error}, status[data.error] || 503);
     if (cfg.scope === "live" && data._mail) {
-      waitUntil(dispatchWallMail(cfg.capability, data._mail));
+      scheduleWallMail(cfg.capability, data._mail);
     }
     return reply({note:data.note, staging:cfg.scope === "staging"});
   } catch { return reply({error:"offline"},503); }

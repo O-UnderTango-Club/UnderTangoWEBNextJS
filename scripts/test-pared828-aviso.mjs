@@ -73,21 +73,21 @@ async function moduleFrom(file,deps) {
   const src=ts.transpileModule(await read(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   return runInNewContext(src+"\nexports",{...common,exports:{},require:name=>deps[name]});
 }
-const mail=await moduleFrom("../src/lib/wall360-mail.ts",{"node:crypto":{createHmac}});
+const mail=await moduleFrom("../src/lib/wall360-mail.ts",{"node:crypto":{createHmac},"@vercel/functions":{waitUntil:job=>pending.push(job)}});
 const api=await moduleFrom("../app/api/pared360/aviso/route.ts",{"../../../../src/lib/wall360-mail":mail});
 const entry=await moduleFrom("../app/api/pared360/route.ts",{"../../../src/lib/wall360-mail":mail,
   "node:crypto":{createHmac},"node:net":{isIP:()=>1},"../../../src/lib/panel-access":{sameOrigin:()=>true,DEVICE_COOKIE:"central"},
   "@vercel/functions":{waitUntil:job=>pending.push(job)}});
-const run=async body=>{const data=JSON.stringify(body);return api.POST(new Request(job.url,{method:"POST",body:data,headers:{"content-length":String(data.length)}}));};
-assert.equal((await run({...job.body,receipt:"0".repeat(64)})).status,204);
+const run=async body=>{const data=JSON.stringify(body);const response=await api.POST(new Request(job.url,{method:"POST",body:data,headers:{"content-length":String(data.length)}}));await Promise.all(pending.splice(0));return response;};
+assert.equal((await run({...job.body,receipt:"0".repeat(64)})).status,202);
 assert.equal(sent.length,0);
-assert.equal((await run(job.body)).status,204);assert.equal((await run(job.body)).status,204);
+assert.equal((await run(job.body)).status,202);assert.equal((await run(job.body)).status,202);
 assert.equal(sent.length,1);assert.equal(sent[0].to,"pablocieslik@gmail.com");
 assert.ok(!/Texto privado|Firma del ensayo/.test(sent[0].body));
 assert.equal((await rows("select state from ut360_wall.mail_events"))[0].state,"sent");
 const check=(await rows("insert into ut360_wall.mail_events default values returning id"))[0].id;
 const probe=(await rows("select ut360_wall.lease_mail($1,true) as body",[check]))[0].body;
-assert.equal((await run(probe)).status,204);assert.equal(sent.length,1);
+assert.equal((await run(probe)).status,202);assert.equal(sent.length,1);
 const sample={event:"wall828.published",wall:"828",id:randomUUID(),when:new Date().toISOString(),token};
 assert.equal(receiver({...sample,token:"0".repeat(64)}).ok,false);
 mailQuota=0;assert.equal(receiver(sample).state,"retry");mailQuota=3;

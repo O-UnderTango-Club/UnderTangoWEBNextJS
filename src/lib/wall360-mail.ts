@@ -1,3 +1,4 @@
+import {waitUntil} from "@vercel/functions";
 import {createHmac} from "node:crypto";
 
 const rpcUrl = "https://lqsnrqnmmeyzcnurfpos.supabase.co/rest/v1/rpc/ut360_wall_mail_v1";
@@ -20,7 +21,7 @@ async function deliver(endpoint: URL, payload: object, check: boolean): Promise<
   return result.ok === true && result.state === (check ? "check" : "sent") ? "sent" : "failed";
 }
 
-export async function dispatchWallMail(cap: string, data: {id:string;receipt:string}): Promise<number> {
+async function dispatchWallMail(cap: string, data: {id:string;receipt:string}): Promise<number> {
   const address = process.env.RITMO_MAIL_WEBHOOK_URL;
   if (process.env.VERCEL_ENV !== "production" || !address) return 503;
   const call = async (op: string) => {
@@ -45,4 +46,8 @@ export async function dispatchWallMail(cap: string, data: {id:string;receipt:str
     await call(state);
     return state === "sent" ? 204 : 503;
   } catch { return 503; }
+}
+
+export function scheduleWallMail(cap: string, ticket: {id:string;receipt:string}) {
+  waitUntil(dispatchWallMail(cap,ticket));
 }

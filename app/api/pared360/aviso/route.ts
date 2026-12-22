@@ -1,4 +1,4 @@
-import {dispatchWallMail} from "../../../../src/lib/wall360-mail";
+import {scheduleWallMail} from "../../../../src/lib/wall360-mail";
 
 export const runtime = "nodejs";
 export const maxDuration = 50;
@@ -30,5 +30,6 @@ export async function POST(req: Request) {
   } catch { return empty(400); }
   if (typeof data?.id !== "string" || !uuid.test(data.id) ||
       typeof data.receipt !== "string" || !/^[a-f0-9]{64}$/.test(data.receipt)) return empty(400);
-  return empty(await dispatchWallMail(cap,data));
+  scheduleWallMail(cap,data);
+  return empty(202);
 }

@@ -5,8 +5,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const empty = () => {};
 const mock = (props) => new Proxy(props, {get: (o, key) => o[key] ?? empty});
-let captions=[];
-const ctx = mock({fillText:(txt,x,y)=>captions.push([String(txt),x,y]), createRadialGradient: () => mock({}) });
+let captions=[],portraitFrames=0;
+const ctx = mock({drawImage:img=>{if(img?.src==='/inmersion/pablo/299.jpg')portraitFrames++},fillText:(txt,x,y)=>captions.push([String(txt),x,y]), createRadialGradient: () => mock({}) });
 const idle=[],lights=[],portals=[];
 let windowPass=false;
 let uploads=0,allocated=0;
@@ -28,7 +28,7 @@ const routes=vm.runInNewContext(source+'\n({room360,display360,expanded360})',{}
 const factory = vm.runInNewContext(
   source + '\ncreateWorld',
   {requestIdleCallback:fn=>idle.push(fn),innerWidth:1440,innerHeight:900,devicePixelRatio:1,
-   document:{createElement:()=>({getContext:()=>ctx})},Image:class{}}
+   document:{createElement:()=>({getContext:()=>ctx})},Image:class{naturalWidth=1600;naturalHeight=1200}}
 );
 for(const [width,height] of [[1440,900],[390,844]]){
   const scene=factory({width,height,getContext:()=>gl},String,false);
@@ -303,9 +303,12 @@ const p54=ride.screenPoint(-Math.sin(ride.angle(5))*2.03*2/3,5.4,-Math.cos(ride.
 assert.equal(ride.aim(p54.x/1440,p54.y/900),'key54');
 assert.equal(ride.aim(1-p54.x/1440,1-p54.y/900),'sky');
 captions=[];
-ride.unlock();
+const tick=n=>{for(let k=0;k<n;k++)ride.advance(1/60)};
+ride.unlock();tick(45);assert(ride.opening()>0&&ride.opening()<1);
+ride.unlock();tick(120);assert.equal(ride.opening(),0);
+captions=[];ride.unlock();tick(120);
 assert(captions.some(([label])=>label==='54'));
-assert(!captions.some(([label])=>label==='59'));
+assert.notEqual(captions.at(-1)[0],'59');
 ride.draw(true);
 assert.equal(ride.aim(),'opening59');
 ride.pos.x=.15;ride.pos.z=-.19;ride.pos.y=5.36;
@@ -340,6 +343,20 @@ assert.equal(ride.aim(),'sky');
 ride.walk(1,0,0,0,1.2);
 assert.equal(ride.where(),'5');
 ride.go('');
+ride.go('2',Math.PI/2);
+const p21=ride.screenPoint(0,5.4,-2.03*2/3,1440,900);
+assert.equal(ride.aim(p21.x/1440,p21.y/900),'key21');
+ride.unlock();tick(125);assert.equal(ride.aim(),'opening29');ride.draw(true);
+ride.travel('29');tick(180);assert.equal(ride.where(),'29');
+for(let i=1;i<=8;i++)assert(routes.display360('29'+i));
+ride.pos.pitch=Math.PI/2;
+const p292=ride.screenPoint(2.03*Math.SQRT1_2*2/3,5.4,2.03*Math.SQRT1_2*2/3,1440,900);
+assert.equal(ride.aim(p292.x/1440,p292.y/900),'key292');
+assert.equal(ride.unlock(),true);tick(120);
+assert( portraitFrames>12 );assert.notEqual(captions.at(-1)[0],'299');
+assert.equal(ride.unlock(),false);tick(120);assert.equal(captions.at(-1)[0],'299');
+ride.travel(0);tick(180);assert.equal(ride.where(),'2');
+ride.unlock();tick(125);assert.equal(ride.opening(),0);
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
 // Keep the pointer gesture across a physical crossing. Releasing a
 // stationary drag after flying should not activate the newly aimed door.

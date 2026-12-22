@@ -113,4 +113,20 @@ body.wideFilm>:not(.projection.cinema){visibility:hidden}
 .tasks732 summary small{display:block;margin:5px 0 0 17px;color:#b2c9dc;letter-spacing:.04em}
 .tasks732 p{font-size:14px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
 .tasks732 .taskNote{color:#8fe2eb}
+
+.wallLetter{position:fixed;z-index:3;transform:translate(-50%,-50%);width:min(332px,calc(100vw - 20px));overflow:auto;overscroll-behavior:contain;padding:13px 18px 16px;color:#f7e9cb;background:linear-gradient(165deg,#19312df7,#0c1b20fa 68%);border:1px solid #d8bc78;border-radius:3px;box-shadow:inset 0 0 0 4px #102322,0 5px 20px #02080670}
+.wallLetter .wallHead{display:flex;align-items:center;justify-content:space-between;color:#ecd098}
+.wallHead small{font:11px/1.3 system-ui;letter-spacing:.12em}
+.wallHead button{border:0;background:transparent;font-size:24px;line-height:1;width:44px;min-height:44px;padding:0}
+.wallLetter h2,.wallLetter blockquote{font:normal 24px/1.16 Georgia,serif;color:#fff0ca;margin:2px 0 12px;overflow-wrap:anywhere}
+.wallLetter form{margin:0;display:grid;gap:8px}
+.wallLetter textarea,.wallLetter input:not([type=checkbox]){display:block;width:100%;border:0;border-bottom:1px solid #8a9e87;border-radius:0;background:#ffffff09;color:#fff7e7;padding:7px 9px;font:16px/1.35 system-ui;resize:none}
+.wallLetter input::placeholder,.wallLetter textarea::placeholder{color:#ced8cd}
+.wallLetter label{display:flex;align-items:flex-start;gap:8px;font:14px/1.35 system-ui}
+.wallLetter input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:#f2d394;margin:2px 0}
+.wallLetter p,.wallLetter output{font:13px/1.4 system-ui;color:#dce3d9;margin:4px 0 9px;overflow-wrap:anywhere}
+.wallLetter output:not(:empty){display:block;margin:8px 0 0;color:#ffe4a2}
+.wallLetter button,.wallLetter a{font-size:14px}.wallLetter form button{justify-self:start}
+body.atWall :is(#pad,footer,#reticle,#hint){visibility:hidden}
+@media(max-height:500px){.wallLetter{padding:6px 12px 10px}.wallLetter h2{font-size:19px}.wallLetter form{gap:5px}}
 .tasks732 section{margin-bottom:20px}

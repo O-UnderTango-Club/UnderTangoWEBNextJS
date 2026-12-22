@@ -268,7 +268,7 @@ function enterAt(px,py){
   const b=pitch*rad,forward=Math.cos(b)-Y*Math.sin(b),up=Math.sin(b)+Y*Math.cos(b)
   const lon=wrap(yaw+Math.atan2(X,forward)/rad),slope=up/Math.hypot(X,forward)
   const k=Math.round(lon/45),wall=Math.cos((lon-45*k)*rad)
-  if(slope>.87*wall)return read(9)
+  if(slope>.87*wall)return
   if(slope<-.516*wall){
     const distance=-.516/slope
     // The floor dial has the same bearings as the eight murals.

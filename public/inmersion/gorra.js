@@ -4,7 +4,7 @@ function createHat777(view,world,reduced){
  const layer=document.createElement('canvas'),g=layer.getContext('2d');
  layer.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';
  layer.setAttribute('aria-hidden','true');layer.hidden=true;view.after(layer);
- let center=null,count=0,next=0;
+ let center=null,count=0,next=0,offering=null;
  const tau=Math.PI*2;
  function stars(){
   if(Date.now()<next)return;
@@ -14,18 +14,25 @@ function createHat777(view,world,reduced){
   }).catch(()=>{next=Date.now()+15000})
  }
  function draw(ms,off){
-  if(off||world.where()!=='777'){
+  if(offering&&world.where()!==offering.room)offering=null;
+  if(off||(!offering&&world.where()!=='777')){
    if(!layer.hidden)layer.hidden=true;
    center=null;return
   }
-  stars();layer.hidden=false;
+  if(!offering)stars();layer.hidden=false;
   const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);
   if(layer.width!==Math.round(w*d)||layer.height!==Math.round(h*d)){
    layer.width=Math.round(w*d);layer.height=Math.round(h*d)
   }
   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
-  const project=(x,y,z)=>world.screenPoint(x,y,z,w,h),t=reduced()?0:ms*.001;
-  for(let i=0;i<count;i++){
+  const project=(x,y,z)=>{
+   if(!offering)return world.screenPoint(x,y,z,w,h);
+   const {cx,cy,cz,size}=offering;
+   const p=world.screenPoint(cx+x*size,cy+(y-1.34)*size,cz+z*size,w,h);
+   if(p)p.scale*=size;
+   return p
+  },t=reduced()?0:ms*.001;
+  for(let i=0;!offering&&i<count;i++){
    const a=i*2.39996+Math.PI*1.5,b=project(4.8*Math.sin(a),2.72+2.3*((i*.61803)%1),4.8*Math.cos(a));
    if(!b||b.x<0||b.x>w||b.y<0||b.y>h)continue;
    const size=6+2*Math.sin(t+i);
@@ -33,7 +40,7 @@ function createHat777(view,world,reduced){
    g.beginPath();for(let j=0;j<8;j++){const r=j%2?size*.24:size;g.lineTo(r*Math.cos(j*tau/8),r*Math.sin(j*tau/8))}g.fill();g.restore()
   }
   const y=1.34+.035*Math.sin(1.3*t),c=project(0,y,0);
-  if(!c||c.depth<1.14){center=null;return}
+  if(!c||c.depth<1.14*(offering?.size||1)){center=null;return}
   center=c;
   const faces=[],rings=[[.02,-.42],[.49,-.42],[.54,-.39],[.49,-.32],[.46,.01],[.46,.16],[.93,.23],[.96,.26],[.94,.29],[.46,.22],[.41,.2],[.36,-.31],[.01,-.31]];
   const point=([r,v],a)=>project(r*Math.sin(a),y+v+(r>.8?.065*Math.cos(a*2):0),r*Math.cos(a));
@@ -61,5 +68,12 @@ function createHat777(view,world,reduced){
    g.fillStyle='#613313';g.font='bold '+r*1.4+'px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('Ø',0,0);g.restore()
   }
  }
- return {draw,hit:(x,y)=>center&&world.where()==='777'&&Math.hypot(x-center.x,y-center.y+.16*center.scale)<center.scale*.98}
+ function offer(){
+  const {x,y,z}=world.pos,dx=-x,dz=5.98-z,d=Math.max(.01,Math.hypot(dx,dz));
+  const reach=Math.min(2.2,d*.60),size=Math.min(.58,reach*.39);
+  offering={room:world.where(),cx:x+reach*dx/d+size*.67*dz/d,cz:z+reach*dz/d-size*.67*dx/d,
+   cy:y+Math.min(.30,Math.max(-.30,(2-y)*.4))-size*.48,size}
+ }
+ return {draw,offer,offered:()=>!!offering,clearOffer:()=>{offering=null;center=null},
+  hit:(x,y)=>center&&(world.where()==='777'||offering?.room===world.where())&&Math.hypot(x-center.x,y-center.y+.16*center.scale)<center.scale*.98}
 }

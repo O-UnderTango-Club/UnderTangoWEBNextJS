@@ -496,7 +496,7 @@ const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:10000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,81);assert(starts.has('427'));
+assert.equal(starts.size,1+8+64+routes.expanded360.length);assert(starts.has('427'));
 assert(starts.has('814'));assert(starts.has('148'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{

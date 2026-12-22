@@ -196,3 +196,37 @@
 @media(prefers-reduced-motion:reduce){
   .site * {transition:none!important}
 }
+
+/* Year in review. No third-party player is requested until the visitor plays one. */
+.recapGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,48px);align-items:start}
+.recap {margin:0;min-width:0;max-width:340px;width:100%;justify-self:center}
+.recapPoster {display:block;padding:0;position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:#111c1a;cursor:pointer}
+.recapPoster img {display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.recapPoster:hover img {transform:scale(1.025)}
+.recapPoster::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#060b0b40)}
+.recapPlay {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#060b0bdc;border:1px solid var(--mint);color:var(--mint);box-shadow:0 0 32px #8ff4cc55}
+.recapOpen {display:grid;gap:8px}
+.recapOpen iframe {display:block;width:100%;height:auto;aspect-ratio:9/18;border:0;border-radius:9px;background:#0f1719}
+.recapClose {background:none;border:1px solid var(--line);border-radius:6px;cursor:pointer;min-height:44px;font:inherit;font-size:14px}
+.recap figcaption {margin-top:18px}
+.recap figcaption h3 {font-size:clamp(24px,2.25vw,33px);letter-spacing:-.03em}
+.recap figcaption a {margin-top:10px;min-height:40px}
+.proposal {width:100%;display:grid;gap:10px;margin-top:auto}
+.proposal label {font-size:13px;color:var(--mint);font-weight:600}
+.proposal textarea {width:100%;min-width:0;border-radius:8px;padding:14px;background:#0d1916;border:1px solid #58786d;color:var(--paper);font:inherit;resize:vertical;min-height:108px}
+.proposal textarea::placeholder {color:#9aada6}
+.proposal button {border:0;cursor:pointer;font:inherit;font-size:14px;line-height:1.2}
+.proposal button:disabled {background:#284138;color:#b3c7bf;cursor:not-allowed}
+.proposal small {font-size:12px;color:#a8bcb4;line-height:1.45}
+.proposal+a {margin-top:8px}
+.contribute {display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,245px);align-items:center;gap:20px;max-width:850px;margin-top:44px;border-top:1px solid var(--line);padding-top:25px}
+.contribute p {margin:16px 0 20px;max-width:54ch}
+.contribute .inline {min-height:44px}
+.pigLink {display:grid;place-items:center;border-radius:18px;background:radial-gradient(ellipse,#1a523f44,transparent 68%);min-height:160px}
+.pigLink canvas {display:block;max-width:100%;width:245px;height:auto;aspect-ratio:1}
+@media(max-width:700px){
+  .recapGrid {grid-template-columns:1fr;gap:35px}
+  .recap {max-width:min(320px,83vw)}
+  .contribute {grid-template-columns:1fr minmax(95px,30vw);gap:12px}
+  .pigLink {min-height:95px}
+}

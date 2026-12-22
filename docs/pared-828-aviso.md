@@ -1,5 +1,7 @@
 # Aviso privado de la pared 828
 
+La extensión a todas las paredes libres está documentada en [Paredes de Ø360](./paredes-libres-360.md). Esta página registra el piloto 828.
+
 Una publicación confirmada en la base de producción crea un evento privado en la misma transacción. Al recibir la confirmación del commit, el servidor inicia el envío inmediatamente y Vercel mantiene la tarea en ejecución después de responderle al visitante. Un recibo privado de un solo evento autoriza la entrega. Sólo entonces reutiliza el Apps Script de inscripciones con el evento propio `wall828.published`. Pablo recibe la hora argentina y el enlace a la pared. El texto, el alias y los datos de conexión quedan fuera del correo. Ni una visita ni una publicación en staging disparan el envío.
 
 La recepción del correo abre la revisión. La señal orgánica sigue requiriendo que una persona descarte a Pablo, al equipo y a QA. En el editor SQL privado del proyecto operativo, los eventos de diagnóstico tienen `note_id is null`. En ellos, `sent` significa que el remitente confirmó la configuración sin enviar correo. En un evento de publicación, `sent` significa que MailApp aceptó el envío. El proveedor decide la entrega a la bandeja.

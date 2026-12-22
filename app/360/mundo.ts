@@ -9,7 +9,7 @@ export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
 <link rel="canonical" href="https://www.undertangoclub.com/360">
 <link rel="icon" href="/marca/undertango-busqueda-96.png">
 <link rel="preload" as="image" href="/inmersion/inicio.webp">
-<link rel="stylesheet" href="/inmersion/recorrido.css?v=pared828a"></head>
+<link rel="stylesheet" href="/inmersion/recorrido.css?v=paredes360a"></head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
 <header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><button id="floor">↓ 0</button><button id="sky">✧ Cielo</button><button id="lang">EN</button><button id="help">?</button></header>
 <div id="reticle"></div><aside id="pad"><button data-key="arrowup">↑</button><button data-key="arrowleft">←</button><button data-key="arrowdown">↓</button><button data-key="arrowright">→</button></aside>
@@ -18,4 +18,4 @@ export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=pared828a"></script><script src="/inmersion/sala3d.js?v=pared828a"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=pared828a"></script><script src="/inmersion/recorrido.js?v=pared828a"></script></body></html>`;
+<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=paredes360a"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=paredes360a"></script><script src="/inmersion/recorrido.js?v=paredes360a"></script></body></html>`;

@@ -551,15 +551,15 @@ function createWorld(cv,describe,en,forceCPU=false){
   return [...edge(right,portrait?360:640),...edge(down,portrait?640:360),0,0,1,0,...o]
  }
  // undefined means that the catalogue or server has not confirmed this wall.
- let wallMessage;
- function setWallMessage(message){
-  wallMessage=message;
-  const target=rooms.get('82');
-  if(target)refresh(target,8)
+ const wallMessages=new Map();
+ function setWallMessage(code,message){
+  if(message===undefined)wallMessages.delete(code);else wallMessages.set(code,message);
+  const target=rooms.get(code.slice(0,-1));
+  if(target)refresh(target,+code.at(-1))
  }
- function letter(g,note,ink){
+ function letter(g,code,note,ink){
   g.strokeStyle=ink+'99';g.lineWidth=2;g.strokeRect(47,88,674,720);
-  title(g,'828',384,191,74,470,ink);
+  title(g,code,384,191,74,470,ink);
   if(!note){
    title(g,'✎',384,416,112,260,ink);
    title(g,en?'Leave a message':'Dejá un mensaje',384,549,53,600,'#fff1d4');
@@ -598,7 +598,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
-   if(code==='828'&&!work&&wallMessage!==undefined){letter(g,wallMessage,ink);return}
+   if(!work&&wallMessages.has(code)){letter(g,code,wallMessages.get(code),ink);return}
    if(under[target.code]){
     const pic=covers.get(code);
     if(pic){

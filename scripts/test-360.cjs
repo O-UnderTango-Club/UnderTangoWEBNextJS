@@ -378,7 +378,7 @@ assert.equal(novel['118'][0].slug,'story');
 assert.equal(novel['117'],undefined);
 const book={number:1,url:'example.pdf',cover(n=0){this.number+=n}};
 let focused=0;
-const read=vm.runInNewContext(ui.slice(ui.indexOf('function readBook('),ui.indexOf('const selection='))+'\nreadBook',{
+const read=vm.runInNewContext(ui.slice(ui.indexOf('function readBook('),ui.indexOf('const fixedExhibits='))+'\nreadBook',{
  encounter:{record(){}},posters:{'1116':book},world:{focusBook(){focused++},repaintBook(){}},stop(){},cv:{focus(){}},$:()=>({style:{}})
 });
 read('1116');assert(book.warning&&!book.open);

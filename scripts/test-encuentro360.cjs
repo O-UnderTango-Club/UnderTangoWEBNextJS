@@ -6,7 +6,7 @@ const host={performance:{now:()=>now},innerWidth:800,innerHeight:600,location:{h
  document:{createElement:()=>({style:{},getContext:()=>ctx}),getElementById:()=>({style:{},prepend(){}}),addEventListener(){}},
  Audio:class{constructor(src){track=this;this.src=src}play(){return Promise.resolve()}pause(){this.paused=true}}};
 const create=vm.runInNewContext(src+'\ncreateEncounter',host);
-const world={where:()=>room,pos:{x:0,y:1,z:0},angle:i=>i,screenPoint:(...args)=>{point=args;return{x:400,y:300}},go(){},draw(){}};
+const world={where:()=>room,pos:{x:0,y:1,z:0},angle:i=>i,screenPoint:(...args)=>{point=args;return{x:400,y:300}},go(){},draw(){},invalidate(){}};
 const ui=create({world,cv:{after(){}},hint:s=>tip=s,T:a=>a,reduced:()=>false});
 ui.spawn();ui.frame(now,.1,false);assert.equal(point[1],.03);
 room='';ui.frame(now,.1,false);assert.equal(point[1],2);

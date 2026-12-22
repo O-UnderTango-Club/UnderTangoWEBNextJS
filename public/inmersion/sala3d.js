@@ -550,6 +550,31 @@ function createWorld(cv,describe,en,forceCPU=false){
   const edge=(v,n)=>v.map((x,j)=>(x-o[j])/n);
   return [...edge(right,portrait?360:640),...edge(down,portrait?640:360),0,0,1,0,...o]
  }
+ // undefined means that the catalogue or server has not confirmed this wall.
+ let wallMessage;
+ function setWallMessage(message){
+  wallMessage=message;
+  const target=rooms.get('82');
+  if(target)refresh(target,8)
+ }
+ function letter(g,note,ink){
+  g.strokeStyle=ink+'99';g.lineWidth=2;g.strokeRect(47,88,674,720);
+  title(g,'828',384,191,74,470,ink);
+  if(!note){
+   title(g,'✎',384,416,112,260,ink);
+   title(g,en?'Leave a message':'Dejá un mensaje',384,549,53,600,'#fff1d4');
+   title(g,en?'TOUCH THE WALL':'TOCÁ LA PARED',384,730,26,560,ink,'system-ui');return
+  }
+  const lines=[''];g.font='44px Georgia';
+  for(const word of note.body.split(/\s+/u)){
+   const line=[lines.at(-1),word].filter(Boolean).join(' ');
+   if(lines.at(-1)&&g.measureText(line).width>586)lines.push(word);
+   else lines[lines.length-1]=line
+  }
+  const size=Math.min(44,Math.floor(260/lines.length));
+  lines.forEach((line,n)=>title(g,line,384,453+(n-(lines.length-1)/2)*(size+8),size,586,'#fff5dc'));
+  title(g,'— '+(note.alias||(en?'Anonymous':'Anónimo')),384,690,31,575,ink);
+ }
  function poster(target,i){
   const code=target.code+i,work=exhibits[code],ink=code==='1481'?'#f3ca73':hue(i);
   if(under[target.code]&&work?.plate&&!covers.has(code)){
@@ -573,6 +598,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
+   if(code==='828'&&!work&&wallMessage!==undefined){letter(g,wallMessage,ink);return}
    if(under[target.code]){
     const pic=covers.get(code);
     if(pic){
@@ -1237,5 +1263,5 @@ function createWorld(cv,describe,en,forceCPU=false){
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
  return {pos,glide,unlock,opening,activeKey:()=>path==='29'?portraitOn:unlocked,floorRadius,travel,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
-  where:()=>path,moving:()=>!!motion||tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
+  setWallMessage,where:()=>path,moving:()=>!!motion||tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

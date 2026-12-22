@@ -141,7 +141,7 @@ function link(txt,url,cls=''){let a=add('a',txt+' ↗',content,cls);a.rel='noope
 function instrument860(){link(T('Abrir la interfaz de 860','Open the 860 interface'),'/860','gold')}
 function stop(){held.clear();drag=null}
 const projections=new Map();
-let wideFilm=null,loadingWorks=true,requested=null;
+let wideFilm=null,loadingWorks=true,catalogReady=false,requested=null;
 const verticalFilms=new Set([films.shows,films.rave,films.stage]);
 const isPortrait=item=>verticalFilms.has(item.film)||item.orientation==='portrait';
 const footer=$('enter').parentElement;
@@ -351,13 +351,14 @@ function clearFilm(){
  if(wideFilm)enlarge(false);
  panel.classList.remove('award')
 }
-function open(k,title){clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
-function close(keepMotion=false){if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
+function open(k,title){if(wallNotes.active())wallNotes.close(false);clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
+function close(keepMotion=false){if(wallNotes.active())wallNotes.close(false);if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const encounter=createEncounter({world,cv,hint,T,reduced});
 const coins=createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet:()=>mota});
 const mota=createMota(cv,world,en,reduced,n=>{encounter.record('Mota');coins.tap(n)});
 const hat=createHat777(cv,world,reduced);
+const wallNotes=createWall828({world,cv,hat,T,stop,hint,known:()=>catalogReady&&!exhibits['828']&&!posters['828']});
 function support(){
  open('Ø  /  777',places['777']);
  add('p',T('Este universo también se sostiene con los gestos de quienes lo habitan. Si querés, podés dejar una contribución voluntaria.','The gestures of those who visit keep this universe alive. You can leave a voluntary contribution.'));
@@ -472,6 +473,7 @@ const selection=fetch('/api/obras360').then(r=>r.ok?r.json():null).catch(()=>nul
  loadingWorks=false;
  if(!Array.isArray(data?.works))return null;
  Object.assign(exhibits,arrange(data.works));
+ catalogReady=true;
  world.setExhibits(Object.assign(posters,Object.fromEntries(Object.entries(exhibits).map(([key,[item]])=>[key,{title:item.caption,film:item.film,portrait:isPortrait(item)}]))));
  return data
 });
@@ -510,6 +512,13 @@ function exhibit(code,via='click',index=0){
   return
  }
  requested=null;
+ if(code==='828'&&!exhibits[code]&&!posters[code]){
+  if(via==='click'){
+   if(catalogReady)wallNotes.open();
+   else hint(T('No se pudo consultar la selección.','The catalogue is unavailable.'))
+  }
+  return
+ }
  if(exhibits[code]?.[index]?.film&&code!=='777'&&code!=='877'){
   if((via==='direct'||via==='link')&&!world.pos.x&&!world.pos.z&&world.aim()===+code.at(-1)){
    // Leave the arch number and caption clear of the fixed controls.
@@ -547,7 +556,7 @@ function exhibit(code,via='click',index=0){
 }
 function fly(...args){
  const previous=world.where(),code=world.walk(...args);
- if(code&&!posters[code]?.plate&&!books[code]&&code!=='866')exhibit(code);
+ if(code&&!posters[code]?.plate&&!books[code]&&code!=='866'&&(code!=='828'||exhibits[code]))exhibit(code);
  if(drag&&previous!==world.where())drag.m=Math.max(7,drag.m)
 }
 
@@ -557,7 +566,7 @@ function center(){
 }
 function jump(i,via='jump'){
  if(!i)return leave(true);
- if(i===9)return map();
+ if(i===9)return sky();
  if(room360(world.where()+i)){close(true);world.travel(i);return}
  const code=world.enter(i,reduced());
  if(code)return exhibit(code,via);
@@ -750,7 +759,7 @@ function help(){
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
  add('p',T('Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
  add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si girás y la pared queda fuera de vista, el video se pausa. Para salir de 360, tocá YouTube ↗ y seguí desde ese momento en otra pestaña.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when you turn away. Before leaving 360, use YouTube ↗ to continue from that point in a new tab.'));
- add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. El 9 del techo abre el mapa de esta sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. The 9 above opens the local map.'));
+ add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. Mapa abre el plano de la sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. Map opens the room plan.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
  btn(T('Entrar al 8','Visit 8'),()=>visit('8'),content,'gold');btn(T('Mapa','Map'),map);link('360 Proto','/360-proto')
 }
@@ -813,11 +822,12 @@ let last='';
 function hud(){
  if(encounter.active()){
   $('over').textContent='Ø  /  '+T('Viaje a la luna','Voyage to the Moon');
-  $('enter').textContent=T('Volver al portal','Return to portal');last='';return
+  $('enter').hidden=false;$('enter').textContent=T('Volver al portal','Return to portal');last='';return
  }
  const path=world.where();
  active=zone();dir=world.direction();hit=world.aim();
- const key=[path,dir,hit].join('/');if(key===last)return;last=key;
+ const key=[path,dir,hit,wallNotes.available(),wallNotes.hasMessage()].join('/');if(key===last)return;last=key;
+ $('enter').hidden=hit==='sky';
  $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
  $('floor').title=baseRoom[path]?T('Volver a ','Back to ')+baseRoom[path]:T('Mirar el piso','Look down');
  $('floor').setAttribute('aria-label',$('floor').title+' '+path+'0')
@@ -864,7 +874,7 @@ function hud(){
  }
  const skyward=hit==='sky',down=hit===0;
  $('over').textContent=path?brief(path)+'  /  '+describe(path):'Ø  /  '+describe('');
- $('enter').textContent=skyward?brief(path+'9')+' · '+T('Mapa','Map'):down?
+ $('enter').textContent=path+hit==='828'&&wallNotes.available()?(wallNotes.hasMessage()?T('Leer mensaje','Read message'):T('Escribir en 828','Write on 828')):skyward?'':down?
   (path?'0 · '+T('Volver a ','Back to ')+(brief(baseRoom[path]||path.slice(0,-1))||'Ø'):'0 · '+names[0]):
   hit==='profile'?'111':hit?(display360(path+hit)?T('Ver muestra ','View exhibit ')+path+hit:T('Entrar · ','Enter · ')+brief(path+hit)+' '+describe(path+hit)):T('Arrastrá para mirar','Drag to look');
  $('pen').textContent=path==='87'?T('870 · Programación','870 · Programming'):T('Obras','Works');
@@ -873,7 +883,7 @@ function hud(){
 function action(h=world.aim()){
  if(encounter.active())return encounter.back();
  if(h==='profile')return coins.profile();
- if(h==='sky')return map();
+ if(h==='sky')return;
  if(/^key/.test(h)){const on=world.unlock();last='';hint(!on?T('El espejo vuelve','The mirror returns'):h==='key292'?'Ø · Pablo Cieslik':T('Volá por el hueco o tocalo para subir','Fly through the opening or tap it to ascend'));return}
  if(h==='opening59'||h==='opening29'){close(true);world.travel(h==='opening59'?'40':'29');return}
  if(h===0)return leave(true);
@@ -896,6 +906,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  b.onclick=e=>{if(e.detail===0){held.add(b.dataset.key);setTimeout(()=>held.delete(b.dataset.key),175)}}
 });
 window.onkeydown=e=>{
+ if(wallNotes.active()){if(e.key==='Escape')wallNotes.close();return}
  if(encounter.active()&&['Escape','Home','Enter'].includes(e.key)){encounter.back();return}
  if(encounter.active()&&!['arrowup','arrowdown','w','s'].includes(e.key.toLowerCase()))return;
  if(!panel.open&&!out.open&&e.key==='Escape'){if(wideFilm)enlarge(false);else stopFilm();return}
@@ -909,7 +920,7 @@ window.onkeydown=e=>{
 };
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
 cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
-cv.onpointerdown=e=>{if(drag)return;world.settle();cv.setPointerCapture(e.pointerId);
+cv.onpointerdown=e=>{if(drag)return;if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
  if(e.button===1){
   e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:true,m:0};return
  }
@@ -927,7 +938,7 @@ cv.onpointermove=e=>{if(drag?.id!==e.pointerId||encounter.active())return;let dx
  world.turn(-dx*2.3/Math.max(400,innerWidth),dy*2.4/innerHeight)};
 cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=!drag.pan&&drag.m<7,pet=drag.pet;drag=null;
  if(click&&!encounter.active()&&world.dummyNumber(e.clientX/innerWidth,e.clientY/innerHeight))return encounter.spawn();
- if(click&&hat.hit(e.clientX,e.clientY))return support();
+ if(click&&hat.hit(e.clientX,e.clientY))return hat.offered()?wallNotes.openHat():support();
  if(click&&encounter.tap(e.clientX,e.clientY))return;
  if(click&&pet)return mota.play();
  if(click)mota.interrupt();
@@ -956,6 +967,7 @@ function loop(ms){
   }
  }
  hat.draw(ms,encounter.active());
+ wallNotes.frame(!!(panel.open||out.open||wideFilm||encounter.active()));
  encounter.frame(ms,dt,panel.open||out.open||wideFilm);
  if(projections.size)projectFilms(ms);
  if(!panel.open&&!out.open&&!wideFilm)hud()

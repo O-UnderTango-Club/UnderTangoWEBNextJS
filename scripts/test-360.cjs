@@ -277,6 +277,15 @@ for(const [width,height] of [[1440,900],[390,844]]){
   assert(allocated<=4*18+11,'bounded texture cache');
   allocated=0;captions=[];
 }
+const ride=factory({width:1440,height:900,getContext:()=>gl},String,false);
+for(const digit of [1,1,2,0,0,0]){
+ const from=ride.where(),before={...ride.pos};
+ ride.travel(digit);assert.deepEqual({...ride.pos},before);
+ for(let f=0;f<100;f++)ride.advance(1/60);
+ assert.equal(ride.where(),digit?from+digit:from.slice(0,-1));
+ assert(Math.abs(ride.pos.pitch)<.001)
+}
+assert(routes.display360('1121')&&routes.display360('123'));
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
 // Keep the pointer gesture across a physical crossing. Releasing a
 // stationary drag after flying should not activate the newly aimed door.
@@ -298,7 +307,7 @@ assert.equal(novel['117'],undefined);
 const book={number:1,url:'example.pdf',cover(n=0){this.number+=n}};
 let focused=0;
 const read=vm.runInNewContext(ui.slice(ui.indexOf('function readBook('),ui.indexOf('const selection='))+'\nreadBook',{
- posters:{'1116':book},world:{focusBook(){focused++},repaintBook(){}},stop(){},cv:{focus(){}},$:()=>({style:{}})
+ encounter:{record(){}},posters:{'1116':book},world:{focusBook(){focused++},repaintBook(){}},stop(){},cv:{focus(){}},$:()=>({style:{}})
 });
 read('1116');assert(book.warning&&!book.open);
 read('1116',1);assert.equal(book.number,1);
@@ -407,7 +416,7 @@ const continued=makeWalk(angle,rand);
 continued.restore(JSON.parse(JSON.stringify(walk.save())));
 assert.deepEqual(continued(0),walk(0));
 const starts=new Set(Array.from({length:10000},()=>makeWalk(angle,rand)(0).room));
-assert.equal(starts.size,79);
+assert.equal(starts.size,80);
 assert(starts.has('814'));assert(starts.has('148'));
 const nodes=[];
 const createMota=vm.runInNewContext(petSource+'\ncreateMota',{
@@ -426,13 +435,17 @@ assert(!pet.belly(640,477));
 assert(pet.hit(640,477));
 for(let i=0;i<24;i++){pet.scratch(640+8*Math.sin(i),527);pet.step(.04)}
 assert.equal(counts.length,0,'belly strokes never simulate taps');
+let spoken='';
 for(let n=1;n<=17;n++){
  assert(pet.hit(640,514));
  pet.play();pet.step(.08);
- if(n===11)assert(nodes.some(el=>el.textContent==='Bueno, che.'&&!el.hidden));
+ const current=nodes.find(el=>el.textContent&&!el.hidden)?.textContent||'';
+ assert.equal(current!==spoken,[1,4,7,14].includes(n));spoken=current;
 }
 assert.deepEqual(counts,Array.from({length:17},(_,i)=>i+1));
 pet.play();pet.interrupt();pet.play();assert.equal(counts.at(-1),1);
+pet.play();pet.play();pet.step(.04);
+assert(nodes.some(el=>el.textContent==='Volviste. ¿Sos el mismo?'&&!el.hidden));
 roomCode='8';pet.step(.1);
 assert(!pet.hit(640,514));
-console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 554 displays, 79 rooms including 111, 113, 114, 115, 148 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 561 displays, 80 rooms including 111, 112, 113, 114, 115, 148 and 814, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');

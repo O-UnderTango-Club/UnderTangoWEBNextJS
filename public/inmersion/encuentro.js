@@ -32,6 +32,31 @@ function createEncounter({world,cv,hint,T,reduced}){
  layer.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;background:transparent';
  cv.after(layer);
  function focus(){return space?'0':world.where()}
+ // One anonymous visit per visible page load. Retries reuse the same event IDs.
+ const sid=globalThis.crypto?.randomUUID?.(),queue=[];
+ let origin='',since=performance.now(),activeMs=0,visible=!document.hidden,seq=0,room=null,sending=false,flushAt=0;
+ try{origin=new URL(document.referrer).hostname}catch{}
+ function record(label){
+  if(!sid||location.hostname!=='www.undertangoclub.com')return;
+  if(queue.length<500)queue.push({n:++seq,ms:Math.round(performance.now()),label})
+ }
+ function report(final=false){
+  if(!sid||location.hostname!=='www.undertangoclub.com'||(!final&&(!visible||sending)))return;
+  const now=performance.now(),events=queue.slice(0,50);
+  const body=JSON.stringify({sid,entry:new URLSearchParams(location.search).get('sala')?.slice(0,5),place:focus()||'Ø',events,lang:navigator.language,source:origin,seconds_active:Math.floor((activeMs+(visible?now-since:0))/1000)});
+  flushAt=now+12000;
+  if(final&&navigator.sendBeacon?.('/api/visitas360',new Blob([body],{type:'application/json'})))return;
+  sending=true;
+  fetch('/api/visitas360',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,signal:AbortSignal.timeout(8000)})
+   .then(res=>{if(res.ok&&events.length&&queue[0]===events[0])queue.splice(0,events.length)})
+   .catch(()=>{}).finally(()=>{sending=false})
+ }
+ document.addEventListener('visibilitychange',()=>{
+  const now=performance.now();
+  if(visible)activeMs+=now-since;
+  visible=!document.hidden;since=now;
+  record(visible?'Regreso':'Pausa');report(!visible)
+ });
  function pulse(){
   if(document.hidden||busy||location.hostname!=='www.undertangoclub.com')return;
   busy=true;
@@ -53,15 +78,15 @@ function createEncounter({world,cv,hint,T,reduced}){
   const audio=new Audio('/multiversos/viaje-a-la-luna.m4a');
   audio.loop=true;audio.volume=0;
   const shot=document.createElement('canvas');
-  world.go('',Math.PI/2);world.draw(false);
+  const prior={...world.pos};world.go('',Math.PI/2);world.draw(false);
   shot.width=cv.width;shot.height=cv.height;shot.getContext('2d').drawImage(cv,0,0);
-  world.go('',-Math.PI/2);world.draw(false);
+  Object.assign(world.pos,prior);world.invalidate();world.draw(false);
   space={audio,shot,time:0,d:0,back:0};
   audio.play().catch(()=>hint(T('Tocá para escuchar Viaje a la luna.','Tap to hear Viaje a la luna.')))
  }
  function leave(){
   if(!space)return;
-  layer.hidden=true;space.audio.pause();space=null;world.go();next=0
+  layer.hidden=true;space.audio.pause();space=null;next=0
  }
  function back(){if(space&&!space.back){space.back=performance.now();space.from=space.d}}
  layer.hidden=true;
@@ -73,14 +98,16 @@ function createEncounter({world,cv,hint,T,reduced}){
   }
   const dot=spots.find(s=>Math.hypot(s.x-x,s.y-y)<23);
   if(!dot)return false;
-  if(dot.edge&&dot.here){world.face(dot.facing);return true}
+  if(dot.edge&&dot.here){world.glide({yaw:world.angle(dot.facing),pitch:0});return true}
   if(dot.here&&dot.test){dummy=null;spots=[];if(earned[0])hint(labels[0]);else award(0)}
   else if(dot.here)hint(T('Acercate a la luz.','Move closer to the light.'))
-  else if(dot.edge){if(dot.i)world.face(dot.i);else world.go(world.where(),-Math.PI/2)}
+  else if(dot.edge){world.glide(dot.i?{yaw:world.angle(dot.i)}:{pitch:-Math.PI/2})}
   else return false;
   return true
  }
  function frame(now,dt,paused){
+  if(visible&&room!==focus()){room=focus();record('Sala '+(room||'Ø'))}
+  if(visible&&now>=flushAt)report();
   if(now>=next&&!busy){next=now+(peers.length?2100:6500);pulse()}
   if(now-last>15000)peers=[];
   spots=[];
@@ -131,5 +158,5 @@ function createEncounter({world,cv,hint,T,reduced}){
    g.fillStyle=glow;g.fillRect(X-r,sy-r,2*r,2*r)
   }
  }
- return {plunge,leave,back,spawn,tap,frame,profile,active:()=>!!space,move:f=>{if(space&&!space.back)space.d=Math.max(0,space.d+f)}}
+ return {record,plunge,leave,back,spawn,tap,frame,profile,active:()=>!!space,move:f=>{if(space&&!space.back)space.d=Math.max(0,space.d+f)}}
 }

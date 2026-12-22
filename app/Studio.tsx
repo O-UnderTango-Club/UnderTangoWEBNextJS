@@ -3,20 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { editions, type Language } from "./studio-copy";
 import Vitral from "./Vitral";
+import PiggyBank from "./PiggyBank";
 import s from "./studio.module.css";
 
 function Arrow({turn=0}:{turn?:number}){
   return <svg style={{transform:"rotate("+turn+"deg)"}} width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.65" fill="none" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>;
 }
 const pictures=["/inmersion/portada.jpg","/847/primera-voluntad.svg","/multiversos/tarot-argentino/arcanos/8-la-justicia.webp"];
-const nav=["#obras","#infraestructura","#historia","#contacto"];
+const nav=[["#obras",0],["#historia",2],["#contacto",3]] as const;
 const langs=["es","en","pt"] as const;
 const dates=[2013,2015,2017,2025,2026];
 
 const email="mailto:undertangoclub@gmail.com";
 const press="https://misionesonline.net/2026/12/12/festival-multiversos-2026-transita-sus-ultimas-jornadas-con-arte-generativo-animacion-y-experiencias-tecnologicas/";
 const shortId="iaROQQy1MxU";
-const gridOrder=[2,3,4,8,9,1,5,6,7];
 
 // A schematic score. No media player, live audience connection or MIDI permission needed.
 function Score({phase}:{phase:number}){
@@ -41,6 +41,7 @@ function Score({phase}:{phase:number}){
 function Performance({lang}:{lang:Language}){
   const t=editions[lang];
   const [phase,setPhase]=useState(0);
+  const phases:readonly (readonly [string,string])[]=t.phases;
   return <section id="caso-860" className={s.block}>
     <div className={`${s.tools} ${s.performance}`}>
       <div>
@@ -70,7 +71,7 @@ function Performance({lang}:{lang:Language}){
         <h3>{t.diagram}</h3>
         <Score phase={phase}/>
         <div role="group" aria-label={t.diagram} className={s.phases}>
-          {t.phases.map(([name],i)=><button type="button" key={name} aria-pressed={phase===i} aria-controls="score-text" onClick={()=>setPhase(i)}>{name}</button>)}
+          {phases.map(([name],i)=><button type="button" key={name} aria-pressed={phase===i} aria-controls="score-text" onClick={()=>setPhase(i)}>{name}</button>)}
         </div>
         <p id="score-text" aria-live="polite">{t.phases[phase][1]}</p>
       </div>
@@ -79,41 +80,55 @@ function Performance({lang}:{lang:Language}){
   </section>;
 }
 
-function Dimensions({lang,room}:{lang:Language;room:string}){
-  const t=editions[lang];
-  const [number,select]=useState(8);
-  function cell(i:number){
-    return <button type="button" key={i} aria-pressed={number===i} aria-controls="room-text" onClick={()=>select(i)}>
-      <b>{i}</b><span>{t.rooms[i][0]}</span>
-    </button>;
-  }
-  return <section id="infraestructura" className={s.block}>
-    <div className={s.tools}>
-      <div>
-        <div className={s.label}><i/>{t.nav[1]}</div>
-        <h2>{t.archive}</h2>
-        <p>{t.system}</p>
-        <div className={s.parts}>
-          <h3>{t.path}</h3>
-          <p>{t.key}</p>
-          {[room+"&sala=8","/inmersion/sala3d.js","#caso-860","/860"].map((href,i)=><a key={href} href={href}>
-            <b>{["8","80","86","860"][i]}</b>{t.steps[i]}<Arrow turn={i===2?-90:-45}/>
-          </a>)}
-        </div>
-      </div>
-      <div className={s.atlas}>
-        <p id="choose-room">{t.choose}</p>
-        <div className={s.matrix} role="group" aria-labelledby="choose-room">
-          {gridOrder.map(i=>i===9?<div key={i}>{cell(9)}{cell(0)}</div>:cell(i))}
-        </div>
-        <div id="room-text" className={s.detail} aria-live="polite" aria-atomic="true">
-          <h3>{number} · {t.rooms[number][0]}</h3>
-          <p>{t.rooms[number][1]}</p>
-          <a className={s.inline} href={room+"&sala="+number}>{number===9?t.sky:t.enter+" "+number} <Arrow/></a>
-        </div>
-      </div>
+const summaries = [
+  {name:"UnderTango Club",poster:"/assets/images/grupal1.png",src:"https://www.instagram.com/reel/DhQjlkvBf5y/embed/",url:"https://www.instagram.com/reel/DhQjlkvBf5y/",platform:"Instagram"},
+  {name:"UnderTango Music",poster:"/resumen-2026/music.webp",src:"https://www.threads.com/@undertangomusic/post/DhQqmu7Duxs/embed",url:"https://www.threads.com/@undertangomusic/post/DhQqmu7Duxs",platform:"Threads"},
+  {name:"Pablo Cieslik",poster:"/resumen-2026/pablo.webp",src:"https://www.instagram.com/reel/DhQppXNP_6S/embed/",url:"https://www.youtube.com/shorts/TOLfXZuTkyE",platform:"YouTube"}
+] as const;
+
+function Recap2026({lang}:{lang:Language}){
+  const [active,select]=useState<number|null>(null);
+  const [title,play,open,close]={
+    es:["Lo que nos dejó el 2026 para potenciar en el 2027","Reproducir","Ver en","Cerrar video"],
+    en:["What 2026 gave us to build on in 2027","Play","Watch on","Close video"],
+    pt:["O que 2026 nos deixou para potencializar em 2027","Reproduzir","Ver no","Fechar vídeo"]
+  }[lang];
+  return <section id="resumen-2026" className={s.block} aria-labelledby="recap-title">
+    <div className={s.row}><h2 id="recap-title">{title}</h2></div>
+    <div className={s.recapGrid}>
+      {summaries.map((item,i)=><figure key={item.name} className={s.recap}>
+        {active===i?<div className={s.recapOpen}>
+          <iframe src={item.src} title={item.name+" · 2026"} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
+          <button type="button" className={s.recapClose} onClick={()=>select(null)}>{close}</button>
+        </div>:<button type="button" className={s.recapPoster} onClick={()=>select(i)} aria-label={play+" "+item.name}>
+          <img src={item.poster} loading="lazy" width="360" height="640" alt=""/>
+          <span className={s.recapPlay} aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+        </button>}
+        <figcaption><h3>{item.name}</h3><a className={s.inline} href={item.url} target="_blank" rel="noopener noreferrer">{open} {item.platform} <Arrow turn={-45}/></a></figcaption>
+      </figure>)}
     </div>
   </section>;
+}
+
+function Proposal({lang,index,title,body,cta}:{lang:Language;index:number;title:string;body:string;cta:string}){
+  const [message,setMessage]=useState("");
+  const [label,placeholder,send,notice]={
+    es:["Tu mensaje","Contanos qué tenés en mente…","Continuar por WhatsApp","Se abrirá WhatsApp con tu mensaje listo para enviar."],
+    en:["Your message","Tell us what you have in mind…","Continue on WhatsApp","WhatsApp will open with your message ready to send."],
+    pt:["Sua mensagem","Conte o que você tem em mente…","Continuar pelo WhatsApp","O WhatsApp abrirá com sua mensagem pronta para enviar."]
+  }[lang];
+  const text=message.trim();
+  const href="https://wa.me/5493757618270?text="+encodeURIComponent("Ø UnderTango · "+title+"\n\n"+text);
+  return <div className={s.way}>
+    <h3>{title}</h3><p>{body}</p>
+    <form className={s.proposal} onSubmit={e=>{e.preventDefault();if(text)window.open(href,"_blank","noopener,noreferrer");}}>
+      <label htmlFor={"proposal-"+index}>{label}</label>
+      <textarea id={"proposal-"+index} value={message} onChange={e=>setMessage(e.target.value)} maxLength={1600} rows={4} required placeholder={placeholder} aria-describedby={"proposal-note-"+index}/>
+      <button className={s.primary} type="submit" disabled={!text}>{send}<Arrow turn={-45}/></button>
+      <small id={"proposal-note-"+index}>{notice}</small>
+    </form>
+    {index===0&&<a className={s.inline} href={"/360?lang="+(lang==="en"?"en":"es")} target="_blank" rel="noopener noreferrer">{cta}<Arrow turn={-45}/></a>}
+  </div>;
 }
 
 export default function Studio({lang}:{lang:Language}){
@@ -132,6 +147,7 @@ export default function Studio({lang}:{lang:Language}){
     document.documentElement.lang=lang;
     function oldLinks(){
       const id=location.hash.slice(1);
+      if(id==="infraestructura"){history.replaceState(null,"","#caso-860");document.getElementById("caso-860")?.scrollIntoView();return;}
       if(["club","shows","classes","fashion","intentions","descubrir","description1","map","clients"].includes(id)){
         location.replace("/club"+location.search+(id==="club"?"":location.hash));
       }
@@ -153,7 +169,7 @@ export default function Studio({lang}:{lang:Language}){
           <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={menu?"M4 4L20 20 M4 20L20 4":"M1 8H23 M1 16H23"}/></svg>
         </button>
         <nav id="studio-nav" className={s.nav} data-open={menu}>
-          {nav.map((href,i)=><a key={href} href={href} onClick={()=>setMenu(false)}>{t.nav[i]}{i===3&&<Arrow turn={-45}/>}</a>)}
+          {nav.map(([href,i])=><a key={href} href={href} onClick={()=>setMenu(false)}>{t.nav[i]}{i===3&&<Arrow turn={-45}/>}</a>)}
         </nav>
         <div className={s.lang} aria-label={t.language} role="group">{langs.map(l=><a key={l} href={"?lang="+l} lang={l} hrefLang={l} aria-current={l===lang?"page":undefined} onClick={()=>remember(l)}>{l.toUpperCase()}</a>)}</div>
       </div>
@@ -179,8 +195,8 @@ export default function Studio({lang}:{lang:Language}){
         </a>)}
       </div>
     </section>
+    <Recap2026 lang={lang}/>
     <Performance lang={lang}/>
-    <Dimensions lang={lang} room={room}/>
     <section id="historia" className={s.block}>
       <div className={s.story}>
         <div><div className={s.label}><i/>{t.history}</div>
@@ -199,14 +215,13 @@ export default function Studio({lang}:{lang:Language}){
     <section id="contacto" className={s.block}>
       <h2>{t.contact}</h2><p>{t.invitation}</p>
       <div className={s.grid}>
-        {t.ways.map(([title,body,cta],i)=><div className={s.way} key={title}>
-          <h3>{title}</h3><p>{body}</p>
-          <a className={s.inline} href={i===0?room:email+"?subject="+encodeURIComponent("Ø UnderTango · "+title)}>{cta}<Arrow turn={i?-45:0}/></a>
-        </div>)}
+        {t.ways.map(([title,body,cta],i)=><Proposal key={title} lang={lang} index={i} title={title} body={i===0?({es:"Contanos qué obra te gustaría crear o qué experiencia imaginás. También podés explorar las salas de Ø 360.",en:"Tell us what work you would like to create or what experience you imagine. You can also explore the rooms in Ø 360.",pt:"Conte qual obra gostaria de criar ou qual experiência imagina. Você também pode explorar as salas de Ø 360."}[lang]):body} cta={cta}/> )}
       </div>
-      <div className={s.way} style={{maxWidth:"44rem",marginTop:"2rem"}}>
-        <h3>{ours}</h3><p>{invitation}</p>
-        <a className={s.inline} href={"/contribuir?desde=inicio&lang="+lang} target="_blank" rel="noopener noreferrer">{give} <Arrow turn={-45}/></a>
+      <div className={s.contribute}>
+        <div><h3>{ours}</h3><p>{invitation}</p>
+          <a className={s.inline} href={"/contribuir?desde=inicio&lang="+lang} target="_blank" rel="noopener noreferrer">{give} <Arrow turn={-45}/></a>
+        </div>
+        <a className={s.pigLink} href={"/contribuir?desde=inicio-alcancia&lang="+lang} target="_blank" rel="noopener noreferrer" aria-label={give}><PiggyBank/></a>
       </div>
       <div className={s.actions}>
         <a className={s.inline} href={email}>undertangoclub@gmail.com <Arrow turn={-45}/></a>

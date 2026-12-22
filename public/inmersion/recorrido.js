@@ -19,7 +19,7 @@ const music='https://www.youtube.com/@undertangomusic';
 const plates40=['25.10.2026 · La raíz','25.01.2027 · La nave','25.02.2027 · La red','25.03.2027 · Los brotes','25.03.2027 · El ensayo','21.12.2027 · El séptimo portal'];
 const photos29=['Multiversos · 860','Al piano','El abrazo','En escena','Ø UnderTango','Alfombra roja','En el río','Retrato'];
 const baseRoom={'29':'2','40':'5'};
-const places={'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','123':'Revista sobre las escuelas de magia','1121':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
@@ -30,7 +30,8 @@ const books={
 const exhibits=Object.create(null);
 exhibits['1481']=[{slug:'obra-6',film:'/multiversos/justicia-de-frente.mp4',orientation:'portrait',caption:'Justicia de frente',title:T('Cortometraje · Selección oficial del Festival Multiversos 2026','Short film · Official selection at Festival Multiversos 2026')}];
 exhibits['1484']=[{slug:'oid-capitulo-1',film:'c8xihWA_0L0',caption:T('Øid Mortales · Capítulo 1','Øid Mortales · Chapter 1'),title:'La gauchesca futurista'}];
-exhibits['861']=[{slug:'olhos',film:'jKjgHl4xL0A',caption:'Olhos Coloridos',title:T('En vivo con João Aruk','Live with João Aruk')}];
+exhibits['4271']=[{...exhibits['1484'][0]}];
+exhibits['861']=[{slug:'olhos',orientation:'portrait',film:'jKjgHl4xL0A',caption:'Olhos Coloridos',title:T('En vivo con João Aruk','Live with João Aruk')}];
 const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
 const filmNames={
  shows:T('Tango en pareja','Tango duet'),rave:'Ø Tango Rave',stage:'860 · Multiversos',
@@ -38,7 +39,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>/^(40|29)[1-8]$/.test(c)||['732','148','1481','1484','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>/^(40|29)[1-8]$/.test(c)||['732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
  rows=rows.filter(x=>x.slug!=='poetry');
@@ -149,7 +150,17 @@ endFilm.hidden=true;
 endFilm.setAttribute('aria-label',T('Detener video','Stop video'));
 const sheet=add('a',T('Ficha ↗','Details ↗'),footer,'wallLink');
 footer.insertBefore(sheet,endFilm);
+sheet.onclick=e=>handoff(sheet,aimedFilm(),e);
 sheet.hidden=true;sheet.target='_blank';sheet.rel='noopener noreferrer';
+function watchURL(p){
+ const time=Math.max(0,Math.floor(p.player?.getCurrentTime?.()||0));
+ return 'https://www.youtube.com/watch?v='+p.film+(time?'&t='+time+'s':'')
+}
+function handoff(link,p,event){
+ if(!p||p.local||event.defaultPrevented)return;
+ link.href=watchURL(p);
+ if(p.ready){p.suspended=p.start=p.playing=false;p.player.pauseVideo()}
+}
 function aimedFilm(){
  return projections.get(world.where()+world.aim())
 }
@@ -226,6 +237,8 @@ function bindPlayer(p,frame){
  }).catch(()=>{if(frame.isConnected)p.unmanaged=true})
 }
 function mixFilm(p,now){
+ // Leave tab changes to the native YouTube player. Never request playback while hidden.
+ if(document.hidden&&!p.local)return;
  const hidden=document.hidden||out.open||panel.open||p.screen.hidden||!p.visible||
   (wideFilm&&(wideFilm!==p||(p.host.classList.contains('details')&&window.matchMedia('(max-width:680px),(max-aspect-ratio:4/5)').matches)));
  if(!p.ready){
@@ -302,7 +315,7 @@ function startFilm(code,index,autoplay){
  youtube.href=local?item.film:'https://www.youtube.com/watch?v='+item.film;youtube.target='_blank';youtube.rel='noopener noreferrer';
  if(item.title!==item.caption)add('p',item.title,box);
  const a=add('a',T('Ficha de la obra ↗','Project details ↗'),box,'gold');
- if(code==='1484'){a.textContent='Øid Mortales ↗';a.href='https://www.youtube.com/@gauchescafuturista'}
+ if(code==='1484'||code==='4271'){a.textContent='Øid Mortales ↗';a.href='https://www.youtube.com/@gauchescafuturista'}
  else if(code==='1481'){a.textContent=T('Afiche del festival ↗','Festival poster ↗');a.href='/images/multiversos/justicia-de-frente.png'}
  else if(code==='861'){a.textContent='UnderTango Music ↗';a.href=music}
  else a.href=publicMap+'&project='+encodeURIComponent(item.slug);
@@ -322,8 +335,12 @@ function startFilm(code,index,autoplay){
   info.textContent=shown?T('Volver al video','Back to video'):T('Detalles','Details')
  },host,'info');
  info.setAttribute('aria-expanded','false');
- const p={code,index,host,screen,portrait,room:code.slice(0,-1),digit:+code.at(-1),
+ const p={code,index,host,screen,portrait,local,film:item.film,room:code.slice(0,-1),digit:+code.at(-1),
   href:a.href,start:autoplay,visible:0,updated:-Infinity};
+ if(!local){
+  youtube.textContent=T('Seguir en YouTube ↗','Continue on YouTube ↗');
+  youtube.onclick=e=>handoff(youtube,p,e)
+ }
  projections.set(code,p);
  bindPlayer(p,frame);
  last='';projectFilms();hud();
@@ -399,11 +416,11 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
 }]));
 posters['116']={title:places['116'],intro:T('Ópera y ballet inspirados en la leyenda de las cataratas.','An opera and ballet inspired by the legend of the falls.')};
 posters['866']={title:places['866'],intro:T('Escuchá los álbumes de UnderTango Music en YouTube.','Explore the albums of UnderTango Music on YouTube.'),link:true};
-for(const code of ['1481','1484']){
+for(const code of ['1481','1484','4271','861']){
  const item=exhibits[code][0];
  posters[code]={title:item.caption,film:item.film,portrait:isPortrait(item)}
 }
-posters['861']={title:'Olhos Coloridos',film:'jKjgHl4xL0A'};
+
 for(const file of ["291.jpg","292.png","293.jpg","294.jpg","295.png","296.jpg","297.jpg","298.jpg"]){
  const code=file.slice(0,3);
  posters[code]={title:places[code],plate:'/inmersion/pablo/'+file}
@@ -714,7 +731,7 @@ function help(){
  add('p',T('Al entrar se avisa al autor. Registramos el recorrido, las interacciones, el tiempo activo, país aproximado, idioma, dispositivo, navegador y dominio de referencia con un identificador por visita.','The artist is notified on entry. A per-visit ID records rooms, interactions, active time, approximate country, language, device, browser and referring domain.'));
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
  add('p',T('Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
- add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si dejás de verla, el video queda en pausa.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when out of view.'));
+ add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si girás y la pared queda fuera de vista, el video se pausa. Para salir de 360, tocá YouTube ↗ y seguí desde ese momento en otra pestaña.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when you turn away. Before leaving 360, use YouTube ↗ to continue from that point in a new tab.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. El 9 del techo abre el mapa de esta sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. The 9 above opens the local map.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
  btn(T('Entrar al 8','Visit 8'),()=>visit('8'),content,'gold');btn(T('Mapa','Map'),map);link('360 Proto','/360-proto')
@@ -820,8 +837,9 @@ function hud(){
   return
  }
  if(playing){
-  sheet.textContent=playing.code==='1481'?T('Afiche ↗','Poster ↗'):playing.code==='1484'?'Øid Mortales ↗':playing.code==='861'?'UnderTango Music ↗':T('Ficha ↗','Details ↗');
-  sheet.title=sheet.textContent;sheet.href=playing.href;
+  sheet.textContent=playing.local?T('Afiche ↗','Poster ↗'):'YouTube ↗';
+  sheet.title=playing.local?sheet.textContent:T('Seguir en YouTube desde este momento','Continue on YouTube from here');
+  sheet.href=playing.local?playing.href:watchURL(playing);
   $('over').textContent=playing.code+'  /  '+exhibits[playing.code][playing.index].caption;
   $('enter').textContent=T('⛶  Ampliar','⛶  Enlarge');
   return

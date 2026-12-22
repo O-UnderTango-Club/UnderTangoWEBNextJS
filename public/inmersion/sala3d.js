@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['814','111','112','113','114','115','148'];
+const expanded360=['814','111','112','113','114','115','148','427'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||expanded360.includes(code))
 }
@@ -509,10 +509,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    title(g,en?'SHORT FILM · OFFICIAL SELECTION':'CORTOMETRAJE · SELECCIÓN OFICIAL',384,219,26,650,color,'system-ui');
    title(g,'FESTIVAL MULTIVERSOS 2026',384,269,32,650,color);return
   }
-  if(address==='148'){
+  if(address==='148'||address==='427'){
    title(g,address,384,118,120,670,color);
    title(g,'Øid Mortales',384,202,66,710,'#fff0d4');
-   title(g,'La gauchesca futurista',384,263,40,680,'#fff0d4');return
+   title(g,address==='427'?(en?'Animation':'Animación'):'La gauchesca futurista',384,263,40,680,'#fff0d4');return
   }
   title(g,short(address),384,126,132,685,color);
   title(g,describe(address),384,207,55,724,'#fff0d4');

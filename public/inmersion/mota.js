@@ -99,15 +99,20 @@ function createMota(view,world,en,reduced,reward=()=>{}){
    }
   }catch{/* The jump and the sparks also work with audio disabled. */}
  }
- let touches=0,sayingIndex=0;
+ let touches=0,lastSaying=-1;
+ const bag=[];
  const sayings=en?[
   'Who’s reading whom?','I purr in seven beats.','This sentence has a cat in it.',
   'Every door is a floor somewhere.','You came back. Was it the same you?',
-  'A pause is music, too.','I left a paw print on the next page.'
+  'A pause is music, too.','I left a paw print on the next page.',
+  'A mirror never sees itself.','Who turns the page when you dream?',
+  'Once I caught my shadow. Now it follows me.','I have nine lives. Which one did we meet in?'
  ]:[
   '¿Quién está leyendo a quién?','Yo ronroneo en siete tiempos.','Hay un gato en esta frase.',
   'Toda puerta es el piso de otra sala.','Volviste. ¿Sos el mismo?',
-  'El silencio también se toca.','Dejé una huella en la página que sigue.'
+  'El silencio también se toca.','Dejé una huella en la página que sigue.',
+  'Un espejo nunca se ve a sí mismo.','¿Quién da vuelta la página cuando soñás?',
+  'Una vez cacé mi sombra. Desde entonces me sigue.','Tengo siete vidas. ¿En cuál nos conocimos?'
  ];
  function play(){
   if(!box||here!==world.where())return;
@@ -115,7 +120,15 @@ function createMota(view,world,en,reduced,reward=()=>{}){
   if(cat.hop<.65){cat.hop=.84;cat.giggle=0;chirp()}
   touches++;
   if(touches===1||touches===4||touches%7===0){
-   speech.textContent=sayings[sayingIndex++%sayings.length];bubble=4.2
+   if(!bag.length){
+    for(let i=0;i<sayings.length;i++)bag.push(i);
+    for(let i=bag.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));
+     [bag[i],bag[j]]=[bag[j],bag[i]]
+    }
+    if(bag.at(-1)===lastSaying)bag.reverse()
+   }
+   lastSaying=bag.pop();speech.textContent=sayings[lastSaying];bubble=4.2
   }
   reward(taps);
   if(taps===17)taps=0;

@@ -351,8 +351,8 @@ function clearFilm(){
  if(wideFilm)enlarge(false);
  panel.classList.remove('award')
 }
-function open(k,title){if(wallNotes.active())wallNotes.close(false);clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
-function close(keepMotion=false){if(wallNotes.active())wallNotes.close(false);if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
+function open(k,title){if(wallNotes.active())wallNotes.close(false);if(currentInvitation?.active())currentInvitation?.close(false);clearFilm();stop();seq++;wallRoom=0;content.replaceChildren();if(!panel.open)panel.showModal();add('small',k);add('h1',title);panel.scrollTop=0}
+function close(keepMotion=false){if(wallNotes.active())wallNotes.close(false);if(currentInvitation?.active())currentInvitation?.close(false);if(panel.open)panel.close();if(keepMotion!==true)stop();cv.focus()}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const encounter=createEncounter({world,cv,hint,T,reduced});
 const coins=createCoins({encounter,world,panel,content,open,close,btn,add,T,en,pet:()=>mota});
@@ -360,8 +360,24 @@ const mota=createMota(cv,world,en,reduced,n=>{encounter.record('Mota');coins.tap
 const hat=createHat777(cv,world,reduced);
 const exhibitionWall=code=>display360(code)&&!reserved(code)&&code!=='877';
 const emptyExhibit=code=>exhibitionWall(code)&&!exhibits[code]&&!posters[code];
+const invitations=new Map(),invitationState=new Map();
+const eventWall=room=>room==='814'?'8146':room==='83'?'833':null;
+let currentInvitation;
+function updateInvitation(wall,on,staging){
+ const show=on===true&&!exhibits[wall];
+ if(show===Boolean(posters[wall]?.invitation))return;
+ if(show)posters[wall]={invitation:true,title:invitationWalls[wall].title,plate:invitationPoster(wall)};
+ else if(posters[wall]?.invitation){delete posters[wall];invitations.get(wall)?.close(false)}
+ world.repaintBook(wall,true);last=''
+}
+function openInvitation(wall){
+ if(!invitations.has(wall))invitations.set(wall,createInvitation({world,cv,translate:T,stop,wall}));
+ currentInvitation=invitations.get(wall);
+ currentInvitation.open(invitationState.get(wall)?.staging)
+}
 const wallNotes=createWallNotes({world,cv,hat,T,stop,hint,known:emptyExhibit,
- canRead:room=>catalogReady&&[1,2,3,4,5,6,7,8].some(i=>emptyExhibit(room+i)),
+ canRead:room=>catalogReady&&(eventWall(room)&&!exhibits[eventWall(room)]||[1,2,3,4,5,6,7,8].some(i=>emptyExhibit(room+i))),
+ roomInfo:(room,data)=>{const wall=eventWall(room);if(wall){invitationState.set(wall,data);updateInvitation(wall,data.invitation,data.staging)}},
  layoutChanged:()=>updateSelection(true)});
 function support(){
  open('Ø  /  777',places['777']);
@@ -487,6 +503,7 @@ function updateSelection(fresh=false){
    for(const code of Object.keys(posters))delete posters[code];
    Object.assign(exhibits,fixedExhibits,arrange(data.works));
    Object.assign(posters,fixedPosters,Object.fromEntries(Object.entries(exhibits).map(([key,[item]])=>[key,{title:item.caption,film:item.film,portrait:isPortrait(item)}])));
+   for(const [wall,state] of invitationState){updateInvitation(wall,state.invitation,state.staging);if(exhibits[wall])invitations.get(wall)?.close(false)}
    world.setExhibits(posters);last=''
   }
   catalogReady=true;return data
@@ -506,6 +523,7 @@ function exhibit(code,via='click',index=0){
  }
  if(code==='7771')return coins.visit();
  if(code==='7778')return support();
+ if(posters[code]?.invitation){if(via==='click')openInvitation(code);return}
  if(posters[code]?.plate){
   if(via==='direct')return;
   return showPlate(code)
@@ -921,8 +939,9 @@ function hud(){
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
  if(posters[path+hit]?.plate){
-  $('over').textContent=path+hit+'  /  '+places[path+hit];
-  $('enter').textContent=T('Ampliar','Enlarge');return
+  const plate=posters[path+hit];
+  $('over').textContent=path+hit+'  /  '+plate.title;
+  $('enter').textContent=plate.invitation?(path+hit==='833'?'Ler o convite':T('Leer la invitación','Read the invitation')):T('Ampliar','Enlarge');return
  }
  if(/^key/.test(hit)||/^opening/.test(hit)){
   const keyHit=hit.startsWith('key'),room=path==='2'?'29':'40';
@@ -992,6 +1011,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  b.onclick=e=>{if(e.detail===0){held.add(b.dataset.key);setTimeout(()=>held.delete(b.dataset.key),175)}}
 });
 window.onkeydown=e=>{
+ if(currentInvitation?.active()){if(e.key==='Escape')currentInvitation?.close();return}
  if(wallNotes.active()){if(e.key==='Escape')wallNotes.close();return}
  if(encounter.active()&&['Escape','Home','Enter'].includes(e.key)){encounter.back();return}
  if(encounter.active()&&!['arrowup','arrowdown','w','s'].includes(e.key.toLowerCase()))return;
@@ -1006,7 +1026,7 @@ window.onkeydown=e=>{
 };
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
 cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
-cv.onpointerdown=e=>{if(drag)return;if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
+cv.onpointerdown=e=>{if(drag)return;if(currentInvitation?.active())currentInvitation?.close();if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
  if(e.button===1){
   e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:true,m:0};return
  }
@@ -1053,6 +1073,7 @@ function loop(ms){
   }
  }
  hat.draw(ms,encounter.active());
+ currentInvitation?.frame(!!(panel.open||out.open||wideFilm||encounter.active()));
  wallNotes.frame(!!(panel.open||out.open||wideFilm||encounter.active()));
  encounter.frame(ms,dt,panel.open||out.open||wideFilm);
  if(projections.size)projectFilms(ms);
@@ -1069,6 +1090,7 @@ else if(/^40[1-8]?$/.test(initial)){world.go('5',Math.PI/2);hint(T('Tocá el 54 
 else if(initial==='0')look(-Math.PI/2);
 else if(initial==='9')sky();
 else if(initial==='89'){world.go('8');archive(9)}
+else if(Object.hasOwn(invitationWalls,initial)&&params.get('evento')===invitationWalls[initial].event){world.go(initial.slice(0,-1));world.focusBook(+initial.at(-1))}
 else if(display360(initial))exhibit(initial,'direct');
 else if(initial&&room360(initial.replace(/[09]$/,''))){
  const path=initial.replace(/[09]$/,'');

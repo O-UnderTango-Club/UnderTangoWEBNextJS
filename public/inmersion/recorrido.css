@@ -153,3 +153,16 @@ body.wideFilm>:not(.projection.cinema){visibility:hidden}
 body.atWall :is(#pad,footer,#reticle,#hint){visibility:hidden}
 @media(max-height:500px){.wallLetter{padding:6px 12px 10px}.wallLetter h2{font-size:19px}.wallLetter form{gap:5px}}
 .tasks732 section{margin-bottom:20px}
+
+body.atMilonga :is(#pad,footer,#reticle,#hint){visibility:hidden}
+.milongaLetter{width:min(376px,calc(100vw - 20px));border-color:#d9bd8d;background:linear-gradient(155deg,#1d352dfb,#101c1dfc)}
+.milongaLetter .fieldTitle{display:block;margin-bottom:-5px;color:#f7e6c6;font-size:13px}
+.milongaLetter button{min-height:36px}
+@media(pointer:coarse){.milongaLetter button{min-height:44px}}
+
+.milongaLetter .wallHead button:last-child:not(:nth-child(2)){order:-1}.milongaLetter .wallHead small{flex:1}.milongaLetter .wallHead button{flex:none}
+.milongaStory{padding:18px 23px 16px;cursor:pointer;border:2px solid #d5b480;background:linear-gradient(148deg,#13352efb,#172a23fc 70%,#30292bfc);box-shadow:inset 0 0 0 4px #10241f,inset 0 0 0 5px #a58e62,0 5px 20px #02080670}
+.milongaStory h2{font:normal clamp(24px,5.3vw,34px)/1.18 Georgia,serif;margin:27px 0 22px}.milongaStory h2:focus{outline:none}.milongaStory nav{display:flex;justify-content:space-between;gap:12px;margin-top:15px}.milongaStory nav button:last-child{margin-left:auto}.milongaStory nav button{min-width:48px;min-height:44px;border:1px solid #ba9d72;background:#3b1929;color:#fff0ce}.milongaLetter .farewell{font:17px/1.5 Georgia,serif;color:#fbe7c5;margin:18px 0}
+.milongaStory[lang=pt-BR]{background:#f8edd8;color:#184733}.milongaStory[lang=pt-BR] h2,.milongaStory[lang=pt-BR] p,.milongaStory[lang=pt-BR] small{color:#184733}
+
+.milongaStory[lang=pt-BR] .wallHead button{color:#244939}

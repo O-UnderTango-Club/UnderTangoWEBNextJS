@@ -32,8 +32,10 @@ function createWorld(cv,describe,en,forceCPU=false){
  let retrace=false,reverseStart=null;
  function go(next='',pitch=0){
   if(!room360(next))return false;
-  shaft=false;hatch=0;
-  if(path!==next){path=next;selectRoom()}
+  if(path!==next){
+   if(path==='5'&&next!=='40'&&unlocked){unlocked=false;dome(current,'dome','5')}
+   path=next;selectRoom()
+  }
   Object.assign(pos,{x:0,y:E,z:0,yaw:entryYaw(path)-(path&&pitch===-half?PI:0),pitch,bank:0});
   settle();dirty=true;return true
  }
@@ -74,31 +76,28 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   motion={start,delta,duration,time:0,done}
  }
- // Room 40 is stacked vertically under 4. Preserve the camera basis across the seam.
- let hatch=0,shaft=false;
- const floorRadius=()=>path==='4'?hatch*hole:path&&path!=='40'?hole:0;
- function descend(done){
-  if(path!=='4'||shaft)return;
-  settle();prepare('40');shaft=true;
-  glide({x:0,z:0,y:E,pitch:-half,bank:0},.72,()=>{
-   glide({y:.008},.65,()=>{
-    const yaw=pos.yaw;
-    go('40');Object.assign(pos,{y:H-.008,yaw,pitch:-half});
-    glide({y:E,pitch:0,yaw:angle(1)},1.12,done)
-   })
-  })
+ // The ceiling key belongs to this visit to room 5, never to its wall door.
+ let unlocked=false;
+ const floorRadius=()=>path&&path!=='40'?hole:0;
+ function unlock(){
+  if(path!=='5'||unlocked)return;
+  unlocked=true;prepare('40');dome(current,'dome','5')
  }
- function ascend(done){
-  glide({x:0,z:0,y:H-.008,pitch:-half,bank:0},1.06,()=>{
-   const yaw=pos.yaw;
-   go('4');Object.assign(pos,{y:.008,yaw,pitch:-half});
-   hatch=1;shaft=true;
-   glide({y:E},.65,()=>{shaft=false;glide({pitch:0},.72,done)})
+ function throughMirror(dest,done){
+  const yaw=dest==='40'?angle(1):entryYaw('5');
+  glide({x:0,z:0,y:E,pitch:half,bank:0},.55,()=>{
+   glide({y:H-.33},.72,()=>{
+    go(dest,half);Object.assign(pos,{y:H-.33,yaw});
+    glide({y:E},.72,()=>glide({pitch:0},.7,done));
+    if(cv.style)cv.style.opacity='0';
+    motion.fadeIn=true
+   });
+   motion.fadeOut=true
   })
  }
  function travel(i,done){
-  if(path==='40'&&i===0)return ascend(done);
-  if(path==='4'&&i==='40')return descend(done);
+  if(path==='40'&&i===0)return throughMirror('5',done);
+  if(i==='40')return path==='5'&&unlocked?throughMirror('40',done):undefined;
   const leaving=i===0,digit=leaving?+path.slice(-1):i;
   if(leaving?!path:!room360(path+i))return;
   const a=angle(digit),b=PI+a;
@@ -109,12 +108,10 @@ function createWorld(cv,describe,en,forceCPU=false){
   })
  }
  function advance(dt){
-  if(path==='4'&&hatch!==(shaft?1:0)){
-   hatch=clamp(hatch+(shaft?1:-1)*min(.06,dt)*1.45,0,1);dirty=true
-  }
   if(motion){
    const m=motion,t=ease(min(1,(m.time+=min(dt,.06))/m.duration));
    for(const k in m.delta)pos[k]=m.start[k]+m.delta[k]*t;
+   if(cv.style&&(m.fadeIn||m.fadeOut))cv.style.opacity=String(clamp((m.fadeIn?t:1-t)*2,0,1));
    dirty=true;
    if(m.time>=m.duration){motion=null;m.done?.()}
    return
@@ -131,7 +128,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(!tilt)return;
   tilt=max(0,tilt-dt);pos.pitch=half*ease(tilt/.58);dirty=true
  }
- function settle(){if(motion)shaft=false;motion=null;tilt=0;retrace=false;reverseStart=null}
+ function settle(){if(cv.style&&(motion?.fadeIn||motion?.fadeOut))cv.style.opacity='';motion=null;tilt=0;retrace=false;reverseStart=null}
  // Rotate in screen space at the poles and on a banked horizon. Changing
  // only yaw at the zenith would spin the view instead of panning it.
  function turn(dx,dy){
@@ -414,7 +411,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    for(let j=0;j<4;j++){
     g.rotate(half);g.fillStyle='#03101f';g.fillRect(-35,-220,70,24);title(g,path+'0',0,-201,22,66,color)
    }
-   if(path==='4'||path==='40')title(g,path==='4'?'40':'↑ 4',0,31,104,155,'#ffdf99');
+   if(path==='40')title(g,'↑ 5',0,31,104,155,'#ffdf99');
    if(path===String.fromCharCode(51,54))graffiti(g)
   }else title(g,'Ø',0,31,119,140,'#ffdfa1')
  },target)}
@@ -450,6 +447,10 @@ function createWorld(cv,describe,en,forceCPU=false){
    if(key==='dome'){
     g.save();g.globalCompositeOperation='destination-out';g.fillStyle='#000';
     g.beginPath();g.arc(0,0,163,0,PI*2);g.fill();g.restore()
+    if(prefix==='5'&&unlocked){
+     glow(g,0,0,165,'#ffce6044');rim(g,0,0,160,'#ffdf99');
+     circle(g,0,256,59,'#ffdf99',5)
+    }
    }
    g.save();g.shadowColor='#000';g.shadowBlur=10;
    title(g,short(prefix+'9'),0,28,80,244,color);g.restore()
@@ -652,9 +653,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
  }
  const connections={},interiors={};
- let below=[],lower=[];
- const under=()=>path==='4'&&hatch>0;
- const basement=()=>under()?lower:below;
+ let below=[];
  function mesh(key,values){facets.push([key,pack(values),values])}
  // A second, rotated view of the parent room sits underneath the aperture.
  // Reuse the same walls, labels and sky. Omit only the plane we came through.
@@ -787,13 +786,13 @@ function createWorld(cv,describe,en,forceCPU=false){
   return target
  }
  function selectRoom(){
-  parentRoom=prepare(path.slice(0,-1));current=prepare(path);
+  parentRoom=prepare(path==='40'?'5':path.slice(0,-1));current=prepare(path);
   for(const i of order)if(exhibits[path+i]?.book)refresh(current,i);
   below=connections[path.slice(-1)]||[];
   predicted=peek=null;views=[]
  }
  function texture(k,other=false){
-  const target=other===true?(under()?rooms.get('40'):parentRoom):other?rooms.get(other.code):current;
+  const target=other===true?parentRoom:other?rooms.get(other.code):current;
   if(!target)return tex[k]||(k.startsWith('show')?tex.panel:tex.clear);
   // A direct jump or sudden change of course never waits for generation.
   // Blank labels are preferable to showing the wrong room's numbers.
@@ -802,7 +801,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    k.startsWith('show')?tex.panel:null)||tex.clear
  }
  function nextRoom(){
-  if(path==='4'&&(shaft||hatch))return prepare('40');
+  if(path==='5'&&unlocked&&pos.pitch>.4)return prepare('40');
   const {i,v}=room(pos.x,pos.z);
   const digit=v>.85?i:order[(Math.round(pos.yaw/A)%8+8)%8];
   return room360(path+digit)?prepare(path+digit):null
@@ -855,14 +854,10 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('clear',2,2,()=>{});
   art('panel',2,2,g=>{g.fillStyle='#050e1d';g.fillRect(0,0,2,2)});
   for(const digit of order){connectParent(digit);connectChild(digit)}
-  lower=facets.filter(([k])=>k!=='dome').map(([k,,v])=>[k,pack(v.map((x,i)=>i%5===1?x-H:x))]);
-  const ground=[];
-  for(const z of [-8,8])for(const x of [-8,8])ground.push(x,-H,z,x/16+.5,z/16+.5);
-  lower.push(['floor',pack(ground)])
   selectRoom();
   while(current.jobs.size)runOne(current)
  }
- function viewCode(other){return other===true?(under()?'40':parentRoom.code):other?other.code:path}
+ function viewCode(other){return other===true?parentRoom.code:other?other.code:path}
  function visible(k,other){return !k.startsWith('show')||!room360(viewCode(other)+k.at(-1))}
  function fields(ratio=cv.width/cv.height){
   const base=clamp(.96/ratio,.645,1.04);
@@ -951,6 +946,12 @@ function createWorld(cv,describe,en,forceCPU=false){
    }
   }
   if(arrow)return 0;
+  // Match the UVs and rotation of the dome, even off centre or banked.
+  if(result==='sky'&&path==='5'&&!arrow){
+   const [u,v]=project(-(pos.x+best*vx)*384/radius,-(pos.z+best*vz)*384/radius,angle(5));
+   if(Math.hypot(u,v-256)<=55)return 'key54';
+   if(unlocked&&Math.hypot(u,v)<=163)return 'mirror59'
+  }
   if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>(path?hole:1.69))return null;
   return result
  }
@@ -1030,7 +1031,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   function surfacesCPU(flip,other=false){
    const view=other&&other!==true?other:null;
-   for(const [k,vertices] of flip===-2?[...facets,['floor',pavement]]:view?view.faces:other?basement():facets){
+   for(const [k,vertices] of flip===-2?[...facets,['floor',pavement]]:view?view.faces:other?below:facets){
     if(flip===-2&&k==='dome')continue;
     if(!visible(k,other))continue;
     const gate=gateFor(k,other,flip);
@@ -1124,7 +1125,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   gl.uniform1f(mirror,1);gl.uniform1f(base,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);face('floor',pavement);
   gl.disable(gl.BLEND);gl.uniform1f(base,0);
   for(const [k,v] of facets)face(k,v);
-  if(floorRadius()>0&&pitch<.95)for(const [k,v] of basement())face(k,v,true);
+  if(floorRadius()>0&&pitch<.95)for(const [k,v] of below)face(k,v,true);
   if(views.length){
    // Adjacent rooms share a depth pass. Clipping against the arch in
    // the fragment shader keeps all other pixels of the first pass intact.
@@ -1162,6 +1163,6 @@ function createWorld(cv,describe,en,forceCPU=false){
   };
   big.src='/inmersion/sala.webp'
  };panorama.src='/inmersion/inicio.webp';
- return {pos,glide,descend,floorRadius,travel,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
+ return {pos,glide,unlock,floorRadius,travel,pan,repaintBook,focusBook,dummyNumber,pageArrow,screenPoint,filmPlane,filmGain,petFrame,angle,go,face,enter,back,advance,settle,turn,aim,walk,draw,setExhibits,invalidate:()=>dirty=true,
   where:()=>path,moving:()=>!!motion||tilt>0||!!pos.bank&&levelWeight()>0,direction:()=>order[(Math.round(pos.yaw/A)%8+8)%8]}
 }

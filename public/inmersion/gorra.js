@@ -70,9 +70,10 @@ function createHat777(view,world,reduced){
  }
  function offer(){
   const {x,y,z}=world.pos,dx=-x,dz=5.98-z,d=Math.max(.01,Math.hypot(dx,dz));
-  const reach=Math.min(2.2,d*.60),size=Math.min(.58,reach*.39);
-  offering={room:world.where(),cx:x+reach*dx/d+size*.67*dz/d,cz:z+reach*dz/d-size*.67*dx/d,
-   cy:y+Math.min(.30,Math.max(-.30,(2-y)*.4))-size*.48,size}
+  const reach=Math.min(2.2,d*.60),size=Math.min(.43,reach*.34);
+  const side=Math.min(size*1.4,reach*.23*innerWidth/innerHeight);
+  offering={room:world.where(),cx:x+reach*dx/d+side*dz/d,cz:z+reach*dz/d-side*dx/d,
+   cy:Math.max(size*.64,Math.min(5.4-size,y+Math.min(.30,Math.max(-.30,(2-y)*.4))-size*.48)),size}
  }
  return {draw,offer,offered:()=>!!offering,clearOffer:()=>{offering=null;center=null},
   hit:(x,y)=>center&&(world.where()==='777'||offering?.room===world.where())&&Math.hypot(x-center.x,y-center.y+.16*center.scale)<center.scale*.98}

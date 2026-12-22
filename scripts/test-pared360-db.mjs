@@ -7,7 +7,7 @@ const db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role;
 create table public.test_catalog(data jsonb); insert into public.test_catalog values ('[{"slug":"obra-59","address":"82"}]');
 create function public.ut_map_selection_v1() returns jsonb language sql as 'select data from public.test_catalog';`);
-await db.exec(await readFile(new URL("../supabase/migrations/20261222200935_ut360_pared_participativa.sql",import.meta.url),"utf8"));
+await db.exec(await readFile(new URL("../supabase/migrations/20261222201224_ut360_pared_participativa.sql",import.meta.url),"utf8"));
 await db.exec(`insert into ut360_wall.keys values ('staging',sha256(convert_to('stage','UTF8'))),('live',sha256(convert_to('prod','UTF8')))`);
 async function session(key,role="anon") {
   await db.exec("reset role");

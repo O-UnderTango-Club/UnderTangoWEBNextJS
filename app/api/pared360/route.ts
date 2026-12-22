@@ -28,7 +28,7 @@ async function rpc(req: Request, args: Record<string,unknown>) {
   if (!cfg) return reply({error:"offline"},503);
   try {
     const r = await fetch(endpoint, {
-      method:"POST", cache:"no-store", redirect:"error", signal:AbortSignal.timeout(6000),
+      method:"POST", cache:"no-store", redirect:"error", signal:AbortSignal.timeout(12000),
       headers:{apikey:publishable,"Content-Type":"application/json","x-wall-capability":cfg.capability},
       body:JSON.stringify({p_scope:cfg.scope,p_wall:wall,...args})
     });

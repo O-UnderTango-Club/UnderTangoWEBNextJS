@@ -4,6 +4,12 @@ En Ø 360, entrá por **8 → 82 (Moda) → pared 828**. También podés abrir [
 
 El piloto admite una publicación visible en esa pared. Si el catálogo de Moda cambia, Supabase suspende lecturas y envíos del piloto hasta revisar la nueva selección. El mapa explícito y los portales del techo siguen disponibles.
 
+## Evidencia de staging
+
+Dos perfiles independientes de Chromium recorrieron la ruta real con el servidor Next de la rama y Supabase alojado, usando exclusivamente la partición de staging. Se probó con un alias elegido y también en forma anónima. En la segunda sesión el mensaje apareció durante la visita y sobrevivió a la recarga. Un segundo envío a la pared ocupada devolvió 409. Se comprobó el reporte y se retiraron las publicaciones de ensayo conservando su historial. El teclado se verificó por foco, escritura y viewport móvil reducido. Queda la prueba en un teléfono físico.
+
+[Editor sobre la pared](./pared-828/pared-editor.jpg) · [Mensaje y gorra](./pared-828/pared-y-gorra.jpg) · [Segunda visita](./pared-828/segunda-visita.jpg)
+
 ## Antes de invitar a una persona
 
 - En la preview de la rama, abrí la misma dirección en dos perfiles distintos. La ficha debe decir **Prueba**. Usá textos de ensayo exclusivamente allí. En producción, QA y el dueño consultan en modo lectura. Los navegadores con cookie de la Central y el modo `?prueba=1` quedan bloqueados para publicar en el dominio público.

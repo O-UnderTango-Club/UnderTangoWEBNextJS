@@ -43,7 +43,7 @@ function createWall828({world,cv,hat,T,known,stop,hint}) {
   const back=button('×',()=>close(),line);back.setAttribute('aria-label',T('Volver a la sala','Back to the room'));
   if(next==='write'){
    element('h2',T('Podés dejar tu mensaje acá directamente','You can leave your message right here'));
-   const form=element('form','');
+   const form=element('form','');form.noValidate=true;
    const body=element('textarea','',form);body.maxLength=140;body.minLength=2;body.required=true;
    body.rows=2;body.value=draft;body.placeholder=T('Tu mensaje','Your message');
    body.setAttribute('aria-label',body.placeholder);body.oninput=()=>{draft=body.value;requestId=''};
@@ -55,8 +55,10 @@ function createWall828({world,cv,hat,T,known,stop,hint}) {
    label.append(document.createTextNode(T('Quiero publicar mi mensaje y mi alias para que los lean otros visitantes.','I want other visitors to see my message and alias.')));
    element('p',T('Hasta 140 caracteres. Cuidá la intimidad de todos. La moderación puede retirar mensajes.','Up to 140 characters. Respect everyone’s privacy. Moderators can withdraw messages.'),form);
    const send=element('button',T('Publicar gratis','Publish for free'),form);send.type='submit';send.className='gold';
+   const ready=()=>{send.disabled=busy||!check.checked||body.value.trim().length<2};
+   form.addEventListener('input',ready);ready();
    form.onsubmit=e=>{
-    e.preventDefault();if(busy||!check.checked)return;
+    e.preventDefault();if(busy||send.disabled||!check.checked)return;
     draft=body.value;signature=name.value;consent=check.checked;requestId||=crypto.randomUUID();
     submit('write',{ref:requestId,body:draft,alias:signature,consent,test})
    };
@@ -97,7 +99,7 @@ function createWall828({world,cv,hat,T,known,stop,hint}) {
   if(busy||!here)return;
   const version=++sequence;reading=true;nextRead=Date.now()+30000;
   try{
-   const r=await fetch(url+'?wall='+wall,{cache:'no-store',signal:AbortSignal.timeout(8500)});
+   const r=await fetch(url+'?wall='+wall,{cache:'no-store',signal:AbortSignal.timeout(16000)});
    if(version!==sequence||!here)return;
    if(!r.ok)throw Error();
    const data=await r.json();
@@ -117,7 +119,7 @@ function createWall828({world,cv,hat,T,known,stop,hint}) {
   let update=false;
   try{
    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({op,wall,...fields}),signal:AbortSignal.timeout(9000)});
+    body:JSON.stringify({op,wall,...fields}),signal:AbortSignal.timeout(16000)});
    const data=await r.json();
    if(version!==sequence||!here)return;
    if(!r.ok){

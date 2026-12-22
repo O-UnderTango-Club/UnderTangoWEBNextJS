@@ -835,19 +835,88 @@ function notes(i){
  form.onsubmit=e=>{e.preventDefault();if(!send.disabled)sync('write',{body:body.value,signature:sig.value,ink})};
  btn(T('Actualizar','Refresh'),()=>sync());sync()
 }
+const roomTools=$('room-tools'),roomToggle=$('room-toggle'),roomActions=$('room-actions');
+const roomLink=$('room-link'),shareStatus=$('share-status');
+let shownRoom;
+function roomTitle(path){
+ const name=describe(path),fallback=T('Sala ','Room ')+path;
+ return name&&name!==fallback?(path||'Ø')+' · '+name:fallback
+}
+function addressRoom(url,path,language){
+ if(path)url.searchParams.set('sala',path);else url.searchParams.delete('sala');
+ url.searchParams.set('lang',language);
+ if(baseRoom[path])url.searchParams.set('entrada','directa');
+ else if(url.searchParams.get('entrada')==='directa')url.searchParams.delete('entrada');
+ return url.href
+}
+function closeRoomMenu(focus=false){
+ roomActions.hidden=true;roomToggle.setAttribute('aria-expanded','false');
+ if(focus)roomToggle.focus({preventScroll:true})
+}
+function updateRoomMenu(path){
+ if(shownRoom===path)return;
+ shownRoom=path;closeRoomMenu(roomTools.contains(document.activeElement));
+ const title=roomTitle(path);
+ $('room-label').textContent=title;
+ roomToggle.title=title+' · '+T('Opciones de la sala','Room options');
+ const parent=baseRoom[path]||path.slice(0,-1)||'Ø';
+ const back=T('Volver a ','Back to ')+parent;
+ $('floor').textContent=baseRoom[path]?back:T('Mirar el piso','Look down');
+ $('room-back').hidden=!path||!!baseRoom[path];$('room-back').textContent=back
+}
+$('room-share').textContent=T('Compartir la sala','Share this room');
+roomLink.setAttribute('aria-label',T('Enlace a la sala','Room link'));
+roomToggle.onclick=()=>{
+ if(!roomActions.hidden){closeRoomMenu();return}
+ stop();roomToggle.focus({preventScroll:true});shareStatus.textContent='';roomLink.hidden=true;roomActions.hidden=false;
+ roomToggle.setAttribute('aria-expanded','true');
+ const label=$('room-label'),full=$('room-full');
+ full.textContent=label.textContent;
+ full.hidden=label.scrollWidth<=label.clientWidth+1&&label.scrollHeight<=label.clientHeight+1
+};
+roomTools.addEventListener('keydown',e=>{
+ if(roomActions.hidden)return;
+ if(e.key==='Escape'){e.preventDefault();closeRoomMenu(true)}
+ e.stopPropagation()
+});
+roomTools.addEventListener('focusout',e=>{if(e.relatedTarget&&!roomTools.contains(e.relatedTarget))closeRoomMenu()});
+document.addEventListener('pointerdown',e=>{if(!roomActions.hidden&&!roomTools.contains(e.target))closeRoomMenu()});
+$('room-share').onclick=async()=>{
+ shareStatus.textContent='';roomLink.hidden=true;
+ const path=world.where();
+ const url=addressRoom(new URL(document.querySelector('link[rel=canonical]').href),path,en?'en':'es');
+ const data={title:'Ø 360 · '+roomTitle(path),url};
+ const current=()=>!roomActions.hidden&&path===world.where();
+ if(navigator.share){
+  try{
+   if(!navigator.canShare||navigator.canShare(data)){
+    await navigator.share(data);if(current())closeRoomMenu(true);return
+   }
+  }catch(e){if(e?.name==='AbortError'||!current())return}
+ }
+ try{
+  await navigator.clipboard.writeText(url)
+ }catch{
+  if(!current())return;
+  roomLink.hidden=false;roomLink.value=url;roomLink.focus({preventScroll:true});roomLink.select();
+  let copied=false;
+  try{copied=document.execCommand('copy')}catch{}
+  if(!copied){shareStatus.textContent=T('Seleccioná y copiá el enlace.','Select and copy the link.');return}
+  $('room-share').focus({preventScroll:true});roomLink.hidden=true
+ }
+ if(current())shareStatus.textContent=T('Enlace copiado.','Link copied.')
+};
+$('room-back').onclick=()=>{closeRoomMenu();leave()};
 let last='';
 function hud(){
+ const path=world.where();updateRoomMenu(path);
  if(encounter.active()){
   $('over').textContent='Ø  /  '+T('Viaje a la luna','Voyage to the Moon');
   $('enter').hidden=false;$('enter').textContent=T('Volver al portal','Return to portal');last='';return
  }
- const path=world.where();
  active=zone();dir=world.direction();hit=world.aim();
  const key=[path,dir,hit,wallNotes.available(path+hit),wallNotes.hasMessage(path+hit)].join('/');if(key===last)return;last=key;
  $('enter').hidden=hit==='sky';
- $('floor').textContent='↓ '+(path.length>3?'0':path+'0');
- $('floor').title=baseRoom[path]?T('Volver a ','Back to ')+baseRoom[path]:T('Mirar el piso','Look down');
- $('floor').setAttribute('aria-label',$('floor').title+' '+path+'0')
  const playing=projections.get(path+hit);
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
@@ -908,13 +977,13 @@ function action(h=world.aim()){
  jump(h,'click')
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;
-$('floor').onclick=()=>baseRoom[world.where()]?leave():look(-Math.PI/2);$('sky').onclick=sky;$('enter').onclick=()=>aimedFilm()?enlarge(true):action();
+$('floor').onclick=()=>{closeRoomMenu();if(baseRoom[world.where()])leave();else look(-Math.PI/2)};$('sky').onclick=sky;$('enter').onclick=()=>aimedFilm()?enlarge(true):action();
 $('pen').onclick=()=>world.where()==='87'?branch('870'):collection();$('close').onclick=close;
 $('map').textContent=T('Mapa','Map');$('sky').textContent=T('✧ Cielo','✧ Sky');$('lang').textContent=T('EN','ES');
-$('lang').onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',T('en','es'));if(world.where())url.searchParams.set('sala',world.where());else url.searchParams.delete('sala');location.assign(url.href)};
+$('lang').onclick=()=>location.assign(addressRoom(new URL(location.href),world.where(),en?'es':'en'));
 panel.onclose=()=>{if(!panel.open){panel.classList.remove('award','reading');panel.onkeydown=null;seq++;wallRoom=0;content.replaceChildren()}};
 panel.addEventListener('click',e=>{let r=panel.getBoundingClientRect();if(e.target===panel&&(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom))close()});
-for(const id of ['sky','map','help','pen','floor'])$(id).addEventListener('click',()=>encounter.leave(),true);
+for(const id of ['sky','map','help','pen','floor','room-back'])$(id).addEventListener('click',()=>encounter.leave(),true);
 window.onblur=stop;document.onvisibilitychange=()=>{if(document.hidden){stop();projectFilms();if(out.open)out.close();cameraOff()}};
 
 document.querySelectorAll('[data-key]').forEach(b=>{
@@ -993,6 +1062,8 @@ function loop(ms){
 world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'));
 const initial=params.get('sala');
 if(coins.resume(params.get('premio'))){/* restored in place */}
+// Explicit room shares can open an upper gallery. Legacy links still lead to its ceiling key.
+else if(Object.hasOwn(baseRoom,initial)&&params.get('entrada')==='directa')world.go(initial);
 else if(/^29[1-8]?$/.test(initial)){world.go('2',Math.PI/2);hint(T('Tocá el 21 del techo','Tap 21 on the ceiling'))}
 else if(/^40[1-8]?$/.test(initial)){world.go('5',Math.PI/2);hint(T('Tocá el 54 del techo','Tap 54 on the ceiling'))}
 else if(initial==='0')look(-Math.PI/2);

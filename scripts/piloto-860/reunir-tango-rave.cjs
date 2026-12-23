@@ -25,3 +25,7 @@ module.exports = function assembleTangoRave(root) {
     fs.rmSync(partial,{force:true});
   }
 };
+
+if (require.main === module) {
+  module.exports(path.resolve(__dirname, "../.."));
+}

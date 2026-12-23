@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
   "start:https": "set NODE_ENV=production && node server/server.js",
-  "predev": "npm run materiales:860",
+  "predev": "npm run medios:860",
   "dev": "next dev",
+  "medios:860": "node scripts/piloto-860/prepare-scene-films.cjs && node scripts/piloto-860/reunir-tango-rave.cjs",
   "materiales:860": "node scripts/piloto-860/materiales.cjs",
-  "prebuild": "npm run materiales:860",
+  "prebuild": "npm run medios:860",
   "build": "next build",
   "start": "next start",
   "lint": "eslint"

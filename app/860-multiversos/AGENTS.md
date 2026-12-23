@@ -80,4 +80,4 @@ Las asignaciones están en `scene-videos.json`. Cada uso indica escena, encuadre
 
 ## Material de montaje
 
-La guía pública está en `public/860-multiversos/materiales.html`. `npm run materiales:860` genera el ZIP desde la partitura y sus referencias audiovisuales. El armado público se ejecuta con `--publico` en cada build. Para comprobar una entrega, extraé el ZIP en otro perfil y tocá la escena 1 sin conexión. Las asignaciones personales se transportan con la exportación privada del Órganon.
+La guía pública está en `public/860-multiversos/materiales.html`. El sitio prepara sus tres medios en desarrollo y en cada build con `npm run medios:860`. Cuando cambie la edición descargable, ejecutá `npm run materiales:860` para crear `artifacts/860-multiversos/860-Multiversos.zip`. Publicá la edición verificada como archivo de una release en `O-UnderTango-Club/860-offline` antes de actualizar la redirección en `next.config.js`. Usá un tag nuevo para cada edición. Para comprobar una entrega, extraé el ZIP en otro perfil y tocá la escena 1 sin conexión. Las asignaciones personales se transportan con la exportación privada del Órganon.

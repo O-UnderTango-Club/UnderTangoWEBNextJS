@@ -21,7 +21,12 @@ const nextConfig = {
       destination: "/847/primera-voluntad/experiencia.html?v=toma14",
       permanent: false,
     };
-    return [...homeRedirects, ...bandRedirects, cameraEntry];
+    const offlineScore = {
+      source: "/860-multiversos/860-Multiversos.zip",
+      destination: "https://github.com/O-UnderTango-Club/860-offline/releases/download/860-offline-b828ebb2269a/860-Multiversos.zip",
+      permanent: false,
+    };
+    return [...homeRedirects, ...bandRedirects, cameraEntry, offlineScore];
   },
 };
 

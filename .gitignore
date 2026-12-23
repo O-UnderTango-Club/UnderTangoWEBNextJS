@@ -5,6 +5,7 @@ node_modules
 .vercel/
 *.tsbuildinfo
 /public/860-multiversos/860-Multiversos.zip
+/artifacts/860-multiversos/
 /public/multiversos/tango-rave-overlay.mp4
 /public/multiversos/contando-lados-posadas.mp4
 /public/multiversos/preludio-futurista.m4a

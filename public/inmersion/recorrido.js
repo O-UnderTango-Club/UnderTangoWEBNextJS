@@ -361,16 +361,18 @@ const hat=createHat777(cv,world,reduced);
 const exhibitionWall=code=>display360(code)&&!reserved(code)&&code!=='877';
 const emptyExhibit=code=>exhibitionWall(code)&&!exhibits[code]&&!posters[code];
 const invitations=new Map(),invitationState=new Map();
+const invitationCue=createInvitationCue(world);
 const eventWall=room=>room==='814'?'8146':room==='83'?'833':null;
 let currentInvitation;
 function updateInvitation(wall,on,staging){
  const show=on===true&&!exhibits[wall];
  if(show===Boolean(posters[wall]?.invitation))return;
- if(show)posters[wall]={invitation:true,title:invitationWalls[wall].title,plate:invitationPoster(wall)};
+ if(show)posters[wall]={invitation:true,title:invitationWalls[wall].title,plate:invitationWalls[wall].image};
  else if(posters[wall]?.invitation){delete posters[wall];invitations.get(wall)?.close(false)}
  world.repaintBook(wall,true);last=''
 }
 function openInvitation(wall){
+ invitationCue.clear();
  if(!invitations.has(wall))invitations.set(wall,createInvitation({world,cv,translate:T,stop,wall}));
  currentInvitation=invitations.get(wall);
  currentInvitation.open(invitationState.get(wall)?.staging)
@@ -902,7 +904,7 @@ document.addEventListener('pointerdown',e=>{if(!roomActions.hidden&&!roomTools.c
 $('room-share').onclick=async()=>{
  shareStatus.textContent='';roomLink.hidden=true;
  const path=world.where();
- const url=addressRoom(new URL(document.querySelector('link[rel=canonical]').href),path,en?'en':'es');
+ const url=addressRoom(new URL('/360',document.querySelector('link[rel=canonical]').href),path,en?'en':'es');
  const data={title:'Ø 360 · '+roomTitle(path),url};
  const current=()=>!roomActions.hidden&&path===world.where();
  if(navigator.share){
@@ -1026,7 +1028,14 @@ window.onkeydown=e=>{
 };
 window.onkeyup=e=>held.delete(e.key.toLowerCase());
 cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
-cv.onpointerdown=e=>{if(drag)return;if(currentInvitation?.active())currentInvitation?.close();if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
+// Open a flyer on the native click. Opening it on pointerup lets mobile browsers
+// deliver the same tap's click to the card, skipping its first page or taking focus.
+let pendingInvitationClick='';
+cv.onclick=()=>{
+ const wall=pendingInvitationClick;pendingInvitationClick='';
+ if(wall&&eventWall(world.where())===wall&&posters[wall]?.invitation)openInvitation(wall)
+};
+cv.onpointerdown=e=>{if(drag)return;pendingInvitationClick='';if(currentInvitation?.active())currentInvitation?.close();if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
  if(e.button===1){
   e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:true,m:0};return
  }
@@ -1051,6 +1060,7 @@ cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=!drag.pan&&drag.
  if(click){const x=e.clientX/innerWidth,y=e.clientY/innerHeight,h=world.aim(x,y),code=world.where()+h;
   if(h==null||h===0&&!world.where())return;
   if(books[code])return readBook(code,posters[code].page?world.pageArrow(h,x,y):0);
+  if(posters[code]?.invitation){pendingInvitationClick=code;return}
   action(h)
  }};
 cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
@@ -1073,8 +1083,11 @@ function loop(ms){
   }
  }
  hat.draw(ms,encounter.active());
- currentInvitation?.frame(!!(panel.open||out.open||wideFilm||encounter.active()));
- wallNotes.frame(!!(panel.open||out.open||wideFilm||encounter.active()));
+ const paused=!!(panel.open||out.open||wideFilm||encounter.active());
+ currentInvitation?.frame(paused);
+ wallNotes.frame(paused);
+ const wall=eventWall(world.where());
+ invitationCue.frame(ms,wall&&posters[wall]?.invitation&&!paused&&!currentInvitation?.active()&&!wallNotes.active()&&roomActions.hidden?wall:null);
  encounter.frame(ms,dt,panel.open||out.open||wideFilm);
  if(projections.size)projectFilms(ms);
  if(!panel.open&&!out.open&&!wideFilm)hud()

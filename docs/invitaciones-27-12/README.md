@@ -5,7 +5,16 @@
 | Milonga en La Estación | 8146 · Galería audiovisual | [Abrir frente al flyer](https://www.undertangoclub.com/360?sala=8146&lang=es&evento=milonga) | [Milonga](https://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/40868?schema=ut360_invitacion) |
 | Tango de Imersão en Espaço Gaia Apometria | 833 · Academia | [Abrir frente a Gaia](https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia) | [Gaia](https://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/40872?schema=ut360_invitacion) |
 
-Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. El mensaje y la música son opcionales. La confirmación y el PNG muestran el evento y su número. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. Los campos personales permanecen en memoria mientras se completa el formulario.
+Los enlaces originales y estas dos variantes comparten la imagen del laberinto. Para una conversación que todavía muestra la descripción anterior, se puede compartir la variante del evento. [Milonga](https://www.undertangoclub.com/360?sala=8146&lang=es&evento=milonga&v=27dic) · [Gaia](https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia&v=27dic).
+
+Para comprobar la vista previa sin iniciar sesión, leer la cabecera HTML que recibe el rastreador.
+
+```sh
+curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=8146&lang=es&evento=milonga' | sed -n '/<title>/,/<link rel="canonical"/p'
+curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia' | sed -n '/<title>/,/<link rel="canonical"/p'
+```
+
+A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. Ambos encuentros admiten un mensaje opcional. En la milonga también se puede pedir un tema musical. La confirmación y la entrada descargable muestran el evento y su número. El PNG original del flyer está disponible en la última tarjeta, antes de registrarse, y en la despedida junto a la entrada. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. Los campos personales permanecen en memoria mientras se completa el formulario.
 
 ## Consultar y archivar
 
@@ -56,4 +65,4 @@ node scripts/test-360.cjs
 PGLITE_MODULE=/ruta/a/pglite/dist/index.js node scripts/test-pared828-aviso.mjs
 ```
 
-[Flyer en la pared de la milonga](milonga-pared.jpg) · [Tarjeta de la milonga](milonga-tarjeta.jpg) · [Gaia en su pared](gaia-pared.jpg) · [Formulario móvil de Gaia](gaia-movil.jpg).
+[Flyer en la pared de la milonga](milonga-pared.jpg) · [Horarios de la milonga](milonga-tarjeta.jpg) · [Gaia en su pared](gaia-pared.jpg) · [Horário de Gaia](gaia-horario.jpg) · [Formulario móvil de Gaia](gaia-movil.jpg).

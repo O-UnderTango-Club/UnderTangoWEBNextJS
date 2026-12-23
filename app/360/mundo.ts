@@ -1,15 +1,34 @@
+import { invitationPath, invitationPreviews, type InvitationEvent } from "./invitaciones-meta";
 import { supportQR } from "../aportes";
 const qr=supportQR("7777"),n=qr.getModuleCount();
 const rows=Array.from({length:n},(_,y)=>Array.from({length:n},(_,x)=>qr.isDark(y,x)?1:0).join(""));
-export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
+const labyrinthImage = "https://www.undertangoclub.com/inmersion/portada.jpg";
+const site = "https://www.undertangoclub.com";
+
+export function worldResponse(event?: InvitationEvent) {
+  const preview = event && invitationPreviews[event];
+  const title = preview?.title ?? "Ø 360 · La obra de las obras — UnderTango Club";
+  const description = preview?.description ?? "Atravesá dos puertas para descubrir ocho muestras. Recorré las obras de UnderTango y dejá una estela.";
+  const canonical = (site + (event ? invitationPath(event) : "/360")).replaceAll("&", "&amp;");
+  const social = preview ? `
+<meta property="og:type" content="website">
+<meta property="og:locale" content="${preview.locale}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${canonical}&amp;v=27dic">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${labyrinthImage}">` : "";
+  return new Response(String.raw`<!DOCTYPE html><html lang="${preview?.lang ?? "es"}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ø 360 · La obra de las obras — UnderTango Club</title>
-<meta name="description" content="Atravesá dos puertas para descubrir ocho muestras. Recorré las obras de UnderTango y dejá una estela.">
-<meta property="og:image" content="https://www.undertangoclub.com/inmersion/portada.jpg">
-<link rel="canonical" href="https://www.undertangoclub.com/360">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<meta property="og:image" content="${labyrinthImage}">${social}
+<link rel="canonical" href="${canonical}">
 <link rel="icon" href="/marca/undertango-busqueda-96.png">
 <link rel="preload" as="image" href="/inmersion/inicio.webp">
-<link rel="stylesheet" href="/inmersion/recorrido.css?v=invitaciones27a"></head>
+<link rel="stylesheet" href="/inmersion/recorrido.css?v=invitaciones27c"></head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
 <header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><div id="room-tools">
 <button id="room-toggle" aria-controls="room-actions" aria-expanded="false"><span id="room-label">Ø</span><span class="room-arrow" aria-hidden="true"></span></button>
@@ -22,4 +41,5 @@ export const mundo = String.raw`<!DOCTYPE html><html lang="es"><head>
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=invitaciones27a"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=invitaciones27a"></script><script src="/inmersion/invitaciones.js?v=invitaciones27a"></script><script src="/inmersion/recorrido.js?v=invitaciones27a"></script></body></html>`;
+<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=invitaciones27c"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=invitaciones27a"></script><script src="/inmersion/invitaciones.js?v=invitaciones27c"></script><script src="/inmersion/recorrido.js?v=invitaciones27c"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+}

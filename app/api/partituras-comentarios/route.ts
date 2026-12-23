@@ -4,6 +4,13 @@ import { sameOrigin } from "../../../src/lib/panel-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Config = NonNullable<ReturnType<typeof configuration>>;
+function scoreConfiguration(req: Request): Config | null {
+  const existing = configuration(req);
+  if (existing) return existing;
+  const capability = process.env.SCORE_COMMENTS_STAGING_CAPABILITY;
+  if (process.env.VERCEL_ENV === "preview" && capability && /^[a-f0-9]{64}$/.test(capability)) return {scope:"staging",capability};
+  return null;
+}
 
 async function rpc(cfg: Config, params: Record<string,unknown>) {
   try {
@@ -31,13 +38,13 @@ async function rpc(cfg: Config, params: Record<string,unknown>) {
 export async function GET(req: Request) {
   const offset = new URL(req.url).searchParams.get("offset") ?? "0";
   if (!/^\d{1,5}$/.test(offset) || Number(offset)>10000) return reply({error:"invalid"},400);
-  const cfg = configuration(req);
+  const cfg = scoreConfiguration(req);
   return cfg ? rpc(cfg,{p_op:"read",p_offset:Number(offset)}) : reply({error:"offline"},503);
 }
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return reply({ error:"origin" },403);
   if (Number(req.headers.get("content-length")) > 2048) return reply({error:"invalid"},413);
-  const cfg=configuration(req);
+  const cfg=scoreConfiguration(req);
   if (!cfg) return reply({error:"offline"},503);
   let raw: unknown;
   try { raw=await readBody(req); }

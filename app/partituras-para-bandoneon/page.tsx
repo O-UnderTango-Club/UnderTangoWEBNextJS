@@ -4,13 +4,14 @@ import Link from "next/link";
 import Header from "../components/header";
 import Footer from "../components/footer";
 import styles from "./partituras.module.css";
+import ScoreComments from "./ScoreComments";
 
 const brand = "Ø UnderTango Club";
 const path = "/partituras-para-bandoneon";
 const canonical = "https://www.undertangoclub.com" + path;
 const title = "Partituras para bandoneón y backing tracks | Ø UnderTango Club";
 const description =
-  "Practicá Tango Chill con crescendo con partitura para bandoneón y pista de acompañamiento sin bandoneón. Escuchá 25 segundos y mirá la primera página.";
+  "Practicá Tango Chill con crescendo con partitura para bandoneón y pista de acompañamiento sin bandoneón. Descargá gratis la primera página y escuchá 25 segundos.";
 const product = "Tango Chill con crescendo";
 const assetRoot = "/musica/bandoneon/tango-chill-con-crescendo";
 const scorePreview = assetRoot + "/primera-pagina.webp";
@@ -108,7 +109,8 @@ export default function PartiturasBandoneonPage() {
               <p className={styles.lead}>
                 Leé la parte, escuchá el arreglo y después tocá sobre la pista sin bandoneón.
               </p>
-              <a className={styles.primary} href="#muestras">Escuchar y ver la muestra <span aria-hidden="true">↓</span></a>
+              <a className={styles.primary} href={scorePdf} download="Tango-Chill-con-crescendo-pagina-1.pdf">Descargar primera página gratis <span aria-hidden="true">↓</span></a>
+              <p><a className={styles.textLink} href="#muestras">Escuchar el acompañamiento y ver la muestra</a></p>
             </div>
             <aside className={styles.productCard} aria-labelledby="nombre-de-la-obra">
               <p className={styles.eyebrow}>Tanguedia Nº 2 · Pablo Cieslik</p>
@@ -118,6 +120,7 @@ export default function PartiturasBandoneonPage() {
               {checkoutUrl ? (
                 <>
                   <a className={styles.primary} data-undertango-event="subintent_click" data-undertango-intent="aprender_tango" data-undertango-subintent="partitura_mp" data-undertango-destination="mercado_pago" href={checkoutUrl}>Comprar con Mercado Pago <span aria-hidden="true">↗</span></a>
+                  <p><a className={styles.textLink} href="#reintegro">¿Te grabás tocando? Te reintegramos el pack.</a></p>
                   <p className={styles.checkoutStatus}>
                     Después de pagar, mandanos el número de operación y el correo donde querés recibir el pack a{" "}
                     <a className={styles.textLink} href="mailto:undertangoclub@gmail.com?subject=Entrega%20del%20pack%20de%20bandone%C3%B3n">undertangoclub@gmail.com</a>.
@@ -129,6 +132,21 @@ export default function PartiturasBandoneonPage() {
               )}
             </aside>
           </header>
+
+          <section className={styles.promotion} id="reintegro" aria-labelledby="reintegro-title">
+            <p className={styles.eyebrow}>La música crece cuando la compartimos</p>
+            <h2 id="reintegro-title">Tocá Tango Chill y recuperá lo que pagaste.</h2>
+            <p>
+              Comprá el pack y publicá un video tocando <strong>{product}</strong>. Etiquetá a Ø UnderTango Club o compartinos el enlace por correo.
+              Te reintegramos el importe que pagaste por el pack ($ 18.000 ARS al precio actual).
+            </p>
+            <p>
+              Para solicitar el reintegro, envianos el enlace público de tu interpretación y el número de operación a{" "}
+              <a className={styles.textLink} href="mailto:undertangoclub@gmail.com?subject=Reintegro%20Tango%20Chill">undertangoclub@gmail.com</a>.
+              Un reintegro por compra verificada.
+            </p>
+            <p>La descarga de la primera página y los comentarios son gratis, sin necesidad de comprar.</p>
+          </section>
 
           <div className={styles.previews} id="muestras" role="region" aria-labelledby="muestra-title">
             <div className={styles.previewCopy}>
@@ -142,9 +160,9 @@ export default function PartiturasBandoneonPage() {
                   Tu navegador no puede reproducir este audio. <a href={audioPreview}>Abrir la muestra MP3</a>.
                 </audio>
               </figure>
-              <p>La primera página te permite leer cómo empieza la obra antes de decidir si querés practicarla completa.</p>
-              <a className={styles.textLink} href={scorePdf} target="_blank" rel="noopener noreferrer">
-                Abrir primera página en PDF <span aria-hidden="true">↗</span>
+              <p>Descargá gratis la primera página para leer y tocar el comienzo de la obra antes de decidir si querés practicarla completa.</p>
+              <a className={styles.primary} href={scorePdf} download="Tango-Chill-con-crescendo-pagina-1.pdf">
+                Descargar primera página gratis (PDF) <span aria-hidden="true">↓</span>
               </a>
             </div>
             <figure className={styles.score}>
@@ -176,6 +194,7 @@ export default function PartiturasBandoneonPage() {
             </ol>
             <Link className={styles.textLink} href="/867-producciones-musicales">Conocé la música de Ø UnderTango Club <span aria-hidden="true">↗</span></Link>
           </div>
+          <ScoreComments />
         </div>
       </main>
       <Footer />

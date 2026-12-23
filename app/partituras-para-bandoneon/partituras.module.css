@@ -236,3 +236,43 @@
     width: min(100%, 460px);
   }
 }
+
+.promotion, .comments {
+  margin-top: clamp(3rem, 8vw, 7.25rem);
+  padding: clamp(1.3rem, 4vw, 2.65rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0c211b;
+  scroll-margin-top: 6rem;
+}
+
+.promotion h2, .comments h2 { margin: .65rem 0 1rem; }
+.promotion p:not(.eyebrow), .comments p:not(.eyebrow) { color: var(--muted); }
+.promotion p + p, .comments p + p { margin-top: .65rem; }
+.promotion p, .comments p { max-width: 72ch; }
+.promotion .textLink { display: inline; font-size: inherit; }
+.comments form { display: grid; gap: .75rem; margin-top: 1.35rem; max-width: 66ch; }
+.comments label { font: 600 .91rem/1.45 var(--font-undertango-sans), sans-serif; }
+.comments input:not([type=checkbox]), .comments textarea {
+  display: block; width: 100%; margin-top: .35rem; color: var(--pale); background: #102a21;
+  border: 1px solid #789083; border-radius: 7px; padding: .75rem;
+  font: 500 1rem/1.45 var(--font-undertango-sans), sans-serif;
+}
+.comments textarea { resize: vertical; min-height: 110px; }
+.comments input:focus-visible, .comments textarea:focus-visible, .comments button:focus-visible {
+  outline: 3px solid #9fcdfc; outline-offset: 3px;
+}
+.comments .consent { display: flex; align-items: flex-start; gap: .65rem; color: var(--muted); }
+.consent input { margin-top: .25rem; accent-color: var(--green); width: 18px; height: 18px; }
+.comments button { cursor: pointer; }
+.comments button:disabled { cursor: not-allowed; opacity: .65; }
+.comments form .primary { justify-self: start; }
+.comments .commentStatus { min-height: 1.4rem; font-size: .9rem; }
+.commentList { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .65rem; }
+.commentList li { padding: .9rem; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.commentList h3 { color: var(--green); font-size: .96rem; margin-bottom: .3rem; }
+.commentList button, .comments .more {
+  color: var(--green); background: transparent; border: 0; text-decoration: underline; padding: .5rem 0; font: inherit; font-size: .82rem;
+}
+.comments .more { margin-top: .35rem; }
+.honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

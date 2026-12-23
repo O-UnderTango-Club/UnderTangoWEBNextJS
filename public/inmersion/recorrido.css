@@ -175,3 +175,9 @@ body.atMilonga :is(#pad,footer,#reticle,#hint){visibility:hidden}
 .milongaStory .invitationParagraph{margin:-5px 0 24px;font:normal clamp(24px,5.3vw,34px)/1.18 Georgia,serif;color:inherit}
 .milongaLetter .invitationShare{text-align:center;margin:16px 0 0}
 .milongaLetter .invitationShare a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:#ffe2a4;text-underline-offset:3px}
+
+.bailongoReceipt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:14px 0;color:#fff1d4}
+.bailongoReceipt dt{font:600 13px/1.5 system-ui}.bailongoReceipt dd{margin:0;font:15px/1.4 system-ui;overflow-wrap:anywhere}
+.bailongoActions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:12px 0}
+.bailongoActions a,.bailongoActions button{display:inline-flex;align-items:center;min-height:44px;color:#ffe2a4;text-underline-offset:3px}
+.bailongoActions .gold{padding:0 10px}.bailongoActions input[hidden]{display:none}.bailongoActions output{width:100%}

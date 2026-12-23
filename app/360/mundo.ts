@@ -10,6 +10,7 @@ export function worldResponse(event?: InvitationEvent) {
   const title = preview?.title ?? "Ø 360 · La obra de las obras — UnderTango Club";
   const description = preview?.description ?? "Atravesá dos puertas para descubrir ocho muestras. Recorré las obras de UnderTango y dejá una estela.";
   const canonical = (site + (event ? invitationPath(event) : "/360")).replaceAll("&", "&amp;");
+  const image = event === "milonga" ? site + "/inmersion/milonga-27-diciembre.png?v=bailongo27" : labyrinthImage;
   const social = preview ? `
 <meta property="og:type" content="website">
 <meta property="og:locale" content="${preview.locale}">
@@ -19,16 +20,16 @@ export function worldResponse(event?: InvitationEvent) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
-<meta name="twitter:image" content="${labyrinthImage}">` : "";
+<meta name="twitter:image" content="${image}">` : "";
   return new Response(String.raw`<!DOCTYPE html><html lang="${preview?.lang ?? "es"}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${title}</title>
 <meta name="description" content="${description}">
-<meta property="og:image" content="${labyrinthImage}">${social}
+<meta property="og:image" content="${image}">${social}
 <link rel="canonical" href="${canonical}">
 <link rel="icon" href="/marca/undertango-busqueda-96.png">
 <link rel="preload" as="image" href="/inmersion/inicio.webp">
-<link rel="stylesheet" href="/inmersion/recorrido.css?v=invitaciones27c"></head>
+<link rel="stylesheet" href="/inmersion/recorrido.css?v=bailongo27"></head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
 <header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><div id="room-tools">
 <button id="room-toggle" aria-controls="room-actions" aria-expanded="false"><span id="room-label">Ø</span><span class="room-arrow" aria-hidden="true"></span></button>
@@ -41,5 +42,5 @@ export function worldResponse(event?: InvitationEvent) {
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=invitaciones27c"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=invitaciones27a"></script><script src="/inmersion/invitaciones.js?v=invitaciones27c"></script><script src="/inmersion/recorrido.js?v=invitaciones27c"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=invitaciones27c"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=invitaciones27a"></script><script src="/inmersion/invitaciones.js?v=bailongo27"></script><script src="/inmersion/recorrido.js?v=invitaciones27c"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }

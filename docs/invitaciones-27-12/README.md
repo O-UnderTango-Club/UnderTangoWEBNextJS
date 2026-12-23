@@ -5,7 +5,7 @@
 | Milonga en La Estación | 8146 · Galería audiovisual | [Abrir frente al flyer](https://www.undertangoclub.com/360?sala=8146&lang=es&evento=milonga) | [Milonga](https://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/40868?schema=ut360_invitacion) |
 | Tango de Imersão en Espaço Gaia Apometria | 833 · Academia | [Abrir frente a Gaia](https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia) | [Gaia](https://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/40872?schema=ut360_invitacion) |
 
-Los enlaces originales y estas dos variantes comparten la imagen del laberinto. Para una conversación que todavía muestra la descripción anterior, se puede compartir la variante del evento. [Milonga](https://www.undertangoclub.com/360?sala=8146&lang=es&evento=milonga&v=27dic) · [Gaia](https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia&v=27dic).
+La vista previa de la milonga usa el flyer del bailongo. Gaia conserva la imagen del laberinto. Para una conversación que todavía muestra la descripción anterior, se puede compartir la variante del evento. [Milonga](https://www.undertangoclub.com/360?sala=8146&lang=es&evento=milonga&v=27dic) · [Gaia](https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia&v=27dic).
 
 Para comprobar la vista previa sin iniciar sesión, leer la cabecera HTML que recibe el rastreador.
 
@@ -14,7 +14,7 @@ curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=8146&lang=
 curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia' | sed -n '/<title>/,/<link rel="canonical"/p'
 ```
 
-A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. Ambos encuentros admiten un mensaje opcional. En la milonga también se puede pedir un tema musical. La confirmación y la entrada descargable muestran el evento y su número. El PNG original del flyer está disponible en la última tarjeta, antes de registrarse, y en la despedida junto a la entrada. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. Los campos personales permanecen en memoria mientras se completa el formulario.
+A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. Ambos encuentros admiten un mensaje opcional. En la milonga también se puede pedir un tema musical. La confirmación y la entrada descargable muestran el evento y su número. El PNG original del flyer está disponible en la última tarjeta, antes de registrarse, y en la despedida junto a la entrada. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. En la milonga, «Mandar» lleva el pedido de música a la tarjeta siguiente. «Confirmar inscripción» envía los datos y guarda una copia de la entrada en esta pestaña hasta que se cierre. Se puede descargar la entrada o el flyer, o copiar el enlace directo sin datos personales.
 
 ## Consultar y archivar
 
@@ -46,7 +46,7 @@ where event_type in ('milonga','gaia') and entrada is not null
 order by created_at;
 ```
 
-Cada evento y ambiente tiene numeración propia. Staging utiliza una credencial separada. Las pruebas de navegador crean registros en PostgreSQL local desechable, con el catálogo público observado. Los formularios descartan los intentos de QA y de personal identificado en producción. El visitante solo recibe el número. Las tablas tienen RLS y se deniega el acceso directo a tablas y vistas para los roles web. El límite de solicitudes utiliza una etiqueta diaria HMAC. La aplicación no guarda la IP ni recoge correo o teléfono de visitantes.
+Cada evento y ambiente tiene numeración propia. Staging utiliza una credencial separada. Las pruebas de navegador crean registros en PostgreSQL local desechable, con el catálogo público observado. Las dos invitaciones rechazan solicitudes explícitas de prueba en producción. Pablo puede confirmar su asistencia real a la milonga desde el navegador del panel. Gaia conserva su regla para el personal. El visitante solo recibe el número. Las tablas tienen RLS y se deniega el acceso directo a tablas y vistas para los roles web. El límite de solicitudes utiliza una etiqueta diaria HMAC. La aplicación no guarda la IP ni recoge correo o teléfono de visitantes.
 
 El diagnóstico de producción reserva un aviso sin inscripción y devuelve la disponibilidad del canal sin enviar correo. El historial de avisos usa `entrada is not null` para excluir esos diagnósticos. Una inscripción de evento y una voz orgánica en las paredes son acciones distintas. Para la primera voz revisada se mantiene la consulta privada.
 

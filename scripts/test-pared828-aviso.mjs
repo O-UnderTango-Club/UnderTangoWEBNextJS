@@ -58,6 +58,13 @@ const GAS={Utilities:{DigestAlgorithm:{SHA_256:1},computeDigest:(_,s)=>Array.fro
 const receiver=runInNewContext((await read("./pared828-aviso.gs")).replace(/const verifier = '[a-f0-9]{64}'/,"const verifier = '"+verifier+"'")+"\nwall828Mail",GAS);
 let reply;
 const fakeFetch=async (url,opts={})=>{
+  if(String(url).endsWith("/ut360_invitacion_v1")){
+    const p=JSON.parse(opts.body);
+    await session(opts.headers["x-wall-capability"]);
+    const [row]=await rows("select public.ut360_invitacion_v1($1,$2,$3,$4,$5,$6,$7,$8) as result",
+      [p.p_scope,p.p_wall,p.p_ref,p.p_rate,p.p_nombre,p.p_comentario,p.p_tema,p.p_consent]);
+    await db.exec("reset role");return Response.json(row.result);
+  }
   if(String(url).endsWith("/ut360_wall_v1")){
     const p=JSON.parse(opts.body);await session(opts.headers["x-wall-capability"]); const [r]=await rows("select public.ut360_wall_v1($1,$2,$3,$4,$5,$6,$7,$8) as result",[p.p_scope,p.p_wall,p.p_op,p.p_ref||null,p.p_rate||null,p.p_body||null,p.p_alias??null,p.p_consent||false]); await db.exec("reset role"); return Response.json(r.result);
   }
@@ -207,5 +214,38 @@ assert.ok(sent.at(-1).body.endsWith("https://supabase.com/dashboard/project/lqsn
 assert.deepEqual((await rows("select evento,numero from ut360_invitacion.asistentes order by evento")),[{evento:"gaia",numero:1},{evento:"milonga",numero:1}]);
 await rows("select ut360_invitacion.set_active('live','833',false)");
 console.log("Milonga: privacidad, numeración, RLS, reintento, límites, obra, voz previa, archivo y correo local OK.");
+}
+{
+  // The entire production-scope fixture runs in memory, including mail delivery.
+  await db.exec("reset role");
+  await rows("select ut360_invitacion.set_active('live','8146',true)");
+  const invite=await moduleFrom("../app/api/invitaciones360/route.ts",{
+    "../../../src/lib/wall360-mail":mail,"../../../src/lib/wall360-server":shared,
+    "../../../src/lib/panel-access":{sameOrigin:()=>true,DEVICE_COOKIE:"central"}
+  });
+  const attendee={wall:"8146",name:"Pablo · ensayo local",comment:"Mensaje de staging",song:"Estilo de staging",consent:true,ref:randomUUID(),intent:"attend"};
+  const send=(data,fromPanel=true)=>invite.POST(new Request("https://www.undertangoclub.com/api/invitaciones360",{
+    method:"POST",headers:{"content-type":"application/json","x-vercel-forwarded-for":"192.0.2.8",...(fromPanel?{cookie:"central=fixture"}:{})},
+    body:JSON.stringify({...attendee,...data})
+  }));
+  assert.equal((await send({test:true})).status,403);
+  assert.equal((await send({test:true},false)).status,403);
+  assert.equal((await send({wall:"833"})).status,403);
+  assert.equal((await send({intent:null})).status,403);
+  assert.equal((await send({consent:false})).status,400);
+  assert.equal((await send({name:""})).status,400);
+  const sentBefore=sent.length;
+  const accepted=await send({});assert.equal(accepted.status,200);
+  const receipt=await accepted.json();assert.equal(receipt.number,2);
+  assert.deepEqual(Object.keys(receipt).sort(),["number","staging"]);
+  await Promise.all(pending.splice(0));
+  assert.deepEqual(await (await send({})).json(),receipt);
+  assert.equal((await send({comment:"Distinto"})).status,409);
+  await Promise.all(pending.splice(0));
+  assert.equal(sent.length,sentBefore+1);
+  assert.deepEqual(await rows("select nombre,comentario,tema from ut360_invitacion.milonga where numero=$1",[receipt.number]),
+    [{nombre:attendee.name,comentario:attendee.comment,tema:attendee.song}]);
+  assert.equal((await rows("select count(*) n from ut360_wall.mail_events where event_type='milonga' and entrada=$1",[receipt.number]))[0].n,1);
+  for(const value of [attendee.name,attendee.comment,attendee.song])assert.ok(!sent.at(-1).body.includes(value));
 }
 await db.close();console.log("Staging, rollback, reintento de escritura, nonce, RLS, confirmación, cuota, deduplicación y diagnóstico sin correo: OK");

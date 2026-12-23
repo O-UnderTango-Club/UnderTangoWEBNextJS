@@ -15,7 +15,12 @@ export async function POST(req: Request) {
   catch (e) { return reply({error:"invalid"},e instanceof RangeError ? 413 : 400); }
   if (!data || !["8146","833"].includes(data.wall) || data.consent !== true || typeof data.ref !== "string" || !ref.test(data.ref)) return reply({error:"invalid"},400);
   const staff = (req.headers.get("cookie") || "").split(";").some(c => c.trim().startsWith(DEVICE_COOKIE + "="));
-  if (cfg.scope === "live" && (staff || data.test === true)) return reply({error:"internal"},403);
+  if (cfg.scope === "live") {
+    if (data.test === true) return reply({error:"internal"},403);
+    if (staff && data.wall === "833") return reply({error:"internal"},403);
+    // The organiser can attend the milonga from the same browser used for the panel.
+    if (staff && data.intent !== "attend") return reply({error:"attendance"},403);
+  }
   const optionalDefault = data.wall === "833" ? "" : undefined;
   const { comment: rawComment = optionalDefault, song: rawSong = optionalDefault } = data;
   const fields = [data.name,rawComment,rawSong];

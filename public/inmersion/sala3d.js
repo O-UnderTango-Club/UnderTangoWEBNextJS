@@ -516,7 +516,7 @@ function createWorld(cv,describe,en,forceCPU=false){
    title(g,address==='427'?(en?'Animation':'Animación'):'La gauchesca futurista',384,263,40,680,'#fff0d4');return
   }
   title(g,short(address),384,126,132,685,color);
-  title(g,exhibits[address]?.invitation?exhibits[address].title:describe(address),384,207,55,724,'#fff0d4');
+  title(g,(exhibits[address]?.invitation||exhibits[address]?.board)?exhibits[address].title:describe(address),384,207,55,724,'#fff0d4');
   title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='1121'?(en?'POEM':'POEMA'):address==='123'?(en?'ILLUSTRATED BOOK':'LIBRO ILUSTRADO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
@@ -603,6 +603,13 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
+   if(work?.board){
+    g.strokeStyle='#cfaf78';g.lineWidth=3;g.strokeRect(56,100,656,668);
+    title(g,code,384,287,102,580,'#ffe8b7');
+    const lines=code==='8147'?['Escribí qué canciones','querés que suenen el domingo']:[work.title];
+    lines.forEach((line,n)=>title(g,line,384,436+n*61,48,606,'#fff1d4'));
+    title(g,code==='8144'?'✎  Dejá tu mensaje':(en?'Open wall':'Abrir pared'),384,651,31,540,ink,'system-ui');return
+   }
    if(!work&&wallMessages.has(code)){letter(g,code,wallMessages.get(code),ink);return}
    if(under[target.code]||work?.invitation){
     const pic=covers.get(code);

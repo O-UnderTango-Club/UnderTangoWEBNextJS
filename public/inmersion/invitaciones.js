@@ -36,7 +36,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
  document.body.append(card);
  const storeKey='ut360-invitacion-2026-12-27-'+wall;
  let state={},busy=false,staging=false,page=0;
- let draft={name:'',comment:'',song:'',consent:false};
+ let draft={name:'',comment:'',song:'',consent:false,showName:false,postMessage:false};
  const pages=gaia?[
   {title:'Neste domingo, tem tango imersivo no Gaia Apometria'},
   {title:'Das 16h às 17h',paragraph:'Vamos redescobrir a alegria de movimentar o nosso corpo e aprender com ele, em um estado de relaxamento.',
@@ -61,7 +61,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
   b.onclick=()=>turn(delta);return b
  }
  try{state=JSON.parse(sessionStorage.getItem(storeKey))||{}}catch{}
- const save=()=>{try{sessionStorage.setItem(storeKey,JSON.stringify(state))}catch{}};
+ const save=()=>{if(!gaia){bailongoTicket.save(state);return}try{sessionStorage.setItem(storeKey,JSON.stringify(state))}catch{}};
  const disclaimer=T('Constancia de inscripción. No acredita pago ni garantiza ingreso.','Registration record. It does not certify payment or guarantee admission.','Comprovante de inscrição. Não comprova pagamento nem garante a entrada.');
  function add(parent,tag,text=''){
   const node=document.createElement(tag);node.textContent=text;parent.append(node);return node
@@ -139,24 +139,6 @@ function createInvitation({world,cv,translate,stop,wall}) {
   const flyer=add(share,'a',T('Descargá el flyer.','Download the flyer.','Baixe o flyer.'));
   flyer.href=config.image;flyer.download=config.event+'-27-12-flyer.png';
  }
- function copyInvitation(parent){
-  const button=add(parent,'button',translate('Copiar link de esta sala','Copy this room link'));button.type='button';
-  const status=add(parent,'output');status.setAttribute('role','status');
-  const field=add(parent,'input');field.type='url';field.readOnly=true;field.hidden=true;
-  field.setAttribute('aria-label',translate('Enlace de esta invitación','Invitation link'));
-  const url=new URL('/360',document.querySelector('link[rel=canonical]').href);
-  url.search=new URLSearchParams({sala:wall,lang:document.documentElement.lang==='en'?'en':'es',evento:config.event,v:'27dic'}).toString();
-  button.onclick=async()=>{
-   try{await navigator.clipboard.writeText(url.href)}
-   catch{
-    field.hidden=false;field.value=url.href;field.focus({preventScroll:true});field.select();
-    let copied=false;try{copied=document.execCommand('copy')}catch{}
-    if(!copied){status.textContent=translate('Seleccioná y copiá el enlace.','Select and copy the link.');return}
-    field.hidden=true;button.focus({preventScroll:true})
-   }
-   status.textContent=translate('Enlace copiado.','Link copied.')
-  }
- }
  function renderBailongoReceipt(){
   if(state.details){
    const details=add(card,'dl');details.className='bailongoReceipt';
@@ -168,7 +150,9 @@ function createInvitation({world,cv,translate,stop,wall}) {
   const actions=add(card,'div');actions.className='bailongoActions';
   const ticket=add(actions,'a',translate('Descargar entrada','Download ticket'));ticket.className='gold';
   ticket.href=ticketCanvas(state.number).toDataURL('image/png');ticket.download=(staging?'prueba-':'')+'milonga-27-12-'+state.number+'.png';
-  addFlyerDownload(actions,true);copyInvitation(actions);
+  addFlyerDownload(actions,true);bailongoCopy(actions,bailongoUrl('8146'),translate('Copiar link de esta sala','Copy this room link'),translate);
+  const other=add(actions,'button',translate('Anotar a otra persona','Register someone else'));other.type='button';
+  other.onclick=()=>{bailongoTicket.clear();state={};draft={name:'',comment:'',song:'',consent:false};page=0;render()};
   add(card,'p','¡Cap@@@@, te esperamos! 🙌').className='farewell'
  }
  function render(){
@@ -215,30 +199,42 @@ function createInvitation({world,cv,translate,stop,wall}) {
   }
   const name=field('nombre',T('Nombre','Name','Nome'),'input',70);name.required=true;name.autocomplete='given-name';
   const comment=field('comentario',T('Un mensajito (opcional)','A little message (optional)','Mensagem (opcional)'),'textarea',240);
-  const label=add(form,'label'),consent=add(label,'input');consent.type='checkbox';consent.required=true;
-  label.append(document.createTextNode(T('Acepto que la organización guarde estos datos en privado para preparar esta milonga.','I agree that the organisers may keep these details privately to prepare this milonga.','Concordo que a organização guarde estes dados de forma privada para preparar esta aula.')));
-  name.value=draft.name;comment.value=draft.comment;consent.checked=draft.consent;
+  function choice(text,checked,required=false){
+   const label=add(form,'label'),box=add(label,'input');box.type='checkbox';box.checked=checked===true;box.required=required;
+   label.append(document.createTextNode(text));return box
+  }
+  name.value=draft.name;comment.value=draft.comment;
+  let consent,showName,postMessage;
+  if(gaia)consent=choice('Concordo que a organização guarde estes dados de forma privada para preparar esta aula.',draft.consent,true);
+  else{
+   add(form,'p',translate('Al confirmar, la organización guarda tu inscripción para preparar la milonga. Tu número de entrada y tu pedido musical quedan en privado. Podés inscribirte sin publicar nada.','Confirming registers your attendance. Your ticket number and music request stay private. Both sharing options are optional.'));
+   showName=choice(translate('Mostrar mi nombre o alias en la lista pública','Show my name or alias on the public guest list'),draft.showName);
+   postMessage=choice(translate('Publicar mi mensajito anónimamente','Publish my message anonymously'),draft.postMessage);
+   add(form,'p',translate('El mural muestra solo el texto. Si elegís publicarlo, evitá datos que te identifiquen a vos o a otra persona.','The wall shows only the text. If you publish, leave out details that identify you or anyone else.'));
+  }
   if(!gaia)add(form,'p',translate('Esta pestaña conserva tu entrada con tus datos hasta que la cierres.','This tab keeps your ticket and its details until you close it.'));
   const fieldsToLock=form.querySelectorAll('input,textarea');
   const submit=add(form,'button',T('Confirmar inscripción','Confirm registration','Enviar inscrição'));submit.type='submit';submit.className='gold';
   const status=add(form,'output');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const ready=()=>{submit.disabled=busy||!name.value.trim()||!consent.checked};form.oninput=()=>{Object.assign(draft,{name:name.value,comment:comment.value,consent:consent.checked});ready()};ready();
+  const ready=()=>{submit.disabled=busy||!name.value.trim()||(gaia&&!consent.checked)};form.oninput=()=>{Object.assign(draft,{name:name.value,comment:comment.value,consent:consent?.checked||false,showName:showName?.checked||false,postMessage:postMessage?.checked||false});ready()};ready();
   form.onsubmit=async e=>{
-   e.preventDefault();if(busy||!name.value.trim()||!consent.checked)return;
+   e.preventDefault();if(busy||!name.value.trim()||(gaia&&!consent.checked))return;
+   if(!gaia){state=bailongoTicket.read();if(state.number){render();return}}
    state.ref||=crypto.randomUUID();save();
    busy=true;ready();status.textContent=T('Enviando…','Sending…','Enviando…');
-   const fields={wall,name:name.value,comment:comment.value,...(gaia?{}:{song:draft.song,intent:'attend'}),ref:state.ref,consent:true,test:new URLSearchParams(location.search).has('prueba')};
+   const fields={wall,name:name.value,comment:comment.value,...(gaia?{}:{song:draft.song,intent:'attend',publicVersion:1,showName:showName.checked,postMessage:postMessage.checked}),ref:state.ref,consent:true,test:new URLSearchParams(location.search).has('prueba')};
    for(const input of fieldsToLock)input.disabled=true;
    try{
     const response=await fetch('/api/invitaciones360',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(fields),signal:AbortSignal.timeout(18000)});
     const data=await response.json();
     if(response.ok&&Number.isSafeInteger(data.number)&&data.number>0){
      const clean=value=>value.normalize('NFC').trim().replace(/\r?\n/g,' ');
-     state={number:data.number};
+     state=gaia?{number:data.number}:{number:data.number,ref:fields.ref};
      if(!gaia)state.details={name:clean(fields.name),comment:clean(fields.comment),song:clean(fields.song)};
      draft={name:'',comment:'',song:'',consent:false};staging=data.staging;save();if(!card.hidden)render();return
     }
     const messages={
+     consent:translate('Actualizá la invitación para leer dónde aparecerán tus datos.','Refresh the invitation to review where your details will appear.'),
      invalid:T('Revisá los campos y omití enlaces, correos y teléfonos.','Check the fields and leave out links, email addresses and phone numbers.','Revise os campos e evite links, e-mails e telefones.'),
      wait:T('Hubo varias inscripciones seguidas. Probá más tarde.','Several registrations just arrived. Please try later.','Recebemos várias inscrições seguidas. Tente novamente mais tarde.'),
      closed:T('La inscripción ya cerró.','Registration is closed.','As inscrições estão encerradas.'),
@@ -253,7 +249,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
   addFlyerDownload();
   position();name.focus({preventScroll:true})
  }
- function open(testing){staging=testing;stop();world.settle();card.hidden=false;document.body.classList.add('atMilonga');render()}
+ function open(testing){if(!gaia)state=bailongoTicket.read();staging=testing;stop();world.settle();card.hidden=false;document.body.classList.add('atMilonga');render()}
  card.addEventListener('click',e=>{
   if(page<pages.length-1&&!pages[page].song&&!state.number&&!e.target.closest('button,a,label,input,textarea,form'))turn(1)
  });

@@ -362,6 +362,24 @@ const exhibitionWall=code=>display360(code)&&!reserved(code)&&code!=='877';
 const emptyExhibit=code=>exhibitionWall(code)&&!exhibits[code]&&!posters[code];
 const invitations=new Map(),invitationState=new Map();
 const invitationCue=createInvitationCue(world);
+const eventBoard=createBailongoBoard({world,cv,stop,T});
+let visibleBoards=[],directBoard='',boardStaging=false;
+function updateBoards(walls){
+ const active=Array.isArray(walls)?walls:[];
+ for(const code of Object.keys(bailongoBoardTitles)){
+  const on=active.includes(code)&&!exhibits[code]&&(!posters[code]||posters[code].board);
+  if(on===Boolean(posters[code]?.board))continue;
+  if(on)posters[code]={board:true,title:bailongoBoardTitles[code]};
+  else{delete posters[code];if(eventBoard.active()===code)eventBoard.close(false)}
+  world.repaintBook(code,true);last=''
+ }
+}
+function openBoard(code){
+ if(!posters[code]?.board)return;
+ if(currentInvitation?.active())currentInvitation.close(false);
+ if(wallNotes.active())wallNotes.close(false);
+ eventBoard.open(code,boardStaging)
+}
 const eventWall=room=>room==='814'?'8146':room==='83'?'833':null;
 let currentInvitation;
 function updateInvitation(wall,on,staging){
@@ -372,14 +390,22 @@ function updateInvitation(wall,on,staging){
  world.repaintBook(wall,true);last=''
 }
 function openInvitation(wall){
- invitationCue.clear();
+ eventBoard.close(false);invitationCue.clear();
  if(!invitations.has(wall))invitations.set(wall,createInvitation({world,cv,translate:T,stop,wall}));
  currentInvitation=invitations.get(wall);
  currentInvitation.open(invitationState.get(wall)?.staging)
 }
 const wallNotes=createWallNotes({world,cv,hat,T,stop,hint,known:emptyExhibit,
  canRead:room=>catalogReady&&(eventWall(room)&&!exhibits[eventWall(room)]||[1,2,3,4,5,6,7,8].some(i=>emptyExhibit(room+i))),
- roomInfo:(room,data)=>{const wall=eventWall(room);if(wall){invitationState.set(wall,data);updateInvitation(wall,data.invitation,data.staging)}},
+ roomInfo:(room,data)=>{
+  const wall=eventWall(room);if(wall){invitationState.set(wall,data);updateInvitation(wall,data.invitation,data.staging)}
+  if(room==='814'){
+   visibleBoards=data.boards||[];boardStaging=data.staging;updateBoards(visibleBoards);
+   if(directBoard&&posters[directBoard]?.board&&world.where()==='814'&&world.aim()===Number(directBoard.at(-1))){
+    const selected=directBoard;directBoard='';openBoard(selected)
+   }else if(eventBoard.active())eventBoard.refresh()
+  }
+ },
  layoutChanged:()=>updateSelection(true)});
 function support(){
  open('Ø  /  777',places['777']);
@@ -506,7 +532,7 @@ function updateSelection(fresh=false){
    Object.assign(exhibits,fixedExhibits,arrange(data.works));
    Object.assign(posters,fixedPosters,Object.fromEntries(Object.entries(exhibits).map(([key,[item]])=>[key,{title:item.caption,film:item.film,portrait:isPortrait(item)}])));
    for(const [wall,state] of invitationState){updateInvitation(wall,state.invitation,state.staging);if(exhibits[wall])invitations.get(wall)?.close(false)}
-   world.setExhibits(posters);last=''
+   updateBoards(visibleBoards);world.setExhibits(posters);last=''
   }
   catalogReady=true;return data
  }).finally(()=>{updating=null});
@@ -525,6 +551,7 @@ function exhibit(code,via='click',index=0){
  }
  if(code==='7771')return coins.visit();
  if(code==='7778')return support();
+ if(posters[code]?.board){openBoard(code);return}
  if(posters[code]?.invitation){if(via==='click')openInvitation(code);return}
  if(posters[code]?.plate){
   if(via==='direct')return;
@@ -940,6 +967,7 @@ function hud(){
  const playing=projections.get(path+hit);
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
+ if(posters[path+hit]?.board){$('over').textContent=path+hit+'  /  '+posters[path+hit].title;$('enter').textContent=T('Abrir pared','Open wall');return}
  if(posters[path+hit]?.plate){
   const plate=posters[path+hit];
   $('over').textContent=path+hit+'  /  '+plate.title;
@@ -1013,6 +1041,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  b.onclick=e=>{if(e.detail===0){held.add(b.dataset.key);setTimeout(()=>held.delete(b.dataset.key),175)}}
 });
 window.onkeydown=e=>{
+ if(eventBoard.active()){if(e.key==='Escape')eventBoard.close();return}
  if(currentInvitation?.active()){if(e.key==='Escape')currentInvitation?.close();return}
  if(wallNotes.active()){if(e.key==='Escape')wallNotes.close();return}
  if(encounter.active()&&['Escape','Home','Enter'].includes(e.key)){encounter.back();return}
@@ -1033,9 +1062,9 @@ cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
 let pendingInvitationClick='';
 cv.onclick=()=>{
  const wall=pendingInvitationClick;pendingInvitationClick='';
- if(wall&&eventWall(world.where())===wall&&posters[wall]?.invitation)openInvitation(wall)
+ if(wall&&world.where()===wall.slice(0,-1)){if(posters[wall]?.board)openBoard(wall);else if(posters[wall]?.invitation)openInvitation(wall)}
 };
-cv.onpointerdown=e=>{if(drag)return;pendingInvitationClick='';if(currentInvitation?.active())currentInvitation?.close();if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
+cv.onpointerdown=e=>{if(drag)return;directBoard='';pendingInvitationClick='';if(eventBoard.active())eventBoard.close();if(currentInvitation?.active())currentInvitation?.close();if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
  if(e.button===1){
   e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:true,m:0};return
  }
@@ -1060,7 +1089,7 @@ cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=!drag.pan&&drag.
  if(click){const x=e.clientX/innerWidth,y=e.clientY/innerHeight,h=world.aim(x,y),code=world.where()+h;
   if(h==null||h===0&&!world.where())return;
   if(books[code])return readBook(code,posters[code].page?world.pageArrow(h,x,y):0);
-  if(posters[code]?.invitation){pendingInvitationClick=code;return}
+  if(posters[code]?.invitation||posters[code]?.board){pendingInvitationClick=code;return}
   action(h)
  }};
 cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
@@ -1084,6 +1113,7 @@ function loop(ms){
  }
  hat.draw(ms,encounter.active());
  const paused=!!(panel.open||out.open||wideFilm||encounter.active());
+ eventBoard.frame(paused);
  currentInvitation?.frame(paused);
  wallNotes.frame(paused);
  const wall=eventWall(world.where());
@@ -1103,6 +1133,7 @@ else if(/^40[1-8]?$/.test(initial)){world.go('5',Math.PI/2);hint(T('Tocá el 54 
 else if(initial==='0')look(-Math.PI/2);
 else if(initial==='9')sky();
 else if(initial==='89'){world.go('8');archive(9)}
+else if(Object.hasOwn(bailongoBoardTitles,initial)){directBoard=initial;world.go('814');world.focusBook(+initial.at(-1))}
 else if(Object.hasOwn(invitationWalls,initial)&&params.get('evento')===invitationWalls[initial].event){world.go(initial.slice(0,-1));world.focusBook(+initial.at(-1))}
 else if(display360(initial))exhibit(initial,'direct');
 else if(initial&&room360(initial.replace(/[09]$/,''))){

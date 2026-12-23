@@ -365,11 +365,13 @@ const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
  const address=vm.runInNewContext(ui.slice(ui.indexOf('function addressRoom('),ui.indexOf('function closeRoomMenu('))+'\naddressRoom',{baseRoom});
  const config=fs.readFileSync('public/inmersion/invitaciones.js','utf8');
  const invitationWalls=vm.runInNewContext(config+'\ninvitationWalls');
+ const boardScript=fs.readFileSync('public/inmersion/listas.js','utf8');
+ const bailongoBoardTitles=vm.runInNewContext(boardScript+'\nbailongoBoardTitles');
  const start=ui.indexOf("const initial=params.get('sala')");
  const entry=new vm.Script(ui.slice(start,ui.indexOf('requestAnimationFrame(loop);',start)));
  function follow(url){
   const result={room:'',pitch:0,event:null};
-  entry.runInNewContext({baseRoom,invitationWalls,room360:routes.room360,display360:routes.display360,params:url.searchParams,
+  entry.runInNewContext({baseRoom,invitationWalls,bailongoBoardTitles,directBoard:'',room360:routes.room360,display360:routes.display360,params:url.searchParams,
    coins:{resume:()=>false},T:s=>s,hint(){},world:{go(room,pitch=0){Object.assign(result,{room,pitch})},focusBook(i){result.event=i}},
    look(pitch){result.pitch=pitch},sky(){result.pitch=Math.PI/2},
    exhibit(code){result.event=code},branch(code){result.event=code},archive(n){result.event=n}});
@@ -385,6 +387,7 @@ const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
   assert.deepEqual(follow(url),{room,pitch:0,event:null},url.href);
  }
  for(const [code,{event}] of Object.entries(invitationWalls))assert.deepEqual(follow(new URL('https://www.undertangoclub.com/360?sala='+code+'&evento='+event)),{room:code.slice(0,-1),pitch:0,event:Number(code.at(-1))});
+ for(const wall of Object.keys(bailongoBoardTitles))assert.deepEqual(follow(new URL('https://www.undertangoclub.com/360?sala='+wall+'&lang=es')),{room:'814',pitch:0,event:Number(wall.at(-1))});
  const legacy=sala=>follow(new URL('https://www.undertangoclub.com/360?sala='+sala));
  for(const code of ['29','292','40','401'])assert.deepEqual(legacy(code),{room:baseRoom[code.slice(0,2)],pitch:Math.PI/2,event:null});
  assert.equal(legacy('1116').event,'1116');assert.equal(legacy('89').event,9);

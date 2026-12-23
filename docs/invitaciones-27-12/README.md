@@ -14,7 +14,31 @@ curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=8146&lang=
 curl -fsS -A 'WhatsApp/2.24' 'https://www.undertangoclub.com/360?sala=833&lang=pt&evento=gaia' | sed -n '/<title>/,/<link rel="canonical"/p'
 ```
 
-A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide nombre y consentimiento para guardar los datos en privado con fines de organización. Ambos encuentros admiten un mensaje opcional. En la milonga también se puede pedir un tema musical. La confirmación y la entrada descargable muestran el evento y su número. El PNG original del flyer está disponible en la última tarjeta, antes de registrarse, y en la despedida junto a la entrada. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. En la milonga, «Mandar» lleva el pedido de música a la tarjeta siguiente. «Confirmar inscripción» envía los datos y guarda una copia de la entrada en esta pestaña hasta que se cierre. Se puede descargar la entrada o el flyer, o copiar el enlace directo sin datos personales.
+A los dos segundos de mirar el cartel aparece «¡Haceme clic!» o «Clique em mim!». Al tocar el cartel se abren las tarjetas en la pared. Las flechas de pantalla y de teclado permiten volver o avanzar. La última tarjeta pide un nombre para organizar el encuentro. En la milonga se puede elegir por separado si se comparte el nombre y si se publica el mensajito. Ambos encuentros admiten un mensaje opcional. En la milonga también se puede pedir un tema musical. La confirmación y la entrada descargable muestran el evento y su número. El PNG original del flyer está disponible en la última tarjeta, antes de registrarse, y en la despedida junto a la entrada. No acreditan pago ni garantizan ingreso. El navegador conserva en la sesión el identificador de la solicitud o el número confirmado. En la milonga, «Mandar» lleva el pedido de música a la tarjeta siguiente. «Confirmar inscripción» envía los datos y guarda una copia de la entrada en esta pestaña hasta que se cierre. Se puede descargar la entrada o el flyer, o copiar el enlace directo sin datos personales.
+
+## Paredes del bailongo
+
+Los enlaces abren la sala 814 mirando la pared. Cada pared permite copiar su propio enlace.
+
+| Pared | Contenido |
+| --- | --- |
+| [8141](https://www.undertangoclub.com/360?sala=8141&lang=es) | Asistencia breve. Comparte el mismo registro de 8146. La lista muestra solo los nombres o alias autorizados y un número de fila independiente. |
+| [8144](https://www.undertangoclub.com/360?sala=8144&lang=es) | Mural sin firma. El lápiz abre el campo para publicar. También aparecen los mensajitos de 8146 cuando el visitante elige publicarlos. |
+| [8147](https://www.undertangoclub.com/360?sala=8147&lang=es) | Pedidos musicales públicos. El enlace superior lleva a 8141. |
+
+En 8146 las dos casillas de publicación son opcionales y empiezan desmarcadas. El número de entrada, el pedido musical de la invitación y los registros anteriores siguen siendo privados. En 8141 se puede confirmar asistencia aunque se elija mantener el nombre en privado. La pestaña conserva un identificador de solicitud compartido entre los dos accesos. «Anotar a otra persona» inicia una inscripción independiente en un dispositivo compartido.
+
+Las posiciones públicas se calculan sobre los nombres autorizados con un orden independiente y pueden cambiar al incorporarse otra persona. El mural devuelve únicamente textos en otro orden aleatorio estable, sin fecha ni firma. Los pedidos musicales de 8147 se publican por consentimiento propio. Las lecturas traen hasta 50 filas de la pared elegida. Cada pared abierta se actualiza con la consulta existente de la sala visible.
+
+En el SQL Editor privado, la organización puede revisar los consentimientos del evento en `ut360_invitacion.board_posts` y retirar una publicación conservando la auditoría. Para una retirada, comprobar primero el ambiente, tipo y referencia y luego completar estos parámetros de la sentencia.
+
+```sql
+update ut360_invitacion.board_posts
+set withdrawn_at = now()
+where scope = 'live' and kind = :tipo and ref = :referencia and withdrawn_at is null;
+```
+
+Para archivar juntas las tres paredes se puede ejecutar `select ut360_invitacion.set_lists('live', false)`. También se cierran al terminar el evento. Las inscripciones privadas y las constancias conservan su numeración.
 
 ## Consultar y archivar
 

@@ -181,3 +181,13 @@ body.atMilonga :is(#pad,footer,#reticle,#hint){visibility:hidden}
 .bailongoActions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:12px 0}
 .bailongoActions a,.bailongoActions button{display:inline-flex;align-items:center;min-height:44px;color:#ffe2a4;text-underline-offset:3px}
 .bailongoActions .gold{padding:0 10px}.bailongoActions input[hidden]{display:none}.bailongoActions output{width:100%}
+
+.bailongoBoard{width:min(490px,calc(100vw - 20px));overscroll-behavior:contain}
+.bailongoBoard h2{margin:10px 0;font:normal clamp(24px,5vw,34px)/1.12 Georgia,serif}
+.bailongoBoard .boardNav{display:inline-flex;align-items:center;min-height:44px;color:#ffe1a2}
+.bailongoBoard .bailongoActions{margin:4px 0 10px}.bailongoBoard .bailongoActions output:empty{display:none}
+.bailongoBoard table{width:100%;margin-top:14px;border-collapse:collapse;text-align:left;table-layout:fixed}
+.bailongoBoard th,.bailongoBoard td{padding:7px 8px;vertical-align:top;border-bottom:1px solid #987a4a60;overflow-wrap:anywhere}
+.bailongoBoard th{color:#e3ca96;font-size:13px}.bailongoBoard#lista-8141 th:first-child{width:23%}
+.bailongoMural{list-style:none;padding:0;margin:12px 0}.bailongoMural li{padding:10px 5px;border-bottom:1px solid #987a4a60;overflow-wrap:anywhere}
+.bailongoBoard .boardReload{font-size:13px}.bailongoBoard button[hidden],.bailongoBoard[hidden]{display:none}

@@ -27,7 +27,7 @@ async function rpc(req: Request, wall: string, args: Record<string,unknown>) {
     }
     if (args.p_op === "room") {
       if (cfg.scope === "live") for (const ticket of data._tickets || []) scheduleWallMail(cfg.capability,ticket);
-      return reply({walls:data.walls, ...(['814','83'].includes(wall) ? {invitation:data.invitation === true} : {}), staging:cfg.scope === "staging"});
+      return reply({walls:data.walls, ...(['814','83'].includes(wall) ? {invitation:data.invitation === true} : {}), ...(wall === "814" ? {boards:Array.isArray(data.boards) ? data.boards : []} : {}), staging:cfg.scope === "staging"});
     }
     return reply({note:data.note, staging:cfg.scope === "staging"});
   } catch { return reply({error:"offline"},503); }

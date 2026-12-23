@@ -24,6 +24,7 @@ await db.exec(await read("../supabase/migrations/20261222212025_ut360_pared_avis
 const dir=new URL("../supabase/migrations/",import.meta.url);
 await db.exec(await readFile(new URL((await readdir(dir)).find(f=>f.endsWith("_ut360_paredes_libres.sql")),dir),"utf8"));
 await db.exec(await readFile(new URL((await readdir(dir)).find(f=>f.endsWith("_ut360_invitaciones_diciembre.sql")),dir),"utf8"));
+await db.exec(await readFile(new URL((await readdir(dir)).find(f=>f.endsWith("_ut360_invitacion_listas.sql")),dir),"utf8"));
 const cap="21".repeat(32);
 await rows("insert into ut360_wall.keys values ('live',sha256(convert_to($1,'UTF8'))),('staging',sha256(convert_to('stage','UTF8')))",[cap]);
 async function session(key) {
@@ -58,6 +59,13 @@ const GAS={Utilities:{DigestAlgorithm:{SHA_256:1},computeDigest:(_,s)=>Array.fro
 const receiver=runInNewContext((await read("./pared828-aviso.gs")).replace(/const verifier = '[a-f0-9]{64}'/,"const verifier = '"+verifier+"'")+"\nwall828Mail",GAS);
 let reply;
 const fakeFetch=async (url,opts={})=>{
+  if(String(url).endsWith("/ut360_listas_v1")){
+    const p=JSON.parse(opts.body);
+    await session(opts.headers["x-wall-capability"]);
+    const [row]=await rows("select public.ut360_listas_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) as result",
+      [p.p_scope,p.p_wall,p.p_op,p.p_ref??null,p.p_rate??null,p.p_name??"",p.p_body??"",p.p_song??"",p.p_version??null,p.p_offset??0,p.p_list_name??false,p.p_post_message??false]);
+    await db.exec("reset role");return Response.json(row.result);
+  }
   if(String(url).endsWith("/ut360_invitacion_v1")){
     const p=JSON.parse(opts.body);
     await session(opts.headers["x-wall-capability"]);
@@ -223,7 +231,7 @@ console.log("Milonga: privacidad, numeración, RLS, reintento, límites, obra, v
     "../../../src/lib/wall360-mail":mail,"../../../src/lib/wall360-server":shared,
     "../../../src/lib/panel-access":{sameOrigin:()=>true,DEVICE_COOKIE:"central"}
   });
-  const attendee={wall:"8146",name:"Pablo · ensayo local",comment:"Mensaje de staging",song:"Estilo de staging",consent:true,ref:randomUUID(),intent:"attend"};
+  const attendee={wall:"8146",name:"Pablo · ensayo local",comment:"Mensaje de staging",song:"Estilo de staging",consent:true,publicVersion:1,showName:false,postMessage:false,ref:randomUUID(),intent:"attend"};
   const send=(data,fromPanel=true)=>invite.POST(new Request("https://www.undertangoclub.com/api/invitaciones360",{
     method:"POST",headers:{"content-type":"application/json","x-vercel-forwarded-for":"192.0.2.8",...(fromPanel?{cookie:"central=fixture"}:{})},
     body:JSON.stringify({...attendee,...data})
@@ -247,5 +255,65 @@ console.log("Milonga: privacidad, numeración, RLS, reintento, límites, obra, v
     [{nombre:attendee.name,comentario:attendee.comment,tema:attendee.song}]);
   assert.equal((await rows("select count(*) n from ut360_wall.mail_events where event_type='milonga' and entrada=$1",[receipt.number]))[0].n,1);
   for(const value of [attendee.name,attendee.comment,attendee.song])assert.ok(!sent.at(-1).body.includes(value));
+}
+
+{
+  await db.exec("reset role");
+  await rows("select ut360_invitacion.set_lists('live',true)");
+  await session(cap);
+  const board=(wall,op,ref=null,name="",body="",song="",version=1,rate="e".repeat(64),offset=0,show=false,message=false)=>
+    rows("select public.ut360_listas_v1('live',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) as v",[wall,op,ref,rate,name,body,song,version,offset,show,message]).then(x=>x[0].v);
+  assert.equal((await board("8147","publish",randomUUID(),"Visitante","","Vals",null)).error,"invalid");
+  const a=randomUUID(),b=randomUUID(),visitor="e".repeat(64);
+  const ticket=await board("8146","publish",a,"Nombre compartido","Un abrazo para el domingo","Tema privado",1,visitor,0,true,true);
+  assert.ok(ticket.number>0);
+  assert.equal((await board("8141","publish",a,"Nombre compartido")).number,ticket.number);
+  assert.equal((await board("8146","publish",a,"Nombre compartido","Distinto","Tema privado")).error,"changed");
+  const second=await board("8141","publish",b,"Nombre compartido","","",1,visitor,0,true,false);
+  assert.equal(second.number,ticket.number+1);
+  assert.equal((await board("8146","publish",b,"Nombre compartido")).number,second.number);
+  const people=await board("8141","read");
+  assert.equal(people.rows.filter(x=>x.name==="Nombre compartido").length,2);
+  assert.deepEqual(people.rows.map(x=>x.position),[1,2]);
+  assert.ok(people.rows.every(x=>Object.keys(x).sort().join()==="name,position"));
+  const privateOnly=await board("8146","publish",randomUUID(),"Nombre privado","Texto privado conservado","Pedido privado",1,"d0".repeat(32),0,false,false);
+  const onlyMessage=await board("8146","publish",randomUUID(),"Nombre no compartido","Texto compartido sin firma","",1,"d1".repeat(32),0,false,true);
+  const onlyName=await board("8146","publish",randomUUID(),"Solo nombre","Este texto queda privado","",1,"d2".repeat(32),0,true,false);
+  for(const result of [privateOnly,onlyMessage,onlyName])assert.ok(Number.isSafeInteger(result.number),result.error);
+  const publishedPeople=(await board("8141","read")).rows;
+  assert.deepEqual(publishedPeople.map(x=>x.name).sort(),["Nombre compartido","Nombre compartido","Solo nombre"]);
+  const publishedMessages=(await board("8144","read")).rows;
+  assert.deepEqual([...publishedMessages].sort(),["Texto compartido sin firma","Un abrazo para el domingo"]);
+
+  const muralId=randomUUID();
+  assert.deepEqual(await board("8144","publish",muralId,"","Otro abrazo"),{saved:true});
+  assert.deepEqual(await board("8144","publish",muralId,"","Otro abrazo"),{saved:true});
+  const mural=await board("8144","read");
+  assert.equal(mural.rows.filter(x=>x==="Un abrazo para el domingo").length,1);
+  assert.equal(mural.rows.filter(x=>x==="Otro abrazo").length,1);
+  assert.ok(mural.rows.every(x=>typeof x==="string" && !x.includes("Nombre compartido") && !x.includes("Tema privado")));
+  const songId=randomUUID();
+  assert.deepEqual(await board("8147","publish",songId,"Otro visitante","","Milonga campera"),{saved:true});
+  assert.deepEqual(await board("8147","publish",songId,"Otro visitante","","Milonga campera"),{saved:true});
+  assert.deepEqual((await board("8147","read")).rows,[{name:"Otro visitante",song:"Milonga campera"}]);
+  assert.deepEqual((await board("8147","read",null,"","","",1,"e".repeat(64),50)).rows,[]);
+  const limited="e2".repeat(32);
+  assert.equal((await board("8147","publish",randomUUID(),"","", "Vals",1,limited)).error,"invalid");
+  assert.equal((await board("8144","publish",randomUUID(),"","contacto@invalid.test","",1,limited)).error,"invalid");
+  for(let i=0;i<3;i++)assert.deepEqual(await board("8147","publish",randomUUID(),"Visitante","","Vals",1,limited),{saved:true});
+  assert.equal((await board("8147","publish",randomUUID(),"Visitante","","Vals",1,limited)).error,"wait");
+  await assert.rejects(rows("select * from ut360_invitacion.board_posts"),/permission/i);
+  await session("stage");await assert.rejects(board("8141","read"),{code:"42501"});
+  await db.exec("reset role");
+  assert.equal((await rows("select count(*) n from ut360_wall.mail_events where event_type='milonga' and entrada in ($1,$2)",[ticket.number,second.number]))[0].n,2);
+  await rows("update ut360_invitacion.board_posts set withdrawn_at=now() where scope='live' and kind='message' and ref=$1",[muralId]);
+  await session(cap);assert.ok(!(await board("8144","read")).rows.includes("Otro abrazo"));
+  await db.exec("reset role");await rows("select ut360_invitacion.set_lists('live',false)");
+  await session(cap);assert.equal((await board("8147","read")).error,"closed");
+  await db.exec("reset role");
+  await rows("select ut360_wall.curate('live','8147',null,'Texto del ensayo','Prueba local')");
+  assert.equal((await rows("select count(*) n from ut360_wall.notes where scope='live' and wall='8147' and withdrawn_at is null"))[0].n,1);
+  await assert.rejects(rows("select ut360_invitacion.set_lists('live',true)"),/occupied/i);
+  console.log("Listas: fuente única, homónimos, consentimiento histórico, proyecciones separadas, mural moderado, reserva y aviso idempotente OK.");
 }
 await db.close();console.log("Staging, rollback, reintento de escritura, nonce, RLS, confirmación, cuota, deduplicación y diagnóstico sin correo: OK");

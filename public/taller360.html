@@ -12,6 +12,22 @@
 .writing-finish #writing-status{color:#d7ff85}
 .writing-finish button:disabled{cursor:wait;opacity:.75}
 .writing-finish :focus-visible{outline:2px solid #d7ff85;outline-offset:3px}
+
+.speech #art{margin:16px 0 6px;max-height:80px}
+.speech #title{font-size:clamp(34px,6vw,48px);line-height:1.07;overflow-wrap:anywhere}
+.speech #intro,.speech blockquote{overflow-wrap:anywhere}
+.speech #tag{color:#d7ff85;letter-spacing:.06em}
+.speech #intro{margin:18px 0}
+.speech blockquote{color:#d7ff85;white-space:pre-wrap;font:normal clamp(26px,5vw,36px)/1.2 Georgia;margin:18px 0 22px;padding:16px 20px;border-left:3px solid #d7ff85;background:#182726}
+.speech ol{padding-left:1.5em;margin:16px 0 22px}
+.speech li{padding-left:6px;margin:0 0 14px}
+.speech li::marker{color:#d7ff85;font-weight:650}
+.speech textarea{resize:vertical;min-height:7em}
+.speech :is(input,textarea,select,button,a):focus-visible{outline:2px solid #d7ff85;outline-offset:3px}
+.speech #title:focus{outline:none}
+.speech #again{background:transparent;color:#d7ff85}
+.speech #again:hover{background:#203433}
+.speech [hidden]{display:none}
 </style>
 <main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Lo que escribís queda en esta pestaña. Vos elegís qué compartir.</span></small></main><script>
 const el=id=>document.getElementById(id),put=(id,s)=>el(id).textContent=s;
@@ -23,7 +39,77 @@ escribir:['Tu primera escena','Mini curso de escritura creativa · Empezá por l
 aprende:['Aprender a aprender','Método Aprende',[]]};
 let q=new URLSearchParams(location.search),k=Object.hasOwn(modes,q.get('t'))?q.get('t'):'crear', [name,info,fields]=modes[k],form=el('f'),r=el('result'),day=Number(q.get('dia')),v=[],note='',stage=0;
 put('title',name);put('intro',info);
-function ask(list,btn,fn){form.replaceChildren();list.forEach(s=>{let [a,b]=s.split('|'),l=document.createElement('label'),x=document.createElement(b.includes(',')?'select':b==='…'?'textarea':'input');l.textContent=a;if(x.tagName==='SELECT')b.split(',').forEach(z=>x.add(new Option(z,z)));else x.placeholder=b;x.required=true;x.maxLength=900;l.append(x);form.append(l)});let button=document.createElement('button');button.textContent=btn;form.append(button);form.onsubmit=e=>{e.preventDefault();let data=Array.from(form.querySelectorAll('input,textarea,select'),x=>x.value.trim());if(data.every(Boolean)){fn(...data);(k==='aprende'&&!day?el('lesson'):el('intro')).scrollIntoView({block:'start'})}}}
+function ask(list,btn,fn){form.replaceChildren();list.forEach(s=>{let [a,b]=s.split('|'),l=document.createElement('label'),x=document.createElement(b.includes(',')?'select':b==='…'?'textarea':'input');l.textContent=a;if(x.tagName==='SELECT')b.split(',').forEach(z=>x.add(new Option(z,z)));else x.placeholder=b;x.required=true;x.maxLength=900;l.append(x);form.append(l)});let button=document.createElement('button');button.textContent=btn;form.append(button);form.onsubmit=e=>{e.preventDefault();let data=Array.from(form.querySelectorAll('input,textarea,select'),x=>x.value.trim());if(data.every(Boolean)){fn(...data);if(document.body.classList.contains('speech'))return;(k==='aprende'&&!day?el('lesson'):el('intro')).scrollIntoView({block:'start'})}}}
+
+function setupSceneChoice(){
+ const choice=form.querySelector('select'),field=form.querySelector('input');
+ const label=field.parentElement.firstChild,originalLabel=label.textContent,example=field.placeholder;
+ const values=new Map();
+ let current=choice.value;
+ function sync(){
+  if(current!==choice.value){
+   values.set(current,field.value);
+   current=choice.value;
+   field.value=values.get(current)||'';
+  }
+  const speaking=current==='Hablar en público';
+  label.textContent=speaking?'Decinos de qué temática te gustaría hablar en público.':originalLabel;
+  if(speaking)field.pattern='.*\\S.*';else field.removeAttribute('pattern');
+  field.placeholder=speaking?'Por ejemplo, cómo me animé a empezar de nuevo':example;
+ }
+ choice.addEventListener('change',sync);
+ sync();
+}
+function speechPage(tag,title,intro){
+ document.body.classList.add('speech');
+ put('tag','HABLAR EN PÚBLICO · '+tag);
+ put('title',title);
+ put('intro',intro);
+ form.replaceChildren();
+ form.onsubmit=null;
+ el('lesson').replaceChildren();
+ r.replaceChildren();
+ el('title').tabIndex=-1;
+ el('title').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function speechOpening(topic){
+ speechPage('EN EL ESCENARIO','Tu frase inaugural','Ok, imaginate que estás en un escenario frente a 10.000 personas. Vas a hablar de «'+topic+'». Te acercás al micrófono.');
+ form.innerHTML=`<label for="opening">¿Qué dirías para empezar? Escribilo acá abajo.</label>
+ <textarea id="opening" rows="3" maxlength="900" required placeholder="Tu primera frase…"></textarea>
+ <button type="submit">Empezar el ejercicio</button>`;
+ const input=el('opening');
+ input.oninput=()=>input.setCustomValidity('');
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const phrase=input.value.trim();
+  if(!phrase){
+   input.setCustomValidity('Escribí tu frase inaugural.');
+   input.reportValidity();
+   return;
+  }
+  speechPractice(phrase);
+ };
+}
+function speechPractice(phrase){
+ speechPage('EJERCICIO 1','Tu voz en el pecho','En este primer ejercicio vas a aprender a sentir tu cuerpo. Volvé a leer tu frase inaugural.');
+ el('lesson').innerHTML=`<blockquote id="spoken-line"></blockquote>
+ <ol>
+  <li>Decila en voz alta. Sentí cómo retumba en tu pecho y sale de tu boca.</li>
+  <li>Ahora, repetila una vez más.</li>
+  <li>Y una vez más.</li>
+  <li>Ahora cerrá los ojos y decila con absoluto convencimiento. <strong>Decila.</strong></li>
+ </ol>`;
+ put('spoken-line',phrase);
+ r.innerHTML=`<button type="button" id="spoken">Ya la dije</button>`;
+ el('spoken').onclick=()=>{
+  speechPage('PARA SEGUIR','Son infinitas las maneras de trabajar la destreza escénica.','Para nosotros va a ser un gusto trabajar con vos. Vamos a hacer que tu sueño de comunicar tu verdad se haga realidad todos los días.');
+  r.innerHTML=`<a href="https://www.threads.com/@pablocieslik" target="_blank" rel="noopener noreferrer" aria-label="Escribinos sin miedo, valga la redundancia. Abrir el perfil de Pablo en Threads">Escribinos sin miedo, valga la redundancia.</a>
+  <button type="button" id="again">Volver a practicar mi frase</button>`;
+  el('again').onclick=()=>speechPractice(phrase);
+ };
+}
+
 function finishWriting(scene){
  form.onsubmit=null;
  document.body.classList.add('writing-finish');
@@ -154,6 +240,6 @@ if(Number.isInteger(day)&&day>=1&&day<=7){put('tag','DÍA '+day+' / 7');put('int
 else{day=0;put('tag',k==='aprende'?'MÉTODO APRENDE · PRÁCTICA GRATUITA':'PRÁCTICA GRATUITA');if(k==='aprende'){aprendeFirst()}else ask(fields,'Continuar',(a,b,c,d)=>{
 if(k==='crear'){let script='Para '+d+'\n0–3 s · Pantalla oscura. Abrí con este sonido: '+c+'.\n3–9 s · Primerísimo plano: '+b+'.\n9–15 s · Abrí el cuadro y revelá la escena: '+a+'. Volvé al sonido inicial para cerrar el bucle.';put('intro',script);el('intro').style.whiteSpace='pre-line';ask(['Dale un título sin nombrar lo que se revela|Lo escuché antes de verlo'],'Terminar mi guion',t=>finish(t+'\n'+script+'\nOtra versión para comparar: empezá por el plano abierto y terminá en el detalle.'))}
 if(k==='escribir'){let line=a+' quiere '+b+'. '+c+'. '+d+'.';put('intro',line);ask(['Escribí tres frases. Empezá por el sonido y terminá con una acción del personaje.|…'],'Leer mi escena',x=>finish(x+'\n\nPara revisar mañana: ¿se entiende que quiere '+b+' sin explicarlo?'))}
-if(k==='escena'){let m={'Bailar':'Marcá el pulso y hacé un solo paso.','Cantar':'Tarareá una frase y después sumá una palabra.','Hablar en público':'Decí la primera frase mirando un punto fijo.','Actuar':'Entrá, hacé un gesto y decí una línea.'}[a];put('intro',b+' · '+m+' Probalo diez segundos. Si estás a gusto, repetilo una vez.');ask(['¿Qué te resultó cómodo, aunque haya sido poquito?|…'],'Armar mi próximo ensayo',x=>finish(a+' · '+b+'\n'+m+'\nMe sirvió: '+x+'\nPróximo ensayo: repetí esa parte a solas y, si querés, sumá cinco segundos.'))}
+if(k==='escena'){if(a==='Hablar en público')return speechOpening(b);let m={'Bailar':'Marcá el pulso y hacé un solo paso.','Cantar':'Tarareá una frase y después sumá una palabra.','Actuar':'Entrá, hacé un gesto y decí una línea.'}[a];put('intro',b+' · '+m+' Probalo diez segundos. Si estás a gusto, repetilo una vez.');ask(['¿Qué te resultó cómodo, aunque haya sido poquito?|…'],'Armar mi próximo ensayo',x=>finish(a+' · '+b+'\n'+m+'\nMe sirvió: '+x+'\nPróximo ensayo: repetí esa parte a solas y, si querés, sumá cinco segundos.'))}
 
-})}</script></html>
+});if(k==='escena')setupSceneChoice()}</script></html>

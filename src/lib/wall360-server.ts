@@ -37,7 +37,7 @@ export async function readBody(req: Request) {
 }
 
 
-export function visitorRate(req: Request, capability: string, kind: "wall" | "invitation") {
+export function visitorRate(req: Request, capability: string, kind: "wall" | "invitation" | "score-comment") {
   const ip = process.env.VERCEL_ENV ? req.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() : "127.0.0.1";
   if (!ip || !isIP(ip)) return null;
   const day = new Date().toISOString().slice(0,10);

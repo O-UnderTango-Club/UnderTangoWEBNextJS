@@ -76,7 +76,7 @@ export default function ScoreComments() {
     finally {lock.current=false;setBusy(false);}
   }
   return (
-    <section id="comentarios" className={styles.comments} aria-labelledby="comentarios-title">
+    <div id="comentarios" className={styles.comments} role="region" aria-labelledby="comentarios-title">
       <p className={styles.eyebrow}>La música es un encuentro</p>
       <h2 id="comentarios-title">¿Qué te pareció?</h2>
       <p>Contanos qué te inspiró, qué estás practicando, qué te gustaría encontrar acá o lo que quieras compartir. No hace falta comprar ni registrarte.</p>
@@ -111,6 +111,6 @@ export default function ScoreComments() {
         </ul>
       )}
       {more && <button type="button" className={styles.more} disabled={busy} onClick={loadMore}>Ver más comentarios</button>}
-    </section>
+    </div>
   );
 }

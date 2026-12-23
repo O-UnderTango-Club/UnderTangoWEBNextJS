@@ -133,7 +133,7 @@ export default function PartiturasBandoneonPage() {
             </aside>
           </header>
 
-          <section className={styles.promotion} id="reintegro" aria-labelledby="reintegro-title">
+          <div className={styles.promotion} id="reintegro" role="region" aria-labelledby="reintegro-title">
             <p className={styles.eyebrow}>La música crece cuando la compartimos</p>
             <h2 id="reintegro-title">Tocá Tango Chill y recuperá lo que pagaste.</h2>
             <p>
@@ -146,7 +146,7 @@ export default function PartiturasBandoneonPage() {
               Un reintegro por compra verificada.
             </p>
             <p>La descarga de la primera página y los comentarios son gratis, sin necesidad de comprar.</p>
-          </section>
+          </div>
 
           <div className={styles.previews} id="muestras" role="region" aria-labelledby="muestra-title">
             <div className={styles.previewCopy}>

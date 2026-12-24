@@ -164,14 +164,18 @@ header nav{display:flex;align-items:center;gap:0;justify-content:center;letter-s
 
 #guideCat{position:absolute;bottom:66px;right:2.15vw;z-index:4;padding:0;width:91px;height:95px;filter:drop-shadow(0px 3px 4px #0009);touch-action:manipulation}
 #guideCat svg{display:block;width:100%;height:100%;overflow:visible}
-#guideCat:focus-visible,#catNote button:focus-visible{outline:2px solid #fbe4b0;outline-offset:2px;border-radius:12px}
+#guideCat:focus-visible{outline:2px solid #fbe4b0;outline-offset:2px;border-radius:12px}
 #guideCat:hover{filter:drop-shadow(0 0 7px #f6c474a8)}
 #catNote{position:absolute;z-index:4;right:calc(2.15vw + 98px);bottom:87px;width:min(372px,65vw);background:#0b2829fa;border:1px solid #cea86a;border-radius:19px 19px 3px 19px;padding:16px 20px;text-align:left;box-shadow:0 8px 25px #0006;color:#ffefcb;max-height:calc(100% - 153px);overflow:auto;overscroll-behavior:contain}
-#catNote p{font:18px/1.39 Georgia;margin:8px 0 11px}
-#catNote small{font:12px/1.5 system-ui;color:#e7bf80;letter-spacing:.07em}
-#catNote button{color:#b5e2d5;font:16px Georgia;padding:5px 0;border-bottom:1px solid #81b5ab77}
-#catNote #hush{position:absolute;right:5px;top:3px;border:none;font:24px Georgia;width:38px;height:38px}
-#catNote #againCat{float:right;color:#ffdfa4}
+#catNote p{font:18px/1.39 Georgia;margin:0}
+#guideCat.purring .eyes{animation:none;transform:scaleY(.12)}
+#guideCat.purring #catCue,#view:has(#catNote:not([hidden])) #catCue{display:none}
+@media(prefers-reduced-motion:no-preference){
+#guideCat.purring #catRest{transform-origin:55px 95px;animation:purr .19s ease-in-out infinite alternate}
+@keyframes purr{from{transform:translateY(1px) rotate(-1deg)}to{transform:translateY(-1px) rotate(1deg) scale(1.02,1.025)}}}
+
+
+
 #guideCat .eyes{transform-origin:51px 43px}
 #guideCat .tail{transform-origin:77px 83px}
 @media(prefers-reduced-motion:no-preference){
@@ -198,6 +202,20 @@ header nav{display:flex;align-items:center;gap:0;justify-content:center;letter-s
 #guideCat:active svg{transform:none}
 @media(max-width:760px){#recall{bottom:62px;right:13px}#view #catNote{max-height:calc(100% - 76px)}}
 @media(max-height:480px){#recall{bottom:50px;right:12px;width:42px;height:42px}#view #catNote p{font-size:14px;margin:3px 0}#view #catNote small{font-size:11px}}
+#radio{display:flex;align-items:center;gap:3px;min-width:0;color:#f5dfb6}
+#radio button{min-width:38px;min-height:42px;padding:0;color:#dbb77a;line-height:1;border-radius:7px}
+#radio button:hover{background:#c6a36919}#radio svg{display:block}
+#tune[aria-pressed=true] #dial{fill:#ffe9a7;filter:drop-shadow(0 0 4px #fbb044)}
+#receiver{width:222px;min-width:0;margin:0 6px}
+.station{display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;color:#dfbd86;letter-spacing:.13em;font:10px Arial,sans-serif}
+#clock{letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#tracks{display:block;width:100%;padding:1px 0;min-height:22px;font:15px Georgia;color:#ffebc9;background:#071719;border:0;cursor:pointer;letter-spacing:normal;text-transform:none;text-overflow:ellipsis}
+#receiver .bar{margin-top:2px}
+@media(max-width:760px){footer{flex-wrap:nowrap}#radio{flex:1;max-width:365px;gap:0}#receiver{flex:1;margin:0 2px 0 5px}#tracks{font-size:14px}#radio svg{width:48px}#yt{font-size:0;padding:6px 2px;text-align:center;letter-spacing:normal}#yt:after{content:'YouTube ↗';font-size:10px}.station{font-size:9px;letter-spacing:.05em}}
+@media(max-width:370px){#radio button{min-width:33px}#clock{display:none}}
+article .pencil{display:flex;width:fit-content;max-width:100%;margin:18px auto 8px;align-items:center;gap:10px;padding:10px 15px;color:#b8e2d3;background:#153636;border:1px solid #8ebfb166;border-radius:13px;font:16px/1.3 Georgia;text-decoration:none;text-align:left}
+article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#ffedc2}
+.pencil svg{flex:none}.pencil span span{display:block;margin-top:4px;font:14px/1.35 Georgia}
 </style><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl','pt'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option><option value="3">PT</option></select></header>
 <div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
 <svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -252,25 +270,97 @@ header nav{display:flex;align-items:center;gap:0;justify-content:center;letter-s
 </g></g><g id="catCue"><path d="M78 14Q78 3 94 3T110 15Q110 27 93 27L83 33L85 25Q78 23 78 14" fill="#ffefce" stroke="#71452c" stroke-width="1.6"/><path d="M88 15h.2M94 15h.2M100 15h.2" stroke="#543426" stroke-width="3.5" stroke-linecap="round"/></g>
 </svg></button>
 <button id="recall" hidden onclick="recallCat()"><svg viewBox="0 0 40 40" width="27" height="27" fill="#fbe2ab" aria-hidden="true"><ellipse cx="7" cy="18" rx="4" ry="5.5" transform="rotate(-28 7 18)"/><ellipse cx="15" cy="10" rx="4" ry="6"/><ellipse cx="25" cy="10" rx="4" ry="6"/><ellipse cx="33" cy="18" rx="4" ry="5.5" transform="rotate(28 33 18)"/><path d="M20 18C15 18 5 29 10 34Q13 37 20 34Q28 37 31 33C35 28 25 18 20 18Z"/></svg></button>
-<aside id="catNote" hidden><button id="hush" onclick="hideCat()">×</button><div aria-live="polite" aria-atomic="true"><small id="catCount"></small><p id="catText"></p></div><button id="followCat" onclick="showTale()"></button><button id="againCat" onclick="tell()"></button></aside><div id="veil"></div></div><footer><button class="music" onclick="playMusic()"><span class="disc">▶</span><div>Raíces familiares<small id="demo"></small><div class="bar"><div id="pos"></div></div></div></button><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
+<aside id="catNote" hidden aria-live="polite"><p id="catText"></p></aside><div id="veil"></div></div><footer><div id="radio" role="group">
+<button id="tune" onclick="playMusic()" aria-pressed="false"><svg viewBox="0 0 68 50" width="58" height="44" aria-hidden="true">
+<defs><linearGradient id="wood" x2="0" y2="1"><stop stop-color="#9b5837"/><stop offset=".5" stop-color="#603322"/><stop offset="1" stop-color="#362018"/></linearGradient></defs>
+<path d="M14 12L43 1" stroke="#dab276" stroke-width="1.6"/><rect x="2" y="9" width="64" height="39" rx="8" fill="url(#wood)" stroke="#d9ab65" stroke-width="1.5"/>
+<circle cx="21" cy="28.5" r="14" stroke="#e8c178" fill="#132525"/><path id="soundIcon" fill="#ffdf9e" d="M17 21v15l12-7.5Z"/>
+<rect id="dial" x="38" y="17" width="22" height="9" rx="2" fill="#c1b183"/><path d="M41 17v4m4-4v3m4-3v4m4-4v3m4-3v4" stroke="#51341f"/><path id="needle" d="M42 17v9" stroke="#ad3927" stroke-width="2"/>
+<g fill="#deb979" stroke="#401e15"><circle cx="43" cy="36" r="5"/><circle cx="55" cy="36" r="5"/></g></svg></button>
+<div id="receiver"><div class="station"><span id="freq"></span><span id="clock"></span></div>
+<select id="tracks" onchange="switchTrack(+this.value)"><option value="0"></option><option value="1"></option><option value="2"></option></select>
+<div class="bar"><div id="pos"></div></div></div>
+<button id="prevSong" onclick="switchTrack(songIndex-1)">❮</button><button id="nextSong" onclick="switchTrack(songIndex+1)">❯</button></div><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
 <dialog id="pop"><button class="close" onclick="pop.close()" aria-label="Cerrar / Close / Zamknij">×</button><article></article></dialog>
-<audio id="audio" preload="none" src="/zielinski-media/korzenie.mp3"></audio>
+<audio id="audio" preload="none"></audio>
 <script>
 let languageIndex=0,page=0,current=2
 const $=s=>document.querySelector(s),pop=$('#pop'),aud=$('#audio'),t=s=>s.split('|')[languageIndex]||s.split('|')[0],photos=['','/zielinski-media/1.jpg','/zielinski-media/2.jpg','/zielinski-media/3.jpg','/zielinski-media/4.jpg','/zielinski-media/5.jpg','/zielinski-media/helena-wladek-janina.webp','/zielinski-media/7.jpg','/zielinski-media/8.jpg','/zielinski-media/antoni-dlugoborski.webp','/zielinski-media/10.jpg']
-function show(s){hideCat();pop.scrollTop=0;stopTrip();keys.clear();$('article').innerHTML=s;if(!pop.open)pop.showModal()}
+function show(s){hideCat();pop.scrollTop=0;stopTrip();keys.clear();$('article').innerHTML=s;addPencil();if(!pop.open)pop.showModal()}
+function addPencil(){
+ const card=$('article'),heading=card.querySelector('h2'),map=card.querySelector('#atlas')
+ if(!heading||!card.querySelector('.leaf,.story')||card.querySelector('a[href*="paypal"]')||heading.textContent===t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa'))return
+ const link=document.createElement('a'),title=heading.textContent.trim()
+ link.className='pencil';link.target='_blank';link.rel='noopener noreferrer'
+ const intro=t('¡Hola, Pablo! Quería contarte algo sobre|Hi Pablo! I wanted to share something about|Cześć, Pablo! Chcę coś dodać do|Oi, Pablo! Queria te contar uma coisa sobre')
+ link.href='https://wa.me/5493757618270?text='+encodeURIComponent(intro+' «'+title+'» · Zieliński\\n\\n')
+ link.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM14 6l4 4M4 16l4 4"/></svg>'
+ const label=document.createElement('span')
+ label.textContent=map?(title===t(mapNames[0])?t('Ampliar o corregir, ¡mandanos un mensajito!|Want to add or correct something? Send us a note!|Chcesz coś uzupełnić lub poprawić? Napisz do nas!|Quer acrescentar ou corrigir algo? Manda uma mensagem pra gente!'):t('Agregar o corregir, mandanos un mensaje <3|To add or correct something, send us a message <3|Chcesz coś dodać lub poprawić? Napisz do nas <3|Para acrescentar ou corrigir algo, manda uma mensagem <3')):t('Agregar, corregir o proponer|Add, correct or suggest|Dodaj, popraw lub zaproponuj|Acrescentar, corrigir ou sugerir')
+ if(map&&title===t(mapNames[0])){
+  const note=document.createElement('span')
+  note.textContent=t('(Este sitio recién empieza, falta mucho por hacer, es un espacio para todos <3)|(We’re just getting started. There’s still lots to do. This is a place for everyone <3)|(To dopiero początek. Mamy jeszcze dużo do zrobienia. To miejsce dla nas wszystkich <3)|(O site está só começando. Ainda há muito a fazer. Este espaço é de todos <3)')
+  label.append(note)
+ }
+ link.append(label);link.title='WhatsApp'
+ if(map)map.before(link)
+ else (card.querySelector('.story > div,.leaf')||card).append(link)
+}
 pop.onclick=e=>{if(e.target===pop)pop.close()}
 pop.onclose=()=>{if(!pop.open)$('article').innerHTML=''}
-function playMusic(){if(aud.paused){if(aud.currentTime>41.8)aud.currentTime=0;aud.volume=.8;aud.play().catch(()=>window.open($('#yt').href,'_blank'))}else aud.pause()}
-aud.ontimeupdate=()=>{$('#pos').style.width=aud.currentTime/42*100+'%';if(aud.currentTime>=41.95){aud.pause();aud.currentTime=0}aud.volume=Math.max(0,Math.min(.8,(42-aud.currentTime)/4))}
-aud.onplay=aud.onpause=()=>{$('.disc').textContent=aud.paused?'▶':'Ⅱ';$('.disc').classList.toggle('playing',!aud.paused)}
+const playlist=[
+ ['rodzinne','Raíces familiares|Family roots|Rodzinne korzenie|Raízes da família'],
+ ['harbin-iii','Harbin III · La colonia polaca|Harbin III · The Polish settlement|Harbin III · Polska Osada|Harbin III · A colônia polonesa'],
+ ['fotografias','Las fotografías que esperaron|The Photographs That Waited|Zdjęcia, które czekały|As fotografias que esperaram']
+]
+let songIndex=0,radioError=false
+const tunes=$('#tracks'),tune=$('#tune')
+function radioLocale(){
+ const name=t('Radio|Radio|Radio|Rádio')
+ $('#radio').setAttribute('aria-label',name+' · Zieliński')
+ playlist.forEach((song,i)=>tunes.options[i].textContent=t(song[1]))
+ tunes.value=String(songIndex)
+ const playing=!aud.paused
+ for(const [item,label] of [[tune,playing?'Pausar|Pause|Wstrzymaj|Pausar':'Escuchar|Play|Odtwórz|Ouvir'],[$('#prevSong'),'Tema anterior|Previous track|Poprzedni utwór|Faixa anterior'],[$('#nextSong'),'Tema siguiente|Next track|Następny utwór|Próxima faixa'],[tunes,'Elegir tema|Choose a track|Wybierz utwór|Escolher faixa']]){
+  item.title=t(label)+(item===tune?' · '+t(playlist[songIndex][1]):'')
+  item.setAttribute('aria-label',item.title)
+ }
+ tune.setAttribute('aria-pressed',String(playing))
+ $('#soundIcon').setAttribute('d',playing?'M16 22h3v13h-3zM23 22h3v13h-3z':'M17 21v15l12-7.5Z')
+ $('#needle').setAttribute('transform','translate('+(7*songIndex)+' 0)')
+ $('#freq').textContent=radioError?t('Reintentar|Retry|Spróbuj ponownie|Tentar de novo'):name+' · '+(songIndex+1)+' / '+playlist.length
+}
+function switchTrack(i){
+ songIndex=(i+playlist.length)%playlist.length
+ radioError=false
+ aud.src='/zielinski-media/'+playlist[songIndex][0]+'.mp3'
+ aud.volume=.72
+ updateClock();radioLocale()
+ aud.play().catch(e=>{if(e.name!=='AbortError'){radioError=true;radioLocale()}})
+}
+function playMusic(){
+ if(!aud.paused)aud.pause()
+ else if(!aud.hasAttribute('src')||radioError)switchTrack(songIndex)
+ else aud.play().catch(e=>{if(e.name!=='AbortError'){radioError=true;radioLocale()}})
+}
+function updateClock(){
+ const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
+ $('#pos').style.width=(aud.duration?100*aud.currentTime/aud.duration:0)+'%'
+ $('#clock').textContent=aud.duration?time(aud.currentTime)+' / '+time(aud.duration):''
+}
+aud.onplay=aud.onpause=radioLocale
+aud.onended=()=>switchTrack(songIndex+1)
+aud.onloadedmetadata=aud.ontimeupdate=updateClock
+aud.onerror=()=>{radioError=true;radioLocale()}
+
+
 $('#yt').onclick=e=>{aud.pause();if(location.protocol.startsWith('http')){e.preventDefault();show('<iframe allow="autoplay; encrypted-media" allowfullscreen title="Cieslik" src="https://www.youtube-nocookie.com/embed/6mAiFSN9zFE?autoplay=1"></iframe><a class="gold" target="_blank" rel="noopener" href="'+e.currentTarget.href+'">YouTube ↗</a>')}}
 
 const five='Los cinco hermanos|Five siblings|Pięcioro rodzeństwa|Os cinco irmãos',names=['Helena','Janina','Władysław','Edward','Irka'],paths=['#f5c783','#f1adad','#cfc1ff','#9acafa','#8fe1c7']
 const family=[
 ['Helena Zielińska × Franciszek Cieślik',[
 ['Jorge × Alicia',['Pablo Guillermo','Jorge Luis × Griselda','Carlos Eduardo']],
-['Estanislao Luis',[]],
+['Estanislao Luis',['Stanislao','Alejandro']],
 ['Maria Elena × Eduardo Antonio Tellos',['Claudia Alejandra','Esteban David']]],'Helena y Franciszek también figuran como Elena y Francisco Cieslik. Su historia nos lleva de Harbin a la Argentina.|Helena and Franciszek also appear as Elena and Francisco Cieslik. Their story takes us from Harbin to Argentina.|Helena i Franciszek występują też jako Elena i Francisco Cieslik. Ich historia prowadzi z Harbinu do Argentyny.|Helena e Franciszek também aparecem como Elena e Francisco Cieslik. A história deles nos leva de Harbin à Argentina.'],
 ['Janina Zielińska',[['Maria Grażyna Zielińska',[]]],'En la fotografía de infancia, Janina está con Helena y Władysław. Su hija Maria Grażyna lleva el apellido Zielińska.|Janina appears with Helena and Władysław in the childhood photograph. Her daughter Maria Grażyna carries the Zielińska name.|Na zdjęciu z dzieciństwa Janina jest z Heleną i Władysławem. Jej córka Maria Grażyna nosi nazwisko Zielińska.|Na foto de infância, Janina está com Helena e Władysław. Sua filha Maria Grażyna leva o sobrenome Zielińska.'],
 ['Władysław Zieliński × Wanda',[
@@ -411,11 +501,13 @@ const notesB=[
 ]
 const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/ł/g,'l').trim().replace(/\\s+/g,' ')
 const giftNames=family.flatMap(f=>f[1].flatMap(([a,b])=>[a,...b].join(' × ').split(' × ')))
+// Keep the original gift assignments as new names enter this branch.
 const tags=giftNames.map(normal)
+const giftOrder=giftNames.map((_,i)=>i).sort((a,b)=>Number(['Stanislao','Alejandro'].includes(giftNames[a]))-Number(['Stanislao','Alejandro'].includes(giftNames[b])))
 function ticket(s){let key=normal(s),i=giftNames.findIndex(v=>v.toLowerCase()===s.toLowerCase().trim())
-if(i<0)i=tags.indexOf(key)
+if(i<0)i=tags.indexOf(({luis:'estanislao luis',ale:'alejandro'})[key]||key)
 if(i<0){let matches=tags.filter(n=>n.split(' ')[0]===key||key.startsWith(n+' '));if(matches.length===1)i=tags.indexOf(matches[0])}
-return i>=0?(i*23+9)%56:Array.from(key).reduce((a,c)=>(a*31+c.codePointAt(0))%56,7)}
+return i>=0?(giftOrder.indexOf(i)*23+9)%56:Array.from(key).reduce((a,c)=>(a*31+c.codePointAt(0))%56,7)}
 function christmas(name='',lang=languageIndex,stage=0){
 const card=s=>s.split('|')[lang],id=ticket(name),open=t('Abrir mi regalo|Open my gift|Otwórz mój prezent|Abrir meu presente'),again=t('Volver a envolver|Wrap it again|Zapakuj ponownie|Embrulhar de novo')
 let content=stage===0?
@@ -448,7 +540,7 @@ hit(0,0,w,h,()=>kin(j))},0,1.4)
 }}
 const mapNames=['Mapa del presente|Present map|Mapa współczesna|Mapa do presente','Mapa del pasado|Historical map|Mapa przeszłości|Mapa do passado']
 const geo=[
-[[-62,-29,'Argentina|Argentina|Argentyna|Argentina',-2,23],[-47,-15,'Brasil|Brazil|Brazylia|Brasil',38,-12],[-58,-23,'Paraguay|Paraguay|Paragwaj|Paraguai',-42,-18],[-4,40,'España|Spain|Hiszpania|Espanha',-26,30],[0,52,'Reino Unido|United Kingdom|Wielka Brytania|Reino Unido',-47,-26],[15,60,'Suecia|Sweden|Szwecja|Suécia',30,-42],[19,52,'Polonia|Poland|Polska|Polônia',54,0],[7,44,'Mónaco|Monaco|Monako|Mônaco',51,32]],
+[[-62,-29,'Argentina|Argentina|Argentyna|Argentina',-2,23],[-47,-15,'Brasil|Brazil|Brazylia|Brasil',38,-12],[-4,40,'España|Spain|Hiszpania|Espanha',-26,30],[0,52,'Reino Unido|United Kingdom|Wielka Brytania|Reino Unido',-47,-26],[19,52,'Polonia|Poland|Polska|Polônia',54,0]],
 [[16,52,'Bnin',-44,-28],[25,55,'Lituania|Lithuania|Litwa|Lituânia',28,-39],[25,58,'Livonia|Livonia|Inflanty|Livônia',95,-16],[126,46,'Harbin',-25,38],[19,54,'Gdańsk',46,20],[-58,-35,'Argentina|Argentina|Argentyna|Argentina',53,0]]]
 function mapDraw(g,w,h,q){
 g.save();g.scale(w/600,h/420);rect(g,0,0,600,420,'#0a292f');frameBox(g,1,1,598,418)
@@ -467,7 +559,7 @@ word(g,t(mapNames[q]),w/2,142,37,w-126);g.save();g.translate(53,190);mapDraw(g,w
 word(g,t(q?'Orígenes y viajes|Origins and journeys|Początki i podróże|Origens e viagens':'Lazos de hoy|Connections today|Dzisiejsze więzi|Laços de hoje'),w/2,551,25,w-119,gold)
 geo[q].forEach(([a,b,n,dx,dy],j)=>{let x=53+(202+a*2.39+dx)*(w-106)/600,y=190+(225-b*2.36+dy)*324/420;hit(x-17,y-17,34,34,()=>atlas(q,j),17)})
 hit(0,80,w,507,()=>atlas(q))}
-function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · Jarosław','Helena × Franciszek']:['Cieslik · Tellos · Pipu','Luis','Pablo','Tito','Anna','','Zieliński · Tarankiewicz · Zysnarska','']
+function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · Jarosław','Helena × Franciszek']:['Helena · Claudia · Carlos · Pablo · Pipu','Luis · Stanislao · Ale','Tito','Anna','Zieliński · Tarankiewicz · Zysnarska']
 leaf('<h2>'+t(mapNames[q])+'</h2>'+(spot>=0?'<p style="color:#ffda86">'+(spot+1)+' · '+t(geo[q][spot][2])+'　'+notes[spot]+'</p>':'')+'<canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.|Os arcos ligam lugares da história da família. Os trajetos são aproximados.':'Países vinculados a la familia y a la investigación. Los puntos no representan domicilios.|Countries connected to the family and its research. Points do not indicate home addresses.|Kraje związane z rodziną i badaniami. Punkty nie oznaczają adresów.|Países ligados à família e à pesquisa. Os pontos não indicam endereços.')+'</p>'+geo[q].map((p,i)=>'<div class="mapline"><b>'+(i+1)+' · '+t(p[2])+'</b>　'+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
 mapDraw($('#atlas').getContext('2d'),1200,840,q)}
 
@@ -561,41 +653,49 @@ leaf(\`<small>\${roots()}　·　1241 — XXI</small><h2>\${t('La casa de los no
 function roots(){return t('Raíces familiares|Family roots|Rodzinne korzenie|Raízes da família')}
 
 const tales=[
-[()=>catalog(),'Me llamo Bursztyn. Seguí con la mirada los cinco hilos del piso. Cada uno nace en un hermano y los cinco nos llevan a la misma pareja en Harbin, Jan y Kazimiera.|I’m Bursztyn. Follow the five threads on the floor. Each starts with one sibling, and all five lead to the same couple in Harbin, Jan and Kazimiera.|Mam na imię Bursztyn. Popatrz na pięć nici na podłodze. Każda zaczyna się przy jednym z rodzeństwa. Wszystkie prowadzą do Jana i Kazimiery w Harbinie.|Meu nome é Bursztyn. Siga com os olhos os cinco fios no chão. Cada um começa com um dos irmãos e todos nos levam ao mesmo casal em Harbin, Jan e Kazimiera.'],
-[()=>atlas(1),'¿Cómo llegó una familia polaca a tener recuerdos de China y de la Argentina? En el mapa del pasado buscá el 4. Es Harbin, donde se cruzan las cinco historias.|How did a Polish family come to have memories of China and Argentina? Look for number 4 on the historical map. That’s Harbin, where the five stories meet.|Skąd w polskiej rodzinie wspomnienia z Chin i Argentyny? Odszukaj na dawnej mapie numer 4. To Harbin, gdzie splata się pięć historii.|Como uma família polonesa foi ter lembranças da China e da Argentina? Procure o número 4 no mapa do passado. É Harbin, onde as cinco histórias se encontram.'],
-[()=>readArch(6),'Antes de volver a Harbin, viajemos a Bnin. En 1493, el archivo de Anna sitúa allí a Piotr, señor de Bnin y Śmigiel. Fijate cómo los nombres de los lugares se vuelven apellidos.|Before we return to Harbin, let’s visit Bnin. Anna’s archive places Piotr, lord of Bnin and Śmigiel, there in 1493. Notice how place names become family names.|Zanim wrócimy do Harbinu, zajrzyjmy do Bnina. W roku 1493 w zapiskach Anny pojawia się Piotr, pan Bnina i Śmigla. Zobacz, jak z nazw miejscowości powstają nazwiska.|Antes de voltar a Harbin, vamos até Bnin. Em 1493, o acervo de Anna situa ali Piotr, senhor de Bnin e Śmigiel. Repare como os nomes dos lugares se transformam em sobrenomes.'],
-[()=>readArch(5),'Mucho antes de cruzar un océano, esta familia ya se mudaba. En 1598 Stanisław vendió sus tierras en la Gran Polonia y se instaló en el Gran Ducado de Lituania.|Long before anyone crossed an ocean, this family was on the move. In 1598 Stanisław sold his lands in Greater Poland and settled in the Grand Duchy of Lithuania.|Na długo przed podróżą przez ocean rodzina już zmieniała miejsce zamieszkania. W 1598 roku Stanisław sprzedał ziemie w Wielkopolsce i osiadł w Wielkim Księstwie Litewskim.|Muito antes de atravessar um oceano, esta família já se mudava. Em 1598, Stanisław vendeu suas terras na Grande Polônia e se estabeleceu no Grão-Ducado da Lituânia.'],
-[()=>readArch(4),'Hay un lazo que me gusta especialmente. Cuando Andrzej quedó huérfano, lo crió su abuela Elżbieta. Años después él estaría a cargo de fortificaciones en Livonia.|Here’s a bond I’m fond of. When Andrzej lost his parents, his grandmother Elżbieta raised him. He later took charge of fortifications in Livonia.|Ta więź jest mi szczególnie bliska. Gdy Andrzej został sierotą, wychowała go babcia Elżbieta. Później zarządzał fortyfikacjami w Inflantach.|Há um laço de que gosto muito. Quando Andrzej ficou órfão, foi a avó Elżbieta quem o criou. Anos depois, ele cuidaria de fortificações na Livônia.'],
-[()=>readArch(3),'Andrzej y Małgorzata fueron los padres de Gotard-Fryderyk. Su hijo Jan y su nieto Jan se llamaban igual. Si te perdés entre los dos, buscá a sus parejas, Emerycjanna y Kazimiera.|Andrzej and Małgorzata were Gotard-Fryderyk’s parents. His son and grandson were both called Jan. You can tell them apart by their wives, Emerycjanna and Kazimiera.|Andrzej i Małgorzata byli rodzicami Gotarda Fryderyka. Jego syn i wnuk mieli na imię Jan. Rozpoznasz ich po imionach żon, Emerycjanny i Kazimiery.|Andrzej e Małgorzata foram os pais de Gotard-Fryderyk. Tanto o filho quanto o neto de Gotard-Fryderyk se chamavam Jan. Para distinguir os dois, procure os nomes das esposas, Emerycjanna e Kazimiera.'],
-[()=>readArch(0),'¿Cuántas personas caben en un acta de casamiento? En la de Michał y Apolonia aparecen también los padres de los dos. Un solo papel nos deja seguir dos ramas hacia atrás.|How many people fit on a marriage record? Michał and Apolonia’s record also names both pairs of parents. One sheet of paper lets us trace two branches back.|Ile osób mieści się w jednym akcie małżeństwa? W akcie Michała i Apolonii wymieniono też rodziców obojga. Jedna kartka pozwala prześledzić dwie gałęzie rodu.|Quantas pessoas cabem numa certidão de casamento? Na de Michał e Apolonia aparecem também os pais dos dois. Uma só folha de papel nos permite seguir dois ramos até as gerações anteriores.'],
-[()=>readArch(7),'Alina, hija de Michał y Apolonia, tuvo con Antoni Długoborski una hija llamada Helena. Seguí ese nombre, que nos acerca a la casa de Harbin.|Alina, daughter of Michał and Apolonia, and Antoni Długoborski had a daughter named Helena. Follow that name. It brings us closer to Harbin.|Alina, córka Michała i Apolonii, oraz Antoni Długoborski mieli córkę Helenę. Zapamiętaj to imię. Prowadzi nas do domu w Harbinie.|Alina, filha de Michał e Apolonia, teve com Antoni Długoborski uma filha chamada Helena. Guarde esse nome. Ele nos aproxima da casa de Harbin.'],
-[()=>story(0),'Anna me contó un secreto de los nombres. Kazimiera Garłowska lleva el de Kazimiera Toczyłowska. Y Helena Długoborska dejó el suyo en su nieta, Helena Zielińska. ¿Ves cómo un nombre puede saltar una generación?|Anna told me a secret about names. Kazimiera Garłowska was named after Kazimiera Toczyłowska. And Helena Długoborska passed her name down to her granddaughter, Helena Zielińska. See how a name can skip a generation?|Anna zdradziła mi tajemnicę imion. Kazimiera Garłowska dostała imię po Kazimierze Toczyłowskiej. A po Helenie Długoborskiej imię odziedziczyła jej wnuczka, Helena Zielińska. Widzisz, jak imię potrafi przeskoczyć pokolenie?|Anna me contou um segredo sobre os nomes. Kazimiera Garłowska recebeu o nome de Kazimiera Toczyłowska. E Helena Długoborska deixou o seu para a neta, Helena Zielińska. Viu como um nome pode pular uma geração?'],
-[()=>story(3),'En la foto de infancia hay tres hermanos, Helena, Janina y Władysław. Si mirás las paredes, aparecen los otros dos, Edward e Irka. Una foto cuenta apenas un instante de la familia.|The childhood photo shows Helena, Janina and Władysław. Look at the walls for the other two siblings, Edward and Irka. A photo captures just one moment in a family’s life.|Na zdjęciu z dzieciństwa widać Helenę, Janinę i Władysława. Na ścianach znajdziesz też Edwarda i Irkę. Zdjęcie zachowuje tylko jedną chwilę z życia rodziny.|Na foto de infância, vemos três irmãos, Helena, Janina e Władysław. Nas paredes você encontra os outros dois, Edward e Irka. Uma foto conta só um instante da vida da família.'],
-[()=>story(2),'Helena trabajó en el consulado polaco de Harbin. Con Franciszek, soldado del Segundo Cuerpo Polaco, emigró a la Argentina. Allí también los vas a encontrar como Elena y Francisco.|Helena worked at the Polish consulate in Harbin. She and Franciszek, a soldier of the Polish II Corps, emigrated to Argentina. There you’ll also find them as Elena and Francisco.|Helena pracowała w polskim konsulacie w Harbinie. Razem z Franciszkiem, żołnierzem 2. Korpusu Polskiego, wyemigrowała do Argentyny. Tam spotkasz ich również jako Elenę i Francisca.|Helena trabalhou no consulado polonês de Harbin. Emigrou para a Argentina com Franciszek, soldado do Segundo Corpo Polonês. Por lá, você também vai encontrá-los como Elena e Francisco.'],
-[()=>kin(1),'Janina y Rita Irena, a quien llamaban Irka, tuvieron cada una una hija llamada Maria. La de Janina es Maria Grażyna. La de Irka es Maria Alina. Hasta los segundos nombres nos ayudan a leer la casa.|Janina and Rita Irena, known as Irka, each had a daughter named Maria. Janina’s daughter is Maria Grażyna. Irka’s is Maria Alina. Even middle names help us find our way.|Janina i Rita Irena, zwana Irką, miały córki o imieniu Maria. Córka Janiny to Maria Grażyna, a córka Irki to Maria Alina. Nawet drugie imiona pomagają nam odnaleźć drogę.|Janina e Rita Irena, a quem chamavam de Irka, tiveram cada uma uma filha chamada Maria. A de Janina é Maria Grażyna. A de Irka é Maria Alina. Até os segundos nomes nos ajudam a entender a casa.'],
-[()=>kin(2),'Seguí dos hilos hasta el Báltico. A Gdańsk llegó Edward y allí también viven Jarosław, hijo de su hermano Władysław, y los dos hijos de Jarosław. Una ciudad reúne dos ramas del árbol.|Follow two threads to the Baltic. Edward’s story takes us to Gdańsk. His brother Władysław’s son Jarosław lives there too, as do Jarosław’s two sons. Two branches meet in one city.|Pójdźmy za dwiema nićmi aż nad Bałtyk. Historia Edwarda prowadzi do Gdańska. Mieszka tam też Jarosław, syn jego brata Władysława, wraz ze swoimi dwoma synami. W jednym mieście spotykają się dwie gałęzie rodziny.|Siga dois fios até o Báltico. A história de Edward nos leva a Gdańsk. Lá também vivem Jarosław, filho de seu irmão Władysław, e os dois filhos de Jarosław. Uma cidade reúne dois ramos da árvore.'],
-[()=>story(5),'Maria Alina escribió que su madre, Irka, volvía a mirar las fotos que enviaba Helena desde la Argentina. Pensá en ese viaje cada vez que abras una de ellas.|Maria Alina wrote that her mother, Irka, kept looking at the photos Helena sent from Argentina. Think of that journey each time you open one.|Maria Alina napisała, że jej mama, Irka, często wracała do zdjęć przysyłanych przez Helenę z Argentyny. Pomyśl o ich podróży, gdy otworzysz jedno z nich.|Maria Alina escreveu que sua mãe, Irka, voltava a olhar as fotos que Helena enviava da Argentina. Pense nessa viagem sempre que abrir uma delas.'],
-[()=>readArch(8),'Pasaron sesenta años sin contacto con la rama argentina. La investigación de Anna Zysnarska volvió a reunir a familiares de varios países. Y ahora, al lado del árbol, podés dejarles unas palabras.|Sixty years passed without contact with the Argentine branch. Anna Zysnarska’s research brought relatives from several countries back together. Now you can leave them a few words by the tree.|Przez sześćdziesiąt lat nie było kontaktu z argentyńską gałęzią rodziny. Dzięki poszukiwaniom Anny Zysnarskiej krewni z kilku krajów odnaleźli się na nowo. Teraz możesz zostawić im kilka słów przy choince.|Foram sessenta anos sem contato com o ramo argentino. A pesquisa de Anna Zysnarska reuniu parentes de vários países. E agora você pode deixar um recado para eles ao lado da árvore.']
+'Me llamo Bursztyn. Seguí con la mirada los cinco hilos del piso. Cada uno nace en un hermano y los cinco nos llevan a la misma pareja en Harbin, Jan y Kazimiera.|I’m Bursztyn. Follow the five threads on the floor. Each starts with one sibling, and all five lead to the same couple in Harbin, Jan and Kazimiera.|Mam na imię Bursztyn. Popatrz na pięć nici na podłodze. Każda zaczyna się przy jednym z rodzeństwa. Wszystkie prowadzą do Jana i Kazimiery w Harbinie.|Meu nome é Bursztyn. Siga com os olhos os cinco fios no chão. Cada um começa com um dos irmãos e todos nos levam ao mesmo casal em Harbin, Jan e Kazimiera.',
+'¿Cómo llegó una familia polaca a tener recuerdos de China y de la Argentina? En el mapa del pasado buscá el 4. Es Harbin, donde se cruzan las cinco historias.|How did a Polish family come to have memories of China and Argentina? Look for number 4 on the historical map. That’s Harbin, where the five stories meet.|Skąd w polskiej rodzinie wspomnienia z Chin i Argentyny? Odszukaj na dawnej mapie numer 4. To Harbin, gdzie splata się pięć historii.|Como uma família polonesa foi ter lembranças da China e da Argentina? Procure o número 4 no mapa do passado. É Harbin, onde as cinco histórias se encontram.',
+'Antes de volver a Harbin, viajemos a Bnin. En 1493, el archivo de Anna sitúa allí a Piotr, señor de Bnin y Śmigiel. Fijate cómo los nombres de los lugares se vuelven apellidos.|Before we return to Harbin, let’s visit Bnin. Anna’s archive places Piotr, lord of Bnin and Śmigiel, there in 1493. Notice how place names become family names.|Zanim wrócimy do Harbinu, zajrzyjmy do Bnina. W roku 1493 w zapiskach Anny pojawia się Piotr, pan Bnina i Śmigla. Zobacz, jak z nazw miejscowości powstają nazwiska.|Antes de voltar a Harbin, vamos até Bnin. Em 1493, o acervo de Anna situa ali Piotr, senhor de Bnin e Śmigiel. Repare como os nomes dos lugares se transformam em sobrenomes.',
+'Mucho antes de cruzar un océano, esta familia ya se mudaba. En 1598 Stanisław vendió sus tierras en la Gran Polonia y se instaló en el Gran Ducado de Lituania.|Long before anyone crossed an ocean, this family was on the move. In 1598 Stanisław sold his lands in Greater Poland and settled in the Grand Duchy of Lithuania.|Na długo przed podróżą przez ocean rodzina już zmieniała miejsce zamieszkania. W 1598 roku Stanisław sprzedał ziemie w Wielkopolsce i osiadł w Wielkim Księstwie Litewskim.|Muito antes de atravessar um oceano, esta família já se mudava. Em 1598, Stanisław vendeu suas terras na Grande Polônia e se estabeleceu no Grão-Ducado da Lituânia.',
+'Hay un lazo que me gusta especialmente. Cuando Andrzej quedó huérfano, lo crió su abuela Elżbieta. Años después él estaría a cargo de fortificaciones en Livonia.|Here’s a bond I’m fond of. When Andrzej lost his parents, his grandmother Elżbieta raised him. He later took charge of fortifications in Livonia.|Ta więź jest mi szczególnie bliska. Gdy Andrzej został sierotą, wychowała go babcia Elżbieta. Później zarządzał fortyfikacjami w Inflantach.|Há um laço de que gosto muito. Quando Andrzej ficou órfão, foi a avó Elżbieta quem o criou. Anos depois, ele cuidaria de fortificações na Livônia.',
+'Andrzej y Małgorzata fueron los padres de Gotard-Fryderyk. Su hijo Jan y su nieto Jan se llamaban igual. Si te perdés entre los dos, buscá a sus parejas, Emerycjanna y Kazimiera.|Andrzej and Małgorzata were Gotard-Fryderyk’s parents. His son and grandson were both called Jan. You can tell them apart by their wives, Emerycjanna and Kazimiera.|Andrzej i Małgorzata byli rodzicami Gotarda Fryderyka. Jego syn i wnuk mieli na imię Jan. Rozpoznasz ich po imionach żon, Emerycjanny i Kazimiery.|Andrzej e Małgorzata foram os pais de Gotard-Fryderyk. Tanto o filho quanto o neto de Gotard-Fryderyk se chamavam Jan. Para distinguir os dois, procure os nomes das esposas, Emerycjanna e Kazimiera.',
+'¿Cuántas personas caben en un acta de casamiento? En la de Michał y Apolonia aparecen también los padres de los dos. Un solo papel nos deja seguir dos ramas hacia atrás.|How many people fit on a marriage record? Michał and Apolonia’s record also names both pairs of parents. One sheet of paper lets us trace two branches back.|Ile osób mieści się w jednym akcie małżeństwa? W akcie Michała i Apolonii wymieniono też rodziców obojga. Jedna kartka pozwala prześledzić dwie gałęzie rodu.|Quantas pessoas cabem numa certidão de casamento? Na de Michał e Apolonia aparecem também os pais dos dois. Uma só folha de papel nos permite seguir dois ramos até as gerações anteriores.',
+'Alina, hija de Michał y Apolonia, tuvo con Antoni Długoborski una hija llamada Helena. Seguí ese nombre, que nos acerca a la casa de Harbin.|Alina, daughter of Michał and Apolonia, and Antoni Długoborski had a daughter named Helena. Follow that name. It brings us closer to Harbin.|Alina, córka Michała i Apolonii, oraz Antoni Długoborski mieli córkę Helenę. Zapamiętaj to imię. Prowadzi nas do domu w Harbinie.|Alina, filha de Michał e Apolonia, teve com Antoni Długoborski uma filha chamada Helena. Guarde esse nome. Ele nos aproxima da casa de Harbin.',
+'Anna me contó un secreto de los nombres. Kazimiera Garłowska lleva el de Kazimiera Toczyłowska. Y Helena Długoborska dejó el suyo en su nieta, Helena Zielińska. ¿Ves cómo un nombre puede saltar una generación?|Anna told me a secret about names. Kazimiera Garłowska was named after Kazimiera Toczyłowska. And Helena Długoborska passed her name down to her granddaughter, Helena Zielińska. See how a name can skip a generation?|Anna zdradziła mi tajemnicę imion. Kazimiera Garłowska dostała imię po Kazimierze Toczyłowskiej. A po Helenie Długoborskiej imię odziedziczyła jej wnuczka, Helena Zielińska. Widzisz, jak imię potrafi przeskoczyć pokolenie?|Anna me contou um segredo sobre os nomes. Kazimiera Garłowska recebeu o nome de Kazimiera Toczyłowska. E Helena Długoborska deixou o seu para a neta, Helena Zielińska. Viu como um nome pode pular uma geração?',
+'En la foto de infancia hay tres hermanos, Helena, Janina y Władysław. Si mirás las paredes, aparecen los otros dos, Edward e Irka. Una foto cuenta apenas un instante de la familia.|The childhood photo shows Helena, Janina and Władysław. Look at the walls for the other two siblings, Edward and Irka. A photo captures just one moment in a family’s life.|Na zdjęciu z dzieciństwa widać Helenę, Janinę i Władysława. Na ścianach znajdziesz też Edwarda i Irkę. Zdjęcie zachowuje tylko jedną chwilę z życia rodziny.|Na foto de infância, vemos três irmãos, Helena, Janina e Władysław. Nas paredes você encontra os outros dois, Edward e Irka. Uma foto conta só um instante da vida da família.',
+'Helena trabajó en el consulado polaco de Harbin. Con Franciszek, soldado del Segundo Cuerpo Polaco, emigró a la Argentina. Allí también los vas a encontrar como Elena y Francisco.|Helena worked at the Polish consulate in Harbin. She and Franciszek, a soldier of the Polish II Corps, emigrated to Argentina. There you’ll also find them as Elena and Francisco.|Helena pracowała w polskim konsulacie w Harbinie. Razem z Franciszkiem, żołnierzem 2. Korpusu Polskiego, wyemigrowała do Argentyny. Tam spotkasz ich również jako Elenę i Francisca.|Helena trabalhou no consulado polonês de Harbin. Emigrou para a Argentina com Franciszek, soldado do Segundo Corpo Polonês. Por lá, você também vai encontrá-los como Elena e Francisco.',
+'Janina y Rita Irena, a quien llamaban Irka, tuvieron cada una una hija llamada Maria. La de Janina es Maria Grażyna. La de Irka es Maria Alina. Hasta los segundos nombres nos ayudan a leer la casa.|Janina and Rita Irena, known as Irka, each had a daughter named Maria. Janina’s daughter is Maria Grażyna. Irka’s is Maria Alina. Even middle names help us find our way.|Janina i Rita Irena, zwana Irką, miały córki o imieniu Maria. Córka Janiny to Maria Grażyna, a córka Irki to Maria Alina. Nawet drugie imiona pomagają nam odnaleźć drogę.|Janina e Rita Irena, a quem chamavam de Irka, tiveram cada uma uma filha chamada Maria. A de Janina é Maria Grażyna. A de Irka é Maria Alina. Até os segundos nomes nos ajudam a entender a casa.',
+'Seguí dos hilos hasta el Báltico. A Gdańsk llegó Edward y allí también viven Jarosław, hijo de su hermano Władysław, y los dos hijos de Jarosław. Una ciudad reúne dos ramas del árbol.|Follow two threads to the Baltic. Edward’s story takes us to Gdańsk. His brother Władysław’s son Jarosław lives there too, as do Jarosław’s two sons. Two branches meet in one city.|Pójdźmy za dwiema nićmi aż nad Bałtyk. Historia Edwarda prowadzi do Gdańska. Mieszka tam też Jarosław, syn jego brata Władysława, wraz ze swoimi dwoma synami. W jednym mieście spotykają się dwie gałęzie rodziny.|Siga dois fios até o Báltico. A história de Edward nos leva a Gdańsk. Lá também vivem Jarosław, filho de seu irmão Władysław, e os dois filhos de Jarosław. Uma cidade reúne dois ramos da árvore.',
+'Maria Alina escribió que su madre, Irka, volvía a mirar las fotos que enviaba Helena desde la Argentina. Pensá en ese viaje cada vez que abras una de ellas.|Maria Alina wrote that her mother, Irka, kept looking at the photos Helena sent from Argentina. Think of that journey each time you open one.|Maria Alina napisała, że jej mama, Irka, często wracała do zdjęć przysyłanych przez Helenę z Argentyny. Pomyśl o ich podróży, gdy otworzysz jedno z nich.|Maria Alina escreveu que sua mãe, Irka, voltava a olhar as fotos que Helena enviava da Argentina. Pense nessa viagem sempre que abrir uma delas.',
+'Pasaron sesenta años sin contacto con la rama argentina. La investigación de Anna Zysnarska volvió a reunir a familiares de varios países. Y ahora, al lado del árbol, podés dejarles unas palabras.|Sixty years passed without contact with the Argentine branch. Anna Zysnarska’s research brought relatives from several countries back together. Now you can leave them a few words by the tree.|Przez sześćdziesiąt lat nie było kontaktu z argentyńską gałęzią rodziny. Dzięki poszukiwaniom Anny Zysnarskiej krewni z kilku krajów odnaleźli się na nowo. Teraz możesz zostawić im kilka słów przy choince.|Foram sessenta anos sem contato com o ramo argentino. A pesquisa de Anna Zysnarska reuniu parentes de vários países. E agora você pode deixar um recado para eles ao lado da árvore.'
 ]
-let tale=-1
+let tale=-1,purrNext=false,purrTimer
 function catUI(){
  let cat=$('#guideCat')
- $('#recall').title=t('Llamar a Bursztyn|Call Bursztyn|Zawołaj Bursztyna|Chamar Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);cat.title=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
- cat.setAttribute('aria-label',cat.title)
- $('#hush').setAttribute('aria-label',t('Cerrar|Close|Zamknij|Fechar'))
- $('#followCat').textContent=t('Ver en la casa|Explore|Zobacz więcej|Ver na casa')+' ↗'
- $('#againCat').textContent=t('Siguiente|Next|Dalej|Próxima')+' →'
- if(tale>=0){
-  $('#catCount').textContent='Bursztyn　·　'+(tale+1)+' / '+tales.length
-  $('#catText').textContent=t(tales[tale][1])
- }
+ $('#recall').title=t('Llamar a Bursztyn|Call Bursztyn|Zawołaj Bursztyna|Chamar Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);const label=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
+ cat.setAttribute('aria-label',label)
+
+
+
+
+
+ if(tale>=0)$('#catText').textContent=t(tales[tale])
+
 }
 function tell(){
- stopTrip();keys.clear();tale=(tale+1)%tales.length
+ stopTrip();keys.clear()
+ clearTimeout(purrTimer);kitten.classList.remove('purring')
+ if(purrNext){
+  purrNext=false;hideCat();pet.rest=2;drawPet(false)
+  kitten.classList.add('purring')
+  purrTimer=setTimeout(()=>kitten.classList.remove('purring'),1650)
+  return
+ }
+ purrNext=true;tale=(tale+1)%tales.length
  $('#catNote').hidden=false;$('#guideCat').setAttribute('aria-expanded','true');catUI();drawPet(false);$('#catNote').scrollTop=0
 }
 function hideCat(){if(!$('#catNote').hidden){pet.rest=1;recall.hidden=pet.visible}$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
-function showTale(){hideCat();tales[tale][0]()}
+
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#catNote,#guideCat,header select'))hideCat()},true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#catNote').hidden){e.stopImmediatePropagation();hideCat();$('#guideCat').focus()}},true)
 
@@ -605,7 +705,7 @@ $('#boardbtn').textContent='✎ '+t(chalk)
 $('#treebtn').textContent='✦ '+t(treeTitle)
 $('#families').textContent='✧ '+t(btitle);$('.close').setAttribute('aria-label',t('Cerrar|Close|Zamknij|Fechar'))
 $('select').setAttribute('aria-label',t('Idioma|Language|Język|Idioma'))
-$('.music div').firstChild.nodeValue=roots()
+radioLocale()
 $('#list').setAttribute('aria-label',t(page===2?'Plano|Plan|Plan|Planta':'Familia|Family|Rodzina|Família'))
 $('#list').title=$('#list').getAttribute('aria-label')
 vault[8][3]=t('60 años|60 years|60 lat|60 anos');vault[8][2]=t('Argentina|Argentina|Argentyna|Argentina')
@@ -798,7 +898,7 @@ function glass(g,w,k,hit){
   ring(g,0,0,203,'#cbab6c',1.8)
   for(let a of [-1,1]){line(g,[[a*14,27],[a*142,27]],gold,1.5);ring(g,a*146,27,3,gold,1,gold)}
   word(g,'✦',0,-123,39,75,gold)
-  word(g,'Patreon',0,-37,73,324)
+  word(g,'Patreon',0,-37,73,324,'#33594e')
   word(g,'◇',0,27,20,27,gold)
   word(g,t(patrons),0,70,29,338,gold)
   word(g,'↗',0,128,38,65)
@@ -850,7 +950,7 @@ $('nav').innerHTML=rooms.map((s,i)=>'<span class="'+(i===page?'here':'')+'">'+t(
 function render(){
 document.documentElement.lang=['es','en','pl','pt-BR'][languageIndex];localUI()
 $('.brand').innerHTML='Zieliński · <i>'+t('Raíces|Roots|Korzenie|Raízes')+'</i>';document.title=$('.brand').textContent
-$('#demo').textContent=t('Fragmento|Excerpt|Fragment|Trecho')+' · 0:42';$('#info').textContent=t('Sobre el archivo|About the archive|O archiwum|Sobre o acervo')
+$('#info').textContent=t('Sobre el archivo|About the archive|O archiwum|Sobre o acervo')
 let labels=['Avanzar|Forward|Naprzód|Avançar','Girar a la izquierda|Turn left|Obróć w lewo|Virar à esquerda','Retroceder|Back|Wstecz|Recuar','Girar a la derecha|Turn right|Obróć w prawo|Virar à direita','Volver al inicio|Walk home|Wróć do wejścia|Voltar ao início','Plano de la casa|House plan|Plan domu|Planta da casa','Ayuda|Help|Pomoc|Ajuda']
 document.querySelectorAll('#controls button').forEach((b,i)=>{b.title=t(labels[i]);b.setAttribute('aria-label',b.title)})
 updateHeader()
@@ -1079,7 +1179,7 @@ function petFrame(now){
  if(!ready||document.hidden||pop.open||now-pet.last<32)return
  const dt=Math.min(.06,(now-pet.last)/1000);pet.last=now
  const talking=!speech.hidden
- const pause=talking||pet.down||pet.hover&&now-pet.hover<3500&&pet.visible&&!walkPath&&!keys.size||kitten.matches(':focus-visible')
+ const pause=talking||kitten.classList.contains("purring")||pet.down||pet.hover&&now-pet.hover<3500&&pet.visible&&!walkPath&&!keys.size||kitten.matches(':focus-visible')
  if(!pause&&!calm.matches){
   if(pet.room!==page&&!pet.called){
    pet.rest=0

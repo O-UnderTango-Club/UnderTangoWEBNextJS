@@ -4,7 +4,7 @@
 .ut-aula [hidden],.ut-aula :is([role=status],#resume):empty{display:none}
 .ut-aula .ut-block{margin-top:24px;padding:clamp(16px,4vw,32px);background:#162927;border:1px solid var(--rule);border-radius:20px;min-width:0}
 .ut-aula :is(h1,h2){color:var(--paper);font:400 clamp(29px,5vw,44px)/1.08 Georgia,serif;letter-spacing:-.02em;margin:16px 0;scroll-margin-top:92px}
-.ut-aula h1{font-size:clamp(32px,7.8vw,76px);line-height:1.01;margin:18px 0 28px;letter-spacing:-.04em}
+.ut-aula h1{font-size:clamp(31px,8vw,76px);line-height:1.01;margin:18px 0 28px;letter-spacing:-.04em}
 .ut-aula small,.ut-aula em,.ut-aula strong,.ut-aula summary,.ut-aula .ut-ok{color:var(--lime)}
 .ut-aula small{font:600 12px/1.5 system-ui;letter-spacing:.07em}
 .ut-aula p{margin:12px 0 17px;color:#eff4e7;font:inherit}

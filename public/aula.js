@@ -77,7 +77,7 @@ function week(box,k,thanks=false){
  <p><b>${n} de 7 prácticas completadas</b></p><progress max="7" value="${n}"></progress>
  <div class="ut-days"></div>${info}
  <p class="ut-muted">Guardamos los días que marcás, sin guardar tus obras ni tus ensayos. ${state.logged?'Tu avance está vinculado a tu cuenta.':'El acceso queda en este navegador mientras conserves sus cookies. Para usar otro dispositivo, vinculá tu avance con Google desde la carrera.'}</p>
- <a class="ut-text" href="${href(k)}">Ir a mi módulo y a mi cuenta →</a>
+ ${document.getElementById('campus')?'<a class="ut-text" href="#account">Mi cuenta ↑</a>':'<a class="ut-text" href="'+href(k)+'">Ir a mi módulo y a mi cuenta →</a>'}
  <a class="ut-text" href="/carrera.html">Explorar la carrera completa →</a>${link}</div>`;
  const form=el(box,'form');
  if(form)form.onsubmit=e=>{e.preventDefault();const b=el(form,'button');act(b,async()=>{
@@ -107,10 +107,10 @@ function week(box,k,thanks=false){
 function review(box,k){
  box.classList.add('ut-aula');
  if(remembered(k)){week(box,k);return}
- box.innerHTML=`<div class="ut-block"><small>Ø　/　UNA COMUNIDAD EN CONSTRUCCIÓN</small>
+ box.innerHTML=`<div class="ut-block"><small>Ø 360　 /　${title(k).toUpperCase()}</small>
  <h2>¿Qué te pasó con el ejercicio?</h2>
- <p>Este espacio es nuevo y lo estamos armando con quienes se animan a probarlo. Si algo te sorprendió, te divirtió o te dejó a mitad de camino, queremos saberlo.</p>
- <p><strong>Si nos dejás una devolución, te regalamos el módulo entero de ${title(k)} con seguimiento de 7 días.</strong></p>
+ <p>Este espacio es nuevo y lo estamos armando con vos. Si algo te sorprendió, te divirtió o te dejó a mitad de camino, contanos. Con lo que nos digas vamos a mejorar la próxima práctica.</p>
+ <p><strong>Si nos dejás una devolución, te regalamos el módulo entero con seguimiento de 7 días.</strong></p>
  <form><label>Contanos con tus palabras<textarea required rows="4" name="review" placeholder="Me pasó que…" maxlength="1200"></textarea></label>
  <input type="hidden" name="website" value="">
  <p class="ut-muted">La lee el equipo de UnderTango en privado. No hace falta que sea positiva. Podés participar sin dejar tu nombre ni tu correo.</p>
@@ -162,7 +162,7 @@ function header(){
 function catalog(){
  content.innerHTML=`<div class="ut-hero"><small>Ø 360　 /　 FORMACIÓN ABIERTA</small><h1>Acompañamiento de carreras <em>artísticas</em></h1>
  <p>Una misma obra se mira desde tres lugares. El artista imagina qué quiere decir. Quien produce encuentra cómo llevarlo a escena. Quien gestiona organiza el trabajo para que suceda y pueda sostenerse.</p></div>
- <h2>¿Por dónde querés empezar?</h2><p>Elegí un recorrido. Podés cambiar de rol y combinar los 19 módulos. El avance de cada uno se guarda una sola vez.</p>
+ <h2>¿Por dónde querés empezar?</h2><p>Elegí un recorrido. Podés cambiar de rol y combinar los ${Object.keys(modules).length} módulos. El avance de cada uno se guarda una sola vez.</p>
  <div id="paths"></div><div id="cards"></div>`;
  const select=id=>{
   const route=routes[id];

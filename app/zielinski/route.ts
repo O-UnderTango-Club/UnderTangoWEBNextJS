@@ -161,8 +161,55 @@ header nav{display:flex;align-items:center;gap:0;justify-content:center;letter-s
 #entries em{color:#a6e0c6;font-size:18px}#entries small{margin-top:7px}
 @media(max-width:510px){#doorlinks button{font-size:13px;padding:9px 7px}#doorlinks{max-width:99vw}#pop:has(.chalk){padding:36px 16px 14px}}
 @media(max-width:365px){#doorlinks button{font-size:12px;padding:8px 5px}}
+
+#guideCat{position:absolute;bottom:66px;right:2.15vw;z-index:4;padding:0;width:91px;height:95px;filter:drop-shadow(0px 3px 4px #0009);touch-action:manipulation}
+#guideCat svg{display:block;width:100%;height:100%;overflow:visible}
+#guideCat:focus-visible,#catNote button:focus-visible{outline:2px solid #fbe4b0;outline-offset:2px;border-radius:12px}
+#guideCat:hover{filter:drop-shadow(0 0 7px #f6c474a8)}
+#catNote{position:absolute;z-index:4;right:calc(2.15vw + 98px);bottom:87px;width:min(372px,65vw);background:#0b2829fa;border:1px solid #cea86a;border-radius:19px 19px 3px 19px;padding:16px 20px;text-align:left;box-shadow:0 8px 25px #0006;color:#ffefcb;max-height:calc(100% - 153px);overflow:auto;overscroll-behavior:contain}
+#catNote p{font:18px/1.39 Georgia;margin:8px 0 11px}
+#catNote small{font:12px/1.5 system-ui;color:#e7bf80;letter-spacing:.07em}
+#catNote button{color:#b5e2d5;font:16px Georgia;padding:5px 0;border-bottom:1px solid #81b5ab77}
+#catNote #hush{position:absolute;right:5px;top:3px;border:none;font:24px Georgia;width:38px;height:38px}
+#catNote #againCat{float:right;color:#ffdfa4}
+#guideCat .eyes{transform-origin:51px 43px}
+#guideCat .tail{transform-origin:77px 83px}
+@media(prefers-reduced-motion:no-preference){
+#guideCat .tail{animation:flick 3s ease-in-out alternate infinite}
+#guideCat .eyes{animation:wink 5s infinite}
+#guideCat:active svg{transform:translateY(-4px)}
+@keyframes flick{from{transform:rotate(-7deg)}to{transform:rotate(8deg)}}
+@keyframes wink{0%,58%,63%,100%{transform:scaleY(1)}60%{transform:scaleY(.09)}}
+}
+@media(max-width:760px){#guideCat{width:71px;height:72px;bottom:55px;right:15px}#catNote{left:10px;right:10px;width:auto;bottom:135px;max-height:calc(100% - 188px);padding:13px 16px}#catNote p{font-size:16px}#view:has(#catNote:not([hidden])) #sign{visibility:hidden}}
+@media(max-height:500px){#guideCat{bottom:47px;width:62px;height:63px}#catNote{left:auto;right:85px;bottom:51px;max-height:calc(100% - 98px);padding:10px 12px}#catNote p{font-size:15px}}
 </style><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option></select></header>
-<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><div id="veil"></div></div><footer><button class="music" onclick="playMusic()"><span class="disc">▶</span><div>Raíces familiares<small id="demo"></small><div class="bar"><div id="pos"></div></div></div></button><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
+<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
+<svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs><linearGradient id="marmalade" x1=".1" x2=".7" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".55" stop-color="#ed9a46"/><stop offset="1" stop-color="#bf5926"/></linearGradient></defs>
+<ellipse cx="57" cy="103" rx="46" ry="6" fill="#030d0c" opacity=".46"/>
+<g stroke="#4b2920" stroke-linejoin="round" stroke-width="2.3" stroke-linecap="round">
+<g class="tail" fill="none"><path d="M71 91 Q100 98 97 70 T103 52" stroke-width="15"/><path d="M71 91 Q100 98 97 70 T103 52" stroke="#ec9240" stroke-width="10.5"/><path d="M94 79l6 -1M93 70l7 -1" stroke-width="4" stroke="#a34a27"/><path d="M98 56 Q99 51 103 52" stroke="#ffeacd" stroke-width="11"/></g>
+<path fill="url(#marmalade)" d="M32 54 Q13 73 21 93 Q25 103 51 100 Q95 104 81 78 L67 56Z"/>
+<path fill="#fff0cf" stroke="none" d="M34 61Q52 52 65 63L59 92H42Z"/>
+<path d="M17 87L49 90L84 85L88 99L52 105L15 100Z" fill="#7a2730"/>
+<path d="M13 83Q35 77 50 89Q64 75 89 80L84 96Q61 94 51 101Q30 94 17 96Z" fill="#ffefc8"/>
+<path d="M51 90L51 98M61 89L76 86M25 87L41 90" stroke="#b5864c"/>
+<path fill="#ffedc9" d="M25 85Q22 77 32 77Q41 77 39 86Q33 90 25 85M61 85Q59 75 69 75Q78 76 75 84Q69 88 61 85"/>
+<path d="M30 63Q49 74 69 62" stroke="#297769" stroke-width="6"/><circle cx="50" cy="71" r="5" fill="#ffcf55"/>
+<path fill="url(#marmalade)" d="M17 32L15 7Q18 2 37 19Q51 14 64 19Q81 2 84 6L82 34C102 79 0 79 17 32Z"/>
+<path fill="#c76c5c" stroke="none" d="M21 27L20 14L32 22ZM70 23L80 13L78 28Z"/>
+<path d="M42 19L45 27M51 18V29M59 20L57 26M17 43L24 46M82 42L76 44" stroke="#ac5027" stroke-width="3.5"/>
+<path fill="#fff0d6" stroke="none" d="M25 55Q29 47 42 50L50 41L57 50Q75 46 75 56Q52 75 25 55"/>
+<g class="eyes" fill="#1b473a">
+<ellipse cx="35" cy="42" rx="7" ry="8.5"/><ellipse cx="65" cy="42" rx="7" ry="8.5"/>
+<path d="M36 39V45M64 39V45" stroke-width="5" stroke="#11221c"/><g fill="white" stroke="none"><circle cx="33" cy="39" r="2.6"/><circle cx="63" cy="39" r="2.6"/></g></g>
+<path d="M46 50Q50 48 54 50L50 54Z" fill="#da7467" stroke-width="1.6"/>
+<path d="M44 55Q47 59 50 54Q54 59 57 55" fill="none" stroke-width="1.8"/>
+<path d="M28 51L6 48M29 55L8 59M72 51L94 47M72 55L92 59" stroke="#fff1ce" stroke-width="1.6"/>
+</g><g id="catCue"><path d="M78 14Q78 3 94 3T110 15Q110 27 93 27L83 33L85 25Q78 23 78 14" fill="#ffefce" stroke="#71452c" stroke-width="1.6"/><path d="M88 15h.2M94 15h.2M100 15h.2" stroke="#543426" stroke-width="3.5" stroke-linecap="round"/></g>
+</svg></button>
+<aside id="catNote" hidden><button id="hush" onclick="hideCat()">×</button><div aria-live="polite" aria-atomic="true"><small id="catCount"></small><p id="catText"></p></div><button id="followCat" onclick="showTale()"></button><button id="againCat" onclick="tell()"></button></aside><div id="veil"></div></div><footer><button class="music" onclick="playMusic()"><span class="disc">▶</span><div>Raíces familiares<small id="demo"></small><div class="bar"><div id="pos"></div></div></div></button><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
 <dialog id="pop"><button class="close" onclick="pop.close()" aria-label="Cerrar / Close / Zamknij">×</button><article></article></dialog>
 <audio id="audio" preload="none" src="/zielinski-media/korzenie.mp3"></audio>
 <script>
@@ -191,8 +238,11 @@ const btitle='Las cinco ramas|Five branches|Pięć gałęzi',greeting='Esta Navi
 function chooser(){return names.map((n,i)=>'<button class="pathlink" style="border-color:'+paths[i]+'" onclick="kin('+i+')">'+n+'　›</button>').join('')}
 function kin(i){let [couple,kids,storyText]=family[i]
 leaf('<button onclick="catalog()">← '+t(btitle)+'</button><h2>'+couple+'</h2><p>'+t(storyText)+'</p><div class="kin" style="--twig:'+paths[i]+'"><small>'+t('Hijos y sus familias|Children and their families|Dzieci i ich rodziny')+'</small>'+kids.map(([n,ch])=>'<section><strong>'+n+'</strong>'+ch.map(z=>'<div>'+z+'</div>').join('')+'</section>').join('')+'</div><button class="gold" onclick="whereKin('+i+')">'+t('Ver en la casa|Find in the house|Zobacz w domu')+'</button>')}
-function catalog(){leaf('<small>Zieliński · Cieslik</small><h2>'+t(btitle)+'</h2><p>'+t(greeting)+'</p><i>Jan Władysław Zieliński × Kazimiera Garłowska</i>'+chooser()+'<button class="gold" onclick="moveTo(0,-535,pi,.085)">'+t('Ver las cinco paredes|See all five walls|Zobacz pięć ścian')+'</button><p class="note">'+t('Las estrellas del techo son para los más chicos y para quienes aún faltan en el registro. Selección familiar basada en Geni y el archivo de Anna Zysnarska.|The stars overhead are for the children and those still missing from the records. A selection from Geni and Anna Zysnarska’s archive.|Gwiazdy nad nami są dla najmłodszych i tych, których jeszcze brakuje w zapiskach. Wybór z Geni i archiwum Anny Zysnarskiej.')+'</p><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button>')}
-function whereKin(i){let a=pi+(i-2)*.423;moveTo(333*Math.sin(a),-333*Math.cos(a),a,.14)}
+function catalog(){leaf('<small>Zieliński · Cieslik</small><h2>'+t(btitle)+'</h2><p>'+t(greeting)+'</p><i>Jan Władysław Zieliński × Kazimiera Garłowska</i>'+chooser()+'<button class="gold" onclick="moveTo(0,cam.clientWidth<650?-135:350,pi,.085)">'+t('Ver las cinco paredes|See all five walls|Zobacz pięć ścian')+'</button><p class="note">'+t('Las estrellas del techo son para los más chicos y para quienes aún faltan en el registro. Selección familiar basada en Geni y el archivo de Anna Zysnarska.|The stars overhead are for the children and those still missing from the records. A selection from Geni and Anna Zysnarska’s archive.|Gwiazdy nad nami są dla najmłodszych i tych, których jeszcze brakuje w zapiskach. Wybór z Geni i archiwum Anny Zysnarskiej.')+'</p><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button>')}
+// A continuous five-sided apse, tangent to both galleries.
+const arcStep=.36,arcOrigin=805,arcRadius=900*Math.cos(arcStep/2)/Math.sin(arcStep*2.5)
+const sideEnd=arcOrigin+900/Math.tan(arcStep*2.5)
+function whereKin(i){let a=pi+(i-2)*arcStep,d=arcRadius-586;moveTo(d*Math.sin(a),arcOrigin-d*Math.cos(a),a,.14)}
 
 // Christmas pine. Each round ornament represents one person in the five branches.
 function pine(g,w,h,hit){
@@ -230,7 +280,7 @@ g.restore();if(hit)hit(0,0,w,h,()=>christmas())
 
 const chalk='Pizarra|Message board|Tablica'
 function easel(){
- plane([706,-88,-507],183,244,pi*.38,(g,w,h,hit)=>{
+ plane([895,-45,-243],216,322,pi/2,(g,w,h,hit)=>{
  g.scale(w/212,h/284);for(let i of [-1,1])line(g,[[106+i*45,13],[106+i*84,282]],'#a67345',11)
  rect(g,1,23,210,195,fade(g,0,0,210,212,'#67411e','#dfb66d','#805028'))
  rect(g,10,32,192,177,fade(g,0,32,192,180,'#0a2625','#1c4035','#10201a'))
@@ -294,7 +344,7 @@ function board(){
  more.onclick=()=>sync('read',null,lastDate)
  sync()
 }
-function treeCorner(){easel();plane([769,49,-719],339,518,pi/4,pine,0,1.7,true)}
+function treeCorner(){easel();plane([895,53,-632],369,520,pi/2,pine,0,1.7,true)}
 
 const treeTitle='Tu regalo|Your gift|Twój prezent'
 const notesA=[
@@ -342,8 +392,8 @@ pop.addEventListener('close',()=>{if(!pop.open&&$('.xmas'))$('article').replaceC
 
 function siblingsWall(){
 for(let j=0;j<5;j++){
-let a=pi+(j-2)*.423,r=900,ww=2*r*Math.tan(.423/2)+.5
-plane([r*Math.sin(a),130,-r*Math.cos(a)],ww,680,a,(g,w,h,hit)=>{
+let a=pi+(j-2)*arcStep,r=arcRadius,ww=2*r*Math.tan(arcStep/2)+.5
+plane([r*Math.sin(a),130,arcOrigin-r*Math.cos(a)],ww,680,a,(g,w,h,hit)=>{
 wallBase(g,w,h,0);let c=paths[j],m=w/2
 ring(g,m,315,141,c,3,'#0e2528');ring(g,m,315,132,c,1)
 glow(g,m,286,115,c+'55')
@@ -372,9 +422,10 @@ g.restore()}
 function chart(g,w,h,q,hit){
 word(g,t(mapNames[q]),w/2,142,37,w-126);g.save();g.translate(53,190);mapDraw(g,w-106,324,q);g.restore()
 word(g,t(q?'Orígenes y viajes|Origins and journeys|Początki i podróże':'Lazos de hoy|Connections today|Dzisiejsze więzi'),w/2,551,25,w-119,gold)
+geo[q].forEach(([a,b,n,dx,dy],j)=>{let x=53+(202+a*2.39+dx)*(w-106)/600,y=190+(225-b*2.36+dy)*324/420;hit(x-17,y-17,34,34,()=>atlas(q,j),17)})
 hit(0,80,w,507,()=>atlas(q))}
-function atlas(q){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · 1930–2019','Helena × Franciszek']:['Cieslik · Tellos · Pipu','Luis','Pablo','Tito','Anna','','Zieliński · Tarankiewicz · Zysnarska','']
-leaf('<h2>'+t(mapNames[q])+'</h2><canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.':'Países vinculados a la familia y a la investigación. Los puntos no representan domicilios.|Countries connected to the family and its research. Points do not indicate home addresses.|Kraje związane z rodziną i badaniami. Punkty nie oznaczają adresów.')+'</p>'+geo[q].map((p,i)=>'<div class="mapline"><b>'+(i+1)+' · '+t(p[2])+'</b>　'+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
+function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · 1930–2019','Helena × Franciszek']:['Cieslik · Tellos · Pipu','Luis','Pablo','Tito','Anna','','Zieliński · Tarankiewicz · Zysnarska','']
+leaf('<h2>'+t(mapNames[q])+'</h2>'+(spot>=0?'<p style="color:#ffda86">'+(spot+1)+' · '+t(geo[q][spot][2])+'　'+notes[spot]+'</p>':'')+'<canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.':'Países vinculados a la familia y a la investigación. Los puntos no representan domicilios.|Countries connected to the family and its research. Points do not indicate home addresses.|Kraje związane z rodziną i badaniami. Punkty nie oznaczają adresów.')+'</p>'+geo[q].map((p,i)=>'<div class="mapline"><b>'+(i+1)+' · '+t(p[2])+'</b>　'+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
 mapDraw($('#atlas').getContext('2d'),1200,840,q)}
 
 const data=[
@@ -400,7 +451,7 @@ function story(i){current=(i+8)%8;let [,img,title,desc,song]=data[current];show(
 let animating=false
 function beginMotion(){if(!animating){animating=true;last=performance.now();requestAnimationFrame(tick)}}
 const mapping={arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right',w:'w',a:'a',s:'s',d:'d'}
-window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
+window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(e.key==='Enter'&&page===2&&pitch>1.28&&Math.abs(x)<5&&Math.abs(z-C-122)<5&&e.target===document.body){window.open(membershipURL,'_blank','noopener,noreferrer');return}let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
 window.onkeyup=e=>keys.delete(mapping[e.key.toLowerCase()])
 onblur=()=>{keys.clear();drag=null}
 document.querySelectorAll('[data-key]').forEach(b=>{b.onclick=e=>{if(!e.detail){keys.add(b.dataset.key);beginMotion();setTimeout(()=>keys.delete(b.dataset.key),180)}};b.onpointerdown=e=>{stopTrip();e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);beginMotion();b.classList.add('hit')};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{keys.delete(b.dataset.key);b.classList.remove('hit')}})
@@ -462,10 +513,51 @@ function plan(){
 leaf(\`<small>\${roots()}　·　1241 — XXI</small><h2>\${t('La casa de los nombres|The house of names|Dom imion')}</h2>
 <button class="gold" onclick="visit(6)">1241　→</button> <button onclick="houses()">\${t('11 casas|11 houses|11 rodów')}</button> <button onclick="folio(1)">\${t('Archivo de Anna|Anna’s archive|Archiwum Anny')}</button>
 <p>\${t('Los números marcan el orden de visita. En el suelo, la curva violeta une dos ramas Ostoja. Los puntos indican una referencia de archivo. Las fechas y los parentescos provienen del archivo familiar, sin verificación independiente.|Numbers give the visiting order. A violet curve joins the two Ostoja branches. Dashes mark the archival reference. Dates and kinship come from the family account and have not been independently verified.|Numery wyznaczają kolejność zwiedzania. Fioletowy łuk łączy dwie gałęzie herbu Ostoja. Przerywana linia prowadzi do dokumentów. Daty i pokrewieństwa pochodzą z rodzinnej relacji bez niezależnej weryfikacji.')}</p>
-\${compass()}<div class="lineage"><div>\${order.slice(0,6).map(jump).join('')}</div><div>\${order.slice(6,8).map(jump).join('')}</div></div>╲　　　╱\${jump(0)}⋮\${[7,8,9].map(jump).join('')}<button onclick="go(1)">Harbin →</button><button onclick="go(0)">Zieliński →</button>\`)
+\${compass()}<div class="lineage"><div>\${order.slice(0,6).map(jump).join('')}</div><div>\${order.slice(6,8).map(jump).join('')}</div></div>╲　　　╱\${jump(0)}⋮\${[7,8,9].map(jump).join('')}<button onclick="go(1)">Harbin →</button><button onclick="go(0)">Zieliński →</button>\${ceilingLink()}\`)
 }
 function roots(){return t('Raíces familiares|Family roots|Rodzinne korzenie')}
+
+const tales=[
+[()=>catalog(),'Me llamo Bursztyn. Seguí con la mirada los cinco hilos del piso. Cada uno nace en un hermano y los cinco nos llevan a la misma pareja en Harbin, Jan y Kazimiera.|I’m Bursztyn. Follow the five threads on the floor. Each starts with one sibling, and all five lead to the same couple in Harbin, Jan and Kazimiera.|Mam na imię Bursztyn. Popatrz na pięć nici na podłodze. Każda zaczyna się przy jednym z rodzeństwa. Wszystkie prowadzą do Jana i Kazimiery w Harbinie.'],
+[()=>atlas(1),'¿Cómo llegó una familia polaca a tener recuerdos de China y de la Argentina? En el mapa del pasado buscá el 4. Es Harbin, donde se cruzan las cinco historias.|How did a Polish family come to have memories of China and Argentina? Look for number 4 on the historical map. That’s Harbin, where the five stories meet.|Skąd w polskiej rodzinie wspomnienia z Chin i Argentyny? Odszukaj na dawnej mapie numer 4. To Harbin, gdzie splata się pięć historii.'],
+[()=>readArch(6),'Antes de volver a Harbin, viajemos a Bnin. En 1493, el archivo de Anna sitúa allí a Piotr, señor de Bnin y Śmigiel. Fijate cómo los nombres de los lugares se vuelven apellidos.|Before we return to Harbin, let’s visit Bnin. Anna’s archive places Piotr, lord of Bnin and Śmigiel, there in 1493. Notice how place names become family names.|Zanim wrócimy do Harbinu, zajrzyjmy do Bnina. W roku 1493 w zapiskach Anny pojawia się Piotr, pan Bnina i Śmigla. Zobacz, jak z nazw miejscowości powstają nazwiska.'],
+[()=>readArch(5),'Mucho antes de cruzar un océano, esta familia ya se mudaba. En 1598 Stanisław vendió sus tierras en la Gran Polonia y se instaló en el Gran Ducado de Lituania.|Long before anyone crossed an ocean, this family was on the move. In 1598 Stanisław sold his lands in Greater Poland and settled in the Grand Duchy of Lithuania.|Na długo przed podróżą przez ocean rodzina już zmieniała miejsce zamieszkania. W 1598 roku Stanisław sprzedał ziemie w Wielkopolsce i osiadł w Wielkim Księstwie Litewskim.'],
+[()=>readArch(4),'Hay un lazo que me gusta especialmente. Cuando Andrzej quedó huérfano, lo crió su abuela Elżbieta. Años después él estaría a cargo de fortificaciones en Livonia.|Here’s a bond I’m fond of. When Andrzej lost his parents, his grandmother Elżbieta raised him. He later took charge of fortifications in Livonia.|Ta więź jest mi szczególnie bliska. Gdy Andrzej został sierotą, wychowała go babcia Elżbieta. Później zarządzał fortyfikacjami w Inflantach.'],
+[()=>readArch(3),'Andrzej y Małgorzata fueron los padres de Gotard-Fryderyk. Su hijo Jan y su nieto Jan se llamaban igual. Si te perdés entre los dos, buscá a sus parejas, Emerycjanna y Kazimiera.|Andrzej and Małgorzata were Gotard-Fryderyk’s parents. His son and grandson were both called Jan. You can tell them apart by their wives, Emerycjanna and Kazimiera.|Andrzej i Małgorzata byli rodzicami Gotarda Fryderyka. Jego syn i wnuk mieli na imię Jan. Rozpoznasz ich po imionach żon, Emerycjanny i Kazimiery.'],
+[()=>readArch(0),'¿Cuántas personas caben en un acta de casamiento? En la de Michał y Apolonia aparecen también los padres de los dos. Un solo papel nos deja seguir dos ramas hacia atrás.|How many people fit on a marriage record? Michał and Apolonia’s record also names both pairs of parents. One sheet of paper lets us trace two branches back.|Ile osób mieści się w jednym akcie małżeństwa? W akcie Michała i Apolonii wymieniono też rodziców obojga. Jedna kartka pozwala prześledzić dwie gałęzie rodu.'],
+[()=>readArch(7),'Alina, hija de Michał y Apolonia, tuvo con Antoni Długoborski una hija llamada Helena. Seguí ese nombre, que nos acerca a la casa de Harbin.|Alina, daughter of Michał and Apolonia, and Antoni Długoborski had a daughter named Helena. Follow that name. It brings us closer to Harbin.|Alina, córka Michała i Apolonii, oraz Antoni Długoborski mieli córkę Helenę. Zapamiętaj to imię. Prowadzi nas do domu w Harbinie.'],
+[()=>story(0),'Encontré dos Helenas entre las fotos. Helena Długoborska fue madre de Kazimiera. Años después Kazimiera llamó Helena a su hija mayor. Abuela y nieta comparten nombre.|I found two Helenas among the photographs. Helena Długoborska was Kazimiera’s mother. Years later Kazimiera named her eldest daughter Helena. Grandmother and granddaughter share a name.|Wśród zdjęć znalazłem dwie Heleny. Helena Długoborska była matką Kazimiery. Po latach Kazimiera dała najstarszej córce na imię Helena. Babcia i wnuczka nosiły to samo imię.'],
+[()=>story(3),'En la foto de infancia hay tres hermanos, Helena, Janina y Władysław. Si mirás las paredes, aparecen los otros dos, Edward e Irka. Una foto cuenta apenas un instante de la familia.|The childhood photo shows Helena, Janina and Władysław. Look at the walls for the other two siblings, Edward and Irka. A photo captures just one moment in a family’s life.|Na zdjęciu z dzieciństwa widać Helenę, Janinę i Władysława. Na ścianach znajdziesz też Edwarda i Irkę. Zdjęcie zachowuje tylko jedną chwilę z życia rodziny.'],
+[()=>story(2),'Helena trabajó en el consulado polaco de Harbin. Con Franciszek, soldado del Segundo Cuerpo Polaco, emigró a la Argentina. Allí también los vas a encontrar como Elena y Francisco.|Helena worked at the Polish consulate in Harbin. She and Franciszek, a soldier of the Polish II Corps, emigrated to Argentina. There you’ll also find them as Elena and Francisco.|Helena pracowała w polskim konsulacie w Harbinie. Razem z Franciszkiem, żołnierzem 2. Korpusu Polskiego, wyemigrowała do Argentyny. Tam spotkasz ich również jako Elenę i Francisca.'],
+[()=>kin(1),'Janina y Rita Irena, a quien llamaban Irka, tuvieron cada una una hija llamada Maria. La de Janina es Maria Grażyna. La de Irka es Maria Alina. Hasta los segundos nombres nos ayudan a leer la casa.|Janina and Rita Irena, known as Irka, each had a daughter named Maria. Janina’s daughter is Maria Grażyna. Irka’s is Maria Alina. Even middle names help us find our way.|Janina i Rita Irena, zwana Irką, miały córki o imieniu Maria. Córka Janiny to Maria Grażyna, a córka Irki to Maria Alina. Nawet drugie imiona pomagają nam odnaleźć drogę.'],
+[()=>kin(2),'La rama de Władysław llega a Bydgoszcz. La de Edward nos lleva a Gdańsk, junto al Báltico. En el mapa del presente ambas caben en un solo punto, Polonia.|Władysław’s branch takes us to Bydgoszcz. Edward’s leads to Gdańsk on the Baltic. On the present map both fit into one dot, Poland.|Gałąź Władysława prowadzi do Bydgoszczy, a Edwarda do Gdańska nad Bałtykiem. Na dzisiejszej mapie obie mieszczą się w jednym punkcie oznaczającym Polskę.'],
+[()=>story(5),'Maria Alina escribió que su madre, Irka, volvía a mirar las fotos que enviaba Helena desde la Argentina. Pensá en ese viaje cada vez que abras una de ellas.|Maria Alina wrote that her mother, Irka, kept looking at the photos Helena sent from Argentina. Think of that journey each time you open one.|Maria Alina napisała, że jej mama, Irka, często wracała do zdjęć przysyłanych przez Helenę z Argentyny. Pomyśl o ich podróży, gdy otworzysz jedno z nich.'],
+[()=>readArch(8),'Pasaron sesenta años sin contacto con la rama argentina. La investigación de Anna Zysnarska volvió a reunir a familiares de varios países. Y ahora, al lado del árbol, podés dejarles unas palabras.|Sixty years passed without contact with the Argentine branch. Anna Zysnarska’s research brought relatives from several countries back together. Now you can leave them a few words by the tree.|Przez sześćdziesiąt lat nie było kontaktu z argentyńską gałęzią rodziny. Dzięki poszukiwaniom Anny Zysnarskiej krewni z kilku krajów odnaleźli się na nowo. Teraz możesz zostawić im kilka słów przy choince.']
+]
+let tale=-1
+function catUI(){
+ let cat=$('#guideCat')
+ cat.title=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny')
+ cat.setAttribute('aria-label',cat.title)
+ $('#hush').setAttribute('aria-label',t('Cerrar|Close|Zamknij'))
+ $('#followCat').textContent=t('Ver en la casa|Explore|Zobacz więcej')+' ↗'
+ $('#againCat').textContent=t('Siguiente|Next|Dalej')+' →'
+ if(tale>=0){
+  $('#catCount').textContent='Bursztyn　·　'+(tale+1)+' / '+tales.length
+  $('#catText').textContent=t(tales[tale][1])
+ }
+}
+function tell(){
+ stopTrip();keys.clear();tale=(tale+1)%tales.length
+ $('#catNote').hidden=false;$('#guideCat').setAttribute('aria-expanded','true');catUI();$('#catNote').scrollTop=0
+}
+function hideCat(){$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
+function showTale(){hideCat();tales[tale][0]()}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#catNote,#guideCat,header select'))hideCat()},true)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#catNote').hidden){e.stopImmediatePropagation();hideCat();$('#guideCat').focus()}},true)
+
 function localUI(){
+catUI()
 $('#boardbtn').textContent='✎ '+t(chalk)
 $('#treebtn').textContent='✦ '+t(treeTitle)
 $('#families').textContent='✧ '+t(btitle);$('.close').setAttribute('aria-label',t('Cerrar|Close|Zamknij'))
@@ -495,8 +587,9 @@ function plane(pos,w,h,a,draw,flat=0,res=1,cut=false){
 let u=[Math.cos(a),0,Math.sin(a)],v=flat?[0,0,flat]:[0,-1,0],n=flat?[0,flat,0]:[-Math.sin(a),0,Math.cos(a)]
 let c=document.createElement('canvas');c.width=Math.round(w*res);c.height=Math.round(h*res)
 let g=c.getContext('2d',{alpha:cut});g.scale(c.width/w,c.height/h);let hits=[]
-draw(g,w,h,(x,y,W,H,f)=>hits.push({x,y,W,H,f}))
-let p={pos,w,h,u,v,n,hits};planes.push(p)
+draw(g,w,h,(x,y,W,H,f,r)=>hits.push({x,y,W,H,f,r}))
+let alpha=cut?g.getImageData(0,0,c.width,c.height).data:null
+let p={pos,w,h,u,v,n,hits,alpha,pw:c.width,ph:c.height};planes.push(p)
 if(gl){
 let arr=[];for(let [s,t] of [[0,0],[1,0],[0,1],[1,1]])arr.push(...plus(plus(pos,u,(s-.5)*w),v,(t-.5)*h),s,t)
 p.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,p.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW)
@@ -525,7 +618,7 @@ world.style.transform='translateZ('+focal+'px) rotateX('+pitch+'rad) rotateY('+y
 }
 let q=z<-2700?2:z<-900?1:0
 if(q!==page){page=q;updateHeader()}
-let info=walkPath?t('Caminando · tocá para parar|Walking · tap to stop|Spacer · dotknij, aby zatrzymać'):Math.abs(z+900)<260||Math.abs(z+2700)<260?(Math.cos(yaw)>0?t('Hacia las raíces|Towards the roots|Ku korzeniom'):t('Hacia el presente|Towards today|Ku teraźniejszości')):page===2?t('Tocá un arco para leer|Tap an arch to read|Dotknij arkady, aby czytać'):t('Mantené ↑ para caminar · Arrastrá para mirar|Hold ↑ to walk · Drag to look|Przytrzymaj ↑, by iść · Przeciągnij, by patrzeć')
+let info=page===2&&pitch>1&&!walkPath?t('Tocá el vitral para ver las membresías|Tap the skylight for membership options|Dotknij witrażu, aby poznać opcje członkostwa'):walkPath?t('Caminando · tocá para parar|Walking · tap to stop|Spacer · dotknij, aby zatrzymać'):Math.abs(z+900)<260||Math.abs(z+2700)<260?(Math.cos(yaw)>0?t('Hacia las raíces|Towards the roots|Ku korzeniom'):t('Hacia el presente|Towards today|Ku teraźniejszości')):page===2?t('Tocá un arco para leer|Tap an arch to read|Dotknij arkady, aby czytać'):t('Mantené ↑ para caminar · Arrastrá para mirar|Hold ↑ to walk · Drag to look|Przytrzymaj ↑, by iść · Przeciągnij, by patrzeć')
 if($('#sign').textContent!==info)$('#sign').textContent=info
 }
 function resize(){
@@ -588,9 +681,17 @@ word(g,side?t(five):'Kazimiera · Bronisław',w/2,546,24,w-125);line(g,[[w/2,501
 doorway(d,2*half,rev,k)
 }
 function photosWall(pos,a,k,ids,title){
-plane(pos,1800,680,a,(g,w,h,hit)=>{
-wallBase(g,w,h,k);word(g,title,w/2,144,44,1500)
-ids.forEach((id,j)=>{let X=375+525*j
+let right=pos[0]>0
+let begin=right?-60:-900
+if(right)plane([900,130,-480],840.5,680,a,(g,w,h)=>{
+ wallBase(g,w,h,0);frameBox(g,50,101,w-100,477,'#b58d58')
+ word(g,'✦',655,171,45,135,gold)
+ word(g,t('Navidad|Christmas|Boże Narodzenie'),655,230,30,231)
+})
+let width=sideEnd-begin
+plane([pos[0],130,(begin+sideEnd)/2],width+.5,680,a,(g,w,h,hit)=>{
+wallBase(g,w,h,k);word(g,title,w/2,144,44,w-200)
+ids.forEach((id,j)=>{let X=w/2+(j-1)*(right?492:700)
 glow(g,X,233,270,'#ffe9ae38');pic(g,data[id][1],X-166,202,332,283);word(g,t(captions[id]),X,539,32,455);hit(X-209,180,418,401,()=>story(id))
 if(j&&k){let d=X-262,m=X<900?1:-1;line(g,[[d-78,345],[d+78,345]],gold,3);ring(g,d,345,8,gold,2,gold)}
 })
@@ -598,7 +699,7 @@ if(j&&k){let d=X-262,m=X<900?1:-1;line(g,[[d-78,345],[d+78,345]],gold,3);ring(g,
 }
 function buildHome(){
 divide(-900,275,false,0);divide(-900,275,true,1);divide(-2700,235,false,1);doorway(-2700,2*R*Math.tan(pi/14),true,2);for(let side of [-1,1])plane([side*245.5,10,-2700],21,440,pi,(g,w,h)=>rect(g,0,0,w,h,fade(g,0,0,w,0,'#27170f','#a5834d','#301908')))
-treeCorner();siblingsWall();plane([0,130,904],1800,680,pi,(g,w,h)=>wallBase(g,w,h,0))
+treeCorner();siblingsWall()
 for(let i=0;i<2;i++){
 let a=i?pi/2:-pi/2,X=i?900:-900
 photosWall([X,130,0],a,0,i?[7,5,3]:[6,4,2],t(i?'Cartas y recuerdos|Letters and memories|Listy i wspomnienia':'De mano en mano|From hand to hand|Z rąk do rąk'))
@@ -614,8 +715,9 @@ word(g,t('Lugares de la memoria · Ver mapa|Places of memory · View map|Miejsca
 
 for(let k=0;k<3;k++){
 let D=k===2?2240:1800,Z=[0,-1800,C][k]
-plane([0,-210,Z],D,D,0,(g,w,h)=>floor(g,w,k),1,.75)
-plane([0,470,Z],D,D,0,(g,w,h)=>roof(g,w,k),-1,.54)
+let length=k?D:2860,mid=k?Z:530
+plane([0,-210,mid],D,length,0,(g,w,h)=>floor(g,w,k,h),1,.70)
+plane([0,470,mid],D,length,0,(g,w,h,hit)=>roof(g,w,k,h,hit),-1,k? .88 : .64)
 }
 facets.forEach((i,j)=>{
 if(i===null)return
@@ -632,17 +734,46 @@ hit(0,0,w,h,i===-1?houses:()=>readArch(i))
 },0,1.3)
 })
 }
-function roof(g,w,k){
-let c=w/2;rect(g,0,0,w,w,'#211910')
-if(k!==2)for(let x=0;x<w;x+=225)for(let y=0;y<w;y+=225){rect(g,x+3,y+3,219,219,fade(g,x,y,x+220,y+220,'#1d1b16','#503926','#16160f'));frameBox(g,x+10,y+10,205,205,'#89623d')}
-g.translate(c,c);glow(g,0,0,c,'#ffc26a55');ring(g,0,0,c*.62,gold,6,fade(g,0,-c*.6,0,c*.6,'#143e45','#517774','#102e34'))
+
+const membershipURL='https://www.patreon.com/cw/undertango/membership'
+const hallURL='https://paypal.me/pablocieslik'
+const patrons='Sumate a Ø UnderTango Club|Join Ø UnderTango Club|Dołącz do Ø UnderTango Club'
+const ceilingView='Mirar el vitral de la Casa de los Nombres|Look up in the House of Names|Spójrz na witraż w Domu Imion'
+function upToGlass(){moveTo(0,C+122,0,1.32)}
+function ceilingLink(){return '<button class="gold" onclick="upToGlass()">✧ '+t(ceilingView)+'</button>'}
+function keepHall(){
+ leaf('<small>✦　Harbin　✦</small><h2>'+t('Cuidar la casa|Caring for the house|W trosce o dom')+'</h2><p>'+t('Si querés ayudar a mantener abierta esta casa para la familia, podés hacer un aporte voluntario por PayPal.|If you’d like to help keep this house open to the family, you can make a voluntary contribution through PayPal.|Jeśli chcesz pomóc w utrzymaniu tego domu dla całej rodziny, możesz przekazać dobrowolny datek przez PayPal.')+'</p><a class="gold" href="'+hallURL+'" target="_blank" rel="noopener noreferrer">'+t('Aportar por PayPal|Contribute via PayPal|Wesprzyj przez PayPal')+' ↗</a>')
+}
+function glass(g,w,k,hit){
+ const m=w/2
+ if(k===1){
+  ring(g,0,0,53,'#ac7c40',1.7)
+  word(g,'✦',0,2,70,72,'#a47139')
+  hit(m-56,m-56,112,112,keepHall)
+ }else if(k===2){
+  g.scale(.84,.84);ring(g,0,0,216,gold,5,fade(g,0,-215,0,215,'#133b3a','#061e27','#183a39'))
+  ring(g,0,0,203,'#cbab6c',1.8)
+  for(let a of [-1,1]){line(g,[[a*14,27],[a*142,27]],gold,1.5);ring(g,a*146,27,3,gold,1,gold)}
+  word(g,'✦',0,-123,39,75,gold)
+  word(g,'Patreon',0,-37,73,324)
+  word(g,'◇',0,27,20,27,gold)
+  word(g,t(patrons),0,70,29,338,gold)
+  word(g,'↗',0,128,38,65)
+  hit(m-182,m-182,364,364,()=>window.open(membershipURL,'_blank','noopener,noreferrer'),182)
+ }
+}
+function roof(g,w,k,h,hit){
+let c=w/2;rect(g,0,0,w,h,'#211910')
+if(k!==2)for(let x=0;x<w;x+=225)for(let y=0;y<h;y+=225){rect(g,x+3,y+3,219,219,fade(g,x,y,x+220,y+220,'#1d1b16','#503926','#16160f'));frameBox(g,x+10,y+10,205,205,'#89623d')}
+g.translate(c,h/2);glow(g,0,0,c,'#ffc26a55');ring(g,0,0,c*.62,gold,6,fade(g,0,-c*.6,0,c*.6,'#143e45','#517774','#102e34'))
 for(let i=0;i<28;i++){line(g,[[0,0],[0,-c*.62]],'#2d2920',9);line(g,[[5,0],[5,-c*.62]],gold,2);if(k===2&&i%2===0)line(g,[[0,-c*.62],[0,-c]],gold,4);g.rotate(pi/14)}
 for(let r of [.21,.41,.58,.62,.65])ring(g,0,0,c*r,gold,4)
 if(k===0)for(let j=0;j<28;j++){let a=j*pi/14;word(g,'✦',Math.cos(a)*442,Math.sin(a)*442,39,55,paper)}ring(g,0,0,145,gold,12,'#ffefbc');glow(g,0,0,c*.45,'#ffe0a4bb')
+if(k)glass(g,w,k,hit)
 }
-function floor(g,w,k){
-let c=w/2;rect(g,0,0,w,w,'#100f0c')
-for(let i=0;i<w;i+=61)for(let j=-390;j<w;j+=390){let y=j+(i%4)*94;rect(g,i+1,y+1,59,388,fade(g,i,y,i+59,y+380,'#332318','#51331f','#2f2017'));for(let l=3;l<60;l+=5)rect(g,i+l,y,1,390,'#ac7a3315')}
+function floor(g,w,k,h){
+let c=w/2;rect(g,0,0,w,h,'#100f0c')
+for(let i=0;i<w;i+=61)for(let j=-390;j<h;j+=390){let y=j+(i%4)*94;rect(g,i+1,y+1,59,388,fade(g,i,y,i+59,y+380,'#332318','#51331f','#2f2017'));for(let l=3;l<60;l+=5)rect(g,i+l,y,1,390,'#ac7a3315')}
 g.translate(c,c)
 if(k===2){
 ring(g,0,0,1110,gold,7,'#142a2a')
@@ -654,15 +785,15 @@ g.beginPath();g.moveTo(-R*Math.sin(pi/7),-R*Math.cos(pi/7));g.quadraticCurveTo(-
 ring(g,0,0,104,gold,3,'#253734');word(g,'✧',0,0,118,180,gold);return
 }
 let ground=k?'#572824':'#103837'
-rect(g,-305,-900,610,1800,ground)
-for(let a of [-1,1]){for(let off of [271,283])line(g,[[a*off,-900],[a*off,900]],gold,4)}
+rect(g,-305,-900,610,h,ground)
+for(let a of [-1,1]){for(let off of [271,283])line(g,[[a*off,-900],[a*off,h-900]],gold,4)}
 for(let j=0;j<5;j++){
-let a=(j-2)*.423,s=Math.sin(a),c=Math.cos(a)
+let a=(j-2)*arcStep,s=Math.sin(a),c=Math.cos(a)
 g.beginPath()
-if(!k){g.moveTo(-s*904,c*904);g.bezierCurveTo(-s*498,290,-s*206,95,-s*206,-900)}
+if(!k){g.moveTo(-s*arcRadius,arcOrigin+c*arcRadius);g.bezierCurveTo(-s*arcRadius,arcOrigin+610,-s*206,550,-s*206,-900)}
 else{g.moveTo(-s*206,900);g.bezierCurveTo(-s*206,215,-s*290,-320,0,-677)}
 g.strokeStyle=paths[j];g.lineWidth=9;g.stroke()
-if(!k){g.save();g.translate(-s*685,c*685);g.rotate(a+pi);rect(g,-126,-40,252,80,ground);frameBox(g,-126,-40,252,80,paths[j]);word(g,names[j],0,0,37,217);g.restore()}
+if(!k){g.save();g.translate(-s*1070,arcOrigin+c*arcRadius-212);g.rotate(a+pi);rect(g,-126,-40,252,80,ground);frameBox(g,-126,-40,252,80,paths[j]);word(g,names[j],0,0,37,217);g.restore()}
 }
 for(let y=-752;y<550;y+=177)line(g,[[-26,y+20],[0,y-4],[26,y+20]],paper,5)
 ring(g,0,0,93,gold,4,ground);word(g,k?'XX':'XXI',0,0,54,145)
@@ -685,9 +816,8 @@ if(gl)for(let p of planes){gl.deleteBuffer(p.buf);gl.deleteTexture(p.tex)}
 planes=[];world.replaceChildren();buildHome();resize()
 }
 function allowed(X,Z){
-if(X>585&&Z< -355&&Z> -640)return false
-if(X-Z>1390&&Z>-900)return false
-if(Z>785||Z>0&&Math.hypot(X,Z)>795||Math.abs(X)>793&&Z>=-2700)return false
+if(Math.abs(X)>793&&Z>=-2700)return false
+if(Z>arcOrigin&&Math.hypot(X,Z-arcOrigin)>arcRadius-98)return false
 if(Math.abs(Z+900)<89&&Math.abs(X)>191||Math.abs(Z+2700)<89&&Math.abs(X)>148)return false
 if(Z<-2700)for(let j=0;j<14;j++){
 let a=j*pi/7
@@ -744,7 +874,8 @@ for(let p of planes){let den=dot(ray,p.n);if(den>=-.0001)continue
 let v=plus(o,p.pos,-1),d=-dot(p.n,v)/den;if(d<=0||d>=nearest)continue
 let q=plus(v,ray,d),a=dot(q,p.u)+p.w/2,b=dot(q,p.v)+p.h/2
 if(a<0||a>p.w||b<0||b>p.h)continue
-nearest=d;hit=p.hits.find(h=>a>=h.x&&a<=h.x+h.W&&b>=h.y&&b<=h.y+h.H)
+if(p.alpha&&p.alpha[4*(Math.floor(b*p.ph/p.h)*p.pw+Math.floor(a*p.pw/p.w))+3]<118)continue
+nearest=d;hit=p.hits.find(h=>a>=h.x&&a<=h.x+h.W&&b>=h.y&&b<=h.y+h.H&&(!h.r||Math.hypot(a-h.x-h.r,b-h.y-h.r)<=h.r))
 }
 if(Math.abs(ray[1])<.4&&ray[2]<-.5&&page<2&&nearest>(-900-page*1800-z)/ray[2]+1&&Math.abs(x+ray[0]*((-900-page*1800-z)/ray[2]))<220){through(1);return}
 if(ray[2]>.5&&page>0){let d=(-900-(page-1)*1800-z)/ray[2];if(nearest>d+1&&Math.abs(x+ray[0]*d)<220){through(-1);return}}
@@ -753,7 +884,7 @@ if(ray[1]<-.01&&nearest<1e7){let at=plus(o,ray,(-210-walk)/ray[1]);if((-210-walk
 }
 cam.addEventListener('click',e=>{if(!moved&&!cancelTap)pick(e);moved=false;cancelTap=false})
 function guide(){
-leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu')+'</h2>'+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>')}
+leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu')+'</h2>'+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+ceilingLink())}
 
 function compass(){
 let px=240+x*.084,py=360+(z+900)*.084

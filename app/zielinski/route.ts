@@ -144,8 +144,25 @@ header nav{display:flex;align-items:center;gap:0;justify-content:center;letter-s
 @media(prefers-reduced-motion:no-preference){#wish{animation:letter .55s ease-out}@keyframes letter{from{opacity:0;transform:translateY(30px) rotate(3deg)}}#wrap:hover{transform:rotate(-5deg)}}
 @media(max-width:650px),(max-height:530px){#doorlinks{top:6px;gap:4px}#doorlinks button{font-size:14px;padding:8px 11px}.xmas{display:block}.xmas canvas{height:24svh}.xmas p,#wish p{font-size:16px}.xmas:has(#wish) canvas{height:14svh}#pop:has(.xmas){padding:24px 14px 14px}}
 @media(max-height:530px){.xmas{display:grid}.xmas canvas,.xmas:has(#wish) canvas{height:72svh}#doorlinks button{padding:5px 9px}}
+
+#pop:has(.chalk){background:linear-gradient(125deg,#123c36,#081e20);border:5px ridge #bd8b58;width:min(93vw,700px);padding:36px 22px}
+.chalk h2{margin:8px auto 14px;font-size:clamp(22px,3vw,31px)}
+.chalk small{display:block;font:14px/1.45 Georgia;letter-spacing:.01em;color:#f9dfaf;text-transform:none}
+.chalk input,.chalk textarea{width:100%;display:block;border:1px solid #c6b88c80;background:#00171266;color:#fffbef;border-radius:6px;margin:8px auto;font:17px/1.38 Georgia;padding:10px;resize:vertical}
+.chalk input::placeholder,.chalk textarea::placeholder{color:#ccded9}
+.chalk button{padding:8px 13px;color:#f0cc88;font:16px Georgia}
+.chalk button[hidden]{display:none}
+.chalk button:disabled{opacity:.6}
+#chalkForm button{background:#fae4b1;color:#231608;border-radius:6px;margin:11px auto;padding:12px 18px}
+#notice{font-size:16px;color:#fbda9b}
+#entries{overflow-wrap:anywhere;padding:10px 0 0}
+#entries section{border-top:1px solid #c4ac7866;padding:8px 0 18px}
+#entries p{font:italic 21px/1.45 Georgia;color:#fff9dd}
+#entries em{color:#a6e0c6;font-size:18px}#entries small{margin-top:7px}
+@media(max-width:510px){#doorlinks button{font-size:13px;padding:9px 7px}#doorlinks{max-width:99vw}#pop:has(.chalk){padding:36px 16px 14px}}
+@media(max-width:365px){#doorlinks button{font-size:12px;padding:8px 5px}}
 </style><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option></select></header>
-<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><div id="veil"></div></div><footer><button class="music" onclick="playMusic()"><span class="disc">▶</span><div>Raíces familiares<small id="demo"></small><div class="bar"><div id="pos"></div></div></div></button><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
+<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><div id="veil"></div></div><footer><button class="music" onclick="playMusic()"><span class="disc">▶</span><div>Raíces familiares<small id="demo"></small><div class="bar"><div id="pos"></div></div></div></button><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
 <dialog id="pop"><button class="close" onclick="pop.close()" aria-label="Cerrar / Close / Zamknij">×</button><article></article></dialog>
 <audio id="audio" preload="none" src="/zielinski-media/korzenie.mp3"></audio>
 <script>
@@ -210,7 +227,74 @@ for(let d of [-1,1]){g.beginPath();g.ellipse(x+W*.5+9*d,y-H-5,11,4,.5*d,0,7);g.s
 }
 g.restore();if(hit)hit(0,0,w,h,()=>christmas())
 }
-function treeCorner(){plane([769,49,-719],339,518,pi/4,pine,0,1.7,true)}
+
+const chalk='Pizarra|Message board|Tablica'
+function easel(){
+ plane([706,-88,-507],183,244,pi*.38,(g,w,h,hit)=>{
+ g.scale(w/212,h/284);for(let i of [-1,1])line(g,[[106+i*45,13],[106+i*84,282]],'#a67345',11)
+ rect(g,1,23,210,195,fade(g,0,0,210,212,'#67411e','#dfb66d','#805028'))
+ rect(g,10,32,192,177,fade(g,0,32,192,180,'#0a2625','#1c4035','#10201a'))
+ frameBox(g,16,38,180,165,'#dab885')
+ word(g,'✧',106,68,27,90,gold);word(g,t(chalk),106,106,27,162)
+ line(g,[[39,132],[168,129]],'#ffffff99',2)
+ word(g,t('Dejá un saludo|Leave a note|Napisz coś'),106,162,21,160,jade)
+ rect(g,0,213,212,10,'#cb9257');rect(g,127,209,25,5,'#fff9dd')
+ hit(0,0,w,h,board)
+ },0,2,true)
+}
+let boardToken
+function boardKey(){
+ if(boardToken)return boardToken
+ try{boardToken=localStorage.getItem('zielinski-chalk')}catch{}
+ if(!/^[a-f0-9]{48}$/.test(boardToken||'')){
+  boardToken=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('')
+  try{localStorage.setItem('zielinski-chalk',boardToken)}catch{}
+ }
+ return boardToken
+}
+function board(){
+ show('<div class="chalk"><small>ZIELIŃSKI · CIESLIK</small><h2>'+t('La pizarra de la familia|The family message board|Rodzinna tablica')+'</h2><form id="chalkForm"><input type="text" maxlength="40" required autocomplete="off" id="sig"><textarea rows="3" maxlength="360" required id="msg"></textarea><small>'+t('El nombre y el saludo son públicos. Usá tu nombre de pila o apodo. Evitá datos personales y enlaces.|Your name and greeting will be public. Use a first name or nickname. Leave out personal details and links.|Imię i wpis będą publiczne. Użyj imienia lub pseudonimu. Pomiń dane osobowe i linki.')+'</small><button type="submit">'+t('Publicar saludo|Post greeting|Opublikuj wpis')+'</button></form><div id="notice" role="status"></div><button id="fresh">↻ '+t('Actualizar|Refresh|Odśwież')+'</button><div id="entries"></div><button id="more" hidden>'+t('Leer anteriores|Read older notes|Wcześniejsze wpisy')+'</button></div>')
+ const pane=$('.chalk'),form=$('#chalkForm'),sig=$('#sig'),msg=$('#msg'),notice=$('#notice'),list=$('#entries'),more=$('#more')
+ sig.placeholder=t('Tu nombre o apodo|First name or nickname|Imię lub pseudonim')
+ msg.placeholder=t('Unas palabras para la familia…|A few words for the family…|Kilka słów dla rodziny…')
+ for(let el of [sig,msg])el.setAttribute('aria-label',el.placeholder)
+ let busy=false, lastDate
+ async function sync(op='read',id=null,before=null){
+  if(busy)return;busy=true
+  notice.textContent=t('Un momento…|One moment…|Chwileczkę…')
+  pane.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=true)
+  try{
+   let r=await fetch('/api/zielinski',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,token:boardKey(),id,before,...(op==='write'?{signature:sig.value,body:msg.value}:{})}),signal:AbortSignal.timeout(12000)})
+   let data=await r.json()
+   if(!r.ok||!Array.isArray(data.entries))throw Error(data.error||'offline')
+   if(!before)list.replaceChildren()
+   if(op==='write')form.reset()
+   notice.textContent=op==='write'?t('Tu saludo ya está en la pizarra.|Your greeting is on the board.|Twój wpis jest już na tablicy.'):op==='erase'?t('Saludo borrado.|Greeting removed.|Wpis usunięty.'):''
+   for(let row of data.entries){
+    let note=document.createElement('section'),body=document.createElement('p'),sign=document.createElement('em'),date=document.createElement('small')
+    body.dir=sign.dir='auto';body.textContent=row.saludo;sign.textContent='— '+row.firma
+    date.textContent=new Date(row.fecha).toLocaleDateString(['es-AR','en-GB','pl-PL'][languageIndex],{day:'numeric',month:'long',year:'numeric'})
+    note.append(body,sign,date)
+    if(row.propio){
+     let remove=document.createElement('button');remove.textContent=t('Borrar|Delete|Usuń')
+     remove.onclick=()=>{if(confirm(t('¿Borrar tu saludo?|Remove your greeting?|Usunąć swój wpis?')))sync('erase',row.id)}
+     note.append(remove)
+    }
+    list.append(note);lastDate=row.fecha
+   }
+   more.hidden=data.entries.length<40
+   if(!list.children.length)list.textContent=t('La primera tiza es tuya.|The first piece of chalk is yours.|Pierwszy kawałek kredy jest dla Ciebie.')
+  }catch(err){
+   let errors={invalid:'Revisá el nombre y el saludo. Sin enlaces, correos ni teléfonos.|Check the name and greeting. No links, emails or phone numbers.|Sprawdź imię i wpis. Bez linków, adresów e-mail i numerów telefonu.',wait:'Esperá un poquito antes de volver a escribir.|Please wait a little before posting again.|Poczekaj chwilę przed kolejnym wpisem.',duplicate:'Ese saludo ya está publicado.|This greeting is already on the board.|Ten wpis jest już na tablicy.'}
+   notice.textContent=t(errors[err.message]||'No se pudo conectar con la pizarra. Volvé a intentar.|Could not connect to the board. Please try again.|Nie udało się połączyć z tablicą. Spróbuj ponownie.')
+  }finally{busy=false;pane.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=false)}
+ }
+ form.onsubmit=e=>{e.preventDefault();sync('write')}
+ $('#fresh').onclick=()=>sync()
+ more.onclick=()=>sync('read',null,lastDate)
+ sync()
+}
+function treeCorner(){easel();plane([769,49,-719],339,518,pi/4,pine,0,1.7,true)}
 
 const treeTitle='Tu regalo|Your gift|Twój prezent'
 const notesA=[
@@ -245,7 +329,7 @@ let content=stage===0?
 '<h2>'+t('El árbol de Navidad|The Christmas tree|Choinka')+'</h2><p>'+t('¿Cómo te dicen en casa? Escribí tu nombre o apodo y buscá tu paquete bajo el árbol.|What do they call you at home? Enter your name or nickname to find your parcel under the tree.|Jak mówią na Ciebie w domu? Wpisz imię lub pseudonim i znajdź paczkę pod choinką.')+'</p><form id="parcel" autocomplete="off"><input id="who" required maxlength="48"><label>'+t('Idioma del mensaje|Message language|Język życzeń')+' <select id="cardLang"><option>Español</option><option>English</option><option>Polski</option><option>Português</option></select></label><button type="submit" class="gold">'+t('Buscar mi regalo|Find my gift|Znajdź mój prezent')+'</button><small>'+t('Tu nombre queda solo en esta pantalla.|Your name stays on this screen.|Imię widać tylko na tym ekranie.')+'</small></form>':
 (stage===1?'<small>✧　ZIELIŃSKI · CIESLIK　✧</small><h2 id="labelName"></h2><button id="wrap" aria-label="'+open+'"></button><button class="gold" id="unbox">'+open+'</button>':
 '<div id="wish" lang="'+['es','en','pl','pt'][lang]+'"><h2 id="labelName"></h2><p>'+card(notesA[id%8])+'</p><p>'+card(notesB[Math.floor(id/8)])+'</p><em>'+card('¡Feliz Navidad!|Merry Christmas!|Wesołych Świąt!|Feliz Natal!')+'　✧</em></div><button id="again">↻ '+again+'</button>')+'<button id="backTree">'+t('Volver al árbol|Back to the tree|Wróć do choinki')+'</button>'
-show('<div class="xmas"><canvas id="pine" width="800" height="1060" aria-hidden="true"></canvas><div>'+content+'</div></div>');pop.scrollTop=0
+show('<div class="xmas"><canvas id="pine" width="800" height="1060" aria-hidden="true"></canvas><div>'+content+'<button onclick="board()">✎ '+t(chalk)+'</button></div></div>');pop.scrollTop=0
 pine($('#pine').getContext('2d'),800,1060)
 if(!stage){let field=$('#who');field.value=name;field.placeholder=t('Tu nombre o apodo|Name or nickname|Imię lub pseudonim');field.setAttribute('aria-label',field.placeholder);$('#cardLang').selectedIndex=lang
 $('#parcel').onsubmit=e=>{e.preventDefault();let n=field.value.trim();if(n)christmas(n,$('#cardLang').selectedIndex,1);else{field.value='';field.reportValidity()}}}
@@ -382,6 +466,7 @@ leaf(\`<small>\${roots()}　·　1241 — XXI</small><h2>\${t('La casa de los no
 }
 function roots(){return t('Raíces familiares|Family roots|Rodzinne korzenie')}
 function localUI(){
+$('#boardbtn').textContent='✎ '+t(chalk)
 $('#treebtn').textContent='✦ '+t(treeTitle)
 $('#families').textContent='✧ '+t(btitle);$('.close').setAttribute('aria-label',t('Cerrar|Close|Zamknij'))
 $('select').setAttribute('aria-label',t('Idioma|Language|Język'))
@@ -445,7 +530,7 @@ if($('#sign').textContent!==info)$('#sign').textContent=info
 }
 function resize(){
 let w=cam.clientWidth,h=cam.clientHeight,d=Math.min(1.75,devicePixelRatio)
-focal=Math.min(w*(w<650?.78:.68),h*1.08);cam.style.perspective=focal+'px';screen3.width=w*d;screen3.height=h*d;paint()
+focal=Math.min(w*(w<650?.78:.68),h*(w/h>1.55?1:1.08));cam.style.perspective=focal+'px';screen3.width=w*d;screen3.height=h*d;paint()
 }
 function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function line(g,pts,c=gold,size=2){g.beginPath();for(let [x,y] of pts)g.lineTo(x,y);g.strokeStyle=c;g.lineWidth=size;g.stroke()}
@@ -600,6 +685,7 @@ if(gl)for(let p of planes){gl.deleteBuffer(p.buf);gl.deleteTexture(p.tex)}
 planes=[];world.replaceChildren();buildHome();resize()
 }
 function allowed(X,Z){
+if(X>585&&Z< -355&&Z> -640)return false
 if(X-Z>1390&&Z>-900)return false
 if(Z>785||Z>0&&Math.hypot(X,Z)>795||Math.abs(X)>793&&Z>=-2700)return false
 if(Math.abs(Z+900)<89&&Math.abs(X)>191||Math.abs(Z+2700)<89&&Math.abs(X)>148)return false

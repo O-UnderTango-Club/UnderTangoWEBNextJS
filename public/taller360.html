@@ -28,13 +28,13 @@
 .speech #again{background:transparent;color:#d7ff85}
 .speech #again:hover{background:#203433}
 .speech [hidden]{display:none}
-</style>
-<main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Lo que escribís queda en esta pestaña. Vos elegís qué compartir.</span></small></main><script>
+</style><link rel="stylesheet" href="/aula.css"><script src="/aula.js"></script>
+<main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
 const el=id=>document.getElementById(id),put=(id,s)=>el(id).textContent=s;
 for(let i=0;i<35;i++)el('art').innerHTML+='<path d="M0 '+(90-i*2)+' Q140 '+(-90+i*6)+' 300 55 T600 '+(10+i*2)+'" stroke="hsl('+(80+i*3)+' 80% 70%)" fill="none"/>';
 const modes={
 crear:['Del bloqueo al primer plano','Volvé a un video tuyo. En el de una cascada, por ejemplo, podrías filmar lo que pasa un segundo antes de verla. Vamos a armar un guion de 15 segundos.',['¿Qué vas a mostrar?|La cascada','¿Qué detalle te hizo frenar?|Una gota en el lente','¿Qué se escucha?|El agua detrás de las piedras','¿A quién querés llegar?|A quienes salen a caminar solos']],
-escena:['Pierda la vergüenza escénica','Probá a solas y a tu ritmo. Podés parar o repetir cuando quieras. No hace falta filmarte.',['Elegí una práctica|Bailar,Cantar,Hablar en público,Actuar','Elegí un fragmento conocido|El paso básico de salsa']],
+escena:['Pierda la vergüenza escénica','Probá a solas y a tu ritmo. Podés parar o repetir cuando quieras. No hace falta filmarte.',['Elegí una práctica|Bailar,Cantar,Hablar en público,Actuar','Elegí un fragmento conocido|Un movimiento que te guste']],
 escribir:['Tu primera escena','Mini curso de escritura creativa · Empezá por lo que alguien hace cuando está a punto de perder algo.',['Personaje|Una pianista','¿Qué quiere hacer? Usá un infinitivo.|recuperar una carta','¿Qué se lo impide?|El tren ya arrancó','Un ruido del lugar|Un silbato']],
 aprende:['Aprender a aprender','Método Aprende',[]]};
 let q=new URLSearchParams(location.search),k=Object.hasOwn(modes,q.get('t'))?q.get('t'):'crear', [name,info,fields]=modes[k],form=el('f'),r=el('result'),day=Number(q.get('dia')),v=[],note='',stage=0;
@@ -45,6 +45,8 @@ function setupSceneChoice(){
  const choice=form.querySelector('select'),field=form.querySelector('input');
  const label=field.parentElement.firstChild,originalLabel=label.textContent,example=field.placeholder;
  const values=new Map();
+ const preset={voz:'Hablar en público',canto:'Cantar',danza:'Bailar'}[q.get('practica')];
+ if(typeof preset==='string')choice.value=preset;
  let current=choice.value;
  function sync(){
   if(current!==choice.value){
@@ -55,7 +57,7 @@ function setupSceneChoice(){
   const speaking=current==='Hablar en público';
   label.textContent=speaking?'Decinos de qué temática te gustaría hablar en público.':originalLabel;
   if(speaking)field.pattern='.*\\S.*';else field.removeAttribute('pattern');
-  field.placeholder=speaking?'Por ejemplo, cómo me animé a empezar de nuevo':example;
+  field.placeholder=speaking?'Por ejemplo, cómo me animé a empezar de nuevo':current==='Cantar'?'Una frase de una canción':current==='Actuar'?'Una línea de tu personaje':example;
  }
  choice.addEventListener('change',sync);
  sync();
@@ -103,43 +105,22 @@ function speechPractice(phrase){
  put('spoken-line',phrase);
  r.innerHTML=`<button type="button" id="spoken">Ya la dije</button>`;
  el('spoken').onclick=()=>{
-  speechPage('PARA SEGUIR','Son infinitas las maneras de trabajar la destreza escénica.','Para nosotros va a ser un gusto trabajar con vos. Vamos a hacer que tu sueño de comunicar tu verdad se haga realidad todos los días.');
-  r.innerHTML=`<a href="https://www.threads.com/@metodoaprende" target="_blank" rel="noopener noreferrer" aria-label="Escribinos sin miedo, valga la redundancia. Abrir el perfil de Método Aprende en Threads">Escribinos sin miedo, valga la redundancia.</a>
-  <button type="button" id="again">Volver a practicar mi frase</button>`;
+  speechPage('PARA SEGUIR','Tu primera frase ya tiene voz.','Son infinitas las maneras de trabajar la destreza escénica. Para nosotros va a ser un gusto trabajar con vos.');
+  r.innerHTML='<div id="feedback"></div><button type="button" id="again">Volver a practicar mi frase</button>';
+  window.utReview(el('feedback'),'voz');
   el('again').onclick=()=>speechPractice(phrase);
  };
 }
 
-function finishWriting(scene){
- form.onsubmit=null;
- document.body.classList.add('writing-finish');
- put('privacy','Tu escena queda en esta pestaña.');
- r.innerHTML=`
-  <pre></pre>
-  <button type="button" id="writing-open" aria-expanded="false" aria-controls="writing-signup">Seguimiento diario</button>
-  <div id="writing-signup" hidden>
-   <p>Durante 7 días te vamos a acompañar por correo con una práctica diaria para ayudarte a cumplir tu objetivo de escritura.</p>
-   <form id="writing-form" method="post"></form>
-   <p id="writing-status" role="status" tabindex="-1"></p>
-  </div>
-  <a class="secondary" href="">Volver a practicar</a>
-  <section>
-   <p>Este proyecto es nuevo. Por ahora, mientras crece su impacto, es completamente gratuito.</p>
-   <a href="https://www.threads.com/@metodoaprende" target="_blank" rel="noopener noreferrer">Método Aprende en Threads</a>
-  </section>`;
- r.querySelector('pre').textContent=scene;
- const open=el('writing-open'),panel=el('writing-signup');
- open.onclick=()=>{
-  open.setAttribute('aria-expanded','true');
-  open.hidden=true;
-  panel.hidden=false;
-  setupSignup(el('writing-form'),el('writing-status'),'Escritura');
-  el('apr-name').focus({preventScroll:true});
-  panel.scrollIntoView({block:'start'});
- };
+function finish(s){
+ form.replaceChildren();form.onsubmit=null;
+ put('intro','Tu trabajo de hoy');
+ r.innerHTML='<pre></pre><div id="feedback"></div><button type="button" id="save">Descargar mi trabajo (.txt)</button><a href="">Volver a practicar</a>';
+ r.firstChild.textContent=s;
+ el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([name+'\n'+s],{type:'text/plain'}));a.download=k+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ const track=k==='escena'?({'Cantar':'canto','Bailar':'danza','Actuar':'presencia'}[s.split(' · ')[0]]||'presencia'):k;
+ window.utReview(el('feedback'),track);
 }
-function finish(s){form.replaceChildren();put('intro','Tu trabajo de hoy');if(k==='escribir')return finishWriting(s);r.innerHTML='<pre></pre><button>Guardar mi trabajo (.txt)</button><a href="">Volver a practicar</a><section><h2>¿Qué te sirvió?</h2><p>Contame qué te salió y dónde te trabaste. Con eso puedo ajustar la próxima práctica.</p><div id=offer></div><a href="https://www.threads.com/@pablocieslik">Hablar con Pablo en Threads</a></section>';r.firstChild.textContent=s;r.querySelector('button').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([name+'\n'+s],{type:'text/plain'}));a.download=k+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};if(!day)put('offer','Si querés seguir, te acompaño 7 días. Cada día te paso un enlace con una práctica y la ajustamos según cómo te fue. '+(k==='crear'?'Vamos a crear una serie para tu público y comparar qué genera conversación. ':'')+'Precio habitual USD 1. Primer cupo promocional gratis, sujeto a confirmación por mensaje.')}
-
 // Flujo de introducción del Método Aprende. No cambia los ejercicios de otros talleres.
 const aprendeNames=['Marina','Rosa','Clara','Tomás'];
 const normName=x=>x.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -166,75 +147,11 @@ function aprendeRecall(){
  form.onsubmit=e=>{e.preventDefault();const names=new Set(Array.from(form.querySelectorAll('input'),x=>normName(x.value)));const count=aprendeNames.filter(x=>names.has(normName(x))).length;aprendeFeedback(count);el('lesson').scrollIntoView({block:'start'})};
 }
 function aprendeFeedback(count){
- form.replaceChildren();
- form.onsubmit=null;
- showAprende(`
-  <h2>¿Qué te sirvió?</h2>
-  <p class="apr-result">Recordaste ${count} de 4 nombres. Eran Marina, Rosa, Clara y Tomás.</p>
-  <p>Pensá en la imagen que más te ayudó a recordar. ¿Qué te gustaría aprender con esa misma técnica?</p>
-  <div class="apr-invitation">
-   <h3>Programa de 7 días de aprendizaje acelerado</h3>
-   <p>Contanos qué querés aprender y te acompañamos con un ejercicio por día, pensado para tu objetivo. Por el momento, es gratis.</p>
-  </div>`);
- el('privacy').textContent='Las respuestas de los ejercicios quedan en esta pestaña.';
- r.innerHTML='<p id="apr-status" role="status" tabindex="-1"></p><a class="apr-repeat" href="?t=aprende">Volver a practicar</a>';
- setupSignup(form,el('apr-status'),'Aprende');
+ form.replaceChildren();form.onsubmit=null;
+ showAprende('<h2>Tu práctica de memoria</h2><p>Recordaste '+count+' de 4 nombres. Eran Marina, Rosa, Clara y Tomás.</p>');
+ r.innerHTML='<div id="feedback"></div><a class="apr-repeat" href="?t=aprende">Volver a practicar</a>';
+ window.utReview(el('feedback'),'aprende');
 }
-function setupSignup(form,status,style){
- const writing=style==='Escritura';
- const question=writing?'¿Cuál es tu objetivo al aprender escritura creativa?':'¿En qué te gustaría aplicar las técnicas de aprendizaje avanzado?';
- const example=writing?'Por ejemplo, quiero ordenar mis ideas y escribir el primer capítulo de mi manga.':'Por ejemplo, quiero recordar lo que leo para rendir un final.';
- form.method='post';
- form.innerHTML=`
-  <label for="apr-name">Tu nombre</label>
-  <input id="apr-name" name="name" autocomplete="name" maxlength="100" required>
-  <label for="apr-email">Tu correo electrónico</label>
-  <input id="apr-email" name="email" type="email" autocomplete="email" maxlength="254" required>
-  <label for="apr-goal">${question}</label>
-  <textarea id="apr-goal" name="goals" rows="3" maxlength="2000" placeholder="${example}" required></textarea>
-  <div hidden><input name="website" tabindex="-1" autocomplete="off"></div>
-  <p class="apr-result">Al anotarte, nos enviás estos datos para que podamos contactarte por correo sobre el programa.</p>
-  <button type="submit">Anotarme gratis</button>`;
- const button=form.querySelector('button');
- form.oninput=e=>e.target.setCustomValidity('');
- form.onsubmit=async e=>{
-  e.preventDefault();
-  if(button.disabled)return;
-  const data=Object.fromEntries(new FormData(form));
-  for(const key of ['name','email','goals']){
-   data[key]=data[key].trim();
-   const field=form.elements.namedItem(key);
-   if(!data[key] || (key==='email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(data[key]))){
-    field.setCustomValidity(key==='email'?'Revisá tu correo electrónico.':'Completá este campo.');
-    field.reportValidity();
-    return;
-   }
-  }
-  button.disabled=true;
-  button.textContent='Enviando…';
-  status.textContent='';
-  try{
-   const response=await fetch('/api/ritmo-inscripcion',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...data,style})
-   });
-   if(!response.ok || (await response.json()).ok!==true)throw Error();
-   form.reset();
-   form.replaceChildren();
-   form.onsubmit=null;
-   status.textContent=writing
-    ? '¡Gracias por anotarte! Te vamos a escribir por correo para empezar. Durante 7 días vamos a acompañarte con un ejercicio diario para que avances hacia tu objetivo de escritura.'
-    : '¡Gracias! Recibimos tu inscripción. Te vamos a escribir por correo para empezar.';
-   if(writing)el('writing-signup').firstElementChild.hidden=true;
-  }catch{
-   status.textContent='No pudimos confirmar tu inscripción. Revisá tus datos y volvé a intentarlo.';
-   button.disabled=false;
-   button.textContent='Anotarme gratis';
-  }
-  status.focus();
- };
-}
-
 let tasks={crear:['Escribí tres ideas para la misma audiencia y elegí una que puedas grabar hoy.','Grabá dos comienzos de tres segundos, uno con sonido y otro con movimiento. Elegí uno.','Montá la escena en tres planos y sacá el que menos aporte.','Mostrá el corte a alguien y preguntale qué recuerda.','Grabá una segunda pieza a partir de ese recuerdo.','Compará las dos piezas y anotá qué repetirías según comentarios, vistas o devoluciones.'],escena:['Repetí diez segundos a solas.','Sumá una entrada y un cierre.','Probá otra velocidad.','Ensayá en otro rincón.','Si querés, mostrá el fragmento a alguien de confianza.','Repetí la versión más cómoda y elegí tu próximo escenario.'],escribir:['Contá la escena desde otro personaje.','Sacá las explicaciones y sumá un gesto.','Escribí cuatro líneas de diálogo.','Cambiá la última acción.','Leé en voz alta y recortá una frase.','Reuní tu mejor versión y poné un título.'],aprende:['Elegí cinco conceptos de un texto.','Asociá una imagen a cada concepto.','Recuperalos sin mirar y compará.','Ubicalos en cinco lugares de tu casa.','Explicalos de memoria con un ejemplo propio.','Repetí sin pistas y revisá lo que faltó.']};
 if(Number.isInteger(day)&&day>=1&&day<=7){put('tag','DÍA '+day+' / 7');put('intro',day===1?'Definí un objetivo chiquito que puedas comprobar en una semana.':tasks[k][day-2]);ask((day===1?['¿Qué querés lograr y para quién?','¿Qué probaste y qué te frena?','¿Cuánto tiempo tenés por día?','¿Qué vas a hacer hoy y cómo vas a medir el cambio?']:['¿Qué hiciste hoy?','¿Qué cambió respecto de ayer?','¿Qué te gustaría ajustar?']).map(x=>x+'|…'),'Guardar balance',(...a)=>finish('Día '+day+' · '+(tasks[k][day-2]||'Mi objetivo')+'\n'+a.join('\n')))}
 else{day=0;put('tag',k==='aprende'?'MÉTODO APRENDE · PRÁCTICA GRATUITA':'PRÁCTICA GRATUITA');if(k==='aprende'){aprendeFirst()}else ask(fields,'Continuar',(a,b,c,d)=>{

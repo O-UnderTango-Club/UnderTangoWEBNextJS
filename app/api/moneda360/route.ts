@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 const site = "https://www.undertangoclub.com";
 const path = "/api/moneda360";
 const session = "__Secure-ut360";
+const aulaReturn = "__Secure-ut-aula-return";
 const verifier = "__Secure-ut360-pkce";
 const cookie = { httpOnly:true, sameSite:"lax" as const, secure:true, path };
 const headers = { "Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer" };
@@ -38,7 +39,9 @@ async function auth(endpoint:string,options:RequestInit) {
 // account id, amount or account identity from the discovery UI.
 export async function GET(req:NextRequest) {
   const home = (result:string) => {
-    const r=NextResponse.redirect(site+"/360?premio="+result,{status:303,headers});
+    const aula=req.cookies.get(aulaReturn)?.value==="1";
+    const r=NextResponse.redirect(site+(aula?"/carrera.html?sesion=":"/360?premio=")+result,{status:303,headers});
+    r.cookies.set(aulaReturn,"",{...cookie,maxAge:0});
     r.cookies.set(verifier,"",{...cookie,maxAge:0});
     return r;
   };
@@ -78,6 +81,7 @@ export async function POST(req:NextRequest) {
       url.search=new URLSearchParams({provider:"google",redirect_to:site+path,prompt:"select_account",
         code_challenge_method:"s256",code_challenge:createHash("sha256").update(secret).digest("base64url")}).toString();
       const response=json({url:url.href});
+      response.cookies.set(aulaReturn,body.aula===true?"1":"",{...cookie,maxAge:body.aula===true?600:0});
       response.cookies.set(verifier,secret,{...cookie,maxAge:600});
       return response;
     }
@@ -118,3 +122,4 @@ export async function POST(req:NextRequest) {
     return json({saved:true,already:rows.length===0});
   } catch {return json({retry:true},503)}
 }
+

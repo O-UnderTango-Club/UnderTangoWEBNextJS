@@ -1,4 +1,5 @@
 "use client";
+import Devoluciones from "./Devoluciones";
 import { useCallback,useEffect,useMemo,useRef,useState,type FormEvent } from "react";
 import {base,clock,dateLabel,day,group,kinds,link,local,ratio,shift,stats,type Evento,type Contacto} from "./model";
 import s from "./panel.module.css";
@@ -96,6 +97,7 @@ export default function Seguimiento(){
       {error&&<div role="alert" className={s.alert}>{error} {events?"Se muestran los últimos datos disponibles.":""}</div>}
       {!events&&!error&&<p role="status">Leyendo el registro privado…</p>}
       {events&&<>
+        <Devoluciones/>
         <div className={s.filters}><div className={s.buttons}>
           <button aria-label="Día anterior" onClick={()=>{setDate(shift(selected,-1));setTab("dia")}} disabled={selected<=base}>‹</button>
           <input type="date" aria-label="Día de primer contacto" value={selected} min={base} max={today} onChange={e=>{if(e.target.value>=base&&e.target.value<=today){setDate(e.target.value);setTab("dia")}}}/>
@@ -164,3 +166,4 @@ export default function Seguimiento(){
     </dialog>
   </main>
 }
+

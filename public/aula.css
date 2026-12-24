@@ -1,0 +1,42 @@
+.ut-body{margin:0;background:radial-gradient(ellipse 90% 620px at 90% 0,#22473e,transparent),#0d1819}
+.ut-aula,.ut-aula *{box-sizing:border-box}
+.ut-aula{--lime:#dbfc90;--paper:#fff9e9;--rule:#48635b;color:var(--paper);font:17px/1.55 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;letter-spacing:normal;min-width:0}
+.ut-aula [hidden],.ut-aula :is([role=status],#resume):empty{display:none}
+.ut-aula .ut-block{margin-top:24px;padding:clamp(16px,4vw,32px);background:#162927;border:1px solid var(--rule);border-radius:20px;min-width:0}
+.ut-aula :is(h1,h2){color:var(--paper);font:400 clamp(29px,5vw,44px)/1.08 Georgia,serif;letter-spacing:-.02em;margin:16px 0;scroll-margin-top:92px}
+.ut-aula h1{font-size:clamp(32px,7.8vw,76px);line-height:1.01;margin:18px 0 28px;letter-spacing:-.04em}
+.ut-aula small,.ut-aula em,.ut-aula strong,.ut-aula summary,.ut-aula .ut-ok{color:var(--lime)}
+.ut-aula small{font:600 12px/1.5 system-ui;letter-spacing:.07em}
+.ut-aula p{margin:12px 0 17px;color:#eff4e7;font:inherit}
+.ut-aula .ut-muted{font:14px/1.55 system-ui;color:#c1d4cd}
+.ut-aula label{display:block;color:#fff9e9;font:600 16px/1.45 system-ui;margin:20px 0 6px}
+.ut-aula :is(input,textarea,button,.ut-button){display:block;border:1px solid #617e75;border-radius:10px;background:#0f201f;color:#fff9e9;padding:13px;width:100%;font:400 16px/1.45 system-ui;margin:8px 0;text-align:left;resize:vertical;min-width:0;min-height:46px;letter-spacing:normal;white-space:normal;height:auto}
+.ut-aula input[type=checkbox]{display:inline-block;width:20px;min-height:20px;vertical-align:middle;accent-color:#dbfc90}
+.ut-aula :is(button,.ut-button){text-align:center;background:var(--lime);color:#122521;font-weight:700;cursor:pointer;text-decoration:none;margin-top:16px}
+.ut-aula button:disabled{opacity:.55;cursor:wait}
+.ut-aula .ut-minor,.ut-aula .ut-text,.ut-aula .ut-list a,.ut-aula header a{display:inline-block;font:600 15px/1.5 system-ui;width:auto;background:none;color:var(--lime);text-decoration:underline;text-underline-offset:4px;padding:9px 0;border:none;margin:0;text-align:left}
+.ut-aula .ut-text{display:block}
+.ut-aula :is(button,a,summary):hover{filter:brightness(1.1);text-decoration:underline}
+.ut-aula :focus-visible{outline:3px solid #ffe091;outline-offset:3px}
+.ut-aula [role=status]{color:#ffd6ab}
+.ut-aula details{padding:14px 0;border-top:1px solid var(--rule)}
+.ut-aula summary{font-weight:650;cursor:pointer}
+.ut-aula progress{accent-color:#d7fb88;width:100%;height:12px;margin-bottom:16px}
+.ut-aula blockquote{margin:14px 0;padding:8px 16px;border-left:3px solid var(--lime);white-space:pre-wrap}
+#campus{width:min(900px,100%);margin:auto;padding:0 clamp(16px,4vw,40px) 80px}
+#campus header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid #435b52;margin-bottom:38px}
+#campus header a{font-size:16px;text-decoration:none;color:var(--paper)}
+#campus .ut-account{padding:0;border:0;background:none;margin:0}
+#campus .ut-hero{padding:26px 0 32px}
+#campus .ut-hero p{font-size:clamp(17px,3vw,21px);max-width:690px;color:#cfdfd2}
+#campus #paths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#campus #paths button{background:#172828;color:#e4efde;font-size:14px;text-align:left;font-weight:400;margin:0}
+#campus #paths button[aria-pressed=true]{color:#122521;background:var(--lime)}
+#campus #paths b{display:inline-block;font-size:17px;margin-bottom:6px}
+#campus .ut-card{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:18px 4px;color:#bccfc6;text-decoration:none;border-top:1px solid #39544c;font-size:15px}
+#campus .ut-card:hover{background:#19302c}
+#campus .ut-card b{color:var(--paper);font:24px Georgia,serif}
+#campus footer{margin-top:52px;border-top:1px solid var(--rule);padding:32px 0}
+#campus .ut-list{display:flex;flex-wrap:wrap;gap:6px 20px}
+@media(max-width:600px){#campus #paths{grid-template-columns:1fr}#campus #paths b{margin:0}#campus header{margin-bottom:22px}#campus .ut-hero{padding-top:5px}#campus .ut-card b{font-size:20px}}
+

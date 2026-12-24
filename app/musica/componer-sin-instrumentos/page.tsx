@@ -1,3 +1,4 @@
+import Devolucion from "../Devolucion";
 import type { Metadata } from "next";
 import Header from "../../components/header";
 import Footer from "../../components/footer";
@@ -23,6 +24,7 @@ export default function Page(){
       <p style={{color:"#a6e4c3",fontSize:14,margin:"0 0 18px"}}>Con Pablo Cieslik · Compositor, pianista y docente. <a href="/pablo-cieslik" style={{color:"#a6f1ce"}}>Conocé mi trabajo</a>. <a href="#ayuda-musical" style={{color:"#a6f1ce",marginLeft:8}}>¿Dudas? WhatsApp</a></p>
       <p style={{fontSize:12,color:"#aac5b6",margin:"0 0 14px"}}>Medimos tiempo visible, avance y clics para mejorar el taller, sin grabar tu voz ni tus notas elegidas. Respetamos Do Not Track y Global Privacy Control.</p>
       <Composer/>
+      <Devolucion modulo="componer"/>
       <MusicHelp topic="composicion"/>
       <div style={{borderTop:"1px solid #456453",paddingTop:18,color:"#c9ddcf"}}>
         <h2 style={{fontSize:26}}>¿Querés dar el siguiente paso?</h2>
@@ -32,3 +34,4 @@ export default function Page(){
     </div>
   </main><Footer/></>;
 }
+

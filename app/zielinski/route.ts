@@ -7,12 +7,12 @@ const museum = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name=
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.08;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 175 175' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/150px}
 button,a,select{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:8px;text-decoration:none}button:hover,a:hover,:focus-visible{color:#ffdc94;text-shadow:0 0 14px #ffd27788}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid gold}option{background:#102a34}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer{margin:auto;width:93%;padding:14px 0;border-bottom:1px solid #c3a06555}header span,small,select,nav,.tag,footer a,.regions button{font:11px Arial,sans-serif;letter-spacing:.17em;text-transform:uppercase;color:var(--g)}nav button{padding:10px;opacity:.7}nav .active{opacity:1;border-bottom:1px solid}.brand{letter-spacing:.07em}main{min-height:calc(100svh - 159px);display:flex;flex-direction:column;justify-content:center;animation:rise 1s both;padding:22px 0 16px}h1,h2,h3,p{font-weight:normal;margin:0}h1{font-size:clamp(36px,4.3vw,80px);letter-spacing:-.04em;margin:5px 0}p{line-height:1.55;color:#d3d9d2}h2{font-size:clamp(26px,3vw,42px);margin:10px 0}.sub{font-style:italic;font-size:17px;color:#d3d6c7}.atlas{display:flex;position:relative;align-items:center;justify-content:space-between;margin:0 auto;width:min(96vw,135vh,1350px);isolation:isolate}.orb{width:42%;position:relative;transition:.65s;aspect-ratio:1}.orb svg{width:100%;height:100%;overflow:visible}.orb:before,.orb:after{content:"";position:absolute;inset:5%;border-radius:50%;pointer-events:none;border:1px solid #cda66699;box-shadow:0 10px 28px #0007,inset 0 0 35px #01171f}.orb:after{inset:3.6%;border-style:dotted;box-shadow:none}.orb.focus{z-index:3;transform:scale(1.18) translateX(10%);background:#0b262d;border-radius:50%}.orb.focus:last-child{transform:scale(1.18) translateX(-10%)}.pin{font-size:17px;fill:#fff2cf;cursor:pointer;paint-order:stroke;stroke:#08252a;stroke-width:4;stroke-linejoin:round}.pin{pointer-events:bounding-box}.pin:hover,.pin:focus-visible{fill:#ffcb65;outline:0}.pin circle{fill:#ffe197;stroke:#fff2c7;stroke-width:1;filter:drop-shadow(0 0 5px #ffc85e)}.pin path{stroke:#ebce89;stroke-width:1;fill:none}.pin rect{fill:transparent;stroke:none}.pin:hover circle,.pin:focus circle{fill:white;r:6}.portal{position:absolute;left:50%;transform:translateX(-50%);width:22%;z-index:2;display:grid;justify-items:center;gap:10px}.crest{width:72%;aspect-ratio:.79;border-radius:49%;border:4px double #e0c083;outline:1px solid #c79e5888;outline-offset:6px;overflow:hidden;box-shadow:0 0 55px #eeb66438,0 16px 22px #0009;transition:.6s;background:#c8ab7a}.crest img{width:100%;height:100%;object-fit:cover}.portal:hover .crest{transform:scale(1.055);box-shadow:0 0 60px #fdb95466}.portal strong{font:normal clamp(17px,1.8vw,30px) Georgia;margin-top:12px}.portal small{font-size:10px}.floor{position:absolute;inset:55% 0 -6%;z-index:-1;overflow:hidden;mask-image:linear-gradient(transparent,#0009,transparent)}.floor:after{content:"";position:absolute;inset:-90% -50%;transform:perspective(250px) rotateX(66deg);background:repeating-linear-gradient(90deg,#ab8f563d 0 1px,transparent 1px 85px),repeating-linear-gradient(#ab8f563d 0 1px,transparent 1px 76px)}.regions{display:flex;justify-content:center;gap:30px}.regions button{border-bottom:1px solid #b6985b66}.route{stroke-dasharray:4 5;stroke:#eccb91;fill:none}.flight{offset-path:path('M163 155 Q217 85 275 168');animation:fly 14s ease-in-out infinite;fill:#ffe2a4;filter:drop-shadow(0 0 4px #dcaa65)}
 @keyframes fly{0%,100%{offset-distance:0%;offset-rotate:auto}46%{offset-distance:100%;offset-rotate:auto}50%{offset-distance:100%;offset-rotate:reverse}96%{offset-distance:0%;offset-rotate:reverse}}
-@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.98)}}footer{border-top:1px solid #c3a06555;border-bottom:0;padding:13px 0 20px}.music{display:flex;gap:12px;align-items:center;text-align:left}.music small{display:block;margin-top:4px;font-size:9px}.disc{border:1px solid var(--g);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;color:var(--g);font-size:14px}.playing{box-shadow:0 0 18px #e9b55177}.bar{width:100%;height:2px;background:#776954;margin-top:5px}.bar div{background:var(--g);height:100%;width:0}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.98)}}footer{border-top:1px solid #c3a06555;border-bottom:0;padding:13px 0 20px}
 dialog{background:#102a31;color:inherit;border:1px solid var(--b);padding:38px 30px;width:min(92vw,540px);box-shadow:0 20px 90px #0009;outline:1px solid #c09a5666;outline-offset:-7px}dialog::backdrop{background:#020d13c9;backdrop-filter:blur(6px)}.close{position:absolute;right:9px;top:5px;font:28px Georgia}.gold{color:var(--g);border-bottom:1px solid var(--b);margin-top:15px}.room{display:grid;grid-template-columns:1fr 1.16fr;align-items:center;gap:5%;width:min(94%,1090px);margin:24px auto 0}.tree{display:grid;grid-template-columns:1fr 1fr;position:relative;gap:20px 16px;padding:15px 4px;background:radial-gradient(ellipse,#1a4144,transparent 72%)}.tree button{position:relative;border:1px solid #af945d80;background:#0c252a;padding:10px 4px;font-size:17px;line-height:1.3}.tree button:before{position:absolute;content:'';width:1px;height:20px;background:var(--b);left:50%;top:-21px}.tree button:first-child:before{display:none}.tree button:nth-child(-n+2){grid-column:span 2;justify-self:center;width:86%}.tree button:nth-child(2):after{content:'';position:absolute;left:50%;width:1px;height:10px;background:var(--b);bottom:-11px}.tree button:nth-child(3):after{content:'';position:absolute;top:-11px;left:50%;width:calc(100% + 18px);border-top:1px solid var(--b)}.tree button:nth-child(3):before,.tree button:nth-child(4):before{height:10px;top:-11px}.tree button.chosen{background:#493d2b;border-color:#ebc985;color:#ffde9c}.tree em{font-size:14px;color:#d0b585}.exhibit{min-width:0}.photo{background:linear-gradient(120deg,#675133,#dbbe7d,#62481e,#a0804a);padding:5px;box-shadow:0 12px 28px #0008;position:relative}.photo img{display:block;max-height:min(34vh,330px);max-width:100%;border:9px solid #201b14;outline:1px solid #957440;object-fit:contain}.exhibit p{font-size:16px;max-width:48ch;margin:auto}.exhibit small{display:block;margin-top:14px}.exhibit h2{font-size:28px}.tools{display:flex;align-items:center;justify-content:center;gap:18px}.tools button{font-size:27px;color:var(--g)}.tools span{font-size:14px;color:var(--g)}dialog img{max-width:100%;max-height:68svh}#pop p{margin:12px auto}#pop iframe{width:100%;aspect-ratio:16/9;border:none}
-@media(max-width:760px){header{flex-wrap:wrap;padding:7px 0;gap:2px}.brand{font-size:15px}nav{order:3;justify-content:center;width:100%}main{padding:20px 0}h1{font-size:38px}.sub{font-size:15px;padding:0 18px}.atlas{flex-direction:column;width:100%;margin:8px auto}.orb{width:min(98vw,430px)}.orb.focus,.orb.focus:last-child{transform:scale(1.04)}.portal{position:relative;left:auto;transform:none;width:100%;display:grid;grid-template-columns:95px auto;justify-content:center;align-items:center;gap:4px 24px;margin:0}.crest{width:87px;grid-row:span 2}.portal strong{font-size:22px;align-self:end}.portal small{align-self:start}.regions{display:none}.room{grid-template-columns:1fr;gap:16px;margin-top:12px}.tree{gap:20px 12px}.tree button{font-size:15px;padding:7px 2px}.tree button:nth-child(3):after{width:calc(100% + 14px)}footer{flex-wrap:wrap;justify-content:center;gap:4px}footer a{font-size:10px}.music{font-size:15px}.exhibit{padding:0 10px}.photo img{max-height:305px}.floor{inset:0}.tag{font-size:10px}}
+@media(max-width:760px){header{flex-wrap:wrap;padding:7px 0;gap:2px}.brand{font-size:15px}nav{order:3;justify-content:center;width:100%}main{padding:20px 0}h1{font-size:38px}.sub{font-size:15px;padding:0 18px}.atlas{flex-direction:column;width:100%;margin:8px auto}.orb{width:min(98vw,430px)}.orb.focus,.orb.focus:last-child{transform:scale(1.04)}.portal{position:relative;left:auto;transform:none;width:100%;display:grid;grid-template-columns:95px auto;justify-content:center;align-items:center;gap:4px 24px;margin:0}.crest{width:87px;grid-row:span 2}.portal strong{font-size:22px;align-self:end}.portal small{align-self:start}.regions{display:none}.room{grid-template-columns:1fr;gap:16px;margin-top:12px}.tree{gap:20px 12px}.tree button{font-size:15px;padding:7px 2px}.tree button:nth-child(3):after{width:calc(100% + 14px)}footer{flex-wrap:wrap;justify-content:center;gap:4px}footer a{font-size:10px}.exhibit{padding:0 10px}.photo img{max-height:305px}.floor{inset:0}.tag{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;background:#071619;user-select:none;color:#f9eace}header,footer{width:100%;padding:8px 3vw;position:relative;z-index:2;background:#071719;flex:none}header .brand{font:22px Georgia;letter-spacing:.01em}header select{font-size:13px}nav button{font-size:12px}footer{padding:6px 3vw}footer button{padding:3px}.music{font-size:15px}
+html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;background:#071619;user-select:none;color:#f9eace}header,footer{width:100%;padding:8px 3vw;position:relative;z-index:2;background:#071719;flex:none}header .brand{font:22px Georgia;letter-spacing:.01em}header select{font-size:13px}nav button{font-size:12px}footer{padding:6px 3vw}footer button{padding:3px}
 #view{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:#081415;isolation:isolate;--wall:#164042;--dim:#091f22;--lit:#46706a;--wood:#35291c;--rug:#0c3537}
 #view.past{--wall:#562929;--dim:#211213;--lit:#995a3d;--wood:#3f2419;--rug:#5c2421}
 #view:active{cursor:grabbing}
@@ -44,7 +44,7 @@ html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;ba
 .pad{display:grid;grid-template-columns:repeat(3,43px);gap:3px;pointer-events:auto}.pad button,.mini{border-radius:8px;border:1px solid #ffe0a370;background:#071719db;height:42px;font:22px Arial;color:#ffe6ae;touch-action:none}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}.pad button:active,.pad button.hit,.mini:hover{background:#936a36;color:white}.mini{pointer-events:auto;margin-left:5px;min-width:41px}.hint{font-size:14px;line-height:1.4;padding:8px 15px;background:#061416d9;border:1px solid #dbb87959;border-radius:4px;max-width:48%;transition:opacity .4s}.hint b{font-weight:400;color:#f0cb8e}.hint.faded{opacity:0}
 #veil{pointer-events:none;position:absolute;inset:0;z-index:5;background:radial-gradient(#efd096,#4d3825 37%,#100e0a 85%);opacity:0;transition:opacity .3s}#veil.on{opacity:1}
 dialog{max-height:94dvh;overflow:auto}dialog:has(.story){width:min(92vw,760px)}.story{display:flex;align-items:center;gap:24px}.story img{max-width:45%;max-height:64vh;cursor:zoom-in;border:5px ridge #b99158}.story p{font-size:16px}.story h2{font-size:27px}.story .tools{gap:12px}.story .tools button{font-size:24px}.catalog{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:16px 0}.catalog button{border:1px solid #af945d80}.catalog em{font-size:14px;color:#d8b87b}
-@media(max-width:760px){header{padding:4px 10px}header .brand{font-size:17px}nav{gap:7px}nav button{padding:4px 8px;font-size:11px}footer{padding:5px 7px;justify-content:space-evenly}.music{gap:6px;font-size:13px}.disc{width:31px;height:31px}.music small{font-size:8px}footer a{font-size:9px;padding:3px}#info{display:none}.hint{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);width:max-content;max-width:93%;font-size:12px}.story{display:block}.story img{max-width:80%;max-height:32vh}.story p{font-size:15px}.story h2{font-size:21px}.story small{display:block;margin-top:10px}dialog{padding:34px 18px 20px}.pad{grid-template-columns:repeat(3,45px)}}
+@media(max-width:760px){header{padding:4px 10px}header .brand{font-size:17px}nav{gap:7px}nav button{padding:4px 8px;font-size:11px}footer{padding:5px 7px;justify-content:space-evenly}footer a{font-size:9px;padding:3px}#info{display:none}.hint{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);width:max-content;max-width:93%;font-size:12px}.story{display:block}.story img{max-width:80%;max-height:32vh}.story p{font-size:15px}.story h2{font-size:21px}.story small{display:block;margin-top:10px}dialog{padding:34px 18px 20px}.pad{grid-template-columns:repeat(3,45px)}}
 @media(max-height:500px){header{flex-wrap:nowrap;padding:2px 12px}header nav{width:auto;order:0}header select{order:2}.hint{display:none}footer{padding:3px}.pad{grid-template-columns:repeat(3,36px)}.pad button{height:34px;padding:3px}.disc{height:30px;width:30px}}
 
 .frontLabel .inscription{font-size:28px;letter-spacing:.015em;top:43px}.frontLabel small{font-size:13px;letter-spacing:.09em}.rug .atlasPair{position:absolute;inset:0;display:flex;justify-content:space-evenly;align-items:center}.atlasPair .orb{width:46%}.atlasPair .pin{font-size:21px}.branch button{font-size:21px}.wall .orb{width:377px;top:61px}.wall .orb:first-child{left:49px}.wall .orb:nth-child(2){right:49px}.pictures{inset:103px 82px 86px}.picture{font-size:20px}.picture em{font-size:16px}.picture img{width:173px;height:210px}.tree button{cursor:pointer}
@@ -65,13 +65,13 @@ header .brand i{font-weight:normal;color:#dabb82}
 button,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 header{padding:5px 12px;gap:1px}header .brand{font-size:20px}header select{font-size:15px;min-height:40px}
 nav button{font:12px Arial;letter-spacing:.12em;min-width:114px;padding:9px 4px}
-footer{padding:7px 8px calc(7px + env(safe-area-inset-bottom))}.music{min-height:42px}.disc{width:36px;height:36px}
+footer{padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
 .dialog,.tree button,.catalog button{min-height:45px}.close{width:44px;height:44px;padding:0}
 dialog{max-height:90dvh}.story .tools button{min-width:48px}
 }
 @media(max-width:360px){.pad{grid-template-columns:repeat(3,42px)}.pad button,.mini{height:42px;min-width:42px;padding:4px}.mini{margin:0}#shortcuts button{padding:7px 10px;font-size:13px}}
 @media(max-height:500px) and (orientation:landscape){
-header,footer{padding:1px 10px;flex-wrap:nowrap}header .brand{font-size:17px}header select{min-height:34px}nav button{min-width:auto;font-size:11px}footer .music{min-height:36px}#controls{bottom:6px}.pad{grid-template-columns:repeat(3,40px)}.pad button,.mini{height:39px;min-width:39px}#shortcuts{top:4px;justify-content:flex-start;padding-left:8px;flex-direction:column;width:115px}#shortcuts button{min-height:34px;font-size:12px;padding:4px 6px}.hint{display:none}.story{display:flex}.story img{max-height:60dvh;max-width:37%}dialog:has(.story){width:95vw}dialog{padding:24px}
+header,footer{padding:1px 10px;flex-wrap:nowrap}header .brand{font-size:17px}header select{min-height:34px}nav button{min-width:auto;font-size:11px}#controls{bottom:6px}.pad{grid-template-columns:repeat(3,40px)}.pad button,.mini{height:39px;min-width:39px}#shortcuts{top:4px;justify-content:flex-start;padding-left:8px;flex-direction:column;width:115px}#shortcuts button{min-height:34px;font-size:12px;padding:4px 6px}.hint{display:none}.story{display:flex}.story img{max-height:60dvh;max-width:37%}dialog:has(.story){width:95vw}dialog{padding:24px}
 }
 .wall:after,.floor3:after,body:before{display:none}
 .pin circle,.flight,.fold{filter:none}
@@ -202,17 +202,18 @@ header nav{display:flex;align-items:center;gap:0;justify-content:center;letter-s
 #guideCat:active svg{transform:none}
 @media(max-width:760px){#recall{bottom:62px;right:13px}#view #catNote{max-height:calc(100% - 76px)}}
 @media(max-height:480px){#recall{bottom:50px;right:12px;width:42px;height:42px}#view #catNote p{font-size:14px;margin:3px 0}#view #catNote small{font-size:11px}}
-#radio{display:flex;align-items:center;gap:3px;min-width:0;color:#f5dfb6}
-#radio button{min-width:38px;min-height:42px;padding:0;color:#dbb77a;line-height:1;border-radius:7px}
-#radio button:hover{background:#c6a36919}#radio svg{display:block}
-#tune[aria-pressed=true] #dial{fill:#ffe9a7;filter:drop-shadow(0 0 4px #fbb044)}
-#receiver{width:222px;min-width:0;margin:0 6px}
-.station{display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;color:#dfbd86;letter-spacing:.13em;font:10px Arial,sans-serif}
-#clock{letter-spacing:.04em;font-variant-numeric:tabular-nums}
-#tracks{display:block;width:100%;padding:1px 0;min-height:22px;font:15px Georgia;color:#ffebc9;background:#071719;border:0;cursor:pointer;letter-spacing:normal;text-transform:none;text-overflow:ellipsis}
-#receiver .bar{margin-top:2px}
-@media(max-width:760px){footer{flex-wrap:nowrap}#radio{flex:1;max-width:365px;gap:0}#receiver{flex:1;margin:0 2px 0 5px}#tracks{font-size:14px}#radio svg{width:48px}#yt{font-size:0;padding:6px 2px;text-align:center;letter-spacing:normal}#yt:after{content:'YouTube ↗';font-size:10px}.station{font-size:9px;letter-spacing:.05em}}
-@media(max-width:370px){#radio button{min-width:33px}#clock{display:none}}
+footer{min-height:36px}footer #info{display:block}
+@media(max-width:760px){footer{flex-wrap:nowrap;justify-content:space-between;padding-inline:12px}footer #info,footer #yt{font:10px Arial;letter-spacing:.08em}}
+
+
+
+
+
+
+
+
+
+
 article .pencil{display:flex;width:fit-content;max-width:100%;margin:18px auto 8px;align-items:center;gap:10px;padding:10px 15px;color:#b8e2d3;background:#153636;border:1px solid #8ebfb166;border-radius:13px;font:16px/1.3 Georgia;text-decoration:none;text-align:left}
 article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#ffedc2}
 .pencil svg{flex:none}.pencil span span{display:block;margin-top:4px;font:14px/1.35 Georgia}
@@ -270,17 +271,17 @@ article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#
 </g></g><g id="catCue"><path d="M78 14Q78 3 94 3T110 15Q110 27 93 27L83 33L85 25Q78 23 78 14" fill="#ffefce" stroke="#71452c" stroke-width="1.6"/><path d="M88 15h.2M94 15h.2M100 15h.2" stroke="#543426" stroke-width="3.5" stroke-linecap="round"/></g>
 </svg></button>
 <button id="recall" hidden onclick="recallCat()"><svg viewBox="0 0 40 40" width="27" height="27" fill="#fbe2ab" aria-hidden="true"><ellipse cx="7" cy="18" rx="4" ry="5.5" transform="rotate(-28 7 18)"/><ellipse cx="15" cy="10" rx="4" ry="6"/><ellipse cx="25" cy="10" rx="4" ry="6"/><ellipse cx="33" cy="18" rx="4" ry="5.5" transform="rotate(28 33 18)"/><path d="M20 18C15 18 5 29 10 34Q13 37 20 34Q28 37 31 33C35 28 25 18 20 18Z"/></svg></button>
-<aside id="catNote" hidden aria-live="polite"><p id="catText"></p></aside><div id="veil"></div></div><footer><div id="radio" role="group">
-<button id="tune" onclick="playMusic()" aria-pressed="false"><svg viewBox="0 0 68 50" width="58" height="44" aria-hidden="true">
-<defs><linearGradient id="wood" x2="0" y2="1"><stop stop-color="#9b5837"/><stop offset=".5" stop-color="#603322"/><stop offset="1" stop-color="#362018"/></linearGradient></defs>
-<path d="M14 12L43 1" stroke="#dab276" stroke-width="1.6"/><rect x="2" y="9" width="64" height="39" rx="8" fill="url(#wood)" stroke="#d9ab65" stroke-width="1.5"/>
-<circle cx="21" cy="28.5" r="14" stroke="#e8c178" fill="#132525"/><path id="soundIcon" fill="#ffdf9e" d="M17 21v15l12-7.5Z"/>
-<rect id="dial" x="38" y="17" width="22" height="9" rx="2" fill="#c1b183"/><path d="M41 17v4m4-4v3m4-3v4m4-4v3m4-3v4" stroke="#51341f"/><path id="needle" d="M42 17v9" stroke="#ad3927" stroke-width="2"/>
-<g fill="#deb979" stroke="#401e15"><circle cx="43" cy="36" r="5"/><circle cx="55" cy="36" r="5"/></g></svg></button>
-<div id="receiver"><div class="station"><span id="freq"></span><span id="clock"></span></div>
-<select id="tracks" onchange="switchTrack(+this.value)"><option value="0"></option><option value="1"></option><option value="2"></option></select>
-<div class="bar"><div id="pos"></div></div></div>
-<button id="prevSong" onclick="switchTrack(songIndex-1)">❮</button><button id="nextSong" onclick="switchTrack(songIndex+1)">❯</button></div><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
+<aside id="catNote" hidden aria-live="polite"><p id="catText"></p></aside><div id="veil"></div></div><footer><a id="yt" href="https://www.youtube.com/watch?v=6mAiFSN9zFE" target="_blank" rel="noopener">▶ &nbsp; Cieslik · YouTube ↗</a><button class="tag" id="info" onclick="about()"></button></footer>
+
+
+
+
+
+
+
+
+
+
 <dialog id="pop"><button class="close" onclick="pop.close()" aria-label="Cerrar / Close / Zamknij">×</button><article></article></dialog>
 <audio id="audio" preload="none"></audio>
 <script>
@@ -314,43 +315,79 @@ const playlist=[
  ['fotografias','Las fotografías que esperaron|The Photographs That Waited|Zdjęcia, które czekały|As fotografias que esperaram']
 ]
 let songIndex=0,radioError=false
-const tunes=$('#tracks'),tune=$('#tune')
-function radioLocale(){
- const name=t('Radio|Radio|Radio|Rádio')
- $('#radio').setAttribute('aria-label',name+' · Zieliński')
- playlist.forEach((song,i)=>tunes.options[i].textContent=t(song[1]))
- tunes.value=String(songIndex)
- const playing=!aud.paused
- for(const [item,label] of [[tune,playing?'Pausar|Pause|Wstrzymaj|Pausar':'Escuchar|Play|Odtwórz|Ouvir'],[$('#prevSong'),'Tema anterior|Previous track|Poprzedni utwór|Faixa anterior'],[$('#nextSong'),'Tema siguiente|Next track|Następny utwór|Próxima faixa'],[tunes,'Elegir tema|Choose a track|Wybierz utwór|Escolher faixa']]){
-  item.title=t(label)+(item===tune?' · '+t(playlist[songIndex][1]):'')
-  item.setAttribute('aria-label',item.title)
- }
- tune.setAttribute('aria-pressed',String(playing))
- $('#soundIcon').setAttribute('d',playing?'M16 22h3v13h-3zM23 22h3v13h-3z':'M17 21v15l12-7.5Z')
- $('#needle').setAttribute('transform','translate('+(7*songIndex)+' 0)')
- $('#freq').textContent=radioError?t('Reintentar|Retry|Spróbuj ponownie|Tentar de novo'):name+' · '+(songIndex+1)+' / '+playlist.length
+const radioSpot={x:-789,z:-522,a:-1.31}
+let radioPanel=null,acoustics=null
+function radioDistance(){return Math.hypot(x-radioSpot.x,z-radioSpot.z)}
+function roomSound(){
+ const distance=clamp((radioDistance()-290)/3650,0,1)
+ const gain=.72*(1-.12*distance)
+ if(acoustics){
+  const {ctx,volume,air}=acoustics
+  volume.gain.setTargetAtTime(gain,ctx.currentTime,.12)
+  air.gain.setTargetAtTime(-3.6*distance,ctx.currentTime,.16)
+ }else aud.volume=gain
 }
+// Start the audio graph only from a listener's action. Native playback remains available without Web Audio.
+function wakeRadio(){
+ if(!acoustics&&window.AudioContext&&location.protocol!=='file:'){
+  try{
+   const ctx=new AudioContext(),volume=ctx.createGain(),air=ctx.createBiquadFilter()
+   air.type='highshelf';air.frequency.value=3400;volume.gain.value=.72
+   air.connect(volume);volume.connect(ctx.destination)
+   const source=ctx.createMediaElementSource(aud)
+   source.connect(air);acoustics={ctx,volume,air,source};aud.volume=1
+  }catch{}
+ }
+ if(acoustics&&acoustics.ctx.state==='suspended')acoustics.ctx.resume().catch(()=>{})
+ roomSound()
+}
+function radioLocale(){
+ if(!radioPanel)return
+ const {panel,face,draw}=radioPanel
+ draw()
+ if(gl){
+  gl.bindTexture(gl.TEXTURE_2D,panel.tex)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,face)
+  gl.generateMipmap(gl.TEXTURE_2D)
+ }else panel.c.getContext('2d').drawImage(face,0,0)
+ paint()
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function switchTrack(i){
  songIndex=(i+playlist.length)%playlist.length
  radioError=false
  aud.src='/zielinski-media/'+playlist[songIndex][0]+'.mp3'
- aud.volume=.72
- updateClock();radioLocale()
+ wakeRadio()
+ radioLocale()
  aud.play().catch(e=>{if(e.name!=='AbortError'){radioError=true;radioLocale()}})
 }
 function playMusic(){
- if(!aud.paused)aud.pause()
+ wakeRadio();if(!aud.paused)aud.pause()
  else if(!aud.hasAttribute('src')||radioError)switchTrack(songIndex)
  else aud.play().catch(e=>{if(e.name!=='AbortError'){radioError=true;radioLocale()}})
 }
-function updateClock(){
- const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
- $('#pos').style.width=(aud.duration?100*aud.currentTime/aud.duration:0)+'%'
- $('#clock').textContent=aud.duration?time(aud.currentTime)+' / '+time(aud.duration):''
-}
+
+
+
+
+
 aud.onplay=aud.onpause=radioLocale
 aud.onended=()=>switchTrack(songIndex+1)
-aud.onloadedmetadata=aud.ontimeupdate=updateClock
+
 aud.onerror=()=>{radioError=true;radioLocale()}
 
 
@@ -586,7 +623,10 @@ function story(i){current=(i+8)%8;let [,img,title,desc,song]=data[current];show(
 let animating=false
 function beginMotion(){if(!animating){animating=true;last=performance.now();requestAnimationFrame(tick)}}
 const mapping={arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right',w:'w',a:'a',s:'s',d:'d'}
-window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(e.key==='Enter'&&page===2&&pitch>1.28&&Math.abs(x)<5&&Math.abs(z-C-122)<5&&e.target===document.body){window.open(membershipURL,'_blank','noopener,noreferrer');return}let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
+window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(page===0&&radioDistance()<565&&Math.cos(yaw-radioSpot.a)>.8&&e.target===document.body&&['Enter','1','2','3'].includes(e.key)){
+ e.preventDefault();if(!e.repeat)touchRadio(e.key==='Enter'?undefined:+e.key-1);return
+}
+if(e.key==='Enter'&&page===2&&pitch>1.28&&Math.abs(x)<5&&Math.abs(z-C-122)<5&&e.target===document.body){window.open(membershipURL,'_blank','noopener,noreferrer');return}let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
 window.onkeyup=e=>keys.delete(mapping[e.key.toLowerCase()])
 onblur=()=>{keys.clear();drag=null}
 document.querySelectorAll('[data-key]').forEach(b=>{b.onclick=e=>{if(!e.detail){keys.add(b.dataset.key);beginMotion();setTimeout(()=>keys.delete(b.dataset.key),180)}};b.onpointerdown=e=>{stopTrip();e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);beginMotion();b.classList.add('hit')};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{keys.delete(b.dataset.key);b.classList.remove('hit')}})
@@ -670,6 +710,32 @@ const tales=[
 'Pasaron sesenta años sin contacto con la rama argentina. La investigación de Anna Zysnarska volvió a reunir a familiares de varios países. Y ahora, al lado del árbol, podés dejarles unas palabras.|Sixty years passed without contact with the Argentine branch. Anna Zysnarska’s research brought relatives from several countries back together. Now you can leave them a few words by the tree.|Przez sześćdziesiąt lat nie było kontaktu z argentyńską gałęzią rodziny. Dzięki poszukiwaniom Anny Zysnarskiej krewni z kilku krajów odnaleźli się na nowo. Teraz możesz zostawić im kilka słów przy choince.|Foram sessenta anos sem contato com o ramo argentino. A pesquisa de Anna Zysnarska reuniu parentes de vários países. E agora você pode deixar um recado para eles ao lado da árvore.'
 ]
 let tale=-1,purrNext=false,purrTimer
+// Save unheard stories by index, so changing language or revisiting keeps the same round.
+const roundKey='zielinski-bursztyn-'+tales.length
+let remaining=[],lastTale=-1
+try{
+ const saved=JSON.parse(localStorage.getItem(roundKey))
+ if(saved&&Array.isArray(saved.left)&&new Set(saved.left).size===saved.left.length&&
+    [saved.last,...saved.left].every(i=>Number.isInteger(i)&&i>=0&&i<tales.length)&&!saved.left.includes(saved.last)){
+  remaining=saved.left;lastTale=saved.last
+ }
+}catch{}
+function nextTale(){
+ if(!remaining.length){
+  remaining=tales.map((_,i)=>i)
+  for(let i=remaining.length-1;i>0;i--){
+   let j=Math.floor(Math.random()*(i+1))
+   ;[remaining[i],remaining[j]]=[remaining[j],remaining[i]]
+  }
+  if(remaining.length>1&&remaining[remaining.length-1]===lastTale){
+   const j=Math.floor(Math.random()*(remaining.length-1))
+   remaining[remaining.length-1]=remaining[j];remaining[j]=lastTale
+  }
+ }
+ lastTale=remaining.pop()
+ try{localStorage.setItem(roundKey,JSON.stringify({last:lastTale,left:remaining}))}catch{}
+ return lastTale
+}
 function catUI(){
  let cat=$('#guideCat')
  $('#recall').title=t('Llamar a Bursztyn|Call Bursztyn|Zawołaj Bursztyna|Chamar Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);const label=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
@@ -691,7 +757,7 @@ function tell(){
   purrTimer=setTimeout(()=>kitten.classList.remove('purring'),1650)
   return
  }
- purrNext=true;tale=(tale+1)%tales.length
+ purrNext=true;tale=nextTale()
  $('#catNote').hidden=false;$('#guideCat').setAttribute('aria-expanded','true');catUI();drawPet(false);$('#catNote').scrollTop=0
 }
 function hideCat(){if(!$('#catNote').hidden){pet.rest=1;recall.hidden=pet.visible}$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
@@ -705,7 +771,7 @@ $('#boardbtn').textContent='✎ '+t(chalk)
 $('#treebtn').textContent='✦ '+t(treeTitle)
 $('#families').textContent='✧ '+t(btitle);$('.close').setAttribute('aria-label',t('Cerrar|Close|Zamknij|Fechar'))
 $('select').setAttribute('aria-label',t('Idioma|Language|Język|Idioma'))
-radioLocale()
+
 $('#list').setAttribute('aria-label',t(page===2?'Plano|Plan|Plan|Planta':'Familia|Family|Rodzina|Família'))
 $('#list').title=$('#list').getAttribute('aria-label')
 vault[8][3]=t('60 años|60 years|60 lat|60 anos');vault[8][2]=t('Argentina|Argentina|Argentyna|Argentina')
@@ -727,7 +793,7 @@ gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clear
 ;[ax,ay,az,eye,scaleU]=['ax','ay','az','eye','scale'].map(k=>gl.getUniformLocation(program,k))
 }else screen3.hidden=true
 function plane(pos,w,h,a,draw,flat=0,res=1,cut=false){
-let u=[Math.cos(a),0,Math.sin(a)],v=flat?[0,0,flat]:[0,-1,0],n=flat?[0,flat,0]:[-Math.sin(a),0,Math.cos(a)]
+let u=[Math.cos(a),0,Math.sin(a)],v=flat?[-flat*Math.sin(a),0,flat*Math.cos(a)]:[0,-1,0],n=flat?[0,flat,0]:[-Math.sin(a),0,Math.cos(a)]
 let c=document.createElement('canvas');c.width=Math.round(w*res);c.height=Math.round(h*res)
 let g=c.getContext('2d',{alpha:cut});g.scale(c.width/w,c.height/h);let hits=[]
 draw(g,w,h,(x,y,W,H,f,r)=>hits.push({x,y,W,H,f,r}))
@@ -739,7 +805,7 @@ p.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,p.buf);gl.bufferData(gl.AR
 p.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);let ext=gl.getExtension('EXT_texture_filter_anisotropic');if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
 c.width=0
 }else{
-c.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px;transform:translate3d('+pos[0]+'px,'+(-pos[1])+'px,'+pos[2]+'px) '+(flat?'rotateX('+90*flat+'deg)':'rotateY('+(-a)+'rad)')
+c.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px;transform:translate3d('+pos[0]+'px,'+(-pos[1])+'px,'+pos[2]+'px) '+(flat?'rotateY('+(-a)+'rad) rotateX('+90*flat+'deg)':'rotateY('+(-a)+'rad)')
 world.append(c);p.c=c
 }}
 function basis(){
@@ -748,6 +814,7 @@ return [[c,0,s],[-s*d,b,c*d],[s*b,d,-c*b],[x,walk,z]]
 }
 function paint(){
 if(!ready)return
+if(!aud.paused)roomSound()
 let [r,u,f,o]=basis()
 if(gl){
 gl.viewport(0,0,screen3.width,screen3.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -825,7 +892,7 @@ doorway(d,2*half,rev,k)
 }
 function photosWall(pos,a,k,ids,title){
 let right=pos[0]>0
-let begin=right?-60:-900
+let begin=right?-60:-316
 if(right)plane([900,130,-480],840.5,680,a,(g,w,h)=>{
  wallBase(g,w,h,0);frameBox(g,50,101,w-100,477,'#b58d58')
  word(g,'✦',655,171,45,135,gold)
@@ -834,15 +901,130 @@ if(right)plane([900,130,-480],840.5,680,a,(g,w,h)=>{
 let width=sideEnd-begin
 plane([pos[0],130,(begin+sideEnd)/2],width+.5,680,a,(g,w,h,hit)=>{
 wallBase(g,w,h,k);word(g,title,w/2,144,44,w-200)
-ids.forEach((id,j)=>{let X=w/2+(j-1)*(right?492:700)
+ids.forEach((id,j)=>{let X=w/2+(j-1)*(right?492:600)
 glow(g,X,233,270,'#ffe9ae38');pic(g,data[id][1],X-166,202,332,283);word(g,t(captions[id]),X,539,32,455);hit(X-209,180,418,401,()=>story(id))
 if(j&&k){let d=X-262,m=X<900?1:-1;line(g,[[d-78,345],[d+78,345]],gold,3);ring(g,d,345,8,gold,2,gold)}
 })
 })
 }
+function visitRadio(){
+ const {x:X,z:Z,a}=radioSpot
+ const dist=46+Math.max(245,Math.min(345,184*focal/(cam.clientHeight*.53)))
+ moveTo(X-dist*Math.sin(a),Z+dist*Math.cos(a),a,.052)
+}
+function touchRadio(i){
+ if(radioDistance()>565){
+  if(aud.paused)playMusic()
+  visitRadio();return
+ }
+ if(i===undefined)playMusic()
+ else switchTrack(i)
+}
+function radioCorner(){
+ const {x:X,z:Z,a}=radioSpot
+ const at=(u,y,d)=>[X+u*Math.cos(a)-d*Math.sin(a),y,Z+u*Math.sin(a)+d*Math.cos(a)]
+ const brass='#dfb977'
+ function timber(g,w,h){
+  rect(g,0,0,w,h,fade(g,0,0,0,h,'#af6e3e','#6c351f','#8c4926','#391d15'))
+  for(let i=1;i<h;i+=1.6){
+   g.beginPath();g.moveTo(0,i)
+   g.bezierCurveTo(w*.32,i+Math.sin(i*.16)*5,w*.6,i-4,w,i+2)
+   g.lineWidth=.54;g.strokeStyle=i%3<1?'#ffd99329':'#1d0c0744';g.stroke()
+  }
+ }
+ function cabinet(width,depth,top,bottom,radio){
+  const center=(top+bottom)/2,height=top-bottom
+  const trim=(g,w,h,hit)=>{
+   timber(g,w,h);line(g,[[0,3],[w,3]],brass,1.3);line(g,[[0,h-3],[w,h-3]],'#bc8244',1)
+   if(radio)hit(0,0,w,h,touchRadio)
+  }
+  for(let side of [-1,1])plane(at(side*width/2,center,0),depth,height,a-side*pi/2,trim,0,2)
+  plane(at(0,center,-depth/2),width,height,a+pi,trim,0,2)
+  plane(at(0,top,0),width,depth,a,(g,w,h,hit)=>{
+   timber(g,w,h)
+   if(radio){
+    for(let j=0;j<6;j++)rect(g,86,16+5*j,112,2,'#2d160d')
+    hit(0,0,w,h,touchRadio)
+   }else rect(g,12,8,w-24,h-16,'#13090977')
+  },1,2)
+  if(!radio)plane(at(0,center,depth/2),width,height,a,trim,0,2)
+ }
+ // A walnut console against the left wall, clear of the map and first photograph.
+ // The corner panel follows the side wall, behind the cabinet.
+ const depth=584
+ plane([-900,130,-900+depth/2],depth+.5,680,-pi/2,(g,w,h)=>{
+  wallBase(g,w,h,0)
+  frameBox(g,53,107,w-106,464,'#a4844f')
+  word(g,t('La radio de casa|Our family radio|Rodzinne radio|O rádio de casa'),w/2,167,39,w-141)
+  glow(g,w/2,264,162,'#e2ad612b')
+  for(let sign of [-1,1]){
+   for(let r of [24,35,46]){g.beginPath();g.arc(w/2,245,r,(sign<0?pi:0)-.84,(sign<0?pi:0)+.84);g.strokeStyle=gold;g.lineWidth=2;g.stroke()}
+   line(g,[[w/2+sign*59,245],[w/2+sign*175,245]],gold,1.5)
+  }
+  word(g,'✧',w/2,245,46,44,gold)
+ })
+ cabinet(318,134,-73,-88,false)
+ for(let side of [-1,1])for(let end of [-1,1]){
+  const leg=(g,w,h)=>{rect(g,0,0,w,h,fade(g,0,0,w,0,'#2c170c','#9e6132','#271309'));for(let y of [9,13,113])rect(g,0,y,w,2,brass)}
+  for(let j=0;j<4;j++){
+   const r=j*pi/2
+   plane(at(side*140-7*Math.sin(r),-149,end*47+7*Math.cos(r)),14,122,a+r,leg)
+  }
+ }
+ cabinet(284,92,101,-73,true)
+ const face=document.createElement('canvas');face.width=1136;face.height=696
+ const g=face.getContext('2d');g.scale(4,4)
+ function draw(){
+  const on=!aud.paused&&!radioError
+  const metal=fade(g,0,0,284,0,'#925227','#ffe4a5','#b27238','#f9d88b','#8e512b')
+  const box=(x,y,w,h,r,c,b)=>{
+   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()
+   if(b){g.strokeStyle=b;g.lineWidth=1;g.stroke()}
+  }
+  timber(g,284,174)
+  box(5,5,274,164,10,'#32190f',metal);box(8,8,268,158,8,'#532715',brass)
+  box(13,13,258,94,6,'#28160e',metal)
+  // Woven speaker cloth and brass ribs.
+  g.save();g.beginPath();g.roundRect(17,17,95,86,4);g.clip()
+  rect(g,17,17,95,86,fade(g,17,17,112,103,'#c39c62','#68482b','#b38f56'))
+  for(let i=17;i<114;i+=2)rect(g,i,17,.85,86,'#2d170f8c')
+  for(let i=17;i<104;i+=2.4)rect(g,17,i,95,.9,'#29170d92')
+  for(let i=22;i<110;i+=12)rect(g,i,16,3,90,fade(g,i,0,i+3,0,'#442110','#db995b','#542313'))
+  g.restore()
+  box(117,17,149,86,4,fade(g,0,17,0,103,on?'#134849':'#0d2729','#0b2020','#061514'),brass)
+  word(g,'R A D I O   ·   Z I E L I Ń S K I',191,30,8.5,131,brass)
+  box(124,42,135,30,2,fade(g,0,42,0,72,'#8e5727',on?'#ffe5a0':'#bf9a60','#ab6d33'))
+  for(let i=0;i<=40;i++)rect(g,129+i*3.1,44,.65,i%5?4:9,'#47270d')
+  for(let i=0;i<3;i++)word(g,['I','II','III'][i],150+41*i,63,10,20,'#251709')
+  const needle=150+41*songIndex
+  line(g,[[needle,40],[needle,73]],'#be3316',1.6)
+  word(g,radioError?t('Reintentar|Retry|Spróbuj ponownie|Tentar de novo'):t(playlist[songIndex][1]),191,87,11.7,136,on?'#ffedb3':'#d1c4a3')
+  box(13,111,258,50,5,'#25150e',metal)
+  ring(g,46,136,22,brass,1,fade(g,30,112,62,159,'#e1b075','#492413','#edbf76'))
+  ring(g,46,136,17,'#322113',1,'#112426')
+  word(g,on?'Ⅱ':'▶',on?46:47,136,16,21,'#ffe3a2','Arial')
+  ring(g,75,136,3,brass,1,on?'#ffcb53':'#493122')
+  if(on)glow(g,75,136,10,'#ffb5389a')
+  const labels=['Raíces|Roots|Korzenie|Raízes','Harbin','Fotos|Photos|Zdjęcia|Fotos']
+  for(let j=0;j<3;j++){
+   const left=86+60*j,down=j===songIndex&&on,top=down?120:116
+   box(left,116,56,40,4,'#734126')
+   box(left,top,56,down?35:36,4,fade(g,0,top,0,top+36,down?'#b17b36':'#fff4ce',down?'#ffdb8d':'#e9c58b','#c39758'),brass)
+   word(g,['I','II','III'][j],left+28,top+9,9,30,'#70471e')
+   word(g,t(labels[j]),left+28,top+23,11.6,51,'#351b0f')
+  }
+ }
+ draw()
+ plane(at(0,14,46),284,174,a,(ctx,w,h,hit)=>{
+  ctx.drawImage(face,0,0,w,h)
+  for(let i=0;i<3;i++)hit(84+i*60,111,60,50,()=>touchRadio(i))
+  hit(0,0,w,h,touchRadio)
+ },0,4)
+ radioPanel={panel:planes[planes.length-1],face,draw}
+}
 function buildHome(){
 divide(-900,275,false,0);divide(-900,275,true,1);divide(-2700,235,false,1);doorway(-2700,2*R*Math.tan(pi/14),true,2);for(let side of [-1,1])plane([side*245.5,10,-2700],21,440,pi,(g,w,h)=>rect(g,0,0,w,h,fade(g,0,0,w,0,'#27170f','#a5834d','#301908')))
-treeCorner();siblingsWall()
+treeCorner();siblingsWall();radioCorner()
 for(let i=0;i<2;i++){
 let a=i?pi/2:-pi/2,X=i?900:-900
 photosWall([X,130,0],a,0,i?[7,5,3]:[6,4,2],t(i?'Cartas y recuerdos|Letters and memories|Listy i wspomnienia|Cartas e lembranças':'De mano en mano|From hand to hand|Z rąk do rąk|De mão em mão'))
@@ -918,6 +1100,12 @@ function floor(g,w,k,h){
 let c=w/2;rect(g,0,0,w,h,'#100f0c')
 for(let i=0;i<w;i+=61)for(let j=-390;j<h;j+=390){let y=j+(i%4)*94;rect(g,i+1,y+1,59,388,fade(g,i,y,i+59,y+380,'#332318','#51331f','#2f2017'));for(let l=3;l<60;l+=5)rect(g,i+l,y,1,390,'#ac7a3315')}
 g.translate(c,c)
+if(!k){
+ g.save();g.translate(radioSpot.x,radioSpot.z);g.rotate(radioSpot.a)
+ g.scale(1,.53);glow(g,0,0,224,'#000000e5');glow(g,0,0,173,'#140e0ac9')
+ for(const xx of [-140,140])for(const zz of [-47,47])glow(g,xx,zz/.53,27,'#000000d9')
+ g.restore()
+}
 if(k===2){
 ring(g,0,0,1110,gold,7,'#142a2a')
 for(let r of [130,150,480,488,837,860,1040,1050])ring(g,0,0,r,'#947947',3)
@@ -960,6 +1148,7 @@ planes=[];world.replaceChildren();buildHome();resize()
 }
 function allowed(X,Z){
 if(Math.abs(X)>793&&Z>=-2700)return false
+if(X<-597&&Math.abs(Z-radioSpot.z)<218)return false
 if(Z>arcOrigin&&Math.hypot(X,Z-arcOrigin)>arcRadius-98)return false
 if(Math.abs(Z+900)<89&&Math.abs(X)>191||Math.abs(Z+2700)<89&&Math.abs(X)>148)return false
 if(Z<-2700)for(let j=0;j<14;j++){
@@ -1027,7 +1216,7 @@ if(ray[1]<-.01&&nearest<1e7){let at=plus(o,ray,(-210-walk)/ray[1]);if((-210-walk
 }
 cam.addEventListener('click',e=>{if(!moved&&!cancelTap)pick(e);moved=false;cancelTap=false})
 function guide(){
-leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu|Planta da casa')+'</h2>'+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.|Cada fio corresponde a um dos cinco irmãos. Siga o fio até os pais deles em Harbin. A curva violeta une os dois ramos de Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+ceilingLink())}
+leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu|Planta da casa')+'</h2>'+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.|Cada fio corresponde a um dos cinco irmãos. Siga o fio até os pais deles em Harbin. A curva violeta une os dois ramos de Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+'<button class="gold" onclick="visitRadio()">♫ '+t('Ir a la radio · Presente|Walk to the radio · Present|Podejdź do radia · Dziś|Ir até o rádio · Presente')+'</button>'+ceilingLink())}
 
 function compass(){
 let px=240+x*.084,py=360+(z+900)*.084
@@ -1044,7 +1233,7 @@ return \`<svg class="routeMap" viewBox="0 0 480 541" xmlns="http://www.w3.org/20
 <g transform="translate(\${px} \${py}) rotate(\${yaw*180/pi})"><circle r="10" fill="#e0ad6b" stroke="#fff"/><path d="M0 -21L-7 -9H7Z" fill="#fff"/></g>
 </svg>\`
 }
-function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t('Mantené ↑ o W para caminar. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
+function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t('Mantené ↑ o W para caminar. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
 let cancelTap=false
 function loadArt(s){return new Promise((ok,fail)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=s})}
 pitch=.085

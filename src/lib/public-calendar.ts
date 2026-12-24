@@ -14,6 +14,7 @@ export type PublicCalendarEvent = {
   allDay: boolean;
   festival?: string;
   description?: string;
+  invitationUrl?: string;
   flyer?: { src: string; alt: string };
 };
 
@@ -47,6 +48,32 @@ const PUBLIC_EVENTS: readonly PublicCalendarEvent[] = [
     flyer: {
       src: "/images/agenda/primera-voluntad-posadas.webp",
       alt: "Flyer de Ø Primera voluntad en Posadas, con una interpretación de la instalación de luces y pantallas en Silicon Misiones.",
+    },
+  },
+  {
+    id: "la-estacion-clase-2026-12-27",
+    date: "2026-12-27",
+    time: "20:00–21:00",
+    title: "Clase de tango",
+    place: "La Estación Cultural · 1 de Mayo 815 · Puerto Iguazú",
+    category: "clases",
+    allDay: false,
+    description: "Para todo público. Jornada con contribución voluntaria de ARS 5.000.",
+    invitationUrl: "/360?sala=8146&lang=es&evento=milonga&v=27dic",
+  },
+  {
+    id: "la-estacion-bailongo-2026-12-27",
+    date: "2026-12-27",
+    time: "21:00–23:00",
+    title: "Bailongo",
+    place: "La Estación Cultural · 1 de Mayo 815 · Puerto Iguazú",
+    category: "milongas",
+    allDay: false,
+    description: "Clase de tango de 20:00 a 21:00. Bailongo de 21:00 a 23:00. Contribución voluntaria de ARS 5.000. Posible intervención visual y barra.",
+    invitationUrl: "/360?sala=8146&lang=es&evento=milonga&v=27dic",
+    flyer: {
+      src: "/inmersion/milonga-27-diciembre.png",
+      alt: "Que el fin del mundo nos agarre bailando. Flyer del Bailongo del 27 de diciembre en La Estación Cultural.",
     },
   },
 ];

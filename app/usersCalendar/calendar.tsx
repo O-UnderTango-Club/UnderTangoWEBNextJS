@@ -52,8 +52,19 @@ function EventCard({ event }: { event: PublicCalendarEvent }) {
       <div className="event-time">{event.time}</div>
       <div className="event-title">{event.title}</div>
       {event.place && <div className="event-place">{event.place}</div>}
+      {event.invitationUrl && event.description && <div className="event-place">{event.description}</div>}
     </>
   );
+
+  if (event.invitationUrl) {
+    return (
+      <a className={`event-card ${event.category}`} href={event.invitationUrl}
+        aria-label={`Ver invitación y confirmar asistencia: ${event.title}, ${event.date.split("-").reverse().join("/")}`}>
+        {details}
+        <span className="event-contact">Ver invitación en Ø360 <span aria-hidden="true">↗</span></span>
+      </a>
+    );
+  }
 
   if (event.category !== "shows" && event.category !== "clases") {
     return <div className={`event-card ${event.category}`}>{details}</div>;
@@ -96,6 +107,7 @@ function FeaturedEvent({ event }: { event: PublicCalendarEvent }) {
         <p className="agenda-featured-place">{event.place}</p>
         {event.description && <p>{event.description}</p>}
         <p className="agenda-featured-time">{event.time}</p>
+        {event.invitationUrl && <a className="event-contact" href={event.invitationUrl}>Ver invitación y confirmar asistencia en Ø360 ↗</a>}
       </div>
     </article>
   );

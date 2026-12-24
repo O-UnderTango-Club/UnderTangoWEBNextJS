@@ -638,13 +638,27 @@ function story(i){current=(i+8)%8;let [,img,title,desc,song]=data[current];show(
 let animating=false
 function beginMotion(){if(!animating){animating=true;last=performance.now();requestAnimationFrame(tick)}}
 const mapping={arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right',w:'w',a:'a',s:'s',d:'d'}
+// Use the existing camera-relative A/D movement on touch devices, including landscape.
+const touchPad=matchMedia('(any-pointer: coarse), (max-width: 760px)')
+function updatePad(){
+ const sideways=touchPad.matches
+ for(const [index,key,icon,label] of [
+  [1,sideways?'a':'left',sideways?'←':'↶',sideways?'Moverse a la izquierda|Move left|Przesuń się w lewo|Mover para a esquerda':'Girar a la izquierda|Turn left|Obróć w lewo|Virar à esquerda'],
+  [3,sideways?'d':'right',sideways?'→':'↷',sideways?'Moverse a la derecha|Move right|Przesuń się w prawo|Mover para a direita':'Girar a la derecha|Turn right|Obróć w prawo|Virar à direita']
+ ]){
+  const b=document.querySelectorAll('.pad button')[index]
+  if(b.dataset.key!==key){keys.delete(b.dataset.key);b.classList.remove('hit')}
+  b.dataset.key=key;b.textContent=icon;b.title=t(label);b.setAttribute('aria-label',b.title)
+ }
+}
+touchPad.addEventListener('change',updatePad)
 window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(page===0&&radioDistance()<565&&Math.cos(yaw-radioSpot.a)>.8&&e.target===document.body&&['Enter','1','2','3'].includes(e.key)){
  e.preventDefault();if(!e.repeat)touchRadio(e.key==='Enter'?undefined:+e.key-1);return
 }
 if(e.key==='Enter'&&page===2&&pitch>1.28&&Math.abs(x)<5&&Math.abs(z-C-122)<5&&e.target===document.body){window.open(membershipURL,'_blank','noopener,noreferrer');return}let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
 window.onkeyup=e=>keys.delete(mapping[e.key.toLowerCase()])
 onblur=()=>{keys.clear();drag=null}
-document.querySelectorAll('[data-key]').forEach(b=>{b.onclick=e=>{if(!e.detail){keys.add(b.dataset.key);beginMotion();setTimeout(()=>keys.delete(b.dataset.key),180)}};b.onpointerdown=e=>{stopTrip();e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);beginMotion();b.classList.add('hit')};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{keys.delete(b.dataset.key);b.classList.remove('hit')}})
+document.querySelectorAll('[data-key]').forEach(b=>{b.onclick=e=>{if(!e.detail){const key=b.dataset.key;stopTrip();keys.add(key);beginMotion();setTimeout(()=>keys.delete(key),180)}};b.onpointerdown=e=>{stopTrip();e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);beginMotion();b.classList.add('hit')};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{keys.delete(b.dataset.key);b.classList.remove('hit')}})
 cam.ondragstart=e=>e.preventDefault();cam.onpointerdown=e=>{if(e.button!==0||drag)return;cancelTap=!!walkPath;stopTrip();moved=false;drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]}
 cam.onpointermove=e=>{if(!drag||drag[4]!==e.pointerId)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;cam.setPointerCapture(e.pointerId);yaw=drag[2]-dx*1.12/focal;pitch=clamp(drag[3]+dy*1.08/focal,-1.32,1.32);paint()}
 window.addEventListener('pointerup',e=>{if(drag&&drag[4]===e.pointerId)drag=null})
@@ -1154,8 +1168,9 @@ function render(){
 document.documentElement.lang=['es','en','pl','pt-BR'][languageIndex];localUI()
 $('.brand').innerHTML='Zieliński · <i>'+t('Raíces|Roots|Korzenie|Raízes')+'</i>';document.title=$('.brand').textContent
 $('#info').textContent=t('Sobre el archivo|About the archive|O archiwum|Sobre o acervo')
-let labels=['Avanzar|Forward|Naprzód|Avançar','Girar a la izquierda|Turn left|Obróć w lewo|Virar à esquerda','Retroceder|Back|Wstecz|Recuar','Girar a la derecha|Turn right|Obróć w prawo|Virar à direita','Volver al inicio|Walk home|Wróć do wejścia|Voltar ao início','Plano de la casa|House plan|Plan domu|Planta da casa','Ayuda|Help|Pomoc|Ajuda']
-document.querySelectorAll('#controls button').forEach((b,i)=>{b.title=t(labels[i]);b.setAttribute('aria-label',b.title)})
+let labels=['Avanzar|Forward|Naprzód|Avançar',null,'Retroceder|Back|Wstecz|Recuar',null,'Volver al inicio|Walk home|Wróć do wejścia|Voltar ao início','Plano de la casa|House plan|Plan domu|Planta da casa','Ayuda|Help|Pomoc|Ajuda']
+document.querySelectorAll('#controls button').forEach((b,i)=>{if(!labels[i])return;b.title=t(labels[i]);b.setAttribute('aria-label',b.title)})
+updatePad()
 updateHeader()
 if(!ready)return
 if(gl)for(let p of planes){gl.deleteBuffer(p.buf);gl.deleteTexture(p.tex)}
@@ -1180,7 +1195,7 @@ let has=k=>+keys.has(k),f=has('w')-has('s'),r=has('d')-has('a'),v=dt*445/Math.ma
 yaw+=(has('right')-has('left'))*dt*1.65
 let X=x+v*(Math.sin(yaw)*f+Math.cos(yaw)*r),Z=z+v*(-Math.cos(yaw)*f+Math.sin(yaw)*r)
 if(allowed(X,z))x=X;if(allowed(x,Z))z=Z
-walk=(f||r)&&!matchMedia('(prefers-reduced-motion:reduce)').matches?Math.sin(now*.011)*2:0;paint()
+walk=f&&!matchMedia('(prefers-reduced-motion:reduce)').matches?Math.sin(now*.011)*2:0;paint()
 }
 if(keys.size||walk)requestAnimationFrame(tick);else animating=false
 }
@@ -1248,7 +1263,7 @@ return \`<svg class="routeMap" viewBox="0 0 480 541" xmlns="http://www.w3.org/20
 <g transform="translate(\${px} \${py}) rotate(\${yaw*180/pi})"><circle r="10" fill="#e0ad6b" stroke="#fff"/><path d="M0 -21L-7 -9H7Z" fill="#fff"/></g>
 </svg>\`
 }
-function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t('Mantené ↑ o W para caminar. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
+function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t(!touchPad.matches?'Mantené ↑ o W para caminar. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.':'Arrastrá el dedo para mirar. Usá ↑ y ↓ para avanzar y retroceder. Las flechas rectas ← y → te mueven de costado sin girar. En el teclado, A y D te desplazan de costado y ← y → giran la cámara. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Drag to look around. Use ↑ and ↓ to go forward or back. The straight ← and → buttons move you sideways without turning. On a keyboard, A and D move sideways and ← and → turn the camera. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przesuń palcem po ekranie, aby się rozejrzeć. Strzałki ↑ i ↓ pozwalają iść do przodu i do tyłu. Proste strzałki ← i → przesuwają Cię w bok bez obracania widoku. Na klawiaturze A i D służą do ruchu w bok, a ← i → obracają kamerę. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Arraste o dedo para olhar ao redor. Use ↑ e ↓ para avançar e recuar. As setas retas ← e → movem você de lado sem virar a câmera. No teclado, A e D movem você de lado e ← e → giram a câmera. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
 let cancelTap=false
 function loadArt(s){return new Promise((ok,fail)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=s})}
 pitch=.085

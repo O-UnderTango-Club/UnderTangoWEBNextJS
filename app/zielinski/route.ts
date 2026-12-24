@@ -1,7 +1,22 @@
 // Self-contained multilingual family museum
 export const dynamic = "force-static";
 
-const museum = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Zieliński · Raíces · 3D</title>
+const museum = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Zieliński · Cieslik</title>
+<meta name="description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.undertangoclub.com/zielinski">
+<meta property="og:title" content="Zieliński · Cieslik">
+<meta property="og:description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
+<meta property="og:image" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
+<meta property="og:image:secure_url" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bursztyn junto al álbum familiar abierto, con una casa iluminada, un árbol de Navidad y una radio.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zieliński · Cieslik">
+<meta name="twitter:description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
+<meta name="twitter:image" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071b21;color:#f5e6c9;font:17px Georgia,serif;--g:#dbb879;--b:#987e50;min-height:100svh;text-align:center;background-image:radial-gradient(ellipse at 50% 48%,#19454888,transparent 65%),linear-gradient(90deg,#030e15,transparent 20% 80%,#030e15)}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.08;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 175 175' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/150px}
@@ -217,7 +232,7 @@ footer{min-height:36px}footer #info{display:block}
 article .pencil{display:flex;width:fit-content;max-width:100%;margin:18px auto 8px;align-items:center;gap:10px;padding:10px 15px;color:#b8e2d3;background:#153636;border:1px solid #8ebfb166;border-radius:13px;font:16px/1.3 Georgia;text-decoration:none;text-align:left}
 article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#ffedc2}
 .pencil svg{flex:none}.pencil span span{display:block;margin-top:4px;font:14px/1.35 Georgia}
-</style><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl','pt'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option><option value="3">PT</option></select></header>
+</style></head><body><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl','pt'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option><option value="3">PT</option></select></header>
 <div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
 <svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs><linearGradient id="marmalade" x1=".1" x2=".7" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".55" stop-color="#ed9a46"/><stop offset="1" stop-color="#bf5926"/></linearGradient></defs>
@@ -1419,7 +1434,7 @@ $('select').value=languageIndex
 render()
 }
 langInit()
-</script></html>`;
+</script></body></html>`;
 
 export function GET() {
   return new Response(museum, {

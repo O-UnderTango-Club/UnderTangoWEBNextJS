@@ -40,3 +40,48 @@
 #campus .ut-list{display:flex;flex-wrap:wrap;gap:6px 20px}
 @media(max-width:600px){#campus #paths{grid-template-columns:1fr}#campus #paths b{margin:0}#campus header{margin-bottom:22px}#campus .ut-hero{padding-top:5px}#campus .ut-card b{font-size:20px}}
 
+
+/* Literary module: one short opening sequence; all content remains available. */
+#campus .ut-literary-intro{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 34px;align-items:center}
+#campus .ut-lit-copy h1{font-size:clamp(45px,7vw,72px);margin:12px 0 24px}
+#campus .ut-lit-copy .ut-lit-lead{font:italic 400 clamp(25px,3.5vw,35px)/1.25 Georgia,serif;color:#f8e8c6}
+#campus .ut-lit-copy p{max-width:42ch}
+#campus .ut-lit-practice{grid-column:1/-1;padding:clamp(18px,4vw,30px);background:#162927;border:1px solid var(--rule);border-radius:18px}
+#campus .ut-lit-practice h2{font-size:clamp(25px,4vw,35px);margin:0 0 10px}
+#campus .ut-lit-practice p{max-width:60ch}
+#campus .ut-lit-practice .ut-button{width:fit-content;min-width:min(100%,230px);padding-inline:24px}
+#campus .ut-lit-visual{display:flex;justify-content:center;align-items:center;min-height:290px;padding:26px 8px 26px 36px;perspective:1000px;background:radial-gradient(ellipse at 50% 54%,#b5c29a1b,transparent 69%)}
+#campus .ut-lit-book{position:relative;width:min(76%,190px);aspect-ratio:3/4;transform:rotate(-6deg);transform-style:preserve-3d;border-radius:3px 8px 8px 3px;box-shadow:12px 20px 30px #0007}
+#campus .ut-lit-cover,#campus .ut-lit-page{position:absolute;inset:0;border-radius:3px 8px 8px 3px;display:flex;flex-direction:column;justify-content:center;padding:18px;overflow:hidden}
+#campus .ut-lit-page{color:#493b31;background:linear-gradient(90deg,#c6b997,#f9edcf 9%,#fff4dc);box-shadow:3px 2px #d2c3a4,6px 4px #806c55}
+#campus .ut-lit-page span{font:11px system-ui;letter-spacing:.06em;margin-bottom:18px}
+#campus .ut-lit-page i{font:italic clamp(16px,2.5vw,21px)/1.2 Georgia,serif;margin-bottom:16px}
+#campus .ut-lit-page b{height:1px;background:#907a5d55;width:90%;margin:5px 0}
+#campus .ut-lit-page b:last-child{width:66%}
+#campus .ut-lit-cover{color:#f3dc9c;background:linear-gradient(90deg,#1b332f,#345b4f 6%,#233f36 12%,#264b3e);border:1px solid #c8ab6a;box-shadow:1px 3px 5px #2e281e40;transform-origin:left center;transform:rotateY(-112deg);backface-visibility:visible;align-items:center;text-align:center}
+#campus .ut-lit-cover:before{content:"";position:absolute;inset:11px;border:1px solid #dfc28377;pointer-events:none}
+#campus .ut-lit-cover span{font:18px Georgia;opacity:.85}
+#campus .ut-lit-cover i{font:italic 35px/1.08 Georgia,serif;margin:15px 0 22px}
+#campus .ut-lit-cover small{font:9px system-ui;letter-spacing:.11em;color:#f3dc9c}
+#campus .ut-lit-footer{padding-top:24px}
+#campus .ut-lit-footer section{max-width:690px}
+#campus .ut-lit-footer a{color:var(--lime);text-underline-offset:4px}
+#campus .ut-lit-invitation{border-top:1px solid var(--rule);padding-top:20px;margin-top:30px}
+@media (prefers-reduced-motion:no-preference){
+ #campus .ut-lit-reveal{animation:ut-lit-appear .72s cubic-bezier(.2,.65,.3,1) both}
+ #campus .ut-lit-first{animation-delay:.08s}
+ #campus .ut-lit-second{animation-delay:.52s}
+ #campus .ut-lit-third{animation-delay:1.22s}
+ #campus .ut-lit-fourth{animation-delay:2.08s}
+ #campus .ut-lit-book{animation:ut-lit-arrive .9s ease-out both .2s}
+ #campus .ut-lit-cover{animation:ut-lit-open 1.8s cubic-bezier(.27,.65,.23,1) both .75s}
+ @keyframes ut-lit-appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes ut-lit-arrive{from{opacity:0;transform:translateY(12px) rotate(-3deg)}to{opacity:1;transform:rotate(-6deg)}}
+ @keyframes ut-lit-open{from{transform:rotateY(0deg)}to{transform:rotateY(-112deg)}}
+ #campus .ut-lit-practice:focus-within{animation:none}
+}
+@media(max-width:600px){#campus .ut-literary-intro{grid-template-columns:1fr;gap:6px}#campus .ut-lit-visual{min-height:218px;padding:8px 8px 24px 50px}#campus .ut-lit-book{width:145px}#campus .ut-lit-copy h1{margin-bottom:15px}#campus .ut-lit-practice .ut-button{width:100%}}
+
+#campus .ut-lit-cover{transform-style:preserve-3d;overflow:visible}
+#campus .ut-lit-cover>*{backface-visibility:hidden}
+#campus .ut-lit-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#2a4c40,#19362f 90%,#4f6955);border:1px solid #9e8b54;transform:rotateY(180deg);backface-visibility:hidden;pointer-events:none}

@@ -16,10 +16,12 @@ const names=T(['Órganon','Letras','Figurativo','Leyes','Tiempo','Libre albedrí
 const dept=T(['Piso','Shows','Moda','Academia','Audiovisual y marketing','Escenario y teatro','Música','Sistemas','Gobernanza','Extensión'],['Floor','Shows','Fashion','Academy','Media and marketing','Stage and theatre','Music','Systems','Governance','Outreach']);
 const personal=T(['Diez dimensiones','Escritos','Libros ilustrados','Ensayos','Cine','Teatro','Música','','Cruces con otros'],['Ten dimensions','Writings','Illustrated books','Essays','Film','Theatre','Music','','Collaborations']);
 const music='https://www.youtube.com/@undertangomusic';
+const literaryChannel='https://www.youtube.com/@la-critica-literaria';
+const literaryWalls=['411','1142'];
 const plates40=['25.10.2026 · La raíz','25.01.2027 · La nave','25.02.2027 · La red','25.03.2027 · Los brotes','25.03.2027 · El ensayo','21.12.2027 · El séptimo portal'];
 const photos29=['Multiversos · 860','Al piano','El abrazo','En escena','Ø UnderTango','Alfombra roja','En el río','Retrato'];
 const baseRoom={'29':'2','40':'5'};
-const places={'777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','123':'Revista sobre las escuelas de magia','1121':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
@@ -39,7 +41,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['7771','7777','7778'].includes(c)||/^(40|29)[1-8]$/.test(c)||['732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['7771','7777','7778'].includes(c)||/^(40|29)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
  rows=rows.filter(x=>x.slug!=='poetry');
@@ -475,6 +477,7 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
 }]));
 posters['116']={title:places['116'],intro:T('Ópera y ballet inspirados en la leyenda de las cataratas.','An opera and ballet inspired by the legend of the falls.')};
 posters['866']={title:places['866'],intro:T('Escuchá los álbumes de UnderTango Music en YouTube.','Explore the albums of UnderTango Music on YouTube.'),link:true};
+for(const code of literaryWalls)posters[code]={title:places[code],intro:T('Lecturas, interpretaciones y reseñas de libros.','Readings, interpretations and book reviews.'),link:true};
 for(const code of ['1481','1484','4271','861']){
  const item=exhibits[code][0];
  posters[code]={title:item.caption,film:item.film,portrait:isPortrait(item)}
@@ -562,6 +565,14 @@ function exhibit(code,via='click',index=0){
   if(via==='direct')return;
   close();window.open(music+'/releases','_blank','noopener,noreferrer');return
  }
+ if(literaryWalls.includes(code)){
+  if(via==='jump')return;
+  open('Ø / '+parent+' / '+code,'La crítica literaria');
+  add('p',T('Un espacio dedicado a leer, interpretar y conversar sobre literatura. Exploramos obras de autores como Hermann Hesse, Fiódor Dostoievski y Milan Kundera, y acompañamos a quienes quieren escribir su propio libro.','A space for reading, interpreting and discussing literature. We explore writers such as Hermann Hesse, Fyodor Dostoevsky and Milan Kundera, and support people who want to write their own book.'));
+  link(T('Explorar el canal','Explore the channel'),literaryChannel,'gold');
+  link(T('Escribir un libro · Acompañamiento','Write a book · Mentoring'),'/carrera.html?m=libro');
+  btn(T('Volver a la sala','Back to the room'),close);return
+ }
  if(code==='116'||code==='117'){close();return}
  if(books[code]){
   close();
@@ -620,7 +631,7 @@ function exhibit(code,via='click',index=0){
 }
 function fly(...args){
  const previous=world.where(),code=world.walk(...args);
- if(code&&!posters[code]?.plate&&!books[code]&&code!=='866'&&!emptyExhibit(code))exhibit(code);
+ if(code&&!posters[code]?.plate&&!books[code]&&code!=='866'&&!literaryWalls.includes(code)&&!emptyExhibit(code))exhibit(code);
  if(drag&&previous!==world.where())drag.m=Math.max(7,drag.m)
 }
 
@@ -738,6 +749,7 @@ function map(){
   const b=btn('',()=>jump(i),grid);add('b',brief(path+i),b);add('span',describe(path+i),b)
  }
  if(!expanded360.includes(path))btn(T('Obras','Works')+' · '+(path||'Ø'),collection,content,'gold');
+ if(path==='41'||path==='114')btn((path==='41'?'411':'1142')+' · La crítica literaria',()=>exhibit(path==='41'?'411':'1142','click'),content,'gold');
  if(path==='777')btn(places['777'],support,content,'gold');
  if(path==='7'||path==='87')btn('777 · '+places['777'],()=>visit('777'),content,'gold');
  if(path==='7')btn('732 · '+places['732'],()=>visit('73',()=>pending360()),content,'gold');

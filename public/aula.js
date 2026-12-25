@@ -7,7 +7,7 @@ const modules={
  disciplina:["Disciplina y mentalidad","El día que no tenés ganas","Pensá en una práctica que venís postergando. Hoy tenés solo cinco minutos.","¿Qué parte podés hacer en ese tiempo?","¿Qué señal concreta te dirá que terminaste?","Poné un temporizador y hacelo. Ajustá el mínimo según lo que efectivamente pudiste hacer."],
  escribir:["Escritura creativa","Tu primera escena","Dale un deseo a un personaje y poné algo en su camino.","/taller360.html?t=escribir"],
  crear:["Creatividad audiovisual","Del bloqueo al primer plano","Convertí un detalle de tu entorno en un guion de quince segundos.","/taller360.html?t=crear"],
- libro:["Escribir un libro","Tu primer capítulo","Armá una portada y una primera página a partir de algo que aprendiste.","/escribir-un-libro.html"],
+ libro:["Escribir un libro","Tu primer capítulo","Dale forma a tu idea con una portada y unas primeras palabras.","/escribir-un-libro.html"],
  voz:["Hablar en público","Una frase para diez mil personas","Probá tu voz, tu intención y la primera frase de tu presentación.","/taller360.html?t=escena&practica=voz"],
  canto:["Canto e interpretación","Del sonido a la palabra","Explorá una frase desde el tarareo hasta la interpretación.","/taller360.html?t=escena&practica=canto"],
  danza:["Danza y expresión","Empezar a moverte","Descubrí cómo un paso cambia lo que transmitís. También para quienes dirigen y producen.","/taller360.html?t=escena&practica=danza"],
@@ -174,14 +174,42 @@ function catalog(){
  }
  select(Object.hasOwn(routes,params.get('rol'))?params.get('rol'):'artista');
 }
+function literaryFooter(){
+ const footer=el(campus,'footer');
+ footer.classList.add('ut-lit-footer');
+ footer.innerHTML=`<section class="ut-lit-author">
+ <small>QUIEN TE ACOMPAÑA</small><h2>Pablo Cieslik</h2>
+ <p>Estudié literatura y filosofía. Empecé a publicar relatos breves y a trabajar como corrector literario en la prensa. Escribí <a href="https://tintalibre.com.ar/book/45/Volviendo_a_casa" target="_blank" rel="noopener"><i>Volviendo a casa</i></a> (Tinta Libre, 2012), novela elegida para representar a Misiones en la Feria Internacional del Libro de Buenos Aires de 2013, y <a href="https://www.goodreads.com/book/show/193548078-1n1" target="_blank" rel="noopener"><i>1n1</i></a> (2023), un libro ilustrado. También escribo teatro.</p>
+ <div class="ut-list"><a href="https://www.elterritorio.com.ar/noticias/2013/03/22/339410-misiones-ya-tiene-los-textos-que-la-representaran-en-la-feria-del-libro" target="_blank" rel="noopener">Selección Feria del Libro 2013 ↗</a><a href="https://bpm.parquedelconocimiento.com/Files/Otras/DiccionarioBPM2017.pdf#page=44" target="_blank" rel="noopener">Diccionario de Escritores Misioneros ↗</a></div>
+ </section><section class="ut-lit-invitation"><h2>Sigamos creando.</h2><p>Este espacio nace de las ganas de compartir lo que aprendimos y de acompañar a otras personas en el proceso de escribir. Probá el ejercicio. Si nos dejás una devolución sincera, te regalamos el módulo entero con seguimiento de 7 días. Lo que nos cuentes nos va a ayudar a construirlo juntos.</p><p class="ut-muted">Durante el lanzamiento no hay cobros ni suscripciones.</p><a class="ut-text" href="https://www.threads.com/@metodoaprende" target="_blank" rel="noopener">Contanos cómo te fue ↗</a></section>`;
+}
 function lesson(k){
  const [name,label,prompt,a,b,test]=modules[k];
  document.title=name+' · Acompañamiento de carreras artísticas | Ø 360';
+ if(k==='libro'){
+  content.innerHTML=`<section class="ut-literary-intro">
+ <div class="ut-lit-copy">
+  <small class="ut-lit-reveal ut-lit-first">Ø 360 · ESCRITURA</small>
+  <h1 class="ut-lit-reveal ut-lit-first">Escribir un libro</h1>
+  <p class="ut-lit-lead ut-lit-reveal ut-lit-second">Antes de escribir para el mundo, escribí para vos.</p>
+  <p class="ut-lit-reveal ut-lit-third">Crear es un camino que no siempre es fácil, pero vale la pena transitarlo. Uno de sus primeros frutos es descubrir de qué sos capaz, hacerte más fuerte y aprender a valorar tu propia voz.</p>
+ </div>
+ <div class="ut-lit-visual" aria-hidden="true">
+  <div class="ut-lit-book">
+   <div class="ut-lit-page"><span>Primera página</span><i>Todo empieza<br>con una palabra.</i><b></b><b></b><b></b></div>
+   <div class="ut-lit-cover"><span>Ø</span><i>Tu<br>libro</i><small>POR ESCRIBIR</small></div>
+  </div>
+ </div>
+ <div class="ut-lit-practice ut-lit-reveal ut-lit-fourth"><h2>Imaginá cómo se vería tu libro.</h2><p>En este primer ejercicio vas a darle un título, una portada y unas primeras palabras. Al terminar lo vas a poder hojear y guardar.</p><div id="start"></div></div>
+ </section><div id="end"></div>`;
+  literaryFooter();
+ }else{
+ if(k==='escribir')literaryFooter();
  content.innerHTML=`<small>ACOMPAÑAMIENTO DE CARRERAS ARTÍSTICAS</small><h1>${name}</h1>
  <div class="ut-block"><small>PRÁCTICA ABIERTA　 /　 ${label.toUpperCase()}</small>
- <p>${prompt}</p><div id="start"></div></div><div id="end"></div>`;
+ <p>${prompt}</p><div id="start"></div></div><div id="end"></div>`;}
  const start=el(content,'#start'),end=el(content,'#end');
- if(!b){start.innerHTML='<a class="ut-button" href="'+a+'">Ir al ejercicio →</a>';if(remembered(k))week(end,k);else if(params.get("opinar")==="1")review(end,k);return}
+ if(!b){start.innerHTML='<a class="ut-button" href="'+a+'">'+(k==='libro'?'Crear mi primer libro →':'Ir al ejercicio →')+'</a>';if(remembered(k))week(end,k);else if(params.get("opinar")==="1")review(end,k);return}
  start.innerHTML=`<form><label>${a}<textarea rows="2" required maxlength="650"></textarea></label>
  <label>${b}<textarea rows="2" required maxlength="650"></textarea></label>
  <p class="ut-muted">Esto queda en esta pestaña. Después elegís si querés compartir una devolución.</p>

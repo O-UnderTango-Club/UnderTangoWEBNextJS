@@ -3,7 +3,7 @@
 // remain exhibits unless individually expanded in turn.
 const expanded360=['777','814','111','112','113','114','115','148','427','836'];
 function room360(code){
- return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||code==='9'||code==='92'||expanded360.includes(code))
+ return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||code==='19'||code==='9'||code==='92'||expanded360.includes(code))
 }
 function display360(code){
  return typeof code==='string'&&/^[1-8]$/.test(code.slice(-1))&&!room360(code)&&room360(code.slice(0,-1))
@@ -23,7 +23,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  const archWidth=1.64, spring=2.06;
  const angle=i=>order.indexOf(i)*A;
  // The top of each preview is the direction of its own digit.
- const above={'':'9','5':'40','2':'29'},under={'9':'','40':'5','29':'2'},keys={'':9,'5':4,'2':1,'29':2};
+ const above={'':'9','5':'40','2':'29','1':'19'},under={'9':'','40':'5','29':'2','19':'1'},keys={'':9,'5':4,'2':1,'29':2};
  const isUpper=code=>Object.hasOwn(under,code);
  const entryYaw=code=>isUpper(code)?angle(1):code?PI+angle(+code.slice(-1)):0;
  function project(x,z,a){return [x*cos(a)-z*sin(a),z*cos(a)+x*sin(a)]}
@@ -101,7 +101,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   return unlocked
  }
  function animateDome(dt){
-  if(!keys[path])return;
+  if(!keys[path]&&!above[path])return;
   const photo=path==='29',start=photo?photoLevel:progress;
   const on=photo?portraitOn:unlocked;
   if(on&&photo&&!portrait?.naturalWidth)return;
@@ -639,15 +639,16 @@ function createWorld(cv,describe,en,forceCPU=false){
    if(isUpper(target.code)||work?.invitation||work?.plate){
     const pic=covers.get(code);
     if(pic){
-     const gaia=target.code==='836',hasSubtitle=gaia&&work?.subtitle;
-     const scale=min((target.code==='29'||work?.invitation||code==='927'||gaia?706:474)/pic.naturalWidth,(hasSubtitle?575:708)/pic.naturalHeight);
-     const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=(hasSubtitle?405:472)-ph/2;
+     const gaia=target.code==='836',hasSubtitle=gaia&&work?.subtitle,credit=work?.credit;
+     const scale=min((target.code==='29'||target.code==='19'||work?.invitation||code==='927'||gaia?706:474)/pic.naturalWidth,(hasSubtitle||credit?575:708)/pic.naturalHeight);
+     const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=(hasSubtitle||credit?405:472)-ph/2;
      g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(x-7,y-7,pw+14,ph+14);
      g.drawImage(pic,x,y,pw,ph);
      if(hasSubtitle){
       title(g,'Esta imagem foi compartilhada por',384,755,29,675,'#fff1d4');
       title(g,'nossa mestra diretora, Ruth Sanchez',384,795,29,675,'#fff1d4')
      }
+     if(credit)title(g,credit,384,790,34,675,'#fff1d4');
      if(work?.invitation)paintedInvitations.set(target,code)
     }else title(g,work?.plate?'…':'Ø',384,490,100,385,'#c3a272');
     return
@@ -1089,7 +1090,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   if(arrow)return 0;
   // Match the UVs and rotation of the dome, even off centre or banked.
-  if(result==='sky'&&(keys[path]||path==='9')){
+  if(result==='sky'&&(keys[path]||above[path]||path==='9')){
    const a=isUpper(path)?0:angle(+path);
    const [u,v]=project(-(pos.x+best*vx)*384/radius,-(pos.z+best*vz)*384/radius,a);
    if(path===''){
@@ -1098,8 +1099,12 @@ function createWorld(cv,describe,en,forceCPU=false){
     return 'sky'
    }
    if(path==='9')return Math.hypot(u,v)<=163?'google99':'sky';
-   const j=order.indexOf(keys[path])-(isUpper(path)?0:order.indexOf(+path));
-   if(Math.hypot(u+sin(j*A)*256,v+cos(j*A)*256)<=55)return 'key'+path+keys[path];
+   // The 19 and 29 centres open directly; the older 21 key still works.
+   if((path==='1'||path==='2')&&Math.hypot(u,v)<=163)return openAbove()?'opening'+path+'9':'key'+path+'9';
+   if(keys[path]){
+    const j=order.indexOf(keys[path])-(isUpper(path)?0:order.indexOf(+path));
+    if(Math.hypot(u+sin(j*A)*256,v+cos(j*A)*256)<=55)return 'key'+path+keys[path]
+   }
    if(openAbove()&&Math.hypot(u,v)<=163)return 'opening'+path+'9'
   }
   if(result===0&&Math.hypot(pos.x+best*vx,pos.z+best*vz)>(path?floorRadius():1.69))return null;

@@ -7,6 +7,7 @@ import styles from "../produccion-artistica/produccion-artistica.module.css";
 import local from "./shows.module.css";
 import { showLanguages, showsCopy } from "./shows-copy";
 import { bandLanguages } from "../867-producciones-musicales/band-copy";
+import BandSpot from "../867-producciones-musicales/BandSpot";
 
 const site = "https://www.undertangoclub.com";
 const brand = "Ø UnderTango Club";
@@ -61,7 +62,7 @@ export default function ShowsPage({ language }: { language: SiteLanguage }) {
   const whatsapp = `https://wa.me/5493757618270?text=${encodeURIComponent(copy.whatsapp)}`;
   const catalog = [
     { id: "5x1oUmMOsaY", title: "Raíces da Fronteira", description: copy.roots },
-    { id: "jKjgHl4xL0A", title: copy.band, description: copy.bandDetail },
+    { id: "band-spot", title: copy.band, description: copy.bandDetail },
     { id: "scBf8VkYdPQ", title: copy.duo, description: copy.duoDetail },
   ];
   const jsonLd = {
@@ -143,19 +144,30 @@ export default function ShowsPage({ language }: { language: SiteLanguage }) {
                 <article className={styles.showVideoCard} key={id}>
                   <h3>{title}</h3>
                   <p>{description}</p>
-                  <div className={styles.portraitVideo}>
-                    <iframe
-                      src={`https://www.youtube.com/embed/${id}?rel=0&playsinline=1`}
-                      title={title}
-                      allow={iframePermissions}
-                      allowFullScreen
-                      loading="lazy"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                    />
-                  </div>
-                  <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">
-                    {copy.youtube} ↗
-                  </a>
+                  {id === "band-spot" ? (
+                    <>
+                      <BandSpot title={title} />
+                      <Link href={bandLanguages[language].path} hrefLang={bandLanguages[language].tag}>
+                        {copy.bandLink} →
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <div className={styles.portraitVideo}>
+                        <iframe
+                          src={`https://www.youtube.com/embed/${id}?rel=0&playsinline=1`}
+                          title={title}
+                          allow={iframePermissions}
+                          allowFullScreen
+                          loading="lazy"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                        />
+                      </div>
+                      <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">
+                        {copy.youtube} ↗
+                      </a>
+                    </>
+                  )}
                 </article>
               ))}
             </div>

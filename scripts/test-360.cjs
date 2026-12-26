@@ -287,6 +287,20 @@ for(const digit of [1,1,2,0,0,0]){
 }
 assert(routes.display360('1121')&&routes.display360('123'));
 assert(routes.room360('40'));
+assert(routes.room360('9')&&routes.room360('92')&&routes.display360('927'));
+assert(!routes.room360('91')&&!routes.room360('99')&&!routes.display360('99'));
+ride.go('',Math.PI/2);
+assert.equal(ride.aim(),'key9');
+ride.travel('9');for(let i=0;i<180;i++)ride.advance(1/60);assert.equal(ride.where(),'');
+ride.unlock();for(let i=0;i<56;i++)ride.advance(1/60);assert(ride.opening()>0&&ride.opening()<1);
+for(let i=0;i<125;i++)ride.advance(1/60);
+assert.equal(ride.aim(),'opening9');ride.travel('9');for(let i=0;i<200;i++)ride.advance(1/60);
+assert.equal(ride.where(),'9');ride.pos.pitch=Math.PI/2;assert.equal(ride.aim(),'google99');
+ride.face(2);ride.travel(2);for(let i=0;i<100;i++)ride.advance(1/60);assert.equal(ride.where(),'92');ride.face(7);assert.equal(ride.aim(),7);
+ride.travel(0);for(let i=0;i<120;i++)ride.advance(1/60);assert.equal(ride.where(),'9');
+ride.travel(0);for(let i=0;i<200;i++)ride.advance(1/60);assert.equal(ride.where(),'');
+ride.go('',Math.PI/2);assert.equal(ride.aim(),'opening9');ride.unlock();for(let i=0;i<125;i++)ride.advance(1/60);assert.equal(ride.aim(),'key9');
+ride.unlock();for(let i=0;i<125;i++)ride.advance(1/60);for(let i=0;i<30;i++)ride.walk(1,0,0,0,.05);assert.equal(ride.where(),'9');ride.go('');
 for(let n=1;n<=8;n++)assert(routes.display360('40'+n));
 ride.go('4');
 assert.equal(ride.floorRadius(),1.43);
@@ -358,10 +372,26 @@ assert.equal(ride.unlock(),false);tick(120);assert.equal(captions.at(-1)[0],'299
 ride.travel(0);tick(180);assert.equal(ride.where(),'2');
 ride.unlock();tick(125);assert.equal(ride.opening(),0);
 const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
+assert(ui.includes("posters['927']={title:places['927'],plate:'/inmersion/927.webp'}"));
+assert(fs.statSync('public/inmersion/927.webp').size>0);
+{
+ const start=ui.indexOf('function action(h=world.aim())');
+ const end=ui.indexOf("$('home').onclick",start);
+ const calls=[];
+ const action=vm.runInNewContext(ui.slice(start,end)+'\naction',{
+  encounter:{active:()=>false},world:{unlock(){calls.push('unlock');return true},travel(code){calls.push(code)}},
+  stop(){},location:{assign(url){calls.push(url)}},close(){},hint(){},T:a=>a,last:'',
+  jump(h){calls.push(h)},leave(){},coins:{}
+ });
+ action('sky');assert.deepEqual(calls,[]);
+ action('key9');action('opening9');action('google99');
+ assert.deepEqual(calls,['unlock','9','https://www.google.com/']);
+}
+
 // A room link must reopen the same physical room, even when its number is
 // also a legacy ceiling/floor shortcut. Exercise the production entry dispatch.
 {
- const baseRoom={'29':'2','40':'5'};
+ const baseRoom={'9':'','29':'2','40':'5'};
  const address=vm.runInNewContext(ui.slice(ui.indexOf('function addressRoom('),ui.indexOf('function closeRoomMenu('))+'\naddressRoom',{baseRoom});
  const config=fs.readFileSync('public/inmersion/invitaciones.js','utf8');
  const invitationWalls=vm.runInNewContext(config+'\ninvitationWalls');
@@ -383,7 +413,7 @@ const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
   const url=new URL(address(new URL('https://www.undertangoclub.com/360'),room,lang));
   assert.equal(url.searchParams.get('lang'),lang);
   assert.equal(url.searchParams.get('sala'),room||null);
-  assert.equal(url.searchParams.get('entrada'),baseRoom[room]?'directa':null);
+  assert.equal(url.searchParams.get('entrada'),Object.hasOwn(baseRoom,room)?'directa':null);
   assert.deepEqual(follow(url),{room,pitch:0,event:null},url.href);
  }
  for(const [code,{event}] of Object.entries(invitationWalls))assert.deepEqual(follow(new URL('https://www.undertangoclub.com/360?sala='+code+'&evento='+event)),{room:code.slice(0,-1),pitch:0,event:Number(code.at(-1))});
@@ -392,6 +422,9 @@ const ui=fs.readFileSync('public/inmersion/recorrido.js','utf8');
  for(const code of ['29','292','40','401'])assert.deepEqual(legacy(code),{room:baseRoom[code.slice(0,2)],pitch:Math.PI/2,event:null});
  assert.equal(legacy('1116').event,'1116');assert.equal(legacy('89').event,9);
  assert.equal(legacy('0').pitch,-Math.PI/2);assert.equal(legacy('9').pitch,Math.PI/2);
+ assert.deepEqual(follow(new URL(address(new URL('https://www.undertangoclub.com/360'),'9','es'))),{room:'9',pitch:0,event:null});
+ assert.deepEqual(legacy('99'),{room:'9',pitch:Math.PI/2,event:null});
+ assert.equal(legacy('927').event,'927');
  assert.equal(legacy('870').event,'870');assert.equal(legacy('860').event,6);
 }
 // The cue starts when the painted flyer is in view and resets when the visitor leaves.

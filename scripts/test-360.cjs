@@ -402,14 +402,14 @@ assert(fs.statSync('public/inmersion/927.webp').size>0);
  function follow(url){
   const result={room:'',pitch:0,event:null};
   entry.runInNewContext({baseRoom,invitationWalls,bailongoBoardTitles,directBoard:'',room360:routes.room360,display360:routes.display360,params:url.searchParams,
-   coins:{resume:()=>false},T:s=>s,hint(){},world:{go(room,pitch=0){Object.assign(result,{room,pitch})},focusBook(i){result.event=i}},
+   coins:{resume:()=>false},T:s=>s,hint(){},world:{go(room,pitch=0){Object.assign(result,{room,pitch})},focusBook(i){result.event=i},face(i){assert.equal(i,1);assert.equal(result.room,'836')}},
    look(pitch){result.pitch=pitch},sky(){result.pitch=Math.PI/2},
    exhibit(code){result.event=code},branch(code){result.event=code},archive(n){result.event=n}});
   return result
  }
  const rooms=['','29','40',...routes.expanded360];
  for(let i=1;i<=8;i++){rooms.push(String(i));for(let j=1;j<=8;j++)rooms.push(String(i)+j)}
- for(const lang of ['es','en'])for(const room of rooms){
+ for(const lang of ['es','en','pt'])for(const room of rooms){
   const url=new URL(address(new URL('https://www.undertangoclub.com/360'),room,lang));
   assert.equal(url.searchParams.get('lang'),lang);
   assert.equal(url.searchParams.get('sala'),room||null);
@@ -426,6 +426,11 @@ assert(fs.statSync('public/inmersion/927.webp').size>0);
  assert.deepEqual(legacy('99'),{room:'9',pitch:Math.PI/2,event:null});
  assert.equal(legacy('927').event,'927');
  assert.equal(legacy('870').event,'870');assert.equal(legacy('860').event,6);
+ assert.deepEqual(legacy('836'),{room:'836',pitch:0,event:null});
+ assert.equal(legacy('8361').event,'8361');
+ assert.equal(legacy('8365').event,'8365');
+ assert.equal(legacy('8366').event,'8366');
+ assert.equal(legacy('8367').event,'8367');
 }
 // The cue starts when the painted flyer is in view and resets when the visitor leaves.
 {
@@ -563,6 +568,8 @@ for(const [w,h] of [[1280,720],[390,844]]){
 const curated=vm.runInNewContext(ui.slice(ui.indexOf('const exhibits='),ui.indexOf('const films='))+'\nexhibits',{T:s=>s});
 assert.equal(curated['861'][0].orientation,'portrait');
 assert.equal(curated['4271'][0].film,curated['1484'][0].film);
+assert.equal(curated['8368'][0].film,'5XglweWc60w');
+assert.equal(curated['8368'][0].orientation,'portrait');
 assert(routes.room360('427')&&routes.display360('4271'));
 const petSource=fs.readFileSync('public/inmersion/mota.js','utf8');
 const makeWalk=vm.runInNewContext(petSource+'\ncreateWalk',routes);
@@ -645,3 +652,22 @@ async function testCatCoin(){
 }
 testCatCoin().then(()=>console.log('Mota OK: one offer per valid ticket, including a reload'));
 console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected films, 427 animation, 11 shuffled quotes and YouTube handoff, repeated digits, free flight, progressive light, idle preparation, two-way portals, wall previews, continuous look, arch bounds, return and curatorial slots');
+
+// Room 836 reserves artwork, video and signup; wall 6 uses the existing visitor-note flow.
+{
+ assert(routes.room360('836')&&!routes.display360('836'));
+ for(let n=1;n<=8;n++)assert(routes.display360('836'+n));
+ const artCodes=['8361','8362','8363','8364','8367'];
+ for(const code of artCodes)assert(fs.statSync('public/inmersion/gaia836/'+code+'.webp').size>0);
+ assert(ui.includes('Esta imagem foi compartilhada por nossa mestra diretora, Ruth Sanchez'));
+ assert(ui.includes('Mural de mensagens'));
+ assert(source.includes('Um espaço para compartilhar'));
+ const gaiaInvitation=ui.match(/const gaiaInvitation='([^']+)'/)[1];
+ const url=new URL(gaiaInvitation,'https://www.undertangoclub.com');
+ assert.equal(url.searchParams.get('sala'),'833');
+ assert.equal(url.searchParams.get('evento'),'gaia');
+ assert.equal(url.searchParams.get('lang'),'pt');
+ assert.equal(Object.keys(arrange([...'1234578'].map(n=>({slug:'other-'+n,address:'836'+n})))).length,0);
+ assert.equal(arrange([{slug:'academy',address:'83'},{slug:'obra-64',address:'83'}])['836'],undefined);
+}
+console.log('Gaia 836 OK: room share, five artwork assets, attribution, signup to unchanged 833, message mural, protected exhibits');

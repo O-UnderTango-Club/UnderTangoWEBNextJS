@@ -19,9 +19,18 @@ const music='https://www.youtube.com/@undertangomusic';
 const literaryChannel='https://www.youtube.com/@la-critica-literaria';
 const literaryWalls=['411','1142'];
 const plates40=['25.10.2026 · La raíz','25.01.2027 · La nave','25.02.2027 · La red','25.03.2027 · Los brotes','25.03.2027 · El ensayo','21.12.2027 · El séptimo portal'];
+const gaiaArt={
+ '8361':{title:'O abraço',subtitle:'Esta imagem foi compartilhada por nossa mestra diretora, Ruth Sanchez'},
+ '8362':{title:'A conversa dos pés'},
+ '8363':{title:'A escuta do outro'},
+ '8364':{title:'A confiança'},
+ '8367':{title:'O movimento'}
+};
+const gaiaSignup='Quer avisar que vem no domingo? Inscreva-se :)';
+const gaiaInvitation='/360?sala=833&lang=pt&evento=gaia&v=27dic';
 const photos29=['Multiversos · 860','Al piano','El abrazo','En escena','Ø UnderTango','Alfombra roja','En el río','Retrato'];
 const baseRoom={'9':'','29':'2','40':'5'};
-const places={'92':T('Humor','Humour'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'836':'Tango no Gaia Apometria','8365':gaiaSignup,'8366':'Mural de mensagens',...Object.fromEntries(Object.entries(gaiaArt).map(([code,{title}])=>[code,title])),'92':T('Humor','Humour'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','123':'Revista sobre las escuelas de magia','1121':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
@@ -34,6 +43,7 @@ exhibits['1481']=[{slug:'obra-6',film:'/multiversos/justicia-de-frente.mp4',orie
 exhibits['1484']=[{slug:'oid-capitulo-1',film:'c8xihWA_0L0',caption:T('Øid Mortales · Capítulo 1','Øid Mortales · Chapter 1'),title:'La gauchesca futurista'}];
 exhibits['4271']=[{...exhibits['1484'][0]}];
 exhibits['861']=[{slug:'olhos',orientation:'portrait',film:'jKjgHl4xL0A',caption:'Olhos Coloridos',title:T('En vivo con João Aruk','Live with João Aruk')}];
+exhibits['8368']=[{slug:'gaia-tango',orientation:'portrait',film:'5XglweWc60w',caption:'Tango no Gaia',title:'Tango no Gaia Apometria'}];
 const films={shows:'samrNxK2nNw',rave:'7yVf96vjurQ',stage:'iaROQQy1MxU',gallery:'ONRopDSKkro',multiversos:'iaROQQy1MxU','obra-64':'yJZnlJgrsGc'};
 const filmNames={
  shows:T('Tango en pareja','Tango duet'),rave:'Ø Tango Rave',stage:'860 · Multiversos',
@@ -41,7 +51,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['9','92','927','7771','7777','7778'].includes(c)||/^(40|29)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['9','92','927','7771','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
  rows=rows.filter(x=>x.slug!=='poetry');
@@ -478,7 +488,7 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
 posters['116']={title:places['116'],intro:T('Ópera y ballet inspirados en la leyenda de las cataratas.','An opera and ballet inspired by the legend of the falls.')};
 posters['866']={title:places['866'],intro:T('Escuchá los álbumes de UnderTango Music en YouTube.','Explore the albums of UnderTango Music on YouTube.'),link:true};
 for(const code of literaryWalls)posters[code]={title:places[code],intro:T('Lecturas, interpretaciones y reseñas de libros.','Readings, interpretations and book reviews.'),link:true};
-for(const code of ['1481','1484','4271','861']){
+for(const code of ['1481','1484','4271','861','8368']){
  const item=exhibits[code][0];
  posters[code]={title:item.caption,film:item.film,portrait:isPortrait(item)}
 }
@@ -492,20 +502,24 @@ for(let j=0;j<plates40.length;j++){
  posters[code]={title:places[code],plate:'/inmersion/porvenir/'+code+'.png'}
 }
 posters['927']={title:places['927'],plate:'/inmersion/927.webp'};
+ for(const [code,art] of Object.entries(gaiaArt))posters[code]={...art,plate:'/inmersion/gaia836/'+code+'.webp'};
+ posters['8365']={title:gaiaSignup,gaiaSignup:true};
 world.setExhibits(posters);
 function showPlate(code){
  const plate=posters[code];
- const room=code.slice(0,-1),first=room==='29'?291:401,count=room==='29'?8:plates40.length;
+ const room=code.slice(0,-1),gaia=room==='836',first=room==='29'?291:401,count=room==='29'?8:plates40.length;
+ const series=gaia?['8361','8367','8362','8363','8364']:Array.from({length:count},(_,i)=>String(first+i));
  open('Ø  /  '+room+'  /  '+code,plate.title);
  const img=add('img','');
  img.alt=plate.title;img.src=plate.plate;
  img.style.cssText='display:block;width:100%;max-height:68dvh;object-fit:contain;margin:0 auto 12px;cursor:zoom-in';
  img.onclick=()=>{const fit=img.style.maxHeight!=='none';img.style.maxHeight=fit?'none':'68dvh';img.style.cursor=fit?'zoom-out':'zoom-in'};
+ if(plate.subtitle){const p=add('p',plate.subtitle);p.lang='pt-BR';p.style.cssText='text-align:center;color:#f7dfb3;margin:0 auto 14px'}
  const bar=add('div','');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px';
- const step=d=>showPlate(String(first+(Number(code)-first+d+count)%count));
- btn('←',()=>step(-1),bar).ariaLabel=T('Anterior','Previous');
- const a=add('a',T('Resolución completa ↗','Full resolution ↗'),bar);a.href=plate.plate;a.target='_blank';a.rel='noopener';
- btn('→',()=>step(1),bar).ariaLabel=T('Siguiente','Next')
+ const step=d=>showPlate(series[(series.indexOf(code)+d+series.length)%series.length]);
+ btn('←',()=>step(-1),bar).ariaLabel=gaia?'Anterior':T('Anterior','Previous');
+ const a=add('a',gaia?'Imagem em tamanho maior ↗':T('Resolución completa ↗','Full resolution ↗'),bar);a.href=plate.plate;a.target='_blank';a.rel='noopener';
+ btn('→',()=>step(1),bar).ariaLabel=gaia?'Próxima':T('Siguiente','Next')
 }
 function readBook(code,delta=0){
  const book=posters[code];
@@ -555,6 +569,10 @@ function exhibit(code,via='click',index=0){
  }
  if(code==='7771')return coins.visit();
  if(code==='7778')return support();
+ if(posters[code]?.gaiaSignup){
+  if(via!=='direct')location.assign(gaiaInvitation);
+  return
+ }
  if(posters[code]?.board){openBoard(code);return}
  if(posters[code]?.invitation){if(via==='click')openInvitation(code);return}
  if(posters[code]?.plate){
@@ -751,6 +769,7 @@ function map(){
   const b=btn('',()=>jump(i),grid);add('b',brief(path+i),b);add('span',describe(path+i),b)
  }
  if(!expanded360.includes(path))btn(T('Obras','Works')+' · '+(path||'Ø'),collection,content,'gold');
+ if(path==='83')btn('836 · Tango no Gaia Apometria',()=>visit('836'),content,'gold');
  if(path==='41'||path==='114')btn((path==='41'?'411':'1142')+' · La crítica literaria',()=>exhibit(path==='41'?'411':'1142','click'),content,'gold');
  if(path==='777')btn(places['777'],support,content,'gold');
  if(path==='7'||path==='87')btn('777 · '+places['777'],()=>visit('777'),content,'gold');
@@ -945,7 +964,7 @@ document.addEventListener('pointerdown',e=>{if(!roomActions.hidden&&!roomTools.c
 $('room-share').onclick=async()=>{
  shareStatus.textContent='';roomLink.hidden=true;
  const path=world.where();
- const url=addressRoom(new URL('/360',document.querySelector('link[rel=canonical]').href),path,en?'en':'es');
+ const url=addressRoom(new URL('/360',document.querySelector('link[rel=canonical]').href),path,path==='836'?'pt':en?'en':'es');
  const data={title:'Ø 360 · '+roomTitle(path),url};
  const current=()=>!roomActions.hidden&&path===world.where();
  if(navigator.share){
@@ -981,12 +1000,14 @@ function hud(){
  const playing=projections.get(path+hit);
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
+ if(path+hit==='8365'){$('over').textContent='8365  /  '+gaiaSignup;$('enter').textContent='Inscreva-se :)';return}
+ if(path+hit==='8366'){$('over').textContent='8366  /  Mural de mensagens';$('enter').textContent=wallNotes.hasMessage('8366')?'Ler mensagem':'Deixe sua mensagem';return}
  if(posters[path+hit]?.board){$('over').textContent=path+hit+'  /  '+posters[path+hit].title;$('enter').textContent=T('Abrir pared','Open wall');return}
  if(posters[path+hit]?.plate){
   const plate=posters[path+hit];
   $('over').textContent=path+hit+'  /  '+plate.title;
   if(path+hit==='927'){$('enter').hidden=true;return}
-  $('enter').textContent=plate.invitation?(path+hit==='833'?'Ler o convite':T('Leer la invitación','Read the invitation')):T('Ampliar','Enlarge');return
+  $('enter').textContent=plate.invitation?(path+hit==='833'?'Ler o convite':T('Leer la invitación','Read the invitation')):path==='836'?'Ampliar':T('Ampliar','Enlarge');return
  }
  if(hit==='google99'){$('over').textContent='99 / Google';$('enter').textContent=T('Ir a Google','Go to Google');return}
  if(/^key/.test(hit)||/^opening/.test(hit)){
@@ -1157,6 +1178,7 @@ else if(display360(initial))exhibit(initial,'direct');
 else if(initial&&room360(initial.replace(/[09]$/,''))){
  const path=initial.replace(/[09]$/,'');
  world.go(path,initial.endsWith('0')?-Math.PI/2:initial.endsWith('9')?Math.PI/2:0);
+ if(initial==='836')world.face(1);
  if(initial==='870')branch('870');
  if(initial==='860')archive(6)
 }

@@ -27,11 +27,11 @@ function createInvitationCue(world){
  document.addEventListener('visibilitychange',clear);
  return {clear,frame}
 }
-function createInvitation({world,cv,translate,stop,wall}) {
- const config=invitationWalls[wall],gaia=wall==='833',room=wall.slice(0,-1);
+function createInvitation({world,cv,translate,stop,wall,anchorWall=wall,directForm=false}) {
+ const config=invitationWalls[wall],gaia=wall==='833',room=anchorWall.slice(0,-1);
  const T=(es,en,pt)=>gaia?pt:translate(es,en);
  const card=document.createElement('section');
- card.id='invitacion-'+wall;card.lang=gaia?'pt-BR':document.documentElement.lang;card.className='wallLetter milongaLetter';card.hidden=true;
+ card.id='invitacion-'+anchorWall;card.lang=gaia?'pt-BR':document.documentElement.lang;card.className='wallLetter milongaLetter';card.hidden=true;
  card.setAttribute('aria-label',T('Inscripción a la milonga','Milonga registration','Inscrição no Tango de Imersão'));
  document.body.append(card);
  const storeKey='ut360-invitacion-2026-12-27-'+wall;
@@ -73,7 +73,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
  }
  function position(){
   if(card.hidden)return;
-  const angle=world.angle(+wall.at(-1)),p=world.screenPoint(5.97*Math.sin(angle),2.18,5.97*Math.cos(angle),innerWidth,innerHeight);
+  const angle=world.angle(+anchorWall.at(-1)),p=world.screenPoint(5.97*Math.sin(angle),2.18,5.97*Math.cos(angle),innerWidth,innerHeight);
   if(!p||world.where()!==room){close(false);return}
   const vv=window.visualViewport,top=vv?.offsetTop||0,left=vv?.offsetLeft||0;
   const w=vv?.width||innerWidth,h=vv?.height||innerHeight;
@@ -158,7 +158,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
  function render(){
   card.replaceChildren();card.scrollTop=0;card.classList.toggle('milongaStory',!state.number && page<pages.length-1&&!pages[page].song);
   const head=add(card,'div');head.className='wallHead';
-  add(head,'small','Ø  /  '+wall+(state.number?'':'  ·  '+(page+1)+' / '+pages.length)+(staging?T('  ·  Prueba','  ·  Staging','  ·  Teste'):''));
+  add(head,'small','Ø  /  '+anchorWall+(state.number||directForm?'':'  ·  '+(page+1)+' / '+pages.length)+(staging?T('  ·  Prueba','  ·  Staging','  ·  Teste'):''));
   const back=add(head,'button','×');back.type='button';back.onclick=()=>close();
   back.setAttribute('aria-label',T('Volver a la galería','Back to the gallery','Voltar à sala'));
   if(Number.isSafeInteger(state.number)&&state.number>0){
@@ -172,7 +172,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
    position();receipt.focus({preventScroll:true});return
   }
   const {title:text,detail,paragraph}=pages[page];
-  const title=add(card,'h2',text);title.tabIndex=-1;
+  const title=add(card,'h2',directForm?'Tango no Gaia • Domingo, 27/12, das 16h às 17h — Confirme sua presença':text);title.tabIndex=-1;
   if(paragraph)add(card,'p',paragraph).className='invitationParagraph';
   if(detail)add(card,'p',detail);
   if(pages[page].song){
@@ -190,7 +190,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
    navButton(nav,T('Siguiente tarjeta','Next card','Próximo cartão'),page===pages.length-2?T('Anotarme →','Register →','Inscrever-me →'):'→',1);
    position();title.focus({preventScroll:true});return
   }
-  navButton(head,T('Tarjeta anterior','Previous card','Cartão anterior'),'←',-1);
+  if(!directForm)navButton(head,T('Tarjeta anterior','Previous card','Cartão anterior'),'←',-1);
   const form=add(card,'form');
   function field(id,label,tag,max){
    const caption=add(form,'label',label);caption.htmlFor='convite-'+wall+'-'+id;caption.className='fieldTitle';
@@ -249,7 +249,7 @@ function createInvitation({world,cv,translate,stop,wall}) {
   addFlyerDownload();
   position();name.focus({preventScroll:true})
  }
- function open(testing){if(!gaia)state=bailongoTicket.read();staging=testing;stop();world.settle();card.hidden=false;document.body.classList.add('atMilonga');render()}
+ function open(testing){if(!gaia)state=bailongoTicket.read();else if(!busy)try{state=JSON.parse(sessionStorage.getItem(storeKey))||{}}catch{}if(directForm)page=pages.length-1;staging=testing;stop();world.settle();card.hidden=false;document.body.classList.add('atMilonga');render()}
  card.addEventListener('click',e=>{
   if(page<pages.length-1&&!pages[page].song&&!state.number&&!e.target.closest('button,a,label,input,textarea,form'))turn(1)
  });

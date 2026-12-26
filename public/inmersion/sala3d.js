@@ -563,25 +563,34 @@ function createWorld(cv,describe,en,forceCPU=false){
  function letter(g,code,note,ink){
   g.strokeStyle=ink+'99';g.lineWidth=2;g.strokeRect(47,88,674,720);
   const mural=code==='8366';
-  title(g,code,384,mural?160:191,mural?49:74,470,ink);
   if(mural){
-   title(g,'Mural de mensagens',384,232,50,620,'#fff1d4');
-   title(g,'Um espaço para compartilhar',384,286,32,620,ink)
+   title(g,'Mural de mensagens',384,173,50,620,'#fff1d4');
+   title(g,'Um espaço para compartilhar',384,230,32,620,ink);
+   const essence=['A essência da nossa disciplina','é simples: compreender o templo','do corpo através do movimento','e construir um diálogo corporal','saudável e enriquecedor com o outro.'];
+   essence.forEach((line,n)=>title(g,line,384,305+n*42,35,610,'#fff5dc'));
+   g.strokeStyle=ink+'55';g.lineWidth=1.5;g.beginPath();g.moveTo(194,512);g.lineTo(574,512);g.stroke();
+   if(!note){
+    title(g,'✎',384,586,66,260,ink);
+    title(g,'Deixe sua mensagem',384,653,43,600,'#fff1d4');
+    title(g,'TOQUE NO MURAL',384,747,26,560,ink,'system-ui');return
+   }
+  }else{
+   title(g,code,384,191,74,470,ink);
+   if(!note){
+    title(g,'✎',384,416,112,260,ink);
+    title(g,en?'Leave a message':'Dejá un mensaje',384,549,53,600,'#fff1d4');
+    title(g,en?'TOUCH THE WALL':'TOCÁ LA PARED',384,730,26,560,ink,'system-ui');return
+   }
   }
-  if(!note){
-   title(g,'✎',384,416,112,260,ink);
-   title(g,mural?'Deixe sua mensagem':en?'Leave a message':'Dejá un mensaje',384,549,53,600,'#fff1d4');
-   title(g,mural?'TOQUE NO MURAL':en?'TOUCH THE WALL':'TOCÁ LA PARED',384,730,26,560,ink,'system-ui');return
-  }
-  const lines=[''];g.font='44px Georgia';
+  const lines=[''];g.font=(mural?'34':'44')+'px Georgia';
   for(const word of note.body.split(/\s+/u)){
    const line=[lines.at(-1),word].filter(Boolean).join(' ');
    if(lines.at(-1)&&g.measureText(line).width>586)lines.push(word);
    else lines[lines.length-1]=line
   }
-  const size=Math.min(44,Math.floor(260/lines.length));
-  lines.forEach((line,n)=>title(g,line,384,(mural?480:453)+(n-(lines.length-1)/2)*(size+8),size,586,'#fff5dc'));
-  title(g,'— '+(note.alias||(mural?'Anônimo':en?'Anonymous':'Anónimo')),384,690,31,575,ink);
+  const size=Math.min(mural?34:44,Math.floor((mural?146:260)/lines.length));
+  lines.forEach((line,n)=>title(g,line,384,(mural?615:453)+(n-(lines.length-1)/2)*(size+8),size,586,'#fff5dc'));
+  title(g,'— '+(note.alias||(mural?'Anônimo':en?'Anonymous':'Anónimo')),384,mural?755:690,mural?27:31,575,ink);
  }
  function poster(target,i){
   const code=target.code+i,work=exhibits[code],ink=code==='1481'?'#f3ca73':hue(i);

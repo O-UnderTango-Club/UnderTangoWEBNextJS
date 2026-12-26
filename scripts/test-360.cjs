@@ -670,4 +670,15 @@ console.log('360 OK: Mota, belly rubs, wall mix, distance, suspension, projected
  assert.equal(Object.keys(arrange([...'1234578'].map(n=>({slug:'other-'+n,address:'836'+n})))).length,0);
  assert.equal(arrange([{slug:'academy',address:'83'},{slug:'obra-64',address:'83'}])['836'],undefined);
 }
+{
+ const html=fs.readFileSync('app/360/mundo.ts','utf8');
+ const css=fs.readFileSync('public/inmersion/recorrido.css','utf8');
+ assert(html.includes('id="gaia-inscription" lang="pt-BR" hidden'));
+ assert(html.includes('compreender o templo do corpo através do movimento'));
+ assert(ui.includes("inscription.hidden=path!=='836'"));
+ assert(css.includes('pointer-events:none'));
+ const metadata=fs.readFileSync('app/360/invitaciones-meta.ts','utf8');
+ assert(metadata.includes('Tango no Gaia Apometria | Ø UnderTango Club'));
+ assert(metadata.includes('Um espaço para compartilhar, aprender juntos e confirmar sua presença na nossa aula de tango.'));
+}
 console.log('Gaia 836 OK: room share, five artwork assets, attribution, signup to unchanged 833, message mural, protected exhibits');

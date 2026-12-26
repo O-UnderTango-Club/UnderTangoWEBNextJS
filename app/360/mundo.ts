@@ -9,14 +9,15 @@ export function worldResponse(event?: InvitationEvent, museum = false) {
   const preview = museum ? gaiaMuseumPreview : event && invitationPreviews[event];
   const title = preview?.title ?? "Ø 360 · La obra de las obras — UnderTango Club";
   const description = preview?.description ?? "Atravesá dos puertas para descubrir ocho muestras. Recorré las obras de UnderTango y dejá una estela.";
-  const canonical = (site + (museum ? gaiaMuseumPath : event ? invitationPath(event) : "/360")).replaceAll("&", "&amp;");
+  const canonical = (site + (museum ? `${gaiaMuseumPath}&v=gaia2` : event ? invitationPath(event) : "/360")).replaceAll("&", "&amp;");
   const image = event === "milonga" ? site + "/inmersion/milonga-27-diciembre.png?v=bailongo27" : labyrinthImage;
   const social = preview ? `
+${museum ? `<meta property="og:image:type" content="image/jpeg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">` : ""}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="${preview.locale}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
-<meta property="og:url" content="${canonical}&amp;v=${museum ? "gaia" : "27dic"}">
+<meta property="og:url" content="${canonical}${museum ? "" : "&amp;v=27dic"}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">

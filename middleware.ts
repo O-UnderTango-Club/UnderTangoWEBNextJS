@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eventForPreview, invitationPath, isInvitationEvent } from "./app/360/invitaciones-meta";
+import { eventForPreview, gaiaMuseumPath, invitationPath, isGaiaMuseumPreview, isInvitationEvent } from "./app/360/invitaciones-meta";
 import { academiaRewrite, isAcademiaHost } from "./src/lib/academia-routing";
 
 const APRENDE_GUIDE_PATH = "/APRENDE_7_paginas_para_recordar_mejor.pdf";
@@ -75,11 +75,19 @@ export function middleware(request: NextRequest) {
     // the public query string to point the camera at the event wall.
     if (pathname.startsWith("/360/vista/")) {
       const event = pathname.slice("/360/vista/".length);
+      if (event === "gaia-museu" && !isGaiaMuseumPreview(request.nextUrl.searchParams)) {
+        return NextResponse.redirect(new URL(gaiaMuseumPath, request.url));
+      }
       if (isInvitationEvent(event) && eventForPreview(request.nextUrl.searchParams) !== event) {
         return NextResponse.redirect(new URL(invitationPath(event), request.url));
       }
     }
     if (pathname === "/360") {
+      if (isGaiaMuseumPreview(request.nextUrl.searchParams)) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/360/vista/gaia-museu";
+        return NextResponse.rewrite(url);
+      }
       const event = eventForPreview(request.nextUrl.searchParams);
       if (event) {
         const url = new URL(invitationPath(event), request.url);

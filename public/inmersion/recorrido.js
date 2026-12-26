@@ -936,6 +936,7 @@ function closeRoomMenu(focus=false){
 function updateRoomMenu(path){
  if(shownRoom===path)return;
  shownRoom=path;closeRoomMenu(roomTools.contains(document.activeElement));
+ const inscription=$('gaia-inscription');if(inscription)inscription.hidden=path!=='836';
  const title=roomTitle(path);
  $('room-label').textContent=title;
  roomToggle.title=title+' · '+T('Opciones de la sala','Room options');

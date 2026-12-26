@@ -39,7 +39,7 @@ export const gaiaMuseumPreview = {
   lang: "pt",
   locale: "pt_BR",
   title: "Tango no Gaia Apometria | Ø UnderTango Club",
-  description: "Um espaço para compartilhar, aprender juntos e confirmar sua presença na nossa aula de tango.",
+  description: "Um espaço para compartilhar e aprender juntos.",
 } as const;
 
 export function isGaiaMuseumPreview(query: URLSearchParams) {

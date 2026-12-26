@@ -27,7 +27,6 @@ const gaiaArt={
  '8367':{title:'O movimento'}
 };
 const gaiaSignup='Quer avisar que vem no domingo? Inscreva-se :)';
-const gaiaInvitation='/360?sala=833&lang=pt&evento=gaia&v=27dic';
 const photos29=['Multiversos · 860','Al piano','El abrazo','En escena','Ø UnderTango','Alfombra roja','En el río','Retrato'];
 const baseRoom={'9':'','29':'2','40':'5'};
 const places={'836':'Tango no Gaia Apometria','8365':gaiaSignup,'8366':'Mural de mensagens',...Object.fromEntries(Object.entries(gaiaArt).map(([code,{title}])=>[code,title])),'92':T('Humor','Humour'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Pablo Cieslik · Fotografías',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
@@ -393,7 +392,7 @@ function openBoard(code){
  eventBoard.open(code,boardStaging)
 }
 const eventWall=room=>room==='814'?'8146':room==='83'?'833':null;
-let currentInvitation;
+let currentInvitation,gaiaMuseumStaging=false;
 function updateInvitation(wall,on,staging){
  const show=on===true&&!exhibits[wall];
  if(show===Boolean(posters[wall]?.invitation))return;
@@ -401,15 +400,18 @@ function updateInvitation(wall,on,staging){
  else if(posters[wall]?.invitation){delete posters[wall];invitations.get(wall)?.close(false)}
  world.repaintBook(wall,true);last=''
 }
-function openInvitation(wall){
+function openInvitation(wall,anchorWall=wall){
  eventBoard.close(false);invitationCue.clear();
- if(!invitations.has(wall))invitations.set(wall,createInvitation({world,cv,translate:T,stop,wall}));
- currentInvitation=invitations.get(wall);
- currentInvitation.open(invitationState.get(wall)?.staging)
+ if(currentInvitation?.active())currentInvitation.close(false);
+ if(wallNotes.active())wallNotes.close(false);
+ if(!invitations.has(anchorWall))invitations.set(anchorWall,createInvitation({world,cv,translate:T,stop,wall,anchorWall,directForm:anchorWall==='8365'}));
+ currentInvitation=invitations.get(anchorWall);
+ currentInvitation.open(anchorWall==='8365'?gaiaMuseumStaging:invitationState.get(wall)?.staging)
 }
 const wallNotes=createWallNotes({world,cv,hat,T,stop,hint,known:emptyExhibit,
  canRead:room=>catalogReady&&(eventWall(room)&&!exhibits[eventWall(room)]||[1,2,3,4,5,6,7,8].some(i=>emptyExhibit(room+i))),
  roomInfo:(room,data)=>{
+  if(room==='836')gaiaMuseumStaging=data.staging;
   const wall=eventWall(room);if(wall){invitationState.set(wall,data);updateInvitation(wall,data.invitation,data.staging)}
   if(room==='814'){
    visibleBoards=data.boards||[];boardStaging=data.staging;updateBoards(visibleBoards);
@@ -570,7 +572,7 @@ function exhibit(code,via='click',index=0){
  if(code==='7771')return coins.visit();
  if(code==='7778')return support();
  if(posters[code]?.gaiaSignup){
-  if(via!=='direct')location.assign(gaiaInvitation);
+  if(via!=='direct'){if(via==='jump')world.face(+code.at(-1));openInvitation('833','8365')}
   return
  }
  if(posters[code]?.board){openBoard(code);return}
@@ -936,7 +938,6 @@ function closeRoomMenu(focus=false){
 function updateRoomMenu(path){
  if(shownRoom===path)return;
  shownRoom=path;closeRoomMenu(roomTools.contains(document.activeElement));
- const inscription=$('gaia-inscription');if(inscription)inscription.hidden=path!=='836';
  const title=roomTitle(path);
  $('room-label').textContent=title;
  roomToggle.title=title+' · '+T('Opciones de la sala','Room options');
@@ -1001,7 +1002,7 @@ function hud(){
  const playing=projections.get(path+hit);
  endFilm.hidden=!playing;
  sheet.hidden=!playing;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
- if(path+hit==='8365'){$('over').textContent='8365  /  '+gaiaSignup;$('enter').textContent='Inscreva-se :)';return}
+ if(path+hit==='8365'){$('over').textContent='8365  /  '+gaiaSignup;$('enter').textContent='Avisar presença';return}
  if(path+hit==='8366'){$('over').textContent='8366  /  Mural de mensagens';$('enter').textContent=wallNotes.hasMessage('8366')?'Ler mensagem':'Deixe sua mensagem';return}
  if(posters[path+hit]?.board){$('over').textContent=path+hit+'  /  '+posters[path+hit].title;$('enter').textContent=T('Abrir pared','Open wall');return}
  if(posters[path+hit]?.plate){
@@ -1062,6 +1063,8 @@ function action(h=world.aim()){
  if(h==='opening9'||h==='opening59'||h==='opening29'){close(true);world.travel(h==='opening9'?'9':h==='opening59'?'40':'29');return}
  if(h===0)return leave(true);
  if(!h)return;
+ const playing=projections.get(world.where()+h);
+ if(playing)return enlarge(true,playing);
  jump(h,'click')
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;
@@ -1101,7 +1104,7 @@ cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
 let pendingInvitationClick='';
 cv.onclick=()=>{
  const wall=pendingInvitationClick;pendingInvitationClick='';
- if(wall&&world.where()===wall.slice(0,-1)){if(posters[wall]?.board)openBoard(wall);else if(posters[wall]?.invitation)openInvitation(wall)}
+ if(wall&&world.where()===wall.slice(0,-1)){if(posters[wall]?.board)openBoard(wall);else if(posters[wall]?.invitation)openInvitation(wall);else if(posters[wall]?.gaiaSignup)openInvitation('833','8365')}
 };
 cv.onpointerdown=e=>{if(drag)return;directBoard='';pendingInvitationClick='';if(eventBoard.active())eventBoard.close();if(currentInvitation?.active())currentInvitation?.close();if(wallNotes.active())wallNotes.close();world.settle();cv.setPointerCapture(e.pointerId);
  if(e.button===1){
@@ -1128,7 +1131,7 @@ cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;const click=!drag.pan&&drag.
  if(click){const x=e.clientX/innerWidth,y=e.clientY/innerHeight,h=world.aim(x,y),code=world.where()+h;
   if(h==null||h===0&&!world.where())return;
   if(books[code])return readBook(code,posters[code].page?world.pageArrow(h,x,y):0);
-  if(posters[code]?.invitation||posters[code]?.board){pendingInvitationClick=code;return}
+  if(posters[code]?.invitation||posters[code]?.board||posters[code]?.gaiaSignup){pendingInvitationClick=code;return}
   action(h)
  }};
 cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};

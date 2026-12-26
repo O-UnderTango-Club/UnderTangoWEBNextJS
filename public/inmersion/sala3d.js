@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['777','814','111','112','113','114','115','148','427'];
+const expanded360=['777','814','111','112','113','114','115','148','427','836'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||code==='9'||code==='92'||expanded360.includes(code))
 }
@@ -562,11 +562,16 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  function letter(g,code,note,ink){
   g.strokeStyle=ink+'99';g.lineWidth=2;g.strokeRect(47,88,674,720);
-  title(g,code,384,191,74,470,ink);
+  const mural=code==='8366';
+  title(g,code,384,mural?160:191,mural?49:74,470,ink);
+  if(mural){
+   title(g,'Mural de mensagens',384,232,50,620,'#fff1d4');
+   title(g,'Um espaço para compartilhar',384,286,32,620,ink)
+  }
   if(!note){
    title(g,'✎',384,416,112,260,ink);
-   title(g,en?'Leave a message':'Dejá un mensaje',384,549,53,600,'#fff1d4');
-   title(g,en?'TOUCH THE WALL':'TOCÁ LA PARED',384,730,26,560,ink,'system-ui');return
+   title(g,mural?'Deixe sua mensagem':en?'Leave a message':'Dejá un mensaje',384,549,53,600,'#fff1d4');
+   title(g,mural?'TOQUE NO MURAL':en?'TOUCH THE WALL':'TOCÁ LA PARED',384,730,26,560,ink,'system-ui');return
   }
   const lines=[''];g.font='44px Georgia';
   for(const word of note.body.split(/\s+/u)){
@@ -575,8 +580,8 @@ function createWorld(cv,describe,en,forceCPU=false){
    else lines[lines.length-1]=line
   }
   const size=Math.min(44,Math.floor(260/lines.length));
-  lines.forEach((line,n)=>title(g,line,384,453+(n-(lines.length-1)/2)*(size+8),size,586,'#fff5dc'));
-  title(g,'— '+(note.alias||(en?'Anonymous':'Anónimo')),384,690,31,575,ink);
+  lines.forEach((line,n)=>title(g,line,384,(mural?480:453)+(n-(lines.length-1)/2)*(size+8),size,586,'#fff5dc'));
+  title(g,'— '+(note.alias||(mural?'Anônimo':en?'Anonymous':'Anónimo')),384,690,31,575,ink);
  }
  function poster(target,i){
   const code=target.code+i,work=exhibits[code],ink=code==='1481'?'#f3ca73':hue(i);
@@ -613,14 +618,27 @@ function createWorld(cv,describe,en,forceCPU=false){
     lines.forEach((line,n)=>title(g,line,384,436+n*61,48,606,'#fff1d4'));
     title(g,code==='8144'?'✎  Dejá tu mensaje':(en?'Open wall':'Abrir pared'),384,651,31,540,ink,'system-ui');return
    }
-   if(!work&&wallMessages.has(code)){letter(g,code,wallMessages.get(code),ink);return}
+   if(work?.gaiaSignup){
+    g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(56,99,656,698);
+    title(g,'Tango no Gaia Apometria',384,235,40,610,'#f7dfb3');
+    title(g,'Quer avisar que vem',384,387,49,610,'#fff1d4');
+    title(g,'no domingo?',384,453,49,610,'#fff1d4');
+    title(g,'Inscreva-se :)',384,582,58,610,ink);
+    title(g,'TOQUE AQUI',384,741,28,610,ink,'system-ui');return
+   }
+   if(!work&&(code==='8366'||wallMessages.has(code))){letter(g,code,wallMessages.get(code),ink);return}
    if(isUpper(target.code)||work?.invitation||work?.plate){
     const pic=covers.get(code);
     if(pic){
-     const scale=min((target.code==='29'||work?.invitation||code==='927'?706:474)/pic.naturalWidth,708/pic.naturalHeight);
-     const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=472-ph/2;
+     const gaia=target.code==='836',hasSubtitle=gaia&&work?.subtitle;
+     const scale=min((target.code==='29'||work?.invitation||code==='927'||gaia?706:474)/pic.naturalWidth,(hasSubtitle?575:708)/pic.naturalHeight);
+     const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=(hasSubtitle?405:472)-ph/2;
      g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(x-7,y-7,pw+14,ph+14);
      g.drawImage(pic,x,y,pw,ph);
+     if(hasSubtitle){
+      title(g,'Esta imagem foi compartilhada por',384,755,29,675,'#fff1d4');
+      title(g,'nossa mestra diretora, Ruth Sanchez',384,795,29,675,'#fff1d4')
+     }
      if(work?.invitation)paintedInvitations.set(target,code)
     }else title(g,work?.plate?'…':'Ø',384,490,100,385,'#c3a272');
     return

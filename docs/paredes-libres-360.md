@@ -6,6 +6,10 @@ El catálogo consultado el 22 de diciembre de 2026 tiene 519 paredes habilitadas
 
 El servidor consulta la selección pública al leer y al publicar. La lista se calcula por sala con las mismas prioridades físicas que el recorrido, incluidas las asignaciones de grupo y las puertas expandidas. Cuando entra una obra, el texto anterior queda en el historial y la obra ocupa la superficie. Cada visita pide el estado de las paredes libres en una sola lectura por sala. Se actualiza cada 30 segundos mientras la pestaña está visible. Una sala completamente ocupada no consulta el estado de mensajes. La tabla admite una sola nota visible por pared y entorno.
 
+## Gaia Apometria · Sala 836
+
+La sala 836 se abre desde Academia (83). Las obras del museo ocupan 8361–8364 y 8367; el acceso a la invitación de la clase del domingo ocupa 8365 y usa el enlace vigente de 833. No se almacena una segunda inscripción. El mural de mensajes (8366) usa la misma publicación moderada, con consentimiento, alias opcional y una nota visible por pared. La pared 8368 proyecta el Short «Tango no Gaia» de YouTube proporcionado por el profesor. El contenido del museo está en portugués.
+
 ## Pruebas en staging
 
 Dos perfiles independientes de Chromium recorrieron el servidor Next de la rama en un staging aislado con PostgreSQL (PGlite), las migraciones de la rama y el catálogo público de Supabase. Se publicó sin alias en 364 y desde móvil con alias en 8146. El otro perfil leyó ambos textos. La prueba de 364 también ejercitó segundo envío a pared ocupada, reporte, recarga, foco, salida y la gorra. Una navegación al museo verificó la ausencia del editor de Ø360.

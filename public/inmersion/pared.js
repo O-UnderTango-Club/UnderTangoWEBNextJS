@@ -1,6 +1,9 @@
 "use strict";
 // This card follows a point on the exhibit. The message itself is painted on the room mesh.
 function createWallNotes({world,cv,hat,T,known,canRead,roomInfo,layoutChanged,stop,hint}) {
+ const gaia=()=>world.where()==='836';
+ const pt={"Pared participativa":"Mural de mensagens","Volver a la sala":"Voltar à sala","Podés dejar tu mensaje acá directamente":"Deixe sua mensagem aqui","Tu mensaje":"Sua mensagem","Alias (opcional)":"Nome ou apelido (opcional)","Quiero publicar mi mensaje y mi alias para que los lean otros visitantes.":"Quero publicar minha mensagem e meu apelido para que outros visitantes possam ler.","Hasta 140 caracteres. Cuidá la intimidad de todos. La moderación puede retirar mensajes.":"Até 140 caracteres. Respeite a privacidade de todos. A moderação pode retirar mensagens.","Publicar gratis":"Publicar gratuitamente","Escrito por ":"Escrito por ","Anónimo":"Anônimo","Escribir es gratis. Si ves maltrato o datos privados, podés avisar a moderación.":"Escrever é gratuito. Se notar ofensas ou dados privados, avise a moderação.","Reportar a moderación":"Avisar a moderação","Ver la gorra":"Ver o chapéu","¿Avisar a moderación sobre este mensaje?":"Avisar a moderação sobre esta mensagem?","Enviar reporte":"Enviar denúncia","Volver":"Voltar","Gracias por dejar tu voz":"Obrigado por compartilhar sua voz","Tu aporte ayuda a sostener este universo. Tu mensaje ya está publicado gratis.":"Sua contribuição ajuda a sustentar este universo. Sua mensagem já foi publicada gratuitamente.","Aporte libre o membresía ↗":"Contribuição livre ou assinatura ↗","Consultando la pared…":"Consultando o mural…","La pared no está disponible ahora.":"O mural não está disponível agora.","Volver a consultar":"Tentar novamente","Escribir":"Escrever","Revisá el texto y el alias. Evitá enlaces, teléfonos y correos.":"Revise a mensagem e o apelido. Evite links, telefones e e-mails.","Esperá antes de volver a publicar.":"Aguarde antes de publicar novamente.","Para las pruebas del equipo, usá la vista de staging.":"Para os testes da equipe, use o ambiente de teste.","Otra persona acaba de escribir en esta pared.":"Outra pessoa acabou de escrever neste mural.","La selección de esta sala cambió.":"A seleção desta sala mudou.","No se pudo confirmar. Volvé a consultar la pared.":"Não foi possível confirmar. Consulte o mural novamente.","Publicado. Tocá la gorra si querés acompañar la obra.":"Publicado. Toque no chapéu se quiser apoiar a obra.","Moderación recibió tu aviso.":"A moderação recebeu seu aviso.","  ·  Prueba":"  ·  Teste"};
+ const tr=(es,en)=>gaia()?(pt[es]||es):T(es,en);
  const url='/api/pared360';
  const notes=new Map();
  const card=document.createElement('section');
@@ -53,24 +56,25 @@ function createWallNotes({world,cv,hat,T,known,canRead,roomInfo,layoutChanged,st
  }
  function show(next,focus=false){
   const note=notes.get(wall);
+  card.lang=gaia()?'pt-BR':document.documentElement.lang;card.setAttribute('aria-label',tr('Pared participativa','Visitor wall'));
   mode=next;card.replaceChildren();card.hidden=false;document.body.classList.add('atWall');
   const line=element('div','');line.className='wallHead';
-  element('small','Ø  /  '+room+'  /  '+wall+(staging?T('  ·  Prueba','  ·  Staging'):''),line);
-  const back=button('×',()=>close(),line);back.setAttribute('aria-label',T('Volver a la sala','Back to the room'));
+  element('small','Ø  /  '+room+'  /  '+wall+(staging?tr('  ·  Prueba','  ·  Staging'):''),line);
+  const back=button('×',()=>close(),line);back.setAttribute('aria-label',tr('Volver a la sala','Back to the room'));
   if(next==='write'){
-   element('h2',T('Podés dejar tu mensaje acá directamente','You can leave your message right here'));
+   element('h2',tr('Podés dejar tu mensaje acá directamente','You can leave your message right here'));
    const form=element('form','');form.noValidate=true;
    const body=element('textarea','',form);body.maxLength=140;body.minLength=2;body.required=true;
-   body.rows=2;body.value=draft;body.placeholder=T('Tu mensaje','Your message');
+   body.rows=2;body.value=draft;body.placeholder=tr('Tu mensaje','Your message');
    body.setAttribute('aria-label',body.placeholder);body.oninput=()=>{draft=body.value;requestId=''};
    const name=element('input','',form);name.maxLength=24;name.value=signature;name.autocomplete='off';
-   name.placeholder=T('Alias (opcional)','Alias (optional)');name.setAttribute('aria-label',name.placeholder);
+   name.placeholder=tr('Alias (opcional)','Alias (optional)');name.setAttribute('aria-label',name.placeholder);
    name.oninput=()=>{signature=name.value;requestId=''};
    const label=element('label','',form),check=element('input','',label);
    check.type='checkbox';check.required=true;check.checked=consent;check.onchange=()=>{consent=check.checked};
-   label.append(document.createTextNode(T('Quiero publicar mi mensaje y mi alias para que los lean otros visitantes.','I want other visitors to see my message and alias.')));
-   element('p',T('Hasta 140 caracteres. Cuidá la intimidad de todos. La moderación puede retirar mensajes.','Up to 140 characters. Respect everyone’s privacy. Moderators can withdraw messages.'),form);
-   const send=element('button',T('Publicar gratis','Publish for free'),form);send.type='submit';send.className='gold';
+   label.append(document.createTextNode(tr('Quiero publicar mi mensaje y mi alias para que los lean otros visitantes.','I want other visitors to see my message and alias.')));
+   element('p',tr('Hasta 140 caracteres. Cuidá la intimidad de todos. La moderación puede retirar mensajes.','Up to 140 characters. Respect everyone’s privacy. Moderators can withdraw messages.'),form);
+   const send=element('button',tr('Publicar gratis','Publish for free'),form);send.type='submit';send.className='gold';
    const ready=()=>{send.disabled=busy||!check.checked||body.value.trim().length<2};
    form.addEventListener('input',ready);ready();
    form.onsubmit=e=>{
@@ -81,36 +85,36 @@ function createWallNotes({world,cv,hat,T,known,canRead,roomInfo,layoutChanged,st
    if(focus){position();body.focus({preventScroll:true})}
   }else if(next==='read'&&note){
    element('blockquote',note.body);
-   element('p',T('Escrito por ','Written by ')+(note.alias||T('Anónimo','Anonymous')));
-   element('p',T('Escribir es gratis. Si ves maltrato o datos privados, podés avisar a moderación.','Writing is free. Report abuse or private details to the moderators.'));
-   button(T('Reportar a moderación','Report to moderators'),()=>show('report'));
-   if(hat.offered()&&hatWall===wall)button(T('Ver la gorra','See the hat'),()=>show('hat'))
+   element('p',tr('Escrito por ','Written by ')+(note.alias||tr('Anónimo','Anonymous')));
+   element('p',tr('Escribir es gratis. Si ves maltrato o datos privados, podés avisar a moderación.','Writing is free. Report abuse or private details to the moderators.'));
+   button(tr('Reportar a moderación','Report to moderators'),()=>show('report'));
+   if(hat.offered()&&hatWall===wall)button(tr('Ver la gorra','See the hat'),()=>show('hat'))
   }else if(next==='report'&&note){
-   element('p',T('¿Avisar a moderación sobre este mensaje?','Send this message to the moderators for review?'));
-   button(T('Enviar reporte','Send report'),()=>submit('report',{ref:note.id}));
-   button(T('Volver','Back'),()=>show('read'))
+   element('p',tr('¿Avisar a moderación sobre este mensaje?','Send this message to the moderators for review?'));
+   button(tr('Enviar reporte','Send report'),()=>submit('report',{ref:note.id}));
+   button(tr('Volver','Back'),()=>show('read'))
   }else if(next==='hat'){
-   element('h2',T('Gracias por dejar tu voz','Thank you for leaving your voice'));
-   element('p',T('Tu aporte ayuda a sostener este universo. Tu mensaje ya está publicado gratis.','Your support helps sustain this universe. Your message is already published for free.'));
-   const a=element('a',T('Aporte libre o membresía ↗','Contribute or become a member ↗'));
+   element('h2',tr('Gracias por dejar tu voz','Thank you for leaving your voice'));
+   element('p',tr('Tu aporte ayuda a sostener este universo. Tu mensaje ya está publicado gratis.','Your support helps sustain this universe. Your message is already published for free.'));
+   const a=element('a',tr('Aporte libre o membresía ↗','Contribute or become a member ↗'));
    a.href='/contribuir?desde=pared-'+wall+'&lang='+T('es','en');a.target='_blank';a.rel='noopener noreferrer'
   }else{
-   element('p',next==='loading'?T('Consultando la pared…','Checking the wall…'):
-    next==='ready'?T('Podés dejar tu mensaje acá directamente','You can leave your message right here'):T('La pared no está disponible ahora.','The wall is currently unavailable.'));
-   if(next==='offline')button(T('Volver a consultar','Check again'),()=>{show('loading');refresh()});
-   if(next==='ready')button(T('Escribir','Write'),()=>show('write',true))
+   element('p',next==='loading'?tr('Consultando la pared…','Checking the wall…'):
+    next==='ready'?tr('Podés dejar tu mensaje acá directamente','You can leave your message right here'):tr('La pared no está disponible ahora.','The wall is currently unavailable.'));
+   if(next==='offline')button(tr('Volver a consultar','Check again'),()=>{show('loading');refresh()});
+   if(next==='ready')button(tr('Escribir','Write'),()=>show('write',true))
   }
   const status=element('output',feedback);status.setAttribute('role','status');
   position()
  }
- const messages={
-  invalid:T('Revisá el texto y el alias. Evitá enlaces, teléfonos y correos.','Check the message and alias. Leave out links, phone numbers and emails.'),
-  wait:T('Esperá antes de volver a publicar.','Please wait before publishing again.'),
-  internal:T('Para las pruebas del equipo, usá la vista de staging.','Team testing belongs in staging.'),
-  occupied:T('Otra persona acaba de escribir en esta pared.','Someone just wrote on this wall.'),
-  closed:T('La selección de esta sala cambió.','The selection in this room changed.'),
-  offline:T('No se pudo confirmar. Volvé a consultar la pared.','Could not confirm. Check the wall again.')
- };
+ const messages=()=>({
+  invalid:tr('Revisá el texto y el alias. Evitá enlaces, teléfonos y correos.','Check the message and alias. Leave out links, phone numbers and emails.'),
+  wait:tr('Esperá antes de volver a publicar.','Please wait before publishing again.'),
+  internal:tr('Para las pruebas del equipo, usá la vista de staging.','Team testing belongs in staging.'),
+  occupied:tr('Otra persona acaba de escribir en esta pared.','Someone just wrote on this wall.'),
+  closed:tr('La selección de esta sala cambió.','The selection in this room changed.'),
+  offline:tr('No se pudo confirmar. Volvé a consultar la pared.','Could not confirm. Check the wall again.')
+ });
  async function refresh(){
   if(busy||!canRead(room))return;
   const version=++sequence;reading=true;nextRead=Date.now()+30000;
@@ -128,7 +132,7 @@ function createWallNotes({world,cv,hat,T,known,canRead,roomInfo,layoutChanged,st
    staging=data.staging;const previous=notes.get(wall);
    for(const code of codes)put(code,known(code)&&Object.hasOwn(walls,code)?walls[code]:undefined);
    const note=notes.get(wall);
-   if(mode&&note===undefined){close();hint(messages.closed)}
+   if(mode&&note===undefined){close();hint(messages().closed)}
    else if(mode==='loading'||mode==='offline'||(mode&&mode!=='hat'&&previous?.id!==note?.id)){
     show(note?'read':'ready')
    }
@@ -152,19 +156,19 @@ function createWallNotes({world,cv,hat,T,known,canRead,roomInfo,layoutChanged,st
    const data=await r.json();
    if(version!==sequence||room!==world.where()||target!==wall)return;
    if(!r.ok){
-    feedback=messages[data.error]||messages.offline;update=['occupied','changed','closed'].includes(data.error);
+    feedback=messages()[data.error]||messages().offline;update=['occupied','changed','closed'].includes(data.error);
     if(mode)show(update?'loading':mode);return
    }
    put(target,data.note);nextRead=Date.now()+30000;
    if(op==='write'){
     draft=signature=requestId='';consent=false;feedback='';
-    if(mode){close();hatWall=target;hat.offer(+target.at(-1));hint(T('Publicado. Tocá la gorra si querés acompañar la obra.','Published. Touch the hat if you would like to support the work.'))}
+    if(mode){close();hatWall=target;hat.offer(+target.at(-1));hint(tr('Publicado. Tocá la gorra si querés acompañar la obra.','Published. Touch the hat if you would like to support the work.'))}
    }else{
-    feedback=T('Moderación recibió tu aviso.','The moderators received your report.');
+    feedback=tr('Moderación recibió tu aviso.','The moderators received your report.');
     if(mode)show('read')
    }
   }catch{
-   if(version===sequence&&room===world.where()){feedback=messages.offline;if(mode)show('offline')}
+   if(version===sequence&&room===world.where()){feedback=messages().offline;if(mode)show('offline')}
   }finally{if(version===sequence){busy=false;if(update)refresh()}}
  }
  function open(code){

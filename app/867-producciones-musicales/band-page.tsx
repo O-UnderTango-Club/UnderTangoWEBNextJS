@@ -4,6 +4,7 @@ import Header from "../components/header";
 import Footer from "../components/footer";
 import { FixedSiteLanguage, type SiteLanguage } from "../components/home-language";
 import GalleryVideo from "../galeria/GalleryVideo";
+import BandSpot, { bandSpotPoster } from "./BandSpot";
 import { showLanguages } from "../shows/shows-copy";
 import { bandCopy, bandLanguages } from "./band-copy";
 import styles from "./banda.module.css";
@@ -42,8 +43,8 @@ export function bandMetadata(language: SiteLanguage): Metadata {
       type: "website",
       images: [
         {
-          url: `https://i.ytimg.com/vi/${mainVideo}/hqdefault.jpg`,
-          alt: copy.mainVideoTitle,
+          url: bandSpotPoster,
+          alt: copy.spotTitle,
         },
       ],
     },
@@ -98,7 +99,8 @@ export default function BandPage({ language }: { language: SiteLanguage }) {
                 <BookingLink href={bookingUrl} label={copy.bookingLabel} />
               </header>
               <div className={styles.feature}>
-                <GalleryVideo id={mainVideo} title={copy.mainVideoTitle} priority />
+                <BandSpot title={copy.spotTitle} feature />
+                <p className={styles.spotCaption}>{copy.spotTitle} · 1:01</p>
               </div>
             </section>
 
@@ -116,6 +118,9 @@ export default function BandPage({ language }: { language: SiteLanguage }) {
             <section className={styles.more} aria-labelledby="band-live">
               <h2 id="band-live">{copy.liveTitle}</h2>
               <div className={styles.videoGrid}>
+                <div className={styles.videoCard}>
+                  <GalleryVideo id={mainVideo} title={copy.mainVideoTitle} portrait />
+                </div>
                 <div className={styles.videoCard}>
                   <GalleryVideo id="iQOyq6xWdcc" title={copy.bailongoVideoTitle} portrait />
                 </div>

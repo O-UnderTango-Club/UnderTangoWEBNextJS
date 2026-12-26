@@ -191,7 +191,7 @@ function lesson(k){
  <div class="ut-lit-copy">
   <small class="ut-lit-reveal ut-lit-first">Ø 360 · ESCRITURA</small>
   <h1 class="ut-lit-reveal ut-lit-first">Escribir un libro</h1>
-  <p class="ut-lit-lead ut-lit-reveal ut-lit-second">Antes de escribir para el mundo, escribí para vos.</p>
+  <p class="ut-lit-lead ut-lit-reveal ut-lit-second">Escribir para el mundo, es escribir un mundo, el tuyo.</p>
   <p class="ut-lit-reveal ut-lit-third">Crear es un camino que no siempre es fácil, pero vale la pena transitarlo. Uno de sus primeros frutos es descubrir de qué sos capaz, hacerte más fuerte y aprender a valorar tu propia voz.</p>
  </div>
  <div class="ut-lit-visual" aria-hidden="true">

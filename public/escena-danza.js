@@ -4,7 +4,7 @@
 window.utStartStageDance=function(kind){
  const by=id=>document.getElementById(id);
  const scene=kind==="escena", title=scene?"Pierde la vergüenza escénica":"Aprendé a bailar lo que sea";
- const stepCount=4, data={};
+ const stepCount=scene?4:3, data={};
  const art=by("art"), form=by("f"), lesson=by("lesson"), result=by("result"), intro=by("intro");
  document.body.classList.add("ut-stage");
  const oldLink=by("creative-link");if(oldLink)oldLink.style.display="none";
@@ -16,6 +16,7 @@ window.utStartStageDance=function(kind){
   ?'<path d="M35 104V60Q300 -42 565 60V104" fill="none" stroke="'+colors[1]+'" stroke-width="1.3"/><path d="M115 104L257 8H343L485 104" fill="'+colors[0]+'" opacity=".12"/><ellipse cx="300" cy="96" rx="125" ry="7" fill="'+colors[0]+'" opacity=".22"/><circle cx="300" cy="51" r="8" fill="'+colors[0]+'"/><path d="M300 62V85M284 72L300 65L316 72M291 96L300 85L309 96" stroke="'+colors[0]+'" stroke-width="3" fill="none" stroke-linecap="round"/>'
   :'<path d="M28 73Q126 10 224 73T420 73T572 45" stroke="'+colors[1]+'" stroke-width="2" fill="none"/><path d="M28 91Q126 28 224 91T420 91T572 63" stroke="'+colors[0]+'" stroke-width="1" opacity=".5" fill="none"/><g fill="'+colors[0]+'"><ellipse cx="183" cy="48" rx="9" ry="17" transform="rotate(-23 183 48)"/><ellipse cx="228" cy="29" rx="9" ry="17" transform="rotate(25 228 29)"/><ellipse cx="363" cy="54" rx="9" ry="17" transform="rotate(-20 363 54)"/><ellipse cx="408" cy="34" rx="9" ry="17" transform="rotate(25 408 34)"/></g>';
  function render(n,heading,copy,body,fields,button,next){
+  lesson.querySelector("audio")?.pause();
   by("tag").textContent="PRÁCTICA ABIERTA · "+n+" / "+stepCount;
   intro.textContent=copy;
   lesson.innerHTML='<div class="stage-progress" role="progressbar" aria-label="Avance de la práctica" aria-valuemin="0" aria-valuemax="'+stepCount+'" aria-valuenow="'+n+'">'+Array.from({length:stepCount},(_,i)=>'<span class="'+(i<n?'active':'')+'"></span>').join('')+'</div><h2 tabindex="-1"></h2>'+body;
@@ -42,6 +43,25 @@ window.utStartStageDance=function(kind){
   if(n>1){lesson.querySelector("h2").focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"})}
  }
  const input=(key,name,placeholder,required=true,area=false)=>({key,name,placeholder,required,area});
+ function danceFinish(){
+  render(3,"¡Vamos para adelante!","","<p>Hacemos acompañamientos personalizados para que la danza ya no sea un impedimento en tu vida.</p><p>Escribinos, llená el siguiente formulario y vamos para adelante.</p><p><strong>Vas a ver que no te vas a arrepentir, porque el que baila es más feliz.</strong></p>",[],null,null);
+  const box=document.createElement("div");result.append(box);
+  const goal=("Para sentir que sé bailar: "+data.goal+(data.worry?" | Hoy me detiene: "+data.worry:"")).slice(0,600);
+  window.utDanceRequest(box,goal);
+ }
+ function danceListen(){
+  render(2,"Mové el cuerpo.","Acá se trata de espontaneidad: que el cuerpo no tarde tanto a la hora de moverse. Escuchá este fragmento.",`<div class="stage-player">
+   <span class="stage-track">Viaje a la Luna</span>
+   <audio controls preload="metadata" aria-label="Escuchar un fragmento de Viaje a la Luna" src="/recursos-djs-vjs-media/viaje-a-la-luna-cortina.mp3"></audio>
+   <div class="stage-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+   <p class="stage-audio-error" hidden>Si no se reproduce, poné una canción que te guste y seguí.</p>
+  </div><p class="stage-move">¿Ves cómo movés la cabeza? Bueno, ¿qué te parece si ahora movemos todo el cuerpo?</p>`,[],"Ya encontré mi movimiento",danceFinish);
+  const audio=lesson.querySelector("audio"),player=lesson.querySelector(".stage-player");
+  const stop=()=>player.classList.remove("playing");
+  audio.addEventListener("play",()=>player.classList.add("playing"));
+  audio.addEventListener("pause",stop);audio.addEventListener("ended",stop);
+  audio.addEventListener("error",()=>{stop();lesson.querySelector(".stage-audio-error").hidden=false});
+ }
  function finish(){
   render(4,scene?"No tenés que hacerlo solo.":"Bailá para disfrutar y compartir.","",scene?'<p>Ya preparaste una entrada y una manera de continuar si algo no sale como esperabas. Eso vale más que intentar hacerlo perfecto.</p><p>Soy Pablo Cieslik. Llevo más de veinte años trabajando con la música, el arte y los escenarios. Conozco lo que pasa antes de salir a escena, y cómo podemos trabajar la espontaneidad, la energía y la seguridad desde la práctica.</p><p>Queremos acompañarte durante siete días, con ejercicios adaptados a tu presentación, tus tiempos y lo que te preocupa. Si tu fecha está cerca, empezá por lo que podés hacer hoy: no tenés que esperar siete días para probarlo.</p>':'<p>Acabás de practicar tres herramientas que podés llevar a casi cualquier pista: escuchar, cambiar el peso y jugar con las pausas. Bailar no es ejecutar todo perfecto: es estar presente, disfrutar y compartir el espacio con los demás.</p><p>Soy Pablo Cieslik, músico, director y docente de danza en UnderTango Club. Queremos que encuentres tu propia manera de moverte y que las personas que bailan con vos también puedan disfrutar.</p><p>Te invitamos a un acompañamiento de siete días para que practiques según tu objetivo y el contexto donde quieras bailar.</p>',[],null,null);
   const panel=document.createElement("div");panel.className="stage-summary";
@@ -68,16 +88,12 @@ window.utStartStageDance=function(kind){
    input("change","¿Qué notaste al repetir el comienzo?","Escribilo si querés",false,true)
   ],"Terminar mi primera práctica",finish)
  ]:[
-  ()=>render(1,"El primer paso es animarte.","Da igual la música que suene o el lugar donde estés. No necesitás saberte una coreografía para empezar a bailar.",'<p>Vamos a explorar herramientas que te ayudan a desenvolverte con comodidad, escuchar la música y compartirla con otras personas. No hay que elegir un ritmo ni aprender una lista de pasos.</p>',[
-   input("goal","¿Qué te gustaría poder hacer al bailar?","Ej. moverme sin sentirme observado"),
-   input("when","¿En qué ocasión te gustaría ponerlo en práctica?","Ej. una boda, una fiesta, cuando salgo",false)
-  ],"Empezar a moverme",()=>steps[1]()),
-  ()=>render(2,"Escuchá antes de moverte.","Poné una canción que te guste. No importa el género; elegí un lugar despejado y movete con comodidad. También podés hacerlo sentado.",'<ol class="stage-exercise"><li>Escuchá unos segundos y buscá un pulso que puedas seguir con una mano.</li><li>Marcá ocho pulsos. Repetilos sin contar en voz alta.</li><li>Si estás de pie, cambiá el peso de un pie al otro con suavidad. Si estás sentado, marcá el pulso con el torso o las manos.</li><li>Probá detenerte cuatro pulsos y volver. El silencio de tu cuerpo también puede ser danza.</li></ol>',[
-   input("anchor","¿Qué movimiento te salió con más naturalidad?","Ej. balancearme, mover los hombros",true,true)
-  ],"Ya encontré mi movimiento",()=>steps[2]()),
-  ()=>render(3,"Jugá con lo que ya tenés.","No necesitás diez movimientos distintos. Un solo movimiento puede transformarse muchas veces.",'<ol class="stage-exercise"><li>Con la misma canción, hacé tu movimiento más chico y después un poco más amplio, sin forzar.</li><li>Cambiá la dirección de tu mirada o agregá una pausa. Volvé al pulso cuando quieras.</li><li>Probá otra canción: ¿qué cambia en tu movimiento cuando cambia la música?</li><li>Imaginá que alguien está bailando cerca. Dejá espacio, observá, respondé con tus movimientos y, si desea compartir, invitá sin imponer. Cada persona tiene su ritmo.</li></ol>',[
-   input("change","¿Qué descubriste que te gustaría repetir?","Contanos qué disfrutaste",false,true)
-  ],"Terminar mi primera práctica",finish)
+  ()=>render(1,"El primer paso es animarte.","Da igual la música que suene o el lugar donde estés, vos podés brillar. Sí, vos, así nomás.","",[
+   input("worry","¿Qué sentís que te detiene en este momento para sentirte bien bailando?","Contanos…",true,true),
+   input("goal","¿Qué sería para vos sentir que sabés bailar?","Imaginate bailando…",true,true)
+  ],"Empezar a moverme",danceListen),
+  danceListen
+
  ];
  steps[0]();
 };

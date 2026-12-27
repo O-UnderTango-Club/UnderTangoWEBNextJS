@@ -30,7 +30,7 @@ function persistentId(storage: Storage, key: string, prefix: string) {
   return created;
 }
 
-function getAttribution(): Attribution {
+function getAttribution(privacyLanding = false): Attribution {
   const params = new URLSearchParams(window.location.search);
   const fromUrl: Attribution = {
     utmSource: params.get("utm_source") || "",
@@ -39,14 +39,15 @@ function getAttribution(): Attribution {
     utmContent: params.get("utm_content") || "",
   };
 
+  const safe = (value: Attribution): Attribution => privacyLanding ? Object.fromEntries(Object.entries(value).map(([k,v]) => [k, typeof v === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(v) ? v : ""])) as Attribution : value;
   if (Object.values(fromUrl).some(Boolean)) {
-    sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(fromUrl));
-    return fromUrl;
+    sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(safe(fromUrl)));
+    return safe(fromUrl);
   }
 
   try {
     const stored = sessionStorage.getItem(ATTRIBUTION_KEY);
-    return stored ? { ...fromUrl, ...JSON.parse(stored) } : fromUrl;
+    return stored ? safe({ ...fromUrl, ...JSON.parse(stored) }) : fromUrl;
   } catch {
     return fromUrl;
   }
@@ -97,22 +98,25 @@ export default function UnderTangoTracker() {
     const pagePath = window.location.pathname;
     const support=pagePath==="/contribuir";
     const measured = support || pagePath === "/musica/aprender-piano" || pagePath === "/musica/componer-sin-instrumentos" || pagePath === "/tienda";
-    // Respect browser-level privacy signals for this optional learning analytics.
-    if (measured && (navigator.doNotTrack === "1" ||
+    const privacyLanding = ["/", "/prensa", "/clasesgrupales", "/clasesprivadas", "/club"].includes(pagePath.toLowerCase());
+    const minimalCapture = measured || privacyLanding;
+    // Respect browser-level privacy signals for optional analytics on these pages.
+    if (minimalCapture && (navigator.doNotTrack === "1" ||
       (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl === true)) return;
     const pageVisit = id("visit");
     const currentParams = new URLSearchParams(window.location.search);
     const limitedParams = new URLSearchParams();
     for (const key of ["utm_source","utm_medium","utm_campaign","utm_content"]) {
-      const value = currentParams.get(key); if(value) limitedParams.set(key,value.slice(0,200));
+      const value = currentParams.get(key); if(value && (!privacyLanding || /^[a-zA-Z0-9_-]{1,80}$/.test(value))) limitedParams.set(key,value.slice(0,200));
     }
+    if(privacyLanding){ const lang=currentParams.get("lang"); if(lang && /^(es|en|pt)$/.test(lang)) limitedParams.set("lang",lang); }
     if(support){
       const from=currentParams.get("desde")||"";
       limitedParams.set("desde",/^(inicio|pie|pablo|777|7777|7777-clic|860|860-clic|pie-mensual|pablo-mensual|777-mensual|prueba)$/.test(from)?from:"directo");
     }
-    const capturedPath = measured ? pagePath + (limitedParams.toString() ? "?" + limitedParams.toString() : "") : pagePath + window.location.search;
+    const capturedPath = minimalCapture ? pagePath + (limitedParams.toString() ? "?" + limitedParams.toString() : "") : pagePath + window.location.search;
     let capturedReferrer = document.referrer;
-    if (measured && capturedReferrer) {try{capturedReferrer = new URL(capturedReferrer).origin;}catch{capturedReferrer="";}}
+    if (minimalCapture && capturedReferrer) {try{capturedReferrer = new URL(capturedReferrer).origin;}catch{capturedReferrer="";}}
     const destination = support ? "aportes" : pagePath === "/musica/aprender-piano" ? "musica_piano_v1" : pagePath === "/musica/componer-sin-instrumentos" ? "musica_composicion_v1" : "tienda_pulso_v1";
     let visibleMs = 0, activeSince: number | null = document.visibilityState === "visible" ? performance.now() : null;
     let maxScroll = 0, lastAction = "page_view", lastCheckpoint = 0;
@@ -125,7 +129,7 @@ export default function UnderTangoTracker() {
 
     const visitorId = persistentId(localStorage, VISITOR_KEY, "uv");
     const sessionId = persistentId(sessionStorage, SESSION_KEY, "us");
-    const attribution = getAttribution();
+    const attribution = getAttribution(privacyLanding);
     if (window.location.hostname.endsWith(".vercel.app")) attribution.utmSource = "ut_preview";
 
     const base = () => ({
@@ -175,7 +179,7 @@ export default function UnderTangoTracker() {
       send({
         eventId: id("ue"),
         event: explicitEvent || "whatsapp_click",
-        destination: anchor.dataset.undertangoDestination || href,
+        destination: anchor.dataset.undertangoDestination || (privacyLanding && isWhatsapp ? "whatsapp_contact" : href),
         intent: anchor.dataset.undertangoIntent || inferIntent(window.location.pathname),
         subintent: anchor.dataset.undertangoSubintent || "",
         cta: anchor.dataset.undertangoCta || anchor.textContent?.trim().slice(0, 120) || "",

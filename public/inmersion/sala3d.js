@@ -431,16 +431,34 @@ function createWorld(cv,describe,en,forceCPU=false){
  // Walk each frame forward then backward without duplicating the endpoints.
  const floor24Order=[...floor24Dur.keys(),...Array.from({length:floor24Dur.length-2},(_,i)=>floor24Dur.length-2-i)];
  const floor24Total=floor24Order.reduce((sum,frame)=>sum+floor24Dur[frame],0);
- let floor24Atlas=null,floor24Frame=-1,floor24Start=0;
+ const floor24Fade=4000,floor24Rest=20000;
+ const floor24Cycle=floor24Fade+floor24Total+floor24Fade+floor24Rest;
+ // The first and last image is a quiet resting pose. Fade into it, play
+ // the original timing, then fade back to the unmarked floor and rest.
+ function floor24State(elapsed){
+  const time=elapsed%floor24Cycle;
+  const smooth=t=>t*t*(3-2*t);
+  if(time<floor24Fade)return [0,smooth(time/floor24Fade)];
+  if(time<floor24Fade+floor24Total){
+   let t=time-floor24Fade,index=0;
+   while(index<floor24Order.length-1&&t>=floor24Dur[floor24Order[index]]){t-=floor24Dur[floor24Order[index]];index++}
+   return [floor24Order[index],1]
+  }
+  if(time<floor24Fade+floor24Total+floor24Fade)return [0,1-smooth((time-floor24Fade-floor24Total)/floor24Fade)];
+  return [0,0]
+ }
+ let floor24Atlas=null,floor24Frame=-1,floor24Opacity=0,floor24Start=0;
  function loadFloor24(){if(floor24Atlas)return;floor24Atlas=new Image();
   floor24Atlas.onload=()=>{floor24Frame=-1;dirty=true};
   floor24Atlas.src='/inmersion/galerias/24-atlas.webp'}
  function updateFloor24(){
   if(path!=='24'||document.hidden||!floor24Atlas?.naturalWidth)return;
-  let t=(performance.now()-floor24Start)%floor24Total,index=0;
-  while(index<floor24Order.length-1&&t>=floor24Dur[floor24Order[index]]){t-=floor24Dur[floor24Order[index]];index++}
-  const frame=floor24Order[index];
-  if(frame===floor24Frame)return;floor24Frame=frame;floorArt(current)
+  const [frame,alpha]=floor24State(Math.max(0,performance.now()-floor24Start));
+  // Quantize the slow opacity ramp to 40 steps, avoiding needless texture
+  // uploads during the long fully invisible pause or unchanged frames.
+  const opacity=Math.round(alpha*40)/40;
+  if(frame===floor24Frame&&opacity===floor24Opacity)return;
+  floor24Frame=frame;floor24Opacity=opacity;floorArt(current)
  }
  function floorArt(target){
   const path=target.code;
@@ -456,9 +474,9 @@ function createWorld(cv,describe,en,forceCPU=false){
   for(let r of [217,260,265,269,520,685])circle(g,0,0,r,r===265?'#5de3ff':'#c08d4f',r===265?3:1.6);
   if(path==='24'){
    loadFloor24();
-   if(floor24Atlas?.naturalWidth){
+   if(floor24Atlas?.naturalWidth&&floor24Opacity>0){
     const n=Math.max(0,floor24Frame);
-    g.save();g.rotate(-entryYaw(path));g.translate(0,561.5);g.rotate(PI);g.drawImage(floor24Atlas,(n%4)*696,Math.floor(n/4)*400,696,400,-455,-261.5,910,523);g.restore()
+    g.save();g.globalAlpha=floor24Opacity;g.rotate(-entryYaw(path));g.translate(0,561.5);g.rotate(PI);g.drawImage(floor24Atlas,(n%4)*696,Math.floor(n/4)*400,696,400,-455,-261.5,910,523);g.restore()
    }
   }
   const color=hue(+path.slice(-1));
@@ -965,7 +983,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   parentRoom=prepare(isUpper(path)?under[path]:path.slice(0,-1));current=prepare(path);
   upper.code=above[path]||'40';
   if(path==='29')loadPortrait();
-  if(path==='24'){floor24Start=performance.now();floor24Frame=-1;loadFloor24()}
+  if(path==='24'){floor24Start=performance.now();floor24Frame=-1;floor24Opacity=0;loadFloor24()}
   for(const i of order)if(exhibits[path+i]?.book)refresh(current,i);
   below=isUpper(path)?lower:connections[path.slice(-1)]||[];
   predicted=peek=null;views=[]

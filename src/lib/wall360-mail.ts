@@ -40,7 +40,13 @@ async function dispatchWallMail(cap: string, data: {id:string;receipt:string}): 
     const token = createHmac("sha256",cap).update("ut360-wall-828/email-event/v1").digest("hex");
     const registration = ["milonga","gaia"].includes(claimed.event);
     const event = registration ? claimed.event + "." + (check ? "check" : "registered") : "wall828." + (check ? "check" : "published");
-    const subject = registration ? {number:claimed.number} : {wall:claimed.wall};
+    const entry = claimed.details;
+    const details = registration && entry && !check
+      ? "\nNombre: " + (entry.nombre || "Sin nombre") + "\nSala: " + entry.sala +
+        "\nPedido musical: " + (entry.tema || "Sin pedido") +
+        "\nComentario: " + (entry.comentario || "Sin comentario") + "\n"
+      : "";
+    const subject = registration ? {number:claimed.number,details} : {wall:claimed.wall};
     let state: MailState = "failed";
     try {
       state = await deliver(url, {event,...subject,

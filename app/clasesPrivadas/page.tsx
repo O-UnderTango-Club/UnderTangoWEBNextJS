@@ -4,6 +4,7 @@ import Image from "next/image";
 
 import Header from "../components/header";
 import Footer from "../components/footer";
+import { ClassFeedback } from "../components/service-links";
 
 import "../styles/clases-privadas.css";
 import "../styles/navbar.css";
@@ -172,6 +173,7 @@ export default function ClasesPrivadasPage() {
         </div>
       </section>
 
+      <ClassFeedback />
       <Footer />
     </>
   );

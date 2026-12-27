@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Header from "../components/header";
 import Footer from "../components/footer";
+import { ClassFeedback } from "../components/service-links";
 import { HomeLanguageProvider, useHomeLanguage } from "../components/home-language";
 import { LanguageButtons } from "../components/HomeLanding";
 import "../styles/navbar.css";
@@ -11,7 +12,7 @@ import "../styles/footer.css";
 const whatsapp = "https://wa.me/5493757618270";
 
 function ClasesGrupalesContent() {
-  const { t } = useHomeLanguage();
+  const { t, language } = useHomeLanguage();
   return (
     <>
       <Header />
@@ -79,6 +80,7 @@ function ClasesGrupalesContent() {
           <p>{t("Escribinos y te contamos más sobre las clases y las próximas actividades.")}</p>
           <a className="button primary" href={whatsapp} target="_blank" rel="noopener noreferrer">{t("Hablar con UnderTango")}<span aria-hidden="true">↗</span></a>
         </section>
+        <ClassFeedback lang={language}/>
       </main>
       <Footer />
       <style jsx>{`

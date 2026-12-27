@@ -5,6 +5,7 @@ import { editions, type Language } from "./studio-copy";
 import Vitral from "./Vitral";
 import PiggyBank from "./PiggyBank";
 import s from "./studio.module.css";
+import { QuickServices, Services, ctaEvent } from "./components/service-links";
 
 function Arrow({turn=0}:{turn?:number}){
   return <svg style={{transform:"rotate("+turn+"deg)"}} width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.65" fill="none" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>;
@@ -173,6 +174,7 @@ export default function Studio({lang}:{lang:Language}){
         </nav>
         <div className={s.lang} aria-label={t.language} role="group">{langs.map(l=><a key={l} href={"?lang="+l} lang={l} hrefLang={l} aria-current={l===lang?"page":undefined} onClick={()=>remember(l)}>{l.toUpperCase()}</a>)}</div>
       </div>
+      <QuickServices lang={lang}/>
       <div className={s.opening}>
       <div className={s.lead}>
         <div className={s.label}><i/>{t.origin}</div>
@@ -185,6 +187,7 @@ export default function Studio({lang}:{lang:Language}){
       <Vitral lang={lang}/>
       </div>
     </div>
+    <Services lang={lang}/>
     <section id="obras" className={s.block}>
       <div className={s.row}><h2>{t.works}</h2><a href="/galeria" className={s.inline}>{t.gallery} <Arrow turn={-45}/></a></div>
       <div className={s.grid}>
@@ -208,6 +211,7 @@ export default function Studio({lang}:{lang:Language}){
           <img className={s.duet} loading="lazy" width="978" height="687" src="/assets/images/grupal1.png" alt={t.image}/>
           <ol>{t.years.map((event,i)=><li key={dates[i]}><b>{dates[i]}</b>{event}</li>)}</ol>
           <a className={s.inline} href="/club">{t.local} <Arrow turn={-45}/></a>
+          <a className={s.inline} style={{display:"flex",marginTop:14}} href={"/prensa?lang="+lang} {...ctaEvent("","prensa_historia","/prensa",({es:"Prensa y trayectoria",en:"Press and track record",pt:"Imprensa e trajetória"}[lang]),"subintent_click")}>{({es:"Prensa y trayectoria",en:"Press and track record",pt:"Imprensa e trajetória"}[lang])} <Arrow turn={-45}/></a>
         </div>
       </div>
     </section>

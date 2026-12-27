@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { HomeLanguageProvider, useHomeLanguage } from '../components/home-language';
 import HomeLanding from '../components/HomeLanding';
 import Footer from '../components/footer';
+import { ClassFeedback, GOOGLE_PROFILE, ctaEvent } from '../components/service-links';
 import TangoRaveVideo from '../components/TangoRaveVideo';
 import { useHomeEffects } from '../hooks/useHomeEffects';
 
@@ -37,7 +38,7 @@ const croppedHorizontalIframeStyle = {
 };
 
 function HomeContent() {
-  const { t } = useHomeLanguage();
+  const { t, language } = useHomeLanguage();
   useHomeEffects();
 
   return (
@@ -342,7 +343,7 @@ function HomeContent() {
         <section id="map" className="section-animate">
           <h2>{t("Encuéntranos")}</h2>
           <div className="map-container">
-            <a href="https://www.google.com/maps/place/Undertango+Club/" target="_blank" rel="noopener noreferrer" className="map-link">
+            <a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="map-link" {...ctaEvent("aprender_tango","mapa_google","google_maps_profile","Google Maps","subintent_click")}>
               <img src="/assets/images/mapsScreen3.png" alt="Ubicación de UnderTango Club en Puerto Iguazú" />
             </a>
             <div className="info-overlay">
@@ -362,6 +363,8 @@ function HomeContent() {
             </div>
           </div>
         </section>
+
+        <ClassFeedback lang={language}/>
 
         <section id="clients" className="section-animate">
           <h2>{t("Nuestros Clientes")}</h2>

@@ -1,9 +1,9 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['777','814','111','112','113','114','115','148','427','836'];
+const expanded360=['777','814','111','112','113','114','115','148','427','836','238'];
 function room360(code){
- return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||code==='19'||code==='759'||code==='9'||code==='92'||expanded360.includes(code))
+ return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||code==='19'||code==='759'||code==='89'||code==='9'||code==='92'||expanded360.includes(code))
 }
 function display360(code){
  return typeof code==='string'&&/^[1-8]$/.test(code.slice(-1))&&!room360(code)&&room360(code.slice(0,-1))
@@ -23,7 +23,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  const archWidth=1.64, spring=2.06;
  const angle=i=>order.indexOf(i)*A;
  // The top of each preview is the direction of its own digit.
- const above={'':'9','5':'40','2':'29','1':'19','75':'759'},under={'9':'','40':'5','29':'2','19':'1','759':'75'},keys={'':9,'5':4,'2':1,'29':2};
+ const above={'':'9','5':'40','2':'29','1':'19','75':'759','8':'89'},under={'9':'','40':'5','29':'2','19':'1','759':'75','89':'8'},keys={'':9,'5':4,'2':1,'29':2};
  const isUpper=code=>Object.hasOwn(under,code);
  const entryYaw=code=>isUpper(code)?angle(1):code?PI+angle(+code.slice(-1)):0;
  function project(x,z,a){return [x*cos(a)-z*sin(a),z*cos(a)+x*sin(a)]}
@@ -427,6 +427,18 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   g.restore()
  }
+ const floor24Dur=[2000,160,160,160,160,100,200,200,100,100,200,200,3000];
+ const floor24Total=floor24Dur.reduce((a,b)=>a+b,0);
+ let floor24Atlas=null,floor24Frame=-1,floor24Start=0;
+ function loadFloor24(){if(floor24Atlas)return;floor24Atlas=new Image();
+  floor24Atlas.onload=()=>{floor24Frame=-1;dirty=true};
+  floor24Atlas.src='/inmersion/galerias/24-atlas.webp'}
+ function updateFloor24(){
+  if(path!=='24'||document.hidden||!floor24Atlas?.naturalWidth)return;
+  let t=(performance.now()-floor24Start)%floor24Total,frame=0;
+  while(frame<12&&t>=floor24Dur[frame]){t-=floor24Dur[frame];frame++}
+  if(frame===floor24Frame)return;floor24Frame=frame;floorArt(current)
+ }
  function floorArt(target){
   const path=target.code;
   art('floor',2048,2048,(g,w)=>{
@@ -439,6 +451,13 @@ function createWorld(cv,describe,en,forceCPU=false){
    g.scale(1,-1);title(g,''+i,0,-231,34,46);g.restore()
   }
   for(let r of [217,260,265,269,520,685])circle(g,0,0,r,r===265?'#5de3ff':'#c08d4f',r===265?3:1.6);
+  if(path==='24'){
+   loadFloor24();
+   if(floor24Atlas?.naturalWidth){
+    const n=Math.max(0,floor24Frame);
+    g.save();g.rotate(-entryYaw(path));g.drawImage(floor24Atlas,(n%4)*696,Math.floor(n/4)*400,696,400,-455,300,910,523);g.restore()
+   }
+  }
   const color=hue(+path.slice(-1));
   glow(g,0,0,213,color+'40');rim(g,0,0,183,color);
   g.fillStyle='#030e1d';g.beginPath();g.arc(0,0,180,0,PI*2);g.fill();
@@ -466,6 +485,10 @@ function createWorld(cv,describe,en,forceCPU=false){
   g.shadowBlur=0;g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill()
  })}
  // The zenith is a miniature of this room. Its centre contains the map again.
+ let finance779=null;
+ function loadFinance779(){if(finance779)return;finance779=new Image();
+  finance779.onload=()=>{const target=rooms.get('77');if(target)dome(target,'dome','77');dirty=true};
+  finance779.src='/inmersion/galerias/779.webp'}
  function dome(target,key,prefix){art(key,768,768,(g,w,h)=>{
   const color=hue(+prefix.slice(-1));
   g.translate(384,384);
@@ -493,6 +516,16 @@ function createWorld(cv,describe,en,forceCPU=false){
      }
      if(amount===1)return;
      g.scale(1-amount,1-amount)
+    }
+   }
+   if(key==='dome'&&prefix==='77'){
+    loadFinance779();
+    if(finance779?.naturalWidth){
+     g.save();g.beginPath();g.arc(0,0,162,0,2*PI);g.clip();
+     g.fillStyle='#061321';g.fillRect(-162,-162,324,324);
+     const size=Math.min(300/finance779.naturalWidth,205/finance779.naturalHeight),w=finance779.naturalWidth*size,h=finance779.naturalHeight*size;
+     g.drawImage(finance779,-w/2,-h/2-13,w,h);
+     title(g,'779',0,105,32,128,'#ffe8b7');g.restore();return
     }
    }
    g.save();g.shadowColor='#000';g.shadowBlur=10;
@@ -643,8 +676,17 @@ function createWorld(cv,describe,en,forceCPU=false){
     const pic=covers.get(coverKey);
     if(pic){
      const gaia=target.code==='836',hasSubtitle=gaia&&work?.subtitle,credit=work?.credit;
-     const scale=min((target.code==='29'||target.code==='19'||target.code==='759'||work?.invitation||code==='922'||code==='927'||gaia?706:474)/pic.naturalWidth,(hasSubtitle||credit?575:708)/pic.naturalHeight);
+     if(work?.stack){
+      const textPic=covers.get(work.plates[1]);
+      const logoScale=Math.min(480/pic.naturalWidth,490/pic.naturalHeight),lw=pic.naturalWidth*logoScale,lh=pic.naturalHeight*logoScale;
+      g.fillStyle='#050505';g.fillRect(42,110,684,660);g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(42,110,684,660);
+      g.drawImage(pic,(w-lw)/2,160+(490-lh)/2,lw,lh);
+      if(textPic){const ts=Math.min(620/textPic.naturalWidth,130/textPic.naturalHeight),tw=textPic.naturalWidth*ts,th=textPic.naturalHeight*ts;g.drawImage(textPic,(w-tw)/2,650+(95-th)/2,tw,th)}
+      return
+     }
+     const scale=min((target.code==='29'||target.code==='19'||target.code==='759'||work?.invitation||code==='922'||code==='927'||['225','231','2388','892'].includes(code)||gaia?706:474)/pic.naturalWidth,(hasSubtitle||credit?575:708)/pic.naturalHeight);
      const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=(hasSubtitle||credit?405:472)-ph/2;
+     if(work?.matte){g.fillStyle=work.matte;g.fillRect(x,y,pw,ph)}
      g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(x-7,y-7,pw+14,ph+14);
      g.drawImage(pic,x,y,pw,ph);
      if(hasSubtitle){
@@ -920,6 +962,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   parentRoom=prepare(isUpper(path)?under[path]:path.slice(0,-1));current=prepare(path);
   upper.code=above[path]||'40';
   if(path==='29')loadPortrait();
+  if(path==='24'){floor24Start=performance.now();floor24Frame=-1;loadFloor24()}
   for(const i of order)if(exhibits[path+i]?.book)refresh(current,i);
   below=isUpper(path)?lower:connections[path.slice(-1)]||[];
   predicted=peek=null;views=[]
@@ -1093,7 +1136,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   if(arrow)return 0;
   // Match the UVs and rotation of the dome, even off centre or banked.
-  if(result==='sky'&&(keys[path]||above[path]||path==='9')){
+  if(result==='sky'&&(keys[path]||above[path]||path==='9'||path==='77')){
    const a=isUpper(path)?0:angle(+path.slice(-1));
    const [u,v]=project(-(pos.x+best*vx)*384/radius,-(pos.z+best*vz)*384/radius,a);
    if(path===''){
@@ -1102,8 +1145,9 @@ function createWorld(cv,describe,en,forceCPU=false){
     return 'sky'
    }
    if(path==='9')return Math.hypot(u,v)<=163?'google99':'sky';
+   if(path==='77')return Math.hypot(u,v)<=163?'ceiling779':'sky';
    // The centres of 19, 29 and 759 open directly; the older 21 key still works.
-   if((path==='1'||path==='2'||path==='75')&&Math.hypot(u,v)<=163)return openAbove()?'opening'+path+'9':'key'+path+'9';
+   if((path==='1'||path==='2'||path==='75'||path==='8')&&Math.hypot(u,v)<=163)return openAbove()?'opening'+path+'9':'key'+path+'9';
    if(keys[path]){
     const j=order.indexOf(keys[path])-(isUpper(path)?0:order.indexOf(+path.slice(-1)));
     if(Math.hypot(u+sin(j*A)*256,v+cos(j*A)*256)<=55)return 'key'+path+keys[path]
@@ -1239,6 +1283,7 @@ function createWorld(cv,describe,en,forceCPU=false){
 
  let inMotion=false;
  function draw(moving=false){
+  updateFloor24();
   if(dirty||moving!==inMotion)views=windows().sort((a,b)=>a.distance-b.distance);
   schedule();
   if(!dirty&&moving===inMotion)return;inMotion=moving;dirty=false;if(!gl){raster(moving);return}

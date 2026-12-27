@@ -14,6 +14,7 @@ const modules={
  danza:["Aprendé a bailar lo que sea","Disfrutar y compartir","Escuchá la música, encontrá tu propio movimiento y aprendé a compartir el espacio sin depender de un estilo.","/taller360.html?t=danza"],
  tango:["Tango","Caminar y escuchar","Poné un tango que te guste. A solas y con espacio, cambiá el peso de un pie al otro. Caminá cuatro pulsos, pará y escuchá cuándo te dan ganas de volver a caminar.","¿Qué escuchaste cuando decidiste parar?","¿Qué te dio la señal para seguir?","Repetí el recorrido haciendo la pausa en otro lugar. Elegí con qué versión te quedás."],
  piano:["Piano y lectura","El eco de cinco teclas","Escuchá, buscá las notas y repetí un fragmento en el teclado virtual o en tu instrumento.","/musica/aprender-piano#eco-piano"],
+ "piano-sin-piano":["Aprendé a tocar el piano sin piano ya, ahora mismo","Cinco ejercicios de piano","Tocá nueve teclas y practicá cinco movimientos breves con sonido.","/piano-sin-piano.html"],
  componer:["Composición","Una idea musical","Explorá cómo suena tu primera idea sin necesidad de tener un instrumento.","/musica/componer-sin-instrumentos"],
  produccion:["Producción artística","De la idea a la señal","El público entra y la sala está en silencio. Diseñá los primeros diez segundos de tu obra.","¿Qué va a percibir el público?","¿Quién hace qué y con qué señal?","Leé solo la segunda respuesta a alguien. ¿Podría poner en marcha la escena con esa indicación?"],
  negocio:["El negocio del arte","¿Quién decide?","Elegí una obra y un lugar concreto donde te gustaría presentarla.","¿Quién iría a verla y por qué?","¿Quién podría contratarla y qué necesita resolver?","Escribí una línea para cada persona. Conservá las dos como punto de partida de tu propuesta."],
@@ -24,7 +25,7 @@ const modules={
  comunidad:["Construcción de comunidad","Que la próxima versión sea de todos","Elegí algo que estás creando y pensá en la primera persona a la que se lo mostrarías.","¿Qué te gustaría que se lleve de esa experiencia?","¿Qué podría decirte que te haría cambiar algo?","Probá pedir esa opinión sin explicar tu intención. Después contale qué decidiste hacer con lo que te dijo."]
 };
 const routes={
- artista:["Artista","Quiero vivir de lo que hago","Empezá por lo que querés expresar. Trabajá tu oficio y aprendé a sostener una carrera propia.","identidad escena presencia canto danza tango voz escribir crear libro piano componer aprende disciplina negocio comunidad"],
+ artista:["Artista","Quiero vivir de lo que hago","Empezá por lo que querés expresar. Trabajá tu oficio y aprendé a sostener una carrera propia.","identidad escena presencia canto danza tango voz escribir crear libro piano piano-sin-piano componer aprende disciplina negocio comunidad"],
  productor:["Producción artística","Quiero hacer posible una obra","Uní la visión del artista con las decisiones de equipo, sala y presupuesto que le dan forma.","produccion equipo logistica negociacion negocio escena presencia danza comunidad proyectos"],
  gestor:["Gerencia de proyectos","Quiero llevar una idea a término","Partí de un resultado, organizá personas y recursos, y evaluá qué cambió después de la entrega.","proyectos logistica equipo negociacion disciplina aprende negocio comunidad"]
 };
@@ -131,13 +132,13 @@ function review(box,k){
  list().then(()=>{if(remembered(k)&&form.isConnected&&!el(form,'textarea').value)week(box,k)}).catch(()=>{el(box,'[role=status]').textContent='No pudimos consultar tu avance. Al enviar volveremos a intentar.'});
 }
 /* Devolución breve y anónima; ningún dato de contacto en este cierre. */
-window.utDanceFeedback=(box)=>{
- const k="danza";
+window.utQuickFeedback=(box,k)=>{
+ if(!known(k))return;
  box.classList.add("ut-aula");
  const done=()=>{box.innerHTML='<div class="ut-block"><p role="status" class="ut-ok">¡Gracias por tu devolución!</p><a class="ut-text" href="'+href(k)+'">Continuar al módulo →</a></div>'};
  if(remembered(k)){done();return}
- box.innerHTML=`<div class="ut-block"><label for="stage-dance-review">Tu devolución nos ayuda a preparar la siguiente etapa.</label>
- <textarea id="stage-dance-review" rows="3" maxlength="1200" placeholder="Contanos cómo te fue…"></textarea>
+ box.innerHTML=`<div class="ut-block"><label for="ut-quick-review-${k}">Tu devolución nos ayuda a preparar la siguiente etapa.</label>
+ <textarea id="ut-quick-review-${k}" rows="3" maxlength="1200" placeholder="Contanos cómo te fue…"></textarea>
  <button type="button">Enviar devolución</button>${info}</div>`;
  const value=el(box,"textarea"),button=el(box,"button");
  button.onclick=()=>act(button,async()=>{
@@ -149,6 +150,7 @@ window.utDanceFeedback=(box)=>{
  });
  list().then(()=>{if(value.isConnected&&remembered(k)&&!value.value)done()}).catch(()=>{if(value.isConnected)el(box,"[role=status]").textContent="No pudimos consultar tu avance. Al enviar volveremos a intentar."});
 };
+window.utDanceFeedback=box=>window.utQuickFeedback(box,"danza");
 window.utReview=(box,k,goal)=>{if(typeof goal==='string'&&goal.trim())practiceGoals.set(k,goal.trim().slice(0,600));review(box,k)};
 document.querySelectorAll('[data-ut-review]').forEach(b=>review(b,b.dataset.utReview));
 const campus=document.getElementById("campus");

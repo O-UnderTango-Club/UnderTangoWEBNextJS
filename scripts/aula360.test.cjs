@@ -57,6 +57,6 @@ function call(params,origin="https://www.undertangoclub.com"){
  assert.equal((await call({op:"list"})).data.pending[0],"identidad");
  assert.equal((await call({op:"import"})).data.entry.done.length,7);
  assert.equal((await call({op:"list"})).data.entries.length,1);
- for(const key of ["escena","danza"]){const opened=await call({key,op:"review",review:"QA local"});assert.equal(opened.data.entry.key,key);assert.equal(opened.data.entry.days.length,7);assert.equal((await call({key,...enrollment,consent:true})).data.entry.requested,true)}
+ for(const key of ["escena","danza","piano-sin-piano"]){const opened=await call({key,op:"review",review:"QA local"});assert.equal(opened.data.entry.key,key);assert.equal(opened.data.entry.days.length,7);assert.equal((await call({key,...enrollment,consent:true})).data.entry.requested,true)}
  console.log("OK · "+Object.keys(plan).length+" módulos, "+Object.keys(plan).length*7+" prácticas, privacidad, consentimiento, avance, transferencia y duplicados");
 })().catch(e=>{console.error(e);process.exitCode=1});

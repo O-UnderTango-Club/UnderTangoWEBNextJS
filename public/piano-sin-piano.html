@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aprendé a tocar el piano sin piano ya, ahora mismo · Ø 360</title>
+<meta name="description" content="Nueve teclas, cinco ejercicios de agilidad y un piano que suena desde tu teclado.">
+<link rel="stylesheet" href="/aula.css">
+<style>
+:root{color-scheme:dark;--lime:#dbfc90;--paper:#fff9e9}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 90% 600px at 80% 0,#2a4b40,transparent),#0d1819;color:var(--paper);font:16px/1.5 system-ui,sans-serif;min-height:100dvh}
+main{max-width:880px;margin:auto;padding:clamp(20px,5vw,48px) clamp(14px,4vw,40px) 42px}
+header a{color:var(--lime);text-decoration:none;font-size:14px;font-weight:650}
+h1{font:400 clamp(33px,6.4vw,58px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:22px 0 10px;text-wrap:balance}
+h1 em{color:var(--lime);font-style:normal}
+.intro{color:#d1e0d8;margin:0 0 25px;font-size:clamp(14px,2.6vw,17px)}
+.exercise{padding:clamp(12px,3vw,25px);background:#172b28;border:1px solid #49655d;border-radius:22px;box-shadow:0 20px 60px #0003}
+.exercise-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#level{font-size:13px;color:var(--lime);font-weight:700}
+#steps{display:flex;gap:5px}
+#steps span{width:clamp(17px,5vw,36px);height:5px;border-radius:5px;background:#435c54}
+#steps span.current{background:#b5d691}
+#steps span.complete{background:#dbfc90}
+h2{font:400 clamp(25px,4.8vw,39px)/1.1 Georgia,serif;margin:16px 0 4px}
+#cue{min-height:28px;color:#dce9d8;margin:5px 0 16px}
+#sequence{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;min-height:37px;margin:4px 0 16px}
+#sequence span{display:grid;place-items:center;width:clamp(22px,4.5vw,36px);height:32px;border-radius:7px;border:1px solid #51685b;font-size:14px;font-weight:750;color:#acc2b6}
+#sequence .past{background:#2c493b;border-color:#2c493b;color:#d8ebcb}
+#sequence .now{background:var(--lime);color:#102019;border-color:var(--lime);box-shadow:0 0 15px #dbfc9040}
+#keyboard{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;padding:7px;background:#081513;border:1px solid #4f6d5e;border-radius:12px;user-select:none}
+.key{cursor:pointer;touch-action:manipulation;background:linear-gradient(#fffdf3,#f4f0de);color:#253c31;border:0;border-radius:4px 4px 8px 8px;box-shadow:inset 0 -7px #d6d4c6;height:clamp(106px,29vw,208px);min-width:0;padding:7px 0 16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:700 clamp(16px,4.5vw,27px)/1 system-ui;gap:7px;transition:background .12s,transform .12s}
+.key small{font-size:clamp(10px,2.3vw,13px);font-weight:500;opacity:.72}
+.key.target{background:linear-gradient(#f3ffd9,#dbfc90);box-shadow:inset 0 -7px #9cbf57,0 0 14px #dbfc9050}
+.key.pressed{transform:translateY(3px);background:#b4e37c;box-shadow:inset 0 -3px #719a3b}
+.key.missed{background:#f3c7a3;box-shadow:inset 0 -5px #b98b70}
+button:focus-visible,a:focus-visible{outline:3px solid #fbe7aa;outline-offset:3px}
+.progress{height:4px;background:#435c54;border-radius:4px;overflow:hidden;margin-top:16px}
+#progress-bar{height:100%;width:0;background:var(--lime);transition:width .2s}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px}
+.controls button{border:0;background:none;color:var(--lime);padding:8px 0;font:600 14px system-ui;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#count{color:#c4d5cc;font-size:13px;font-variant-numeric:tabular-nums}
+#finish{margin-top:24px;animation:arrive .45s ease both}
+#finish h2{color:var(--lime)}
+#finish p{margin:5px 0}
+[hidden]{display:none!important}
+@keyframes arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/carrera.html">Ø 360 / Carrera</a></header>
+<h1>Aprendé a tocar el piano sin piano <em>ya, ahora mismo</em></h1>
+<p class="intro">Tocá las teclas de la A a la L de tu computadora o las que ves en pantalla.</p>
+<section class="exercise" aria-label="Práctica de piano">
+<div class="exercise-top"><div id="level">Ejercicio 1 de 5</div><div id="steps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div></div>
+<h2 id="exercise-title">Tus primeras notas</h2>
+<p id="cue" role="status">Tocá la tecla que brilla.</p>
+<div id="sequence" aria-label="Secuencia del ejercicio"></div>
+<div id="keyboard" aria-label="Piano de nueve teclas"></div>
+<div class="progress" role="progressbar" aria-label="Avance del ejercicio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar"></div></div>
+<div class="controls"><button type="button" id="restart">Empezar de nuevo</button><span id="count" aria-hidden="true"></span></div>
+</section>
+<section id="finish" hidden>
+<h2 id="finish-title" tabindex="-1">¡Ya estás tocando el piano!</h2>
+<p>Seguí jugando con las teclas. ¿Cómo te fue?</p>
+<div id="feedback"></div>
+</section>
+</main>
+<script src="/aula.js?v=piano1" defer></script>
+<script src="/piano-sin-piano.js?v=1" defer></script>
+</body>
+</html>

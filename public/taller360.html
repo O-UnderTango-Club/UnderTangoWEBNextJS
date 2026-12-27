@@ -15,8 +15,41 @@
 .speech #again{background:transparent;color:#d7ff85}
 .speech #again:hover{background:#203433}
 .speech [hidden]{display:none}
-</style><link rel="stylesheet" href="/aula.css"><script src="/aula.js"></script>
-<main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><a href="/habito-creativo.html" style="margin-top:28px;background:transparent;color:#d7ff85;border:1px solid #58716c">Cultivá tu hábito creativo · 7 días</a><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
+
+.ut-stage #art{height:auto;max-height:126px;margin:20px 0 8px}
+.ut-stage #title{font-size:clamp(38px,7.5vw,60px);line-height:1.04}
+.ut-stage #tag{color:#d7ff85;letter-spacing:.08em;font-size:12px;font-weight:700}
+.ut-stage #intro:empty{display:none}
+.ut-stage #lesson h2{font-size:clamp(28px,5vw,37px);line-height:1.12;margin:28px 0 15px}
+.ut-stage #lesson p,.ut-stage #intro{line-height:1.6}
+.ut-stage .stage-progress{display:flex;gap:7px;margin:25px 0 8px}
+.ut-stage .stage-progress span{height:3px;flex:1;background:#48635b;border-radius:3px}
+.ut-stage .stage-progress span.active{background:#d7ff85}
+.ut-stage .stage-exercise{padding-left:1.5em;margin:22px 0 26px}
+.ut-stage .stage-exercise li{padding-left:6px;margin:0 0 16px;line-height:1.55}
+.ut-stage .stage-exercise li::marker{color:#d7ff85;font-weight:700}
+.ut-stage #f label{display:block}
+.ut-stage #f input,.ut-stage #f textarea{font-size:18px}
+.ut-stage #f textarea{resize:vertical}
+.ut-stage #f button.stage-back{background:transparent;color:#d7ff85}
+.ut-stage .stage-summary{border-left:3px solid #d7ff85;background:#182726;padding:16px 20px;margin:28px 0;overflow-wrap:anywhere}
+.ut-stage .stage-summary h3{margin:0 0 10px;font-size:16px;color:#d7ff85}
+.ut-stage .stage-summary p{margin:8px 0}
+.ut-stage :is(input,textarea,button,a):focus-visible{outline:2px solid #d7ff85;outline-offset:3px}
+.ut-stage #lesson h2:focus{outline:none}
+.ut-stage #art,.ut-stage #title,.ut-stage #intro{animation:stage-in .7s ease both}
+.ut-stage #title{animation-delay:.12s}.ut-stage #intro{animation-delay:.25s}
+@keyframes stage-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ut-stage #art,.ut-stage #title,.ut-stage #intro{animation:none}}
+</style><link rel="stylesheet" href="/aula.css"><script src="/aula.js"></script><script src="/escena-danza.js"></script>
+<main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><a id="creative-link" href="/habito-creativo.html" style="margin-top:28px;background:transparent;color:#d7ff85;border:1px solid #58716c">Cultivá tu hábito creativo · 7 días</a><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
+(function(){
+const init=new URLSearchParams(location.search),mode=init.get('t'),practice=init.get('practica');
+if(mode==='danza'||(mode==='escena'&&practice==='danza')){
+ if(mode!=='danza'){init.set('t','danza');init.delete('practica');history.replaceState(null,'','?'+init.toString())}
+ window.utStartStageDance('danza');return;
+}
+if(mode==='escena'&&!['voz','canto'].includes(practice)){window.utStartStageDance('escena');return;}
 const el=id=>document.getElementById(id),put=(id,s)=>el(id).textContent=s;
 for(let i=0;i<35;i++)el('art').innerHTML+='<path d="M0 '+(90-i*2)+' Q140 '+(-90+i*6)+' 300 55 T600 '+(10+i*2)+'" stroke="hsl('+(80+i*3)+' 80% 70%)" fill="none"/>';
 const modes={
@@ -146,4 +179,4 @@ if(k==='crear'){let script='Para '+d+'\n0–3 s · Pantalla oscura. Abrí con es
 if(k==='escribir'){let line=a+' quiere '+b+'. '+c+'. '+d+'.';put('intro',line);ask(['Escribí tres frases. Empezá por el sonido y terminá con una acción del personaje.|…'],'Leer mi escena',x=>finish(x+'\n\nPara revisar mañana: ¿se entiende que quiere '+b+' sin explicarlo?'))}
 if(k==='escena'){if(a==='Hablar en público')return speechOpening(b);let m={'Bailar':'Marcá el pulso y hacé un solo paso.','Cantar':'Tarareá una frase y después sumá una palabra.','Actuar':'Entrá, hacé un gesto y decí una línea.'}[a];put('intro',b+' · '+m+' Probalo diez segundos. Si estás a gusto, repetilo una vez.');ask(['¿Qué te resultó cómodo, aunque haya sido poquito?|…'],'Armar mi próximo ensayo',x=>finish(a+' · '+b+'\n'+m+'\nMe sirvió: '+x+'\nPróximo ensayo: repetí esa parte a solas y, si querés, sumá cinco segundos.'))}
 
-});if(k==='escena')setupSceneChoice()}</script></html>
+});if(k==='escena'){setupSceneChoice();const selector=form.querySelector('select');selector.parentElement.hidden=true;selector.setAttribute('aria-hidden','true');selector.tabIndex=-1;}}})();</script></html>

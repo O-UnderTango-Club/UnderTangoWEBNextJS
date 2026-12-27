@@ -39,28 +39,30 @@ window.utStartStageDance=function(kind){
    };
    form.oninput=e=>e.target.setCustomValidity?.("");
   }
-  if(n>1){const back=document.createElement("button");back.type="button";back.className="stage-back";back.textContent="Volver al paso anterior";back.onclick=()=>steps[n-2]();form.append(back)}
+  if(n>1&&(scene||n!==3)){const back=document.createElement("button");back.type="button";back.className="stage-back";back.textContent="Volver al paso anterior";back.onclick=()=>steps[n-2]();form.append(back)}
   if(n>1){lesson.querySelector("h2").focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"})}
  }
  const input=(key,name,placeholder,required=true,area=false)=>({key,name,placeholder,required,area});
  function danceFinish(){
-  render(3,"¡Vamos para adelante!","","<p>Hacemos acompañamientos personalizados para que la danza ya no sea un impedimento en tu vida.</p><p>Escribinos, llená el siguiente formulario y vamos para adelante.</p><p><strong>Vas a ver que no te vas a arrepentir, porque el que baila es más feliz.</strong></p>",[],null,null);
-  const box=document.createElement("div");result.append(box);
-  const goal=("Para sentir que sé bailar: "+data.goal+(data.worry?" | Hoy me detiene: "+data.worry:"")).slice(0,600);
-  window.utDanceRequest(box,goal);
+  render(3,"Perfecto, entonces vamos con todo","","<p class='stage-move'>El que baila es más feliz.</p>",[],null,null);
+  window.utDanceFeedback(result);
  }
  function danceListen(){
-  render(2,"Mové el cuerpo.","Acá se trata de espontaneidad: que el cuerpo no tarde tanto a la hora de moverse. Escuchá este fragmento.",`<div class="stage-player">
+  render(2,"Ponele al play.","Acá se trata de espontaneidad: que el cuerpo no tarde tanto a la hora de moverse.",`<div class="stage-player">
    <span class="stage-track">Viaje a la Luna</span>
    <audio controls preload="metadata" aria-label="Escuchar un fragmento de Viaje a la Luna" src="/recursos-djs-vjs-media/viaje-a-la-luna-cortina.mp3"></audio>
    <div class="stage-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
    <p class="stage-audio-error" hidden>Si no se reproduce, poné una canción que te guste y seguí.</p>
-  </div><p class="stage-move">¿Ves cómo movés la cabeza? Bueno, ¿qué te parece si ahora movemos todo el cuerpo?</p>`,[],"Ya encontré mi movimiento",danceFinish);
-  const audio=lesson.querySelector("audio"),player=lesson.querySelector(".stage-player");
+  </div><div aria-live="polite"><p class="stage-move" hidden>¿Ves cómo movés la cabeza? Bueno, ¿qué te parece si ahora movemos todo el cuerpo?</p></div>`,[],"Ya encontré mi movimiento",danceFinish);
+  const audio=lesson.querySelector("audio"),player=lesson.querySelector(".stage-player"),prompt=lesson.querySelector(".stage-move"),next=form.querySelector('button[type="submit"]');
+  next.hidden=true;
+  const reveal=()=>{if(prompt.hidden){prompt.hidden=false;next.hidden=false;prompt.classList.add("stage-reveal");next.classList.add("stage-reveal")}};
   const stop=()=>player.classList.remove("playing");
   audio.addEventListener("play",()=>player.classList.add("playing"));
-  audio.addEventListener("pause",stop);audio.addEventListener("ended",stop);
-  audio.addEventListener("error",()=>{stop();lesson.querySelector(".stage-audio-error").hidden=false});
+  audio.addEventListener("timeupdate",()=>{if(audio.currentTime>=4)reveal()});
+  audio.addEventListener("pause",stop);audio.addEventListener("ended",()=>{stop();reveal()});
+  audio.addEventListener("error",()=>{stop();lesson.querySelector(".stage-audio-error").hidden=false;reveal()});
+  if(audio.error){lesson.querySelector(".stage-audio-error").hidden=false;reveal()}
  }
  function finish(){
   render(4,scene?"No tenés que hacerlo solo.":"Bailá para disfrutar y compartir.","",scene?'<p>Ya preparaste una entrada y una manera de continuar si algo no sale como esperabas. Eso vale más que intentar hacerlo perfecto.</p><p>Soy Pablo Cieslik. Llevo más de veinte años trabajando con la música, el arte y los escenarios. Conozco lo que pasa antes de salir a escena, y cómo podemos trabajar la espontaneidad, la energía y la seguridad desde la práctica.</p><p>Queremos acompañarte durante siete días, con ejercicios adaptados a tu presentación, tus tiempos y lo que te preocupa. Si tu fecha está cerca, empezá por lo que podés hacer hoy: no tenés que esperar siete días para probarlo.</p>':'<p>Acabás de practicar tres herramientas que podés llevar a casi cualquier pista: escuchar, cambiar el peso y jugar con las pausas. Bailar no es ejecutar todo perfecto: es estar presente, disfrutar y compartir el espacio con los demás.</p><p>Soy Pablo Cieslik, músico, director y docente de danza en UnderTango Club. Queremos que encuentres tu propia manera de moverte y que las personas que bailan con vos también puedan disfrutar.</p><p>Te invitamos a un acompañamiento de siete días para que practiques según tu objetivo y el contexto donde quieras bailar.</p>',[],null,null);

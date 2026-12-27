@@ -130,47 +130,24 @@ function review(box,k){
  })};
  list().then(()=>{if(remembered(k)&&form.isConnected&&!el(form,'textarea').value)week(box,k)}).catch(()=>{el(box,'[role=status]').textContent='No pudimos consultar tu avance. Al enviar volveremos a intentar.'});
 }
-/* Una única inscripción breve, sin obligar a pasar por otra pantalla. */
-window.utDanceRequest=(box,goal)=>{
+/* Devolución breve y anónima; ningún dato de contacto en este cierre. */
+window.utDanceFeedback=(box)=>{
  const k="danza";
  box.classList.add("ut-aula");
- if(typeof goal==="string"&&goal.trim())practiceGoals.set(k,goal.trim().slice(0,600));
- if(remembered(k)?.requested){week(box,k);return}
- box.innerHTML=`<div class="ut-block"><h2>Bailemos.</h2>
- <p class="stage-enroll-intro">Dejanos una devolución sincera y te regalamos el módulo entero con seguimiento de 7 días.</p>
- <form>
- <label>Nombre<input required name="name" maxlength="90" autocomplete="given-name"></label>
- <label>Correo electrónico<input type="email" required name="email" maxlength="254" autocomplete="email"></label>
- <label>Tu objetivo<textarea required name="goal" maxlength="600" rows="3"></textarea></label>
- <label>¿Qué te pareció la práctica?<textarea required name="review" maxlength="1200" rows="2" placeholder="Contanos…"></textarea></label>
- <input type="hidden" name="website" value="">
- <label class="ut-check"><input type="checkbox" name="permission" required> Acepto que UnderTango me contacte por correo para este seguimiento.</label>
- <button type="submit">¡Vamos para adelante!</button>${info}</form>
- <p class="ut-muted">Promoción de lanzamiento. Sin cobros ni suscripciones. Tu devolución puede ser crítica.</p>
- <button type="button" class="ut-minor stage-feedback-only">Solo dejar una devolución</button>
- ${link}</div>`;
- const form=el(box,"form"), button=el(form,"button");
- el(form,"textarea[name=goal]").value=practiceGoals.get(k)||"";
- function sync(){
-  const entry=remembered(k);
-  if(entry?.requested){week(box,k);return}
-  if(entry){el(box,".stage-enroll-intro").textContent="Ya tenemos tu devolución. Dejanos tus datos para acompañarte.";const label=el(form,"textarea[name=review]").closest("label");label.hidden=true;el(label,"textarea").required=false;el(label,"textarea").disabled=true}
- }
- form.onsubmit=e=>{e.preventDefault();act(button,async()=>{
-  const values=Object.fromEntries(new FormData(form));
+ const done=()=>{box.innerHTML='<div class="ut-block"><p role="status" class="ut-ok">¡Gracias por tu devolución!</p><a class="ut-text" href="'+href(k)+'">Continuar al módulo →</a></div>'};
+ if(remembered(k)){done();return}
+ box.innerHTML=`<div class="ut-block"><label for="stage-dance-review">Tu devolución nos ayuda a preparar la siguiente etapa.</label>
+ <textarea id="stage-dance-review" rows="3" maxlength="1200" placeholder="Contanos cómo te fue…"></textarea>
+ <button type="button">Enviar devolución</button>${info}</div>`;
+ const value=el(box,"textarea"),button=el(box,"button");
+ button.onclick=()=>act(button,async()=>{
+  const feedback=value.value.trim();
+  if(!feedback){value.focus();throw Error("Escribí tu devolución antes de enviarla.")}
   await list();
-  let entry=remembered(k);
-  if(entry?.requested){week(box,k);focus(box);return}
-  if(!entry){
-   if(!values.review?.trim())throw Error("Contanos qué te pareció la práctica.");
-   const d=await api({op:"review",key:k,review:values.review,website:values.website});update(d);entry=remembered(k);sync();
-  }
-  try{
-   const d=await api({op:"request",key:k,version:entry.version,name:values.name,email:values.email,goal:values.goal,consent:values.permission==="on"});update(d);week(box,k,true);focus(box);
-  }catch(error){loading=null;throw error}
- })};
- el(box,".stage-feedback-only").onclick=()=>{review(box,k);focus(box)};
- list().then(()=>{if(form.isConnected)sync()}).catch(()=>{if(form.isConnected)el(form,"[role=status]").textContent="No pudimos consultar tu avance. Al enviar volveremos a intentar."});
+  if(!remembered(k)){const d=await api({op:"review",key:k,review:feedback});update(d)}
+  done()
+ });
+ list().then(()=>{if(value.isConnected&&remembered(k)&&!value.value)done()}).catch(()=>{if(value.isConnected)el(box,"[role=status]").textContent="No pudimos consultar tu avance. Al enviar volveremos a intentar."});
 };
 window.utReview=(box,k,goal)=>{if(typeof goal==='string'&&goal.trim())practiceGoals.set(k,goal.trim().slice(0,600));review(box,k)};
 document.querySelectorAll('[data-ut-review]').forEach(b=>review(b,b.dataset.utReview));

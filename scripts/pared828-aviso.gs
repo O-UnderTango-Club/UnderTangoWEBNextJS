@@ -27,7 +27,7 @@ function wall828Mail(d) {
     try {
       MailApp.sendEmail({to:'pablocieslik@gmail.com', name:'UnderTango Club',
         subject:invitation ? (gaia ? 'Gaia 27/12 · Inscrição Nº ' : 'Milonga 27/12 · Inscripción Nº ') + d.number : 'Ø 360 · Hay un mensaje nuevo en la pared ' + d.wall,
-        body:invitation ? 'Nº ' + d.number + '\n' + hour + ' ART\nhttps://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/' + (gaia ? '40872' : '40868') + '?schema=ut360_invitacion' : hour + ' ART\nhttps://www.undertangoclub.com/360?sala=' + d.wall + '&lang=es'});
+        body:invitation ? 'Nº ' + d.number + '\n' + hour + ' ART' + (d.details || '') + '\nhttps://supabase.com/dashboard/project/lqsnrqnmmeyzcnurfpos/editor/' + (gaia ? '40872' : '40868') + '?schema=ut360_invitacion' : hour + ' ART\nhttps://www.undertangoclub.com/360?sala=' + d.wall + '&lang=es'});
       props.setProperty(key, 'sent');
       return {ok:true, channel:'wall828', state:'sent'};
     } catch (err) {

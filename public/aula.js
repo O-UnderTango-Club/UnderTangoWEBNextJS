@@ -2,6 +2,7 @@
 "use strict";
 const modules={
  identidad:["Identidad artística","Tu primera decisión","Elegí una canción, una escena o una obra tuya. Imaginá a alguien que acaba de verla y sale a la calle.","¿Qué te gustaría que hiciera distinto al salir?","¿Qué gesto, sonido o silencio tuyo podría provocar eso?","Probá una versión de 30 segundos con esa decisión y otra sin ella. ¿Cuál se parece más a vos?"],
+ escena:["Pierde la vergüenza escénica","Prepararte para exponerte","Prepará un momento concreto en el que vas a exponerte: tu primera acción, tu intención y una forma de continuar con seguridad.","/taller360.html?t=escena"],
  presencia:["Presencia escénica","Antes de la primera palabra","Entrá en una habitación, detenete y mirá hacia donde estaría tu público. Volvé a entrar con una intención distinta.","¿Qué cambió en tu cuerpo?","¿Qué querés comunicar antes de hablar?","Repetí la entrada haciendo un solo cambio. Dejá que se vea antes de decir nada."],
  aprende:["Método Aprende","Memoria por asociación","Recordá conceptos y nombres a través de imágenes y relaciones.","/taller360.html?t=aprende"],
  disciplina:["Disciplina y mentalidad","El día que no tenés ganas","Pensá en una práctica que venís postergando. Hoy tenés solo cinco minutos.","¿Qué parte podés hacer en ese tiempo?","¿Qué señal concreta te dirá que terminaste?","Poné un temporizador y hacelo. Ajustá el mínimo según lo que efectivamente pudiste hacer."],
@@ -10,7 +11,7 @@ const modules={
  libro:["Escribir un libro","Tu primer capítulo","Dale forma a tu idea con una portada y unas primeras palabras.","/escribir-un-libro.html"],
  voz:["Hablar en público","Una frase para diez mil personas","Probá tu voz, tu intención y la primera frase de tu presentación.","/taller360.html?t=escena&practica=voz"],
  canto:["Canto e interpretación","Del sonido a la palabra","Explorá una frase desde el tarareo hasta la interpretación.","/taller360.html?t=escena&practica=canto"],
- danza:["Danza y expresión","Empezar a moverte","Descubrí cómo un paso cambia lo que transmitís. También para quienes dirigen y producen.","/taller360.html?t=escena&practica=danza"],
+ danza:["Aprendé a bailar lo que sea","Disfrutar y compartir","Escuchá la música, encontrá tu propio movimiento y aprendé a compartir el espacio sin depender de un estilo.","/taller360.html?t=danza"],
  tango:["Tango","Caminar y escuchar","Poné un tango que te guste. A solas y con espacio, cambiá el peso de un pie al otro. Caminá cuatro pulsos, pará y escuchá cuándo te dan ganas de volver a caminar.","¿Qué escuchaste cuando decidiste parar?","¿Qué te dio la señal para seguir?","Repetí el recorrido haciendo la pausa en otro lugar. Elegí con qué versión te quedás."],
  piano:["Piano y lectura","El eco de cinco teclas","Escuchá, buscá las notas y repetí un fragmento en el teclado virtual o en tu instrumento.","/musica/aprender-piano#eco-piano"],
  componer:["Composición","Una idea musical","Explorá cómo suena tu primera idea sin necesidad de tener un instrumento.","/musica/componer-sin-instrumentos"],
@@ -23,8 +24,8 @@ const modules={
  comunidad:["Construcción de comunidad","Que la próxima versión sea de todos","Elegí algo que estás creando y pensá en la primera persona a la que se lo mostrarías.","¿Qué te gustaría que se lleve de esa experiencia?","¿Qué podría decirte que te haría cambiar algo?","Probá pedir esa opinión sin explicar tu intención. Después contale qué decidiste hacer con lo que te dijo."]
 };
 const routes={
- artista:["Artista","Quiero vivir de lo que hago","Empezá por lo que querés expresar. Trabajá tu oficio y aprendé a sostener una carrera propia.","identidad presencia canto danza tango voz escribir crear libro piano componer aprende disciplina negocio comunidad"],
- productor:["Producción artística","Quiero hacer posible una obra","Uní la visión del artista con las decisiones de equipo, sala y presupuesto que le dan forma.","produccion equipo logistica negociacion negocio presencia danza comunidad proyectos"],
+ artista:["Artista","Quiero vivir de lo que hago","Empezá por lo que querés expresar. Trabajá tu oficio y aprendé a sostener una carrera propia.","identidad escena presencia canto danza tango voz escribir crear libro piano componer aprende disciplina negocio comunidad"],
+ productor:["Producción artística","Quiero hacer posible una obra","Uní la visión del artista con las decisiones de equipo, sala y presupuesto que le dan forma.","produccion equipo logistica negociacion negocio escena presencia danza comunidad proyectos"],
  gestor:["Gerencia de proyectos","Quiero llevar una idea a término","Partí de un resultado, organizá personas y recursos, y evaluá qué cambió después de la entrega.","proyectos logistica equipo negociacion disciplina aprende negocio comunidad"]
 };
 const href=k=>"/carrera.html?m="+k;
@@ -61,6 +62,7 @@ async function act(button,action){
 const info='<p role="status" aria-live="polite"></p>';
 const link='<a class="ut-text" href="https://www.threads.com/@metodoaprende" target="_blank" rel="noopener noreferrer">Conversá con Método Aprende en Threads ↗</a>';
 function focus(box){const h=el(box,'h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});h.scrollIntoView({block:"start"})}}
+const practiceGoals=new Map();
 function week(box,k,thanks=false){
  const entry=remembered(k),n=entry.done.length;
  box.innerHTML=`<div class="ut-block">
@@ -80,6 +82,7 @@ function week(box,k,thanks=false){
  ${document.getElementById('campus')?'<a class="ut-text" href="#account">Mi cuenta ↑</a>':'<a class="ut-text" href="'+href(k)+'">Ir a mi módulo y a mi cuenta →</a>'}
  <a class="ut-text" href="/carrera.html">Explorar la carrera completa →</a>${link}</div>`;
  const form=el(box,'form');
+ if(form&&practiceGoals.has(k))el(form,'textarea[name=goal]').value=practiceGoals.get(k);
  if(form)form.onsubmit=e=>{e.preventDefault();const b=el(form,'button');act(b,async()=>{
   const data=Object.fromEntries(new FormData(form));const d=await api({op:"request",key:k,version:entry.version,...data,consent:data.permission==='on'});
   update(d);week(box,k);focus(box)
@@ -127,7 +130,7 @@ function review(box,k){
  })};
  list().then(()=>{if(remembered(k)&&form.isConnected&&!el(form,'textarea').value)week(box,k)}).catch(()=>{el(box,'[role=status]').textContent='No pudimos consultar tu avance. Al enviar volveremos a intentar.'});
 }
-window.utReview=review;
+window.utReview=(box,k,goal)=>{if(typeof goal==='string'&&goal.trim())practiceGoals.set(k,goal.trim().slice(0,600));review(box,k)};
 document.querySelectorAll('[data-ut-review]').forEach(b=>review(b,b.dataset.utReview));
 const campus=document.getElementById("campus");
 if(!campus)return;

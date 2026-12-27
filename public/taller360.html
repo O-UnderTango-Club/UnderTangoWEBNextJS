@@ -58,6 +58,16 @@
 @media(prefers-reduced-motion:reduce){.ut-stage .stage-player.playing .stage-wave i{animation:none}}
 .ut-stage .stage-reveal{animation:stage-in .45s ease both}
 @media(prefers-reduced-motion:reduce){.ut-stage .stage-reveal{animation:none}}
+.aprende-flow .apr-invitation,.writing-footer{border-top:1px solid #58716c;margin-top:30px;padding-top:24px}
+.aprende-flow .apr-invitation h2,.writing-footer h2{font:normal clamp(27px,5vw,36px)/1.15 Georgia;margin:0 0 12px}
+.aprende-flow .apr-invitation p,.writing-footer p{line-height:1.6;margin:0 0 16px}
+.writing-footer p a,.writing-footer .writing-links a{display:inline;width:auto;padding:0;margin:0;border:0;border-radius:0;background:none;color:#d7ff85;text-decoration:underline;text-underline-offset:4px;font-weight:600;text-align:left}
+.writing-footer .writing-links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin:12px 0 22px}
+.writing-footer .writing-next{background:transparent;color:#d7ff85;border-color:#58716c}
+.writing-footer .writing-next:hover{background:#203433}
+.writing-intro h2{font-size:clamp(26px,5vw,34px);margin:24px 0 12px}
+.writing-intro p{line-height:1.6;margin:0 0 14px}
+@media(prefers-reduced-motion:no-preference){.writing-intro{animation:stage-in .65s ease both}}
 </style><link rel="stylesheet" href="/aula.css"><script src="/aula.js"></script><script src="/escena-danza.js"></script>
 <main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><a id="creative-link" href="/habito-creativo.html" style="margin-top:28px;background:transparent;color:#d7ff85;border:1px solid #58716c">Cultivá tu hábito creativo · 7 días</a><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
 (function(){
@@ -72,10 +82,21 @@ for(let i=0;i<35;i++)el('art').innerHTML+='<path d="M0 '+(90-i*2)+' Q140 '+(-90+
 const modes={
 crear:['Del bloqueo al primer plano','Volvé a un video tuyo. En el de una cascada, por ejemplo, podrías filmar lo que pasa un segundo antes de verla. Vamos a armar un guion de 15 segundos.',['¿Qué vas a mostrar?|La cascada','¿Qué detalle te hizo frenar?|Una gota en el lente','¿Qué se escucha?|El agua detrás de las piedras','¿A quién querés llegar?|A quienes salen a caminar solos']],
 escena:['Pierda la vergüenza escénica','Probá a solas y a tu ritmo. Podés parar o repetir cuando quieras. No hace falta filmarte.',['Elegí una práctica|Bailar,Cantar,Hablar en público,Actuar','Elegí un fragmento conocido|Un movimiento que te guste']],
-escribir:['Tu primera escena','Mini curso de escritura creativa · Empezá por lo que alguien hace cuando está a punto de perder algo.',['Personaje|Una pianista','¿Qué quiere hacer? Usá un infinitivo.|recuperar una carta','¿Qué se lo impide?|El tren ya arrancó','Un ruido del lugar|Un silbato']],
+escribir:['Escritura creativa','Este espacio es para fortalecer la disciplina al escribir y dejar que la creatividad fluya. Son dos cosas distintas, pero se necesitan.',['Personaje|Una pianista','¿Qué quiere hacer? Usá un infinitivo.|recuperar una carta','¿Qué se lo impide?|El tren ya arrancó','Un ruido del lugar|Un silbato']],
 aprende:['Aprender a aprender','Método Aprende',[]]};
 let q=new URLSearchParams(location.search),k=Object.hasOwn(modes,q.get('t'))?q.get('t'):'crear', [name,info,fields]=modes[k],form=el('f'),r=el('result'),day=Number(q.get('dia')),v=[],note='',stage=0;
 put('title',name);put('intro',info);
+if(k==='escribir'){
+ document.title='Escritura creativa · Ø 360';
+ el('creative-link').insertAdjacentHTML('beforebegin',`<section class="writing-footer">
+ <h2>¿Quién te acompaña?</h2>
+ <p>Soy Pablo Cieslik. Estudié literatura y filosofía, publiqué relatos breves y trabajé como corrector literario. Escribí <a href="https://tintalibre.com.ar/book/45/Volviendo_a_casa" target="_blank" rel="noopener noreferrer"><i>Volviendo a casa</i></a> (Tinta Libre, 2012), novela seleccionada para representar a Misiones en la Feria Internacional del Libro de Buenos Aires de 2013, y <a href="https://www.goodreads.com/book/show/193548078-1n1" target="_blank" rel="noopener noreferrer"><i>1n1</i></a> (2023), un libro ilustrado. También escribo teatro.</p>
+ <div class="writing-links"><a href="https://www.elterritorio.com.ar/noticias/2013/03/22/339410-misiones-ya-tiene-los-textos-que-la-representaran-en-la-feria-del-libro" target="_blank" rel="noopener noreferrer">Feria del Libro 2013 ↗</a><a href="https://bpm.parquedelconocimiento.com/Files/Otras/DiccionarioBPM2017.pdf#page=44" target="_blank" rel="noopener noreferrer">Diccionario de Escritores Misioneros ↗</a><a href="https://www.youtube.com/@la-critica-literaria" target="_blank" rel="noopener noreferrer">La Crítica Literaria ↗</a></div>
+ <p>Desde UnderTango queremos acompañarte a encontrar tu propia voz, desde tus primeras palabras hasta la revisión estilística, gramatical y literaria de tu obra.</p>
+ <a class="writing-next" href="/carrera.html?m=libro">Escribí ese libro que siempre quisiste escribir →</a>
+ <a class="writing-next" href="/taller360.html?t=aprende">Conocé también el Método Aprende →</a>
+ </section>`);
+}
 function ask(list,btn,fn){form.replaceChildren();list.forEach(s=>{let [a,b]=s.split('|'),l=document.createElement('label'),x=document.createElement(b.includes(',')?'select':b==='…'?'textarea':'input');l.textContent=a;if(x.tagName==='SELECT')b.split(',').forEach(z=>x.add(new Option(z,z)));else x.placeholder=b;x.required=true;x.maxLength=900;l.append(x);form.append(l)});let button=document.createElement('button');button.textContent=btn;form.append(button);form.onsubmit=e=>{e.preventDefault();let data=Array.from(form.querySelectorAll('input,textarea,select'),x=>x.value.trim());if(data.every(Boolean)){fn(...data);if(document.body.classList.contains('speech'))return;(k==='aprende'&&!day?el('lesson'):el('intro')).scrollIntoView({block:'start'})}}}
 
 function setupSceneChoice(){
@@ -186,14 +207,23 @@ function aprendeRecall(){
 function aprendeFeedback(count){
  form.replaceChildren();form.onsubmit=null;
  showAprende('<h2>Tu práctica de memoria</h2><p>Recordaste '+count+' de 4 nombres. Eran Marina, Rosa, Clara y Tomás.</p>');
- r.innerHTML='<div id="feedback"></div><a class="apr-repeat" href="?t=aprende">Volver a practicar</a>';
+ r.innerHTML=`<div id="feedback"></div><a class="apr-repeat" href="?t=aprende">Volver a practicar</a>
+ <section class="apr-invitation">
+ <h2>¿Y si escribís ese libro?</h2>
+ <p>Muchas veces, a quienes nos interesan las técnicas de aprendizaje también nos interesa aprender a escribir. Si es tu caso y querés sumergirte en la escritura creativa, te invitamos a otro espacio donde trabajamos la creatividad y la disciplina guiada para hacer realidad ese libro que siempre quisiste escribir.</p>
+ <a href="/taller360.html?t=escribir">Ir a Escritura creativa →</a>
+ </section>`;
  window.utReview(el('feedback'),'aprende');
 }
 let tasks={crear:['Escribí tres ideas para la misma audiencia y elegí una que puedas grabar hoy.','Grabá dos comienzos de tres segundos, uno con sonido y otro con movimiento. Elegí uno.','Montá la escena en tres planos y sacá el que menos aporte.','Mostrá el corte a alguien y preguntale qué recuerda.','Grabá una segunda pieza a partir de ese recuerdo.','Compará las dos piezas y anotá qué repetirías según comentarios, vistas o devoluciones.'],escena:['Repetí diez segundos a solas.','Sumá una entrada y un cierre.','Probá otra velocidad.','Ensayá en otro rincón.','Si querés, mostrá el fragmento a alguien de confianza.','Repetí la versión más cómoda y elegí tu próximo escenario.'],escribir:['Contá la escena desde otro personaje.','Sacá las explicaciones y sumá un gesto.','Escribí cuatro líneas de diálogo.','Cambiá la última acción.','Leé en voz alta y recortá una frase.','Reuní tu mejor versión y poné un título.'],aprende:['Elegí cinco conceptos de un texto.','Asociá una imagen a cada concepto.','Recuperalos sin mirar y compará.','Ubicalos en cinco lugares de tu casa.','Explicalos de memoria con un ejemplo propio.','Repetí sin pistas y revisá lo que faltó.']};
 if(Number.isInteger(day)&&day>=1&&day<=7){put('tag','DÍA '+day+' / 7');put('intro',day===1?'Definí un objetivo chiquito que puedas comprobar en una semana.':tasks[k][day-2]);ask((day===1?['¿Qué querés lograr y para quién?','¿Qué probaste y qué te frena?','¿Cuánto tiempo tenés por día?','¿Qué vas a hacer hoy y cómo vas a medir el cambio?']:['¿Qué hiciste hoy?','¿Qué cambió respecto de ayer?','¿Qué te gustaría ajustar?']).map(x=>x+'|…'),'Guardar balance',(...a)=>finish('Día '+day+' · '+(tasks[k][day-2]||'Mi objetivo')+'\n'+a.join('\n')))}
-else{day=0;put('tag',k==='aprende'?'MÉTODO APRENDE · PRÁCTICA GRATUITA':'PRÁCTICA GRATUITA');if(k==='aprende'){aprendeFirst()}else ask(fields,'Continuar',(a,b,c,d)=>{
+else{day=0;put('tag',k==='aprende'?'MÉTODO APRENDE · PRÁCTICA GRATUITA':'PRÁCTICA GRATUITA');if(k==='aprende'){aprendeFirst()}else {
+ if(k==='escribir'){
+  el('lesson').innerHTML=`<div class="writing-intro"><p>La disciplina sola no alcanza: el bloqueo creativo es parte del proceso. Y la creatividad sola tampoco, porque escribir requiere insistencia. Juntas, nos ayudan a escribir mejor, disfrutar de la escritura y, si es tu sueño, hacer realidad ese libro que siempre quisiste escribir. Nosotros estamos acá para acompañarte.</p><h2>Tu primera escena</h2><p>Empezá por lo que alguien hace cuando está a punto de perder algo.</p></div>`;
+ }
+ ask(fields,'Continuar',(a,b,c,d)=>{
 if(k==='crear'){let script='Para '+d+'\n0–3 s · Pantalla oscura. Abrí con este sonido: '+c+'.\n3–9 s · Primerísimo plano: '+b+'.\n9–15 s · Abrí el cuadro y revelá la escena: '+a+'. Volvé al sonido inicial para cerrar el bucle.';put('intro',script);el('intro').style.whiteSpace='pre-line';ask(['Dale un título sin nombrar lo que se revela|Lo escuché antes de verlo'],'Terminar mi guion',t=>finish(t+'\n'+script+'\nOtra versión para comparar: empezá por el plano abierto y terminá en el detalle.'))}
-if(k==='escribir'){let line=a+' quiere '+b+'. '+c+'. '+d+'.';put('intro',line);ask(['Escribí tres frases. Empezá por el sonido y terminá con una acción del personaje.|…'],'Leer mi escena',x=>finish(x+'\n\nPara revisar mañana: ¿se entiende que quiere '+b+' sin explicarlo?'))}
+if(k==='escribir'){el('lesson').replaceChildren();let line=a+' quiere '+b+'. '+c+'. '+d+'.';put('intro',line);ask(['Escribí tres frases. Empezá por el sonido y terminá con una acción del personaje.|…'],'Leer mi escena',x=>finish(x+'\n\nPara revisar mañana: ¿se entiende que quiere '+b+' sin explicarlo?'))}
 if(k==='escena'){if(a==='Hablar en público')return speechOpening(b);let m={'Bailar':'Marcá el pulso y hacé un solo paso.','Cantar':'Tarareá una frase y después sumá una palabra.','Actuar':'Entrá, hacé un gesto y decí una línea.'}[a];put('intro',b+' · '+m+' Probalo diez segundos. Si estás a gusto, repetilo una vez.');ask(['¿Qué te resultó cómodo, aunque haya sido poquito?|…'],'Armar mi próximo ensayo',x=>finish(a+' · '+b+'\n'+m+'\nMe sirvió: '+x+'\nPróximo ensayo: repetí esa parte a solas y, si querés, sumá cinco segundos.'))}
 
-});if(k==='escena'){setupSceneChoice();const selector=form.querySelector('select');selector.parentElement.hidden=true;selector.setAttribute('aria-hidden','true');selector.tabIndex=-1;}}})();</script></html>
+});if(k==='escena'){setupSceneChoice();const selector=form.querySelector('select');selector.parentElement.hidden=true;selector.setAttribute('aria-hidden','true');selector.tabIndex=-1;}}}})();</script></html>

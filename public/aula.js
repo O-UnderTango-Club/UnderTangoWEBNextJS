@@ -230,10 +230,13 @@ function lesson(k){
  }else{
  if(k==='escribir')literaryFooter();
  content.innerHTML=`<small>ACOMPAÑAMIENTO DE CARRERAS ARTÍSTICAS</small><h1>${name}</h1>
+ ${k==='escribir'?'<p>La disciplina necesita la fluidez de la creatividad. La disciplina sola no alcanza, porque el bloqueo creativo es normal; la creatividad sola tampoco, porque escribir requiere insistencia. Las dos juntas nos ayudan a escribir mejor, disfrutar la escritura y concretar ese libro que siempre quisimos escribir. Estamos acá para acompañarte.</p>':''}
  <div class="ut-block"><small>PRÁCTICA ABIERTA　 /　 ${label.toUpperCase()}</small>
  <p>${prompt}</p><div id="start"></div></div><div id="end"></div>`;}
  const start=el(content,'#start'),end=el(content,'#end');
- if(!b){start.innerHTML='<a class="ut-button" href="'+a+'">'+(k==='libro'?'Crear mi primer libro →':'Ir al ejercicio →')+'</a>';if(remembered(k))week(end,k);else if(params.get("opinar")==="1")review(end,k);return}
+ if(!b){start.innerHTML='<a class="ut-button" href="'+a+'">'+(k==='libro'?'Crear mi primer libro →':'Ir al ejercicio →')+'</a>';
+ if(k==='escribir')end.insertAdjacentHTML('beforebegin','<div class="ut-list"><a href="/carrera.html?m=libro">Quiero escribir mi libro →</a><a href="/taller360.html?t=aprende">Conocé el Método Aprende →</a></div>');
+if(remembered(k))week(end,k);else if(params.get("opinar")==="1")review(end,k);return}
  start.innerHTML=`<form><label>${a}<textarea rows="2" required maxlength="650"></textarea></label>
  <label>${b}<textarea rows="2" required maxlength="650"></textarea></label>
  <p class="ut-muted">Esto queda en esta pestaña. Después elegís si querés compartir una devolución.</p>

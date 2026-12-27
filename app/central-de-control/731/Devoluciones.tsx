@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 
-type Item={id:string;modulo:string;devolucion:string;nombre:string|null;correo:string|null;objetivo:string|null;solicitud:string|null;dias:number[];creado:string;actualizado:string};
+type Item={id:string;modulo:string;devolucion:string|null;nombre:string|null;correo:string|null;objetivo:string|null;solicitud:string|null;dias:number[];creado:string;actualizado:string};
 const fecha=(iso:string)=>new Date(iso).toLocaleString('es-AR',{timeZone:'America/Argentina/Cordoba',dateStyle:'short',timeStyle:'short'});
 export default function Devoluciones(){
  const [items,setItems]=useState<Item[]|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[offset,setOffset]=useState(0);
@@ -22,7 +22,7 @@ export default function Devoluciones(){
   <p role="status">{busy?"Consultando…":error||(!items?.length?"Sin devoluciones en esta página.":"")}</p>
   {items?.map(x=><article key={x.id} style={{padding:"1em 0",borderTop:"1px solid #70877d"}}>
     <strong>{x.modulo} · {fecha(x.creado)} ART · {x.dias.length}/7</strong>
-    <p style={{whiteSpace:"pre-wrap"}}>{x.devolucion}</p>
+    {x.devolucion?<p style={{whiteSpace:"pre-wrap"}}>{x.devolucion}</p>:<small>Solicitud directa de acceso gratuito · Sin devolución escrita.</small>}
     {x.solicitud?<><b>Seguimiento solicitado el {fecha(x.solicitud)} ART</b><p>{x.nombre} · {x.correo}</p><p>Objetivo · {x.objetivo}</p></>:<small>Sin solicitud de contacto personal</small>}
     <p>Última actividad · {fecha(x.actualizado)} ART</p>
   </article>)}

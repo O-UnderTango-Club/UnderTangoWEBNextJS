@@ -58,5 +58,12 @@ function call(params,origin="https://www.undertangoclub.com"){
  assert.equal((await call({op:"import"})).data.entry.done.length,7);
  assert.equal((await call({op:"list"})).data.entries.length,1);
  for(const key of ["escena","danza","piano-sin-piano"]){const opened=await call({key,op:"review",review:"QA local"});assert.equal(opened.data.entry.key,key);assert.equal(opened.data.entry.days.length,7);assert.equal((await call({key,...enrollment,consent:true})).data.entry.requested,true)}
+ const direct={op:"enroll",key:"piano-sin-piano",name:"QA",email:"qa@example.invalid",goal:"Tocar con soltura",consent:true};
+ cookies={};await call({op:"list"});
+ assert.equal((await call({...direct,consent:false})).status,400);
+ assert.equal((await call({...direct,key:"identidad"})).status,400);
+ const opened=await call(direct);assert.equal(opened.status,200);assert.equal(opened.data.entry.requested,true);assert.equal(opened.data.enrolled,true);
+ const saved=store.find(x=>x.modulo==="piano-sin-piano"&&x.devolucion===null);assert.ok(saved);assert.equal(saved.objetivo,direct.goal);
+ const again=await call(direct);assert.equal(again.data.entry.requested,true);assert.equal(again.data.enrolled,false);assert.equal(store.filter(x=>x.modulo==="piano-sin-piano"&&x.devolucion===null).length,1);
  console.log("OK · "+Object.keys(plan).length+" módulos, "+Object.keys(plan).length*7+" prácticas, privacidad, consentimiento, avance, transferencia y duplicados");
 })().catch(e=>{console.error(e);process.exitCode=1});

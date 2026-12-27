@@ -71,6 +71,7 @@ export async function POST(req:NextRequest){
   if(!Object.prototype.hasOwnProperty.call(plan,m))return fail("Módulo desconocido.");
   const query={...mine,modulo:"eq."+m};
   const now=new Date().toISOString();
+  let enrolled=false;
   if(b.op==="import"){
    if(!user||!sid)return fail("Ingresá con Google.",403);
    const moved=await db({...query,titular:"eq."+local},"PATCH",{titular:user,actualizado:now});
@@ -83,6 +84,21 @@ export async function POST(req:NextRequest){
    if((await rows({origen_hash:"eq."+origin,select:"id",limit:"100"})).length>=100)return fail("Hay muchas solicitudes. Volvé a intentar más tarde.",429);
    const result=await db({on_conflict:"titular,modulo",select:"modulo"},"POST",{titular:who,modulo:m,devolucion:review,origen_hash:origin},true);
    if(!result.ok)throw Error();
+  }else if(b.op==="enroll"){
+   if(m!=="piano-sin-piano")return fail("Este acceso no está disponible para ese módulo.");
+   const nombre=str(b.name),correo=str(b.email),objetivo=str(b.goal);
+   if(!nombre||nombre.length>90||!objetivo||objetivo.length>600||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(correo)||correo.length>254||b.consent!==true)return fail("Revisá tus datos y el permiso para contactarte.");
+   if(!user&&sid!==secret)return fail("Activá las cookies de este sitio y actualizá antes de continuar.",409);
+   const [prior]=await rows(query);
+   if(!prior?.solicitud){
+    const origin=createHmac("sha256",operationsConfig().key).update("aula/"+now.slice(0,13)+"/"+(req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"local").split(",")[0]).digest("hex");
+    if((await rows({origen_hash:"eq."+origin,select:"id",limit:"100"})).length>=100)return fail("Hay muchas solicitudes. Volvé a intentar más tarde.",429);
+    const patch={nombre,correo,objetivo,solicitud:now,actualizado:now};
+    const saved=prior?await db({...query,revision:"eq."+prior.revision},"PATCH",{...patch,revision:prior.revision+1})
+      :await db({on_conflict:"titular,modulo",select:fields},"POST",{titular:who,modulo:m,devolucion:null,origen_hash:origin,...patch},true);
+    if(!saved.ok)throw Error();
+    enrolled=(await saved.json()).length>0;
+   }
   }else if(b.op==="progress"||b.op==="request"){
    const [prior]=await rows(query);
    if(!prior)return fail("Volvé a ingresar para recuperar tu módulo.",403);
@@ -100,7 +116,7 @@ export async function POST(req:NextRequest){
    if(!saved.ok||!(await saved.json()).length)return fail("No se confirmó el cambio. Actualizá para comprobarlo.",409);
   }else return fail("Acción inválida.");
   const [row]=await rows(query);
-  if(!row)return fail("No se pudo confirmar el acceso. Actualizá para comprobarlo.",409);
-  return json({entry:visible(row),logged:!!user});
+  if(!row||(b.op==="enroll"&&!row.solicitud))return fail("No se pudo confirmar el acceso. Actualizá para comprobarlo.",409);
+  return json({entry:visible(row),logged:!!user,...(b.op==="enroll"?{enrolled}:{})});
  }catch{return fail("No pudimos confirmar el cambio. Revisá tu conexión e intentá de nuevo.",503)}
 }

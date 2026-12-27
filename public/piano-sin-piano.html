@@ -43,6 +43,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #fbe7aa;outline-offset:3p
 #finish{margin-top:24px;animation:arrive .45s ease both}
 #finish h2{color:var(--lime)}
 #finish p{margin:5px 0}
+#finish{padding:clamp(14px,3vw,25px);background:#172b28;border:1px solid #49655d;border-radius:22px}
+#finish .ut-block{margin-top:14px}
+#finish .launch-copy{font-size:15px;line-height:1.6;color:#dce9d8;margin:22px 0}
+#finish .launch-copy p+p{margin-top:12px}
+#finish video{display:block;width:100%;max-width:420px;aspect-ratio:4/5;object-fit:contain;border-radius:12px;margin:18px auto 0;background:#081513}
+.privacy{font-size:12px;color:#aabdaf;margin-top:20px}
 [hidden]{display:none!important}
 @keyframes arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -64,11 +70,32 @@ button:focus-visible,a:focus-visible{outline:3px solid #fbe7aa;outline-offset:3p
 </section>
 <section id="finish" hidden>
 <h2 id="finish-title" tabindex="-1">¡Ya estás tocando el piano!</h2>
-<p>Seguí jugando con las teclas. ¿Cómo te fue?</p>
-<div id="feedback"></div>
+<div class="ut-aula">
+<p id="next-intro">Esta es la puerta de entrada a que disfrutes de la música. Contactate con nosotros y desbloqueá los siguientes niveles.</p>
+<button type="button" id="unlock">Quiero desbloquear los siguientes niveles de manera gratuita y sin que me vendan nada</button>
+<form id="enrollment" hidden class="ut-block">
+<label>Nombre<input name="name" autocomplete="given-name" required maxlength="90"></label>
+<label>Mail<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+<label>¿Por qué querés aprender a tocar el piano?<textarea name="goal" rows="3" required maxlength="600" placeholder="Contanos…"></textarea></label>
+<p class="ut-muted">Al enviar, autorizás que te contactemos por correo para acompañarte en el aprendizaje. No te anotamos en una lista de publicidad.</p>
+<button type="submit">Desbloquear gratis</button><p role="status" id="enrollment-status"></p>
+</form>
+<div id="unlocked" hidden>
+<p class="ut-ok" role="status">¡Ya tenés acceso! Recibimos tu solicitud para acompañarte.</p>
+<button type="button" id="play-extra">Tocar los siguientes niveles</button>
+<a class="ut-text" href="/carrera.html?m=piano-sin-piano">Mi módulo y seguimiento de 7 días →</a>
+</div>
+</div>
+<div class="launch-copy">
+<p>Este es un proyecto nuevo que nos llena de alegría y que nos divierte muchísimo. Estamos buscando a nuestros primeros usuarios para divertirnos y aprender juntos.</p>
+<p>No somos de ofrecerte algo gratis para después intentar venderte cualquier cosa. A nosotros también nos molesta cuando nos engañan de esa manera. En el futuro habrá una versión paga, pero en esta etapa es absolutamente gratuito, sin tarjeta ni sorpresas. Ojalá llegue a las personas a las que realmente les sirva para aprender a tocar.</p>
+</div>
+<video id="band-video" controls playsinline preload="none" poster="/banda-spot/olhos-coloridos.jpg" aria-label="Olhos Coloridos · UnderTango Music">
+<source src="/banda-spot/olhos-coloridos.mp4" type="video/mp4"></video>
 </section>
+<p class="privacy">Medimos de manera anónima el uso y el tiempo visible de esta práctica para mejorarla. Tus datos de contacto se guardan solo si solicitás acompañamiento.</p>
 </main>
-<script src="/aula.js?v=piano1" defer></script>
-<script src="/piano-sin-piano.js?v=1" defer></script>
+<script src="/piano-activity.js?v=1" defer></script>
+<script src="/piano-sin-piano.js?v=2" defer></script>
 </body>
 </html>

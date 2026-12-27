@@ -199,6 +199,9 @@ function createInvitation({world,cv,translate,stop,wall,anchorWall=wall,directFo
   }
   const name=field('nombre',T('Nombre','Name','Nome'),'input',70);name.required=true;name.autocomplete='given-name';
   const comment=field('comentario',T('Un mensajito (opcional)','A little message (optional)','Mensagem (opcional)'),'textarea',240);
+  const contact=field('contacto',T('Contacto opcional (mail, IG o WhatsApp)','Optional contact (email, IG or WhatsApp)','Contato opcional (e-mail, IG ou WhatsApp)'),'input',160);
+  contact.value=draft.contact||'';contact.placeholder=T('Solo para la organización','Only for the organizers','Só para a organização');
+  contact.autocapitalize='none';contact.spellcheck=false;
   function choice(text,checked,required=false){
    const label=add(form,'label'),box=add(label,'input');box.type='checkbox';box.checked=checked===true;box.required=required;
    label.append(document.createTextNode(text));return box
@@ -216,13 +219,13 @@ function createInvitation({world,cv,translate,stop,wall,anchorWall=wall,directFo
   const fieldsToLock=form.querySelectorAll('input,textarea');
   const submit=add(form,'button',T('Confirmar inscripción','Confirm registration','Enviar inscrição'));submit.type='submit';submit.className='gold';
   const status=add(form,'output');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const ready=()=>{submit.disabled=busy||!name.value.trim()||(gaia&&!consent.checked)};form.oninput=()=>{Object.assign(draft,{name:name.value,comment:comment.value,consent:consent?.checked||false,showName:showName?.checked||false,postMessage:postMessage?.checked||false});ready()};ready();
+  const ready=()=>{submit.disabled=busy||!name.value.trim()||(gaia&&!consent.checked)};form.oninput=()=>{Object.assign(draft,{name:name.value,contact:contact.value.trim(),comment:comment.value,consent:consent?.checked||false,showName:showName?.checked||false,postMessage:postMessage?.checked||false});ready()};ready();
   form.onsubmit=async e=>{
    e.preventDefault();if(busy||!name.value.trim()||(gaia&&!consent.checked))return;
    if(!gaia){state=bailongoTicket.read();if(state.number){render();return}}
    state.ref||=crypto.randomUUID();save();
    busy=true;ready();status.textContent=T('Enviando…','Sending…','Enviando…');
-   const fields={wall,name:name.value,comment:comment.value,...(gaia?{}:{song:draft.song,intent:'attend',publicVersion:1,showName:showName.checked,postMessage:postMessage.checked}),ref:state.ref,consent:true,test:new URLSearchParams(location.search).has('prueba')};
+   const fields={wall,name:name.value,contact:contact.value.trim(),comment:comment.value,...(gaia?{}:{song:draft.song,intent:'attend',publicVersion:1,showName:showName.checked,postMessage:postMessage.checked}),ref:state.ref,consent:true,test:new URLSearchParams(location.search).has('prueba')};
    for(const input of fieldsToLock)input.disabled=true;
    try{
     const response=await fetch('/api/invitaciones360',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(fields),signal:AbortSignal.timeout(18000)});
@@ -235,7 +238,7 @@ function createInvitation({world,cv,translate,stop,wall,anchorWall=wall,directFo
     }
     const messages={
      consent:translate('Actualizá la invitación para leer dónde aparecerán tus datos.','Refresh the invitation to review where your details will appear.'),
-     invalid:T('Revisá los campos y omití enlaces, correos y teléfonos.','Check the fields and leave out links, email addresses and phone numbers.','Revise os campos e evite links, e-mails e telefones.'),
+     invalid:T('Usá solo el campo de contacto para tus datos de contacto.','Keep contact details in the contact field only.','Use apenas o campo de contato para seus dados de contato.'),
      wait:T('Hubo varias inscripciones seguidas. Probá más tarde.','Several registrations just arrived. Please try later.','Recebemos várias inscrições seguidas. Tente novamente mais tarde.'),
      closed:T('La inscripción ya cerró.','Registration is closed.','As inscrições estão encerradas.'),
      changed:T('Ya se recibió esta solicitud con otros datos.','This request was already recorded with different details.','Esse pedido já foi registrado com outros dados.'),

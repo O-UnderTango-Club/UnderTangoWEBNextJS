@@ -103,6 +103,12 @@ function createBailongoBoard({world,cv,stop,T}){
   }
   const form=add(parent,'form'),isSong=wall==='8147',isMural=wall==='8144';
   if(!isMural)field(form,'name',T('Nombre','Name'),70);
+  if(wall==='8141'){
+   d.contact??='';
+   const contact=field(form,'contact',T('Contacto opcional (mail, IG o WhatsApp)','Optional contact (email, IG or WhatsApp)'),160);
+   contact.required=false;contact.autocapitalize='none';contact.spellcheck=false;
+   contact.placeholder=T('Solo para la organización','Only for the organizers');
+  }
   if(isSong)field(form,'song',T('Tema, canción o estilo','Song or style'),100);
   if(isMural)field(form,'comment',T('Dejá tu mensaje','Leave your message'),240,true);
   const label=add(form,'label'),check=add(label,'input');check.type='checkbox';check.required=wall!=='8141';check.checked=d.consent;
@@ -122,13 +128,13 @@ function createBailongoBoard({world,cv,stop,T}){
    d.ref||=(isAttendee?session.ref:null)||crypto.randomUUID();
    if(isAttendee)bailongoTicket.save({ref:d.ref});
    const payload={wall:active,ref:d.ref,name:d.name.trim(),comment:d.comment.trim(),song:d.song.trim(),publicVersion:1,consent:true,test:new URLSearchParams(location.search).has('prueba')};
-   if(isAttendee)Object.assign(payload,{intent:'attend',showName:check.checked,postMessage:false});
+   if(isAttendee)Object.assign(payload,{contact:d.contact.trim(),intent:'attend',showName:check.checked,postMessage:false});
    busy=true;for(const el of form.elements)el.disabled=true;formStatus.textContent=T('Enviando…','Sending…');
    try{
     const res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(18000)});
     const out=await res.json();
     if(!res.ok){
-     const messages={wait:T('Hubo varios envíos. Probá más tarde.','Several submissions arrived. Try again later.'),closed:T('Esta pared ya cerró.','This wall is closed.'),changed:T('Este envío ya se recibió con otros datos.','This request was already received with different details.'),invalid:T('Revisá los campos. Evitá enlaces, teléfonos y correos.','Check the fields and leave out contact details.')};
+     const messages={wait:T('Hubo varios envíos. Probá más tarde.','Several submissions arrived. Try again later.'),closed:T('Esta pared ya cerró.','This wall is closed.'),changed:T('Este envío ya se recibió con otros datos.','This request was already received with different details.'),invalid:isAttendee?T('Revisá el nombre y el contacto.','Check your name and contact details.'):T('Revisá los campos. Evitá enlaces, teléfonos y correos.','Check the fields and leave out contact details.')};
      throw Error(messages[out.error]||T('No se pudo confirmar. Reintentá con los mismos datos.','Could not confirm. Retry with the same details.'))
     }
     if(isAttendee){

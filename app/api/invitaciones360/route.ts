@@ -75,6 +75,14 @@ export async function POST(req: Request) {
   if (data.wall === "8147" && (!song || comment) || data.wall === "8141" && (song || comment)) return reply({error:"invalid"},400);
   const rate = visitorRate(req,cfg.capability,"invitation");
   if (!rate) return reply({error:"offline"},503);
+  const contact = typeof data.contact === "string" ? data.contact.normalize("NFC").trim() : data.contact == null ? "" : null;
+  if (contact === null || [...contact].length > 160 || /[<>\p{Cc}]/u.test(contact)) return reply({error:"invalid"},400);
+  if (contact) {
+    if (!gaia && (legacyPrivate || !["8141","8146"].includes(data.wall) ||
+        typeof data.showName !== "boolean" || typeof data.postMessage !== "boolean")) return reply({error:"invalid"},400);
+    return rpc(cfg,"ut360_contacto_v1",{p_wall:data.wall,p_ref:data.ref,p_rate:rate,p_name:name,p_body:comment,
+      p_song:song,p_contact:contact,p_version:consentVersion,p_list_name:data.showName===true,p_post_message:data.postMessage===true});
+  }
   if (gaia || legacyPrivate) return rpc(cfg,"ut360_invitacion_v1",{p_wall:data.wall,p_ref:data.ref,p_rate:rate,p_nombre:name,p_comentario:comment,p_tema:song,p_consent:true});
   const attendance = data.wall === "8146" || data.wall === "8141";
   if (attendance && (typeof data.showName !== "boolean" || typeof data.postMessage !== "boolean")) return reply({error:"consent"},409);

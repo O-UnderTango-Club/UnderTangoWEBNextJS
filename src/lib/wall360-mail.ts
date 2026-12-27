@@ -43,6 +43,7 @@ async function dispatchWallMail(cap: string, data: {id:string;receipt:string}): 
     const entry = claimed.details;
     const details = registration && entry && !check
       ? "\nNombre: " + (entry.nombre || "Sin nombre") + "\nSala: " + entry.sala +
+        (entry.contacto ? "\nContacto: " + entry.contacto : "") +
         "\nPedido musical: " + (entry.tema || "Sin pedido") +
         "\nComentario: " + (entry.comentario || "Sin comentario") + "\n"
       : "";

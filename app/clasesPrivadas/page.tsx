@@ -29,7 +29,7 @@ export default function ClasesPrivadasPage() {
             Disfruta de la atención personalizada en nuestras clases privadas de tango, disponibles todos los días en Puerto Iguazú, Misiones.
           </p>
 
-          <a href="https://wa.me/+5493757618270" className="hero-button" target="_blank">
+          <a href="https://wa.me/5493757618270" className="hero-button" target="_blank">
             <i className="fab fa-whatsapp"></i> Reserva tu Clase por WhatsApp
           </a>
           <a className="tango-course-jump" href="#curso-online">
@@ -166,7 +166,7 @@ export default function ClasesPrivadasPage() {
         <div className="container">
           <h2 className="contact-title">Reserva tu Clase</h2>
 
-          <a href="https://wa.me/+5493757618270" className="contact-button" target="_blank">
+          <a href="https://wa.me/5493757618270" className="contact-button" target="_blank">
             <i className="fab fa-whatsapp"></i> Contáctanos por WhatsApp
           </a>
         </div>

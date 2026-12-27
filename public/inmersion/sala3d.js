@@ -643,7 +643,7 @@ function createWorld(cv,describe,en,forceCPU=false){
     const pic=covers.get(coverKey);
     if(pic){
      const gaia=target.code==='836',hasSubtitle=gaia&&work?.subtitle,credit=work?.credit;
-     const scale=min((target.code==='29'||target.code==='19'||target.code==='759'||work?.invitation||code==='927'||gaia?706:474)/pic.naturalWidth,(hasSubtitle||credit?575:708)/pic.naturalHeight);
+     const scale=min((target.code==='29'||target.code==='19'||target.code==='759'||work?.invitation||code==='922'||code==='927'||gaia?706:474)/pic.naturalWidth,(hasSubtitle||credit?575:708)/pic.naturalHeight);
      const pw=scale*pic.naturalWidth,ph=scale*pic.naturalHeight,x=(w-pw)/2,y=(hasSubtitle||credit?405:472)-ph/2;
      g.strokeStyle='#d7b476';g.lineWidth=3;g.strokeRect(x-7,y-7,pw+14,ph+14);
      g.drawImage(pic,x,y,pw,ph);

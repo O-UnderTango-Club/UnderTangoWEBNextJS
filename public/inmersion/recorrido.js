@@ -29,8 +29,8 @@ const gaiaArt={
 const gaiaSignup='Quer avisar que vem no domingo? Inscreva-se :)';
 const photos29=['Multiversos · 860','Al piano','El abrazo','En escena','Ø UnderTango','Alfombra roja','En el río','Retrato'];
 const gallery29={291:'Blancanieves',292:'Señal peatonal',293:'Laberinto',294:'Una gota',295:'Corazón',296:'La torre de conejos',297:'Piano y ajedrez',298:'Ciudad onírica'};
-const baseRoom={'9':'','29':'2','19':'1','40':'5','759':'75'};
-const places={'759':T('Ajedrez','Chess'),'7591':T('Posiciones de ajedrez','Chess positions'),'836':'Tango no Gaia Apometria','8365':gaiaSignup,'8366':'Mural de mensagens',...Object.fromEntries(Object.entries(gaiaArt).map(([code,{title}])=>[code,title])),'92':T('Humor','Humour'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Imágenes y fotografías','19':'Galería 19','191':'TMP',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),...gallery29,'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const baseRoom={'9':'','29':'2','19':'1','40':'5','759':'75','89':'8'};
+const places={'89':T('Extensión','Outreach'),'892':T('Mapa mundial · Buenos Aires','World map · Buenos Aires'),'779':T('Primer balance financiero programado','First programmed financial balance'),'225':T('La energía que genera creaciones','The energy that generates creations'),'231':'Ø','238':'Ø UnderTango Club','2382':'Moda Ø UnderTango','2388':'Ø UnderTango','759':T('Ajedrez','Chess'),'7591':T('Posiciones de ajedrez','Chess positions'),'836':'Tango no Gaia Apometria','8365':gaiaSignup,'8366':'Mural de mensagens',...Object.fromEntries(Object.entries(gaiaArt).map(([code,{title}])=>[code,title])),'92':T('Humor','Humour'),'922':T('Recursión infinita · Haus of Decline','Infinite recursion · Haus of Decline'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Imágenes y fotografías','19':'Galería 19','191':'TMP',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),...gallery29,'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','123':'Revista sobre las escuelas de magia','1121':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
@@ -51,7 +51,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['9','92','927','7771','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29|19|759)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['9','92','922','927','892','779','225','231','238','2382','2388','7771','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29|19|759)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
  rows=rows.filter(x=>x.slug!=='poetry');
@@ -63,7 +63,12 @@ function arrange(rows){
   // Satúp now has its own reading wall, even with an older live catalog.
   if(x.slug==='obra-3')continue;
   const address=x.address;
-  if(!reserved(address)&&display360(address))attach(address,x)
+  if(!reserved(address)&&display360(address))attach(address,x);
+  else if(['225','231','238','2382','2388','892'].includes(address)){
+   const parent=address.slice(0,-1),walls=[1,2,3,4,5,6,7,8].map(i=>parent+i).filter(c=>display360(c)&&!reserved(c));
+   const free=walls.sort((a,b)=>(slots[a]?.length||0)-(slots[b]?.length||0))[0];
+   if(free)attach(free,x)
+  }
  }
  const preferred=['shows','rave','stage','gallery','multiversos','academy','obra-64'];
  const rank=x=>preferred.includes(x.slug)?preferred.indexOf(x.slug):preferred.length;
@@ -527,6 +532,19 @@ for(let j=0;j<plates40.length;j++){
  const code=String(401+j);
  posters[code]={title:places[code],plate:'/inmersion/porvenir/'+code+'.png'}
 }
+const newWallArt={
+ '892':{title:places['892'],plate:'/inmersion/galerias/892.jpg',credit:'Servicio de Hidrografía Naval'},
+ '225':{title:places['225'],plate:'/inmersion/galerias/225.webp'},
+ '231':{title:places['231'],plate:'/inmersion/galerias/231.webp',matte:'#f3eee4'},
+ '2382':{title:places['2382'],plate:'/inmersion/galerias/2382.webp',plates:['/inmersion/galerias/2382.webp','/inmersion/galerias/2382b.webp'],stack:true},
+ '2388':{title:places['2388'],plate:'/inmersion/galerias/2388.webp',plates:['/inmersion/galerias/2388.webp','/inmersion/galerias/2388b.webp']}
+};
+Object.assign(posters,newWallArt);
+const caption779='Nuestro primer balance financiero programado con código. Realizado en Python con asistencia de inteligencia artificial, el 3 de junio de 2024. Un hito en la historia de Ø UnderTango Club.';
+function finance779(){
+ open('Ø / 77 / 779',places['779']);const image=add('img','');image.src='/inmersion/galerias/779.webp';image.alt=places['779'];image.style.cssText='display:block;width:100%;max-height:70dvh;object-fit:contain;margin:0 auto 12px';add('p',caption779);btn(T('Volver a la sala','Back to the room'),close)
+}
+posters['922']={title:places['922'],plate:'/inmersion/922.jpg'};
 posters['927']={title:places['927'],plate:'/inmersion/927.webp'};
  for(const [code,art] of Object.entries(gaiaArt))posters[code]={...art,plate:'/inmersion/gaia836/'+code+'.webp'};
  posters['8365']={title:gaiaSignup,gaiaSignup:true};
@@ -534,11 +552,11 @@ world.setExhibits(posters);
 function showPlate(code,archive=false){
  const room=code.slice(0,-1),gaia=room==='836',first=room==='29'?291:401,count=room==='29'?8:plates40.length;
  const plate=archive&&room==='29'?archive29[code]:posters[code];
- const series=gaia?['8361','8367','8362','8363','8364']:room==='19'?['191']:Array.from({length:count},(_,i)=>String(first+i));
+ const series=gaia?['8361','8367','8362','8363','8364']:room==='19'?['191']:room==='29'||room==='40'?Array.from({length:count},(_,i)=>String(first+i)):[code];
  open('Ø  /  '+room+'  /  '+code,plate.title);
  const img=add('img','');
  img.alt=plate.title;img.src=plate.plate;
- img.style.cssText='display:block;width:100%;max-height:68dvh;object-fit:contain;margin:0 auto 12px;cursor:zoom-in';
+ img.style.cssText='display:block;width:100%;max-height:68dvh;object-fit:contain;margin:0 auto 12px;cursor:zoom-in';if(plate.matte)img.style.background=plate.matte;if(plate.stack){const logoText=add('img','');logoText.src=plate.plates[1];logoText.alt='Moda Ø Undertango';logoText.style.cssText='width:100%;max-height:15dvh;object-fit:contain;background:#050505'}
  img.onclick=()=>{const fit=img.style.maxHeight!=='none';img.style.maxHeight=fit?'none':'68dvh';img.style.cursor=fit?'zoom-out':'zoom-in'};
  if(plate.subtitle||plate.credit){const p=add('p',plate.subtitle||plate.credit);if(gaia)p.lang='pt-BR';p.style.cssText='text-align:center;color:#f7dfb3;margin:0 auto 14px'}
  if(room==='29')btn(archive?T('Volver a la muestra','Return to exhibit'):T('Archivo fotográfico','Photo archive'),()=>showPlate(code,!archive));
@@ -603,12 +621,12 @@ function exhibit(code,via='click',index=0){
  if(posters[code]?.board){openBoard(code);return}
  if(posters[code]?.invitation){if(via==='click')openInvitation(code);return}
  if(posters[code]?.plate){
-  if(code==='7591'){
+  if(code==='7591'||code==='2388'){
    if(via==='direct')return;
    const work=posters[code];work.plate=work.plates[(work.plates.indexOf(work.plate)+1)%work.plates.length];
    world.repaintBook(code,true);last='';return
   }
-  if(code==='927'||via==='direct')return;
+  if(code==='922'||code==='927'||via==='direct')return;
   return showPlate(code)
  }
  if(code==='732')return pending360();
@@ -861,6 +879,7 @@ function archive(j){
   add('p',T('Tecnología, automatización y finanzas de UnderTango.','UnderTango technology, automation and finance.'));
   for(const code of ['870','877'])btn(code+' · '+places[code],()=>branch(code),content,'gold')
  }else add('p',log[j]);
+ if(j===9&&world.where()!=='89')btn(T('Entrar a 89','Enter 89'),()=>visit('89'),content,'gold');
  if(j<9&&world.where()!==String(80+j))btn(T('Entrar a ','Enter ')+(80+j),()=>visit(String(80+j)));
  if(j===1||j===4)btn('814 · '+describe('814'),()=>visit('814'),content,'gold');
  if([1,4,9].includes(j))link(T('Ver registros','Watch recordings'),'/galeria');
@@ -1045,10 +1064,11 @@ function hud(){
  if(posters[path+hit]?.plate){
   const plate=posters[path+hit];
   $('over').textContent=path+hit+'  /  '+plate.title;
-  if(path+hit==='927'){$('enter').hidden=true;return}
-  if(path+hit==='7591'){$('enter').textContent=T('Cambiar imagen','Change image');return}
+  if(path+hit==='922'||path+hit==='927'){$('enter').hidden=true;return}
+  if(path+hit==='7591'||path+hit==='2388'){$('enter').textContent=T('Cambiar imagen','Change image');return}
   $('enter').textContent=plate.invitation?(path+hit==='833'?'Ler o convite':T('Leer la invitación','Read the invitation')):path==='836'?'Ampliar':T('Ampliar','Enlarge');return
  }
+ if(hit==='ceiling779'){$('over').textContent='779 / '+places['779'];$('enter').textContent=T('Ampliar','Enlarge');return}
  if(hit==='google99'){$('over').textContent='99 / Google';$('enter').textContent=T('Ir a Google','Go to Google');return}
  if(/^key/.test(hit)||/^opening/.test(hit)){
   const keyHit=hit.startsWith('key'),room=Object.keys(baseRoom).find(code=>baseRoom[code]===path)||'40';
@@ -1096,9 +1116,10 @@ function action(h=world.aim()){
  if(encounter.active())return encounter.back();
  if(h==='profile')return coins.profile();
  if(h==='sky')return;
+ if(h==='ceiling779')return finance779();
  if(h==='google99'){stop();location.assign('https://www.google.com/');return}
  if(/^key/.test(h)){const on=world.unlock();last='';hint(!on?T('El espejo vuelve','The mirror returns'):h==='key292'?'Ø · Pablo Cieslik':T('Volá por el hueco o tocalo para subir','Fly through the opening or tap it to ascend'));return}
- if(['opening9','opening59','opening29','opening19','opening759'].includes(h)){close(true);world.travel(h==='opening59'?'40':h.slice(7));return}
+ if(['opening9','opening59','opening29','opening19','opening759','opening89'].includes(h)){close(true);world.travel(h==='opening59'?'40':h.slice(7));return}
  if(h===0)return leave(true);
  if(!h)return;
  const playing=projections.get(world.where()+h);
@@ -1217,6 +1238,8 @@ else if(initial==='0')look(-Math.PI/2);
 else if(initial==='9')sky();
 else if(initial==='99'){world.go('9',Math.PI/2)}
 else if(initial==='89'){world.go('8');archive(9)}
+else if(initial==='892'){exhibit('892','direct')}
+else if(initial==='779'){world.go('77',Math.PI/2)}
 else if(Object.hasOwn(bailongoBoardTitles,initial)){directBoard=initial;world.go('814');world.focusBook(+initial.at(-1))}
 else if(Object.hasOwn(invitationWalls,initial)&&params.get('evento')===invitationWalls[initial].event){world.go(initial.slice(0,-1));world.focusBook(+initial.at(-1))}
 else if(display360(initial))exhibit(initial,'direct');

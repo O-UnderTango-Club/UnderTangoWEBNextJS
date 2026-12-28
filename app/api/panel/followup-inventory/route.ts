@@ -11,6 +11,7 @@ function failed(e:unknown) {
   return reply({error:e instanceof PanelError ? e.message : "No se pudo consultar la conciliación."},e instanceof PanelError ? e.status : 503);
 }
 async function rpc(name:"ut_followup_inventory_v1"|"ut_followup_desktop_observation_v1",args:object){
+  if(process.env.VERCEL_ENV==="preview")throw new PanelError("La conciliación privada se consulta en producción.",409);
   if(!operationsSelected())throw new PanelError("El seguimiento necesita Supabase.",503);
   const {url,key}=operationsConfig();
   const r=await fetch(`${url}/rest/v1/rpc/${name}`,{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});

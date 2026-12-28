@@ -54,13 +54,13 @@ const copy = {
  radio:"Rádio UnderTango",listen:"Ouvir",music:"Abrir no YouTube Music",source:"Arquivo próprio",pending:"Encontrar no YouTube Music",open:"Abrir rádio",close:"Fechar rádio"
  }
 } as const;
-const images=["/assets/images/showsImage1.png","/resumen-2026/music.webp","/847/primera-voluntad.svg"];
+const images=["/assets/images/grupal1.png","/banda-spot/olhos-coloridos.jpg","/847/primera-voluntad.svg"];
 export function Identity({lang}:{lang:Language}){
  const t=copy[lang];
  return <section id="que-es-undertango" className={s.block}>
   <h2>{t.title}</h2><h3 className={s.identitySubtitle}>{t.subtitle}</h3><p className={s.identityIntro}>{t.intro}</p>
   <div className={s.grid}>{t.offers.map(([title,body],i)=><article className={s.identityCard} key={title}>
-    <img src={images[i]} alt={title} loading="lazy"/><h3>{title}</h3><p>{body}</p>
+    <div className={s.identityMedia} data-kind={i===2?"experimental":undefined}>{i===1?<div className={s.identityBandPhoto}><img src={images[i]} alt={title} loading="lazy"/></div>:<img src={images[i]} alt={title} loading="lazy"/>}</div><h3>{title}</h3><p>{body}</p>
   </article>)}</div>
   <div className={s.identityCoord}><h3>{t.coordination}</h3><p>{t.coordinationBody}</p></div>
  </section>

@@ -50,6 +50,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/museo-familiar`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
       url: `${baseUrl}/galeria`,
       changeFrequency: "weekly",
       priority: 0.8,

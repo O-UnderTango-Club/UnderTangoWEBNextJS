@@ -233,6 +233,7 @@ export default function Studio({lang}:{lang:Language}){
           <span className={s.inline}>{cta} <Arrow turn={i===1?90:i===2?-45:0}/></span>
         </a>)}
       </div>
+      <a className={s.inline} style={{display:"inline-flex",marginTop:24}} href="/museo-familiar">{({es:"Museos familiares y espacios 3D",en:"Family museums and 3D spaces (Spanish)",pt:"Museus familiares e espaços 3D (espanhol)"}[lang])} <Arrow turn={-45}/></a>
     </section>
     <Performance lang={lang}/>
     <Radio lang={lang}/>

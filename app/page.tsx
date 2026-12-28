@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { headers, cookies } from "next/headers";
+import { cookies } from "next/headers";
 import Script from "next/script";
 import Studio from "./Studio";
 import { editions, type Language } from "./studio-copy";
@@ -11,8 +11,7 @@ async function language(props:Props): Promise<Language> {
   if (explicit==="en" || explicit==="pt" || explicit==="es") return explicit;
   const preferred=(await cookies()).get("ut-home-language")?.value;
   if (preferred==="en" || preferred==="pt" || preferred==="es") return preferred;
-  const first=(await headers()).get("accept-language")?.split(",")[0].toLowerCase();
-  return first?.startsWith("pt") ? "pt" : !first || first.startsWith("es") ? "es" : "en";
+  return "es";
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

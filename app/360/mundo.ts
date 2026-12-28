@@ -1,7 +1,18 @@
 import { gaiaMuseumPath, gaiaMuseumPreview, invitationPath, invitationPreviews, type InvitationEvent } from "./invitaciones-meta";
 import { supportQR } from "../aportes";
-const qr=supportQR("7777"),n=qr.getModuleCount();
-const rows=Array.from({length:n},(_,y)=>Array.from({length:n},(_,x)=>qr.isDark(y,x)?1:0).join(""));
+import makeQR from "qrcode-generator";
+
+function qrRows(qr: ReturnType<typeof makeQR>) {
+  const length = qr.getModuleCount();
+  return Array.from({length}, (_, y) => Array.from({length}, (_, x) => qr.isDark(y, x) ? 1 : 0).join(""));
+}
+const rows = qrRows(supportQR("7777"));
+// Keep the entire ARQ payload, including its reference, for both the QR and Pix Copia e Cola.
+const pixCode = "00020126580014br.gov.bcb.pix0136ff439919-4119-405d-838a-6c3e3efd8b555204000053039865802BR5925Avenia Sociedade Prestado6009Sao Paulo622905256b92eaaa1bcf4456a202173b663040F86";
+const pixQR = makeQR(0, "M");
+pixQR.addData(pixCode);
+pixQR.make();
+const pix = { code: pixCode, rows: qrRows(pixQR) };
 const labyrinthImage = "https://www.undertangoclub.com/inmersion/portada.jpg";
 const site = "https://www.undertangoclub.com";
 
@@ -30,7 +41,7 @@ ${museum ? `<meta property="og:image:type" content="image/jpeg">\n<meta property
 <link rel="canonical" href="${canonical}">
 <link rel="icon" href="/marca/undertango-busqueda-96.png">
 <link rel="preload" as="image" href="/inmersion/inicio.webp">
-<link rel="stylesheet" href="/inmersion/recorrido.css?v=gaia836-3"></head>
+<link rel="stylesheet" href="/inmersion/recorrido.css?v=pix7772-1"></head>
 <body><canvas id="view" tabindex="0" aria-label="Ø 360"></canvas>
 <header><button id="home" title="Centro">Ø <i>360</i></button><button id="map">Mapa</button><div id="room-tools">
 <button id="room-toggle" aria-controls="room-actions" aria-expanded="false"><span id="room-label">Ø</span><span class="room-arrow" aria-hidden="true"></span></button>
@@ -43,5 +54,5 @@ ${museum ? `<meta property="og:image:type" content="image/jpeg">\n<meta property
 <dialog id="panel"><button id="close" aria-label="Cerrar">×</button><div id="content"></div></dialog>
 <dialog id="outside"><video muted playsinline autoplay></video><div id="real"></div></dialog>
 <noscript>Activá JavaScript para recorrer Ø. <a href="/galeria">Galería</a></noscript>
-<script>window.ut777={rows:${JSON.stringify(rows)}}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=museo1227-piso24-3"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=gaia836-1"></script><script src="/inmersion/listas.js?v=contacto27"></script><script src="/inmersion/invitaciones.js?v=contacto27"></script><script src="/inmersion/recorrido.js?v=museo1227-lote-1"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+<script>window.ut777=${JSON.stringify({rows,pix})}</script><script src="/inmersion/gorra.js?v=paredes360a"></script><script src="/inmersion/sala3d.js?v=pix7772-1"></script><script src="/inmersion/mota.js?v=gorra777c"></script><script src="/inmersion/moneda.js?v=gorra777c"></script><script src="/inmersion/encuentro.js?v=gorra777c"></script><script src="/inmersion/pared.js?v=gaia836-1"></script><script src="/inmersion/listas.js?v=contacto27"></script><script src="/inmersion/invitaciones.js?v=contacto27"></script><script src="/inmersion/recorrido.js?v=pix7772-1"></script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }

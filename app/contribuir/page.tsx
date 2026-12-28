@@ -17,12 +17,13 @@ export default function Support({searchParams:q}:{searchParams:{lang?:string;des
  const links=[
    ["monto_libre","https://link.mercadopago.com.ar/tarotargentino","Undertango Club Ø Tarot Argentino",`${t[2]} · ${t[3]}`,"Mercado Pago"],
    ["membresia",member,t[4],t[5],"Mercado Pago"],
+   ["pix","/360?sala=7772&lang="+lang,"Pix · Brasil",lang==="pt"?"Valor livre · QR Code ou Pix Copia e Cola":lang==="en"?"Choose your amount · Scan or copy the Pix code":"Monto libre · Escaneá el QR o copiá el código","Pix"],
    ["paypal","https://paypal.me/pablocieslik",t[6],t[7],"PayPal"]
  ];
  return <main className={s.page} lang={lang}><div className={s.wrap}>
    <a className={s.brand} href={"/?lang="+lang}><span>Ø</span> UnderTango Club</a>
    <h1>{t[0]}</h1><p>{t[1]}</p>
-   <div className={s.links}>{(monthly?[1,0,2]:[0,1,2]).map(i=>{
+   <div className={s.links}>{(monthly?[1,0,2,3]:lang==="pt"?[2,0,1,3]:[0,2,1,3]).map(i=>{
     const [id,url,name,detail,platform]=links[i];
     return <a key={id} href={url} rel="noreferrer noopener" data-undertango-event="subintent_click" data-undertango-intent="contribuir" data-undertango-subintent={id} data-undertango-destination={id}>
       <span><strong>{name}</strong><small>{detail}</small></span><span>{platform} ↗</span>

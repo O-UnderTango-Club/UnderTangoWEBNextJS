@@ -719,8 +719,13 @@ function createWorld(cv,describe,en,forceCPU=false){
     }else title(g,work?.plate?'…':'Ø',384,490,100,385,'#c3a272');
     return
    }
-   if(code==='7777'){
-    const rows=window.ut777.rows,step=Math.floor(604/(rows.length+8)),side=step*(rows.length+8);
+   if(code==='7777'||code==='7772'){
+    const pix=code==='7772';
+    if(pix){
+     title(g,'Pix  ·  Brasil',384,122,56,645,'#93eed8');
+     title(g,'Valor livre  ·  Toque para copiar',384,817,29,680,'#fff1d4','system-ui')
+    }
+    const rows=pix?window.ut777.pix.rows:window.ut777.rows,step=Math.floor(604/(rows.length+8)),side=step*(rows.length+8);
     g.fillStyle='#fff';g.fillRect(384-side/2,468-side/2,side,side);
     g.fillStyle='#000';
     rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='1')g.fillRect(384-side/2+(4+x)*step,468-side/2+(4+y)*step,step,step)});

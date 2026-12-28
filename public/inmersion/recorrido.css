@@ -193,3 +193,22 @@ body.atMilonga :is(#pad,footer,#reticle,#hint){visibility:hidden}
 .bailongoBoard th{color:#e3ca96;font-size:13px}.bailongoBoard#lista-8141 th:first-child{width:23%}
 .bailongoMural{list-style:none;padding:0;margin:12px 0}.bailongoMural li{padding:10px 5px;border-bottom:1px solid #987a4a60;overflow-wrap:anywhere}
 .bailongoBoard .boardReload{font-size:13px}.bailongoBoard button[hidden],.bailongoBoard[hidden]{display:none}
+
+/* Ø 360 · contribuciones */
+.helpActions{display:grid;grid-template-columns:2fr 3fr;gap:9px;margin:0 0 18px}
+.helpActions>*{margin:0;padding:8px;line-height:1.25;text-align:center;border-radius:15px}
+.contributeAction{flex-direction:column;background:#ffe0a3;color:#211709;font-weight:650}
+.contributeAction span{font-size:12px;font-weight:500;letter-spacing:.03em}
+.contributeAction:is(:hover,:focus-visible),button.gold:is(:hover,:focus-visible){color:#211709;background:#ffedc9}
+.pixAction{background:#94ebd7;color:#072929;border-color:#b6ffec;font-weight:650}
+.pixAction:is(:hover,:focus-visible){background:#b7ffec;color:#052123}
+.pixBox{text-align:center}
+.pixBox p{margin:0 auto 12px;max-width:38ch}
+.pixBox canvas{display:block;width:min(100%,305px,37dvh);min-width:min(100%,220px);height:auto;margin:0 auto 12px;border-radius:9px;image-rendering:pixelated}
+.pixBox .pixAction{margin:0;width:min(100%,305px)}
+.pixStatus:not(:empty){margin:10px 0 0;color:#9ff9e8;font-size:14px}
+.pixBox summary{cursor:pointer;font-size:14px;padding:11px;color:#c3eafa}
+.pixBox textarea{font:14px/1.4 monospace;word-break:break-all;resize:vertical}
+.pixRecipient{font-size:13px;color:#c6d3df;border-top:1px solid #fff2;padding:10px 0}
+.pixRecipient strong{display:block;color:#ffe0a3;margin-bottom:3px}
+@media(max-width:385px){.helpActions{grid-template-columns:38% 1fr;gap:6px}.helpActions>*{font-size:13px;padding:7px 4px}}

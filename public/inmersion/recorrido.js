@@ -30,7 +30,7 @@ const gaiaSignup='Quer avisar que vem no domingo? Inscreva-se :)';
 const photos29=['Multiversos · 860','Al piano','El abrazo','En escena','Ø UnderTango','Alfombra roja','En el río','Retrato'];
 const gallery29={291:'Blancanieves',292:'Señal peatonal',293:'Laberinto',294:'Una gota',295:'Corazón',296:'La torre de conejos',297:'Piano y ajedrez',298:'Ciudad onírica'};
 const baseRoom={'9':'','29':'2','19':'1','40':'5','759':'75','89':'8'};
-const places={'89':T('Extensión','Outreach'),'892':T('Mapa mundial · Buenos Aires','World map · Buenos Aires'),'779':T('Primer balance financiero programado','First programmed financial balance'),'225':T('La energía que genera creaciones','The energy that generates creations'),'231':'Ø','238':'Ø UnderTango Club','2382':'Moda Ø UnderTango','2388':'Ø UnderTango','759':T('Ajedrez','Chess'),'7591':T('Posiciones de ajedrez','Chess positions'),'836':'Tango no Gaia Apometria','8365':gaiaSignup,'8366':'Mural de mensagens',...Object.fromEntries(Object.entries(gaiaArt).map(([code,{title}])=>[code,title])),'92':T('Humor','Humour'),'922':T('Recursión infinita · Haus of Decline','Infinite recursion · Haus of Decline'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Imágenes y fotografías','19':'Galería 19','191':'TMP',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),...gallery29,'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
+const places={'89':T('Extensión','Outreach'),'892':T('Mapa mundial · Buenos Aires','World map · Buenos Aires'),'779':T('Primer balance financiero programado','First programmed financial balance'),'225':T('La energía que genera creaciones','The energy that generates creations'),'231':'Ø','238':'Ø UnderTango Club','2382':'Moda Ø UnderTango','2388':'Ø UnderTango','759':T('Ajedrez','Chess'),'7591':T('Posiciones de ajedrez','Chess positions'),'836':'Tango no Gaia Apometria','8365':gaiaSignup,'8366':'Mural de mensagens',...Object.fromEntries(Object.entries(gaiaArt).map(([code,{title}])=>[code,title])),'92':T('Humor','Humour'),'922':T('Recursión infinita · Haus of Decline','Infinite recursion · Haus of Decline'),'927':T('Una instrucción fuera de lugar','An instruction out of place'),'411':'La crítica literaria','1142':'La crítica literaria','777':T('La gorra','The hat'),'7772':'Pix · Brasil','7777':T('Contribución voluntaria','Voluntary contribution'),'7771':T('La moneda de 777','The 777 coin'),'7778':T('El cielo de todos','Our shared sky'),'29':'Imágenes y fotografías','19':'Galería 19','191':'TMP',...Object.fromEntries(photos29.map((title,i)=>[291+i,title])),...gallery29,'40':'Imaginario del Porvenir',...Object.fromEntries(plates40.map((title,i)=>[401+i,title])),'112':T('Poesía','Poetry'),'73':T('Paneles','Panels'),'732':T('Pendientes de Ø 360','Ø 360 tasks'),'427':T('Øid Mortales · Animación','Øid Mortales · Animation'),'148':'Øid Mortales · La gauchesca futurista','116':'La leyenda de las cataratas','866':T('Lanzamientos · UnderTango Music','Releases · UnderTango Music'),'113':T('Ensayos','Essays'),'114':T('Guiones de cine','Screenplays'),'111':T('Novelas','Novels'),'115':T('Guiones teatrales','Plays'),'814':T('Galería audiovisual','Audiovisual gallery'),'870':T('Programación','Programming'),'877':T('Finanzas','Finance'),'860':'Primera Voluntad'};
 const books={
  '1111':'Volviendo a casa','123':'Revista sobre las escuelas de magia','1121':'Ø · Poética de la autorreferencialidad',
  '1116':'Satúp','1117':'Primero, el último paso','1118':'Øid Mortales',
@@ -51,7 +51,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['9','92','922','927','892','779','225','231','238','2382','2388','7771','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29|19|759)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>['9','92','922','927','892','779','225','231','238','2382','2388','7771','7772','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29|19|759)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
  rows=rows.filter(x=>x.slug!=='poetry');
@@ -445,14 +445,53 @@ const wallNotes=createWallNotes({world,cv,hat,T,stop,hint,known:emptyExhibit,
   }
  },
  layoutChanged:()=>updateSelection(true)});
-function support(){
- open('Ø  /  777',places['777']);
- add('p',T('Este universo también se sostiene con los gestos de quienes lo habitan. Si querés, podés dejar una contribución voluntaria.','The gestures of those who visit keep this universe alive. You can leave a voluntary contribution.'));
- link(T('Contribución voluntaria','Voluntary contribution'),'/contribuir?desde=777&lang='+T('es','en'),'gold');
- link(T('Hacete miembro · $5.000 ARS por mes','Become a member · ARS 5,000 monthly'),'/contribuir?desde=777-mensual&lang='+T('es','en'));
- add('p',T('Cada aporte confirmado en nuestro registro enciende una estrella anónima en esta sala.','Each contribution confirmed in our records lights an anonymous star in this room.'));
- btn(T('Ver el QR · 7777','View QR · 7777'),()=>{close();world.face(7)});
- btn(T('Descubrir la moneda gratis · 7771','Discover the free coin · 7771'),()=>coins.visit())
+const supportPT=!en&&(params.get('lang')||navigator.language).toLowerCase().startsWith('pt');
+const contributeText=(es,english,pt)=>supportPT?pt:T(es,english);
+function support(fromHelp=false){
+ const S=contributeText,lang=supportPT?'pt':T('es','en');
+ open('Ø  /  777  ·  UnderTango Club',S('Contribuciones','Contributions','Contribuições'));
+ add('p',S('Tu aporte nos ayuda a crear y compartir obras de acceso libre.','Your support helps us create and share art freely.','Seu apoio nos ajuda a criar e compartilhar arte de acesso livre.'));
+ btn(S('Pix · Brasil · Monto libre','Pix · Brazil · Any amount','Pix · Brasil · Valor livre'),()=>showPix(fromHelp===true),content,'pixAction');
+ link(S('Contribución voluntaria','Voluntary contribution','Contribuição voluntária')+' · Mercado Pago / PayPal','/contribuir?desde=777&lang='+lang,'gold');
+ link(S('Hacete miembro · $5.000 ARS por mes','Become a member · ARS 5,000 monthly','Seja membro · ARS 5.000 por mês'),'/contribuir?desde=777-mensual&lang='+lang);
+ add('p',S('Cada aporte confirmado en nuestro registro enciende una estrella anónima en la sala 777.','Each contribution confirmed in our records lights an anonymous star in room 777.','Cada contribuição confirmada em nosso registro acende uma estrela anônima na sala 777.'));
+ if(world.where()==='777'){
+  btn(S('Ver el QR · 7777','View QR · 7777','Ver QR Code · 7777'),()=>{close();world.face(7)});
+  btn(S('Descubrir la moneda gratis · 7771','Discover the free coin · 7771','Descobrir a moeda grátis · 7771'),()=>coins.visit())
+ }else btn(S('Ir a la sala 777','Go to room 777','Ir para a sala 777'),()=>visit('777'));
+ if(fromHelp===true)btn(S('Volver a la ayuda','Back to help','Voltar à ajuda'),help)
+}
+function showPix(fromHelp=false){
+ const S=contributeText,{rows,code}=window.ut777.pix;
+ open('Ø  /  7772  ·  UnderTango Club','Pix · Brasil');
+ const box=add('section','',content,'pixBox');
+ box.lang=supportPT?'pt-BR':T('es','en');
+ add('p',S('Escaneá el QR o copiá el código. Elegí el monto en la app de tu banco.','Scan the QR or copy the code. Choose the amount in your banking app.','Escaneie o QR Code ou copie o código. Escolha o valor no app do seu banco.'),box);
+ const qr=add('canvas','',box),step=12;
+ qr.setAttribute('role','img');qr.setAttribute('aria-label',S('QR Pix de monto libre','Pix QR, any amount','QR Code Pix de valor livre'));
+ qr.width=qr.height=(rows.length+8)*step;
+ const ctx=qr.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,qr.width,qr.height);ctx.fillStyle='#000';
+ rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='1')ctx.fillRect((x+4)*step,(y+4)*step,step,step)});
+ const copy=btn(S('Copiar código Pix','Copy Pix code','Copiar código Pix'),async()=>{
+  try{
+   await navigator.clipboard.writeText(code);
+   status.textContent=S('Código copiado. Usá Pix Copia e Cola en tu banco.','Code copied. Use Pix Copia e Cola in your banking app.','Código copiado. Use Pix Copia e Cola no seu banco.')
+  }catch{
+   if(!box.isConnected)return;
+   details.open=true;field.focus();field.select();field.setSelectionRange(0,code.length);
+   status.textContent=S('Copiá el texto seleccionado y usá Pix Copia e Cola.','Copy the selected text and use Pix Copia e Cola.','Copie o texto selecionado e use Pix Copia e Cola.')
+  }
+ },box,'pixAction');
+ const status=add('div','',box,'pixStatus');status.setAttribute('role','status');
+ const details=add('details','',box);
+ add('summary',S('Ver código completo','Show full code','Ver código completo'),details);
+ const field=add('textarea',code,details);field.readOnly=true;field.spellcheck=false;field.rows=5;field.setAttribute('aria-label','Pix Copia e Cola');
+ const note=add('div','',box,'pixRecipient');
+ add('strong',S('Antes de confirmar, verificá los datos de cobro de ARQ','Before confirming, check ARQ’s payment details','Antes de confirmar, confira os dados de recebimento da ARQ'),note);
+ add('span','Avenia Sociedade Prestadora de Servicos de Ativos Virtuais LTDA · Woovi IP LTDA',note);
+ btn(S('Ver todas las contribuciones','All contribution options','Ver todas as formas de contribuir'),()=>support(fromHelp),box);
+ copy.focus({preventScroll:true})
 }
 const zone=()=>+(world.where()[0]||9);
 const brief=s=>s.length>8?'…'+s.slice(-7):s;
@@ -608,6 +647,7 @@ function exhibit(code,via='click',index=0){
  if(world.where()!==parent)world.go(parent);
  if(via==='direct')world.face(+code.at(-1));
  if(via==='jump'){close();world.glide({yaw:world.angle(+code.at(-1)),pitch:0,bank:0})}
+ if(code==='7772')return showPix();
  if(code==='7777'){
   if(via!=='direct')window.open('/contribuir?desde=7777-clic&lang='+T('es','en'),'_blank','noopener,noreferrer');
   return
@@ -903,13 +943,17 @@ function detail(i){
 }
 function help(){
  open('Ø  /  Pablo Cieslik  ·  UnderTango Club',T('Cómo recorrer','How to explore'));
+ const actions=add('div','',content,'helpActions');
+ const proto=add('a','360 Proto ↗',actions);proto.href='/360-proto';proto.target='_blank';proto.rel='noopener noreferrer';
+ const donate=btn(contributeText('¿Querés ayudarnos?','Want to help?','Quer ajudar?'),()=>support(true),actions,'contributeAction');
+ add('span',contributeText('Contribuciones','Contributions','Contribuições'),donate);
  add('p',T('Al entrar se avisa al autor. Registramos el recorrido, las interacciones, el tiempo activo, país aproximado, idioma, dispositivo, navegador y dominio de referencia con un identificador por visita.','The artist is notified on entry. A per-visit ID records rooms, interactions, active time, approximate country, language, device, browser and referring domain.'));
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
  add('p',T('Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
  add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si girás y la pared queda fuera de vista, el video se pausa. Para salir de 360, tocá YouTube ↗ y seguí desde ese momento en otra pestaña.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when you turn away. Before leaving 360, use YouTube ↗ to continue from that point in a new tab.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. Mapa abre el plano de la sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. Map opens the room plan.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
- btn(T('Entrar al 8','Visit 8'),()=>visit('8'),content,'gold');btn(T('Mapa','Map'),map);link('360 Proto','/360-proto')
+ btn(T('Entrar al 8','Visit 8'),()=>visit('8'),content,'gold');btn(T('Mapa','Map'),map)
 }
 function sky(){look(Math.PI/2)}
 function outside(){
@@ -1075,6 +1119,7 @@ function hud(){
   $('over').textContent=keyHit?hit.slice(3):'↑ '+room;
   $('enter').textContent=!keyHit?describe(room):world.activeKey()?T('Restaurar el espejo','Restore mirror'):hit==='key292'?T('Ver retrato','Show portrait'):T('Abrir el paso','Open passage');return
  }
+ if(path+hit==='7772'){$('over').textContent='7772  /  Pix · Brasil';$('enter').textContent=contributeText('Ver QR y copiar Pix','View QR and copy Pix','Ver QR Code e copiar Pix');return}
  if(path+hit==='732'){$('over').textContent='732  /  '+places['732'];$('enter').textContent=T('Abrir panel','Open panel');$('pen').textContent=T('Obras','Works');return}
  if(books[path+hit]){
   const book=posters[path+hit];

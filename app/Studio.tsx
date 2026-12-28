@@ -5,7 +5,8 @@ import { editions, type Language } from "./studio-copy";
 import Vitral from "./Vitral";
 import PiggyBank from "./PiggyBank";
 import s from "./studio.module.css";
-import { QuickServices, Services, ctaEvent } from "./components/service-links";
+import { Identity, Channels, Membership, HistoryCarousel, Radio } from "./StudioIdentity";
+import { QuickServices, ctaEvent } from "./components/service-links";
 
 function Arrow({turn=0}:{turn?:number}){
   return <svg style={{transform:"rotate("+turn+"deg)"}} width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.65" fill="none" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>;
@@ -13,7 +14,6 @@ function Arrow({turn=0}:{turn?:number}){
 const pictures=["/inmersion/portada.jpg","/847/primera-voluntad.svg","/multiversos/tarot-argentino/arcanos/8-la-justicia.webp"];
 const nav=[["#obras",0],["#historia",2],["#contacto",3]] as const;
 const langs=["es","en","pt"] as const;
-const dates=[2013,2015,2017,2025,2026];
 
 const email="mailto:undertangoclub@gmail.com";
 const press="https://misionesonline.net/2026/12/12/festival-multiversos-2026-transita-sus-ultimas-jornadas-con-arte-generativo-animacion-y-experiencias-tecnologicas/";
@@ -139,7 +139,7 @@ export default function Studio({lang}:{lang:Language}){
   const room="/360?lang="+(lang==="en"?"en":"es");
   const urls=[room,"#caso-860","https://tarotargentino.ar/"];
   const [ours,invitation,give,join,gift]={
-    es:["Este también es tu espacio","Si alguna de nuestras obras te conmovió, te hizo pensar o simplemente te hizo bien, podés ayudarnos a seguir creando y compartiendo experiencias de acceso libre.","Hacer una contribución voluntaria","Hacete miembro","Contribución voluntaria"],
+    es:["Este también es tu espacio","Si alguna de nuestras obras te hizo bien y querés demostrarlo de corazón, este es tu espacio. Tu aporte nos ayuda a mantenerlo abierto, sostener nuestros ensayos, crear nuevas obras y compartirlas con más personas.","Hacer una contribución voluntaria","Hacete miembro","Contribución voluntaria"],
     en:["This is your space too","If a work moved you, made you think or simply brightened your day, you can help us keep making art that everyone can access freely.","Make a voluntary contribution","Become a member","Voluntary contribution"],
     pt:["Este espaço também é seu","Se alguma obra te emocionou, fez você pensar ou simplesmente te fez bem, você pode nos ajudar a criar e compartilhar experiências de livre acesso.","Fazer uma contribuição voluntária","Seja membro","Contribuição voluntária"]
   }[lang];
@@ -187,19 +187,9 @@ export default function Studio({lang}:{lang:Language}){
       <Vitral lang={lang}/>
       </div>
     </div>
-    <Services lang={lang}/>
-    <section id="obras" className={s.block}>
-      <div className={s.row}><h2>{t.works}</h2><a href="/galeria" className={s.inline}>{t.gallery} <Arrow turn={-45}/></a></div>
-      <div className={s.grid}>
-        {t.pieces.map(([type,title,body,cta],i)=><a className={s.piece} key={title} href={urls[i]} {...(i===2?{target:"_blank",rel:"noopener noreferrer"}:{})}>
-          <div className={s.frame}><img loading="lazy" src={pictures[i]} alt="" /><span>0{i+1}</span></div>
-          <div className={s.label}>{type}</div><h3>{title}</h3><p>{body}</p>
-          <span className={s.inline}>{cta} <Arrow turn={i===1?90:i===2?-45:0}/></span>
-        </a>)}
-      </div>
-    </section>
+    <Identity lang={lang}/>
+    <Channels lang={lang}/>
     <Recap2026 lang={lang}/>
-    <Performance lang={lang}/>
     <section id="historia" className={s.block}>
       <div className={s.story}>
         <div><div className={s.label}><i/>{t.history}</div>
@@ -208,8 +198,7 @@ export default function Studio({lang}:{lang:Language}){
           <a href={profile} className={s.director} title={t.profile}><small>{t.director}</small>Pablo Cieslik <Arrow turn={-45}/></a>
         </div>
         <div>
-          <img className={s.duet} loading="lazy" width="978" height="687" src="/assets/images/grupal1.png" alt={t.image}/>
-          <ol>{t.years.map((event,i)=><li key={dates[i]}><b>{dates[i]}</b>{event}</li>)}</ol>
+          <HistoryCarousel lang={lang}/>
           <a className={s.inline} href="/club">{t.local} <Arrow turn={-45}/></a>
           <a className={s.inline} style={{display:"flex",marginTop:14}} href={"/prensa?lang="+lang} {...ctaEvent("","prensa_historia","/prensa",({es:"Prensa y trayectoria",en:"Press and track record",pt:"Imprensa e trajetória"}[lang]),"subintent_click")}>{({es:"Prensa y trayectoria",en:"Press and track record",pt:"Imprensa e trajetória"}[lang])} <Arrow turn={-45}/></a>
         </div>
@@ -221,6 +210,9 @@ export default function Studio({lang}:{lang:Language}){
       <div className={s.grid}>
         {t.ways.map(([title,body,cta],i)=><Proposal key={title} lang={lang} index={i} title={title} body={i===0?({es:"Contanos qué obra te gustaría crear o qué experiencia imaginás. También podés explorar las salas de Ø 360.",en:"Tell us what work you would like to create or what experience you imagine. You can also explore the rooms in Ø 360.",pt:"Conte qual obra gostaria de criar ou qual experiência imagina. Você também pode explorar as salas de Ø 360."}[lang]):body} cta={cta}/> )}
       </div>
+    </section>
+    <Membership lang={lang}/>
+    <section id="aportar" className={s.block}>
       <div className={s.contribute}>
         <div><h3>{ours}</h3><p>{invitation}</p>
           <a className={s.inline} href={"/contribuir?desde=inicio&lang="+lang} target="_blank" rel="noopener noreferrer">{give} <Arrow turn={-45}/></a>
@@ -232,13 +224,25 @@ export default function Studio({lang}:{lang:Language}){
         <a className={s.inline} href="https://github.com/O-UnderTango-Club">GitHub · Ø UnderTango Club <Arrow turn={-45}/></a>
       </div>
     </section>
+    <section id="obras" className={s.block}>
+      <div className={s.row}><h2>{t.works}</h2><a href="/galeria" className={s.inline}>{t.gallery} <Arrow turn={-45}/></a></div>
+      <div className={s.grid}>
+        {t.pieces.map(([type,title,body,cta],i)=><a className={s.piece} key={title} href={urls[i]} {...(i===2?{target:"_blank",rel:"noopener noreferrer"}:{})}>
+          <div className={s.frame}><img loading="lazy" src={pictures[i]} alt="" /><span>0{i+1}</span></div>
+          <div className={s.label}>{type}</div><h3>{title}</h3><p>{body}</p>
+          <span className={s.inline}>{cta} <Arrow turn={i===1?90:i===2?-45:0}/></span>
+        </a>)}
+      </div>
+    </section>
+    <Performance lang={lang}/>
+    <Radio lang={lang}/>
     <div className={s.end}>
       <strong>Ø UnderTango Club</strong>
       <a href="/club">{t.local} ↗</a>
       <a href="https://github.com/O-UnderTango-Club">GitHub</a>
       <a href="https://www.instagram.com/undertangoclub/">Instagram</a>
       <a href={profile}>Pablo Cieslik</a>
-      <a href={"/contribuir?desde=pie-mensual&lang="+lang} target="_blank" rel="noopener noreferrer">{join} ↗</a>
+      <a href={"/portal-membresia?lang="+lang} target="_blank" rel="noopener noreferrer">{join} ↗</a>
       <a href={"/contribuir?desde=pie&lang="+lang} target="_blank" rel="noopener noreferrer">{gift} ↗</a>
       <a href="#inicio" aria-label={t.top}><Arrow turn={-90}/></a>
     </div>

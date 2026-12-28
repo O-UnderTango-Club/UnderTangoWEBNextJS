@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useState} from "react";
 import type {Language} from "./studio-copy";
 import {editions} from "./studio-copy";
 import {ctaEvent, ONLINE_TANGO, ClassFeedback} from "./components/service-links";
@@ -94,14 +94,19 @@ export function HistoryCarousel({lang}:{lang:Language}){
  <div className={s.timelineYears} aria-label={editions[lang].history}>{years.map((y,i)=><button type="button" key={y} aria-pressed={i===index} onClick={()=>{setPaused(true);setIndex(i)}}>{y}</button>)}</div>
  </div>
 }
-const tracks=["Viaje a la Luna","Artemis II","House UnderTango"];
+const tracks=[
+ {title:"Viaje a la Luna",id:"O6ptP1UCYuk"},
+ {title:"Artemis II",id:"aWY0T94EStI"},
+ {title:"House UnderTango",id:""}
+] as const;
 export function Radio({lang}:{lang:Language}){
- const t=copy[lang];const [visible,setVisible]=useState(false);const [open,setOpen]=useState(false);
- const audio=useRef<HTMLAudioElement>(null);
+ const t=copy[lang];const [visible,setVisible]=useState(false);const [open,setOpen]=useState(false);const [selected,setSelected]=useState<number|null>(null);
  useEffect(()=>{const section=document.getElementById("participar");if(!section)return;const update=()=>setVisible(section.getBoundingClientRect().top<=window.innerHeight*0.8);update();window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update);return()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update)}},[]);
- const music=(title:string)=>"https://music.youtube.com/search?q="+encodeURIComponent("Ø UnderTango Club "+title);
+ const active=selected===null?null:tracks[selected];
+ const music=(track:typeof tracks[number])=>track.id?"https://music.youtube.com/watch?v="+track.id:"https://music.youtube.com/search?q="+encodeURIComponent("Ø UnderTango Club "+track.title);
  return <aside className={s.radio} data-visible={visible||open} aria-label={t.radio}>
-   <div className={s.radioPanel} hidden={!open}><ol>{tracks.map((track,i)=><li key={track}><div><strong>{track}</strong><a href={music(track)} target="_blank" rel="noopener noreferrer">{i===0?t.music:t.pending} ↗</a></div>{i===0&&<small>{t.source}</small>}</li>)}</ol><audio ref={audio} controls preload="none" src="/multiversos/viaje-a-la-luna.m4a" aria-label={tracks[0]}/></div>
-   <div className={s.radioBar}><span>Ø</span><strong>{t.radio}</strong><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?t.close:t.open} {open?"−":"+"}</button></div>
+   {open&&<div className={s.radioPanel}><ol>{tracks.map((track,i)=><li key={track.title}><div><strong>{track.title}</strong>{track.id&&<button type="button" aria-pressed={selected===i} onClick={()=>setSelected(i)}>{t.listen} ▶</button>}<a href={music(track)} target="_blank" rel="noopener noreferrer">{track.id?t.music:t.pending} ↗</a></div></li>)}</ol>
+   {active?.id&&<iframe key={active.id} className={s.radioPlayer} src={"https://www.youtube-nocookie.com/embed/"+active.id+"?autoplay=1&playsinline=1&rel=0&playlist="+(selected===0?tracks[1].id:tracks[0].id)} title={active.title+" · "+t.radio} loading="eager" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>}</div>}
+   <div className={s.radioBar}><span>Ø</span><strong>{t.radio}</strong><button type="button" aria-expanded={open} onClick={()=>{setOpen(v=>!v);setSelected(null)}}>{open?t.close:t.open} {open?"−":"+"}</button></div>
  </aside>
 }

@@ -264,7 +264,7 @@ function HomeContent() {
               >{t("¿Buscás actividades abiertas al público? Ver agenda")}</a>
             </div>
             <div className="image-content">
-              <img src="/assets/images/showsImage1.png" alt="Producción artística de UnderTango Club en Puerto Iguazú" />
+              <img src="/assets/images/grupal1.png" alt="Producción artística de UnderTango Club en Puerto Iguazú" />
             </div>
           </div>
         </section>

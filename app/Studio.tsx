@@ -6,7 +6,7 @@ import Vitral from "./Vitral";
 import PiggyBank from "./PiggyBank";
 import s from "./studio.module.css";
 import { Identity, Channels, Membership, HistoryCarousel, Radio } from "./StudioIdentity";
-import { QuickServices, ctaEvent } from "./components/service-links";
+import { ctaEvent } from "./components/service-links";
 
 function Arrow({turn=0}:{turn?:number}){
   return <svg style={{transform:"rotate("+turn+"deg)"}} width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.65" fill="none" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>;
@@ -174,7 +174,6 @@ export default function Studio({lang}:{lang:Language}){
         </nav>
         <div className={s.lang} aria-label={t.language} role="group">{langs.map(l=><a key={l} href={"?lang="+l} lang={l} hrefLang={l} aria-current={l===lang?"page":undefined} onClick={()=>remember(l)}>{l.toUpperCase()}</a>)}</div>
       </div>
-      <QuickServices lang={lang}/>
       <div className={s.opening}>
       <div className={s.lead}>
         <div className={s.label}><i/>{t.origin}</div>

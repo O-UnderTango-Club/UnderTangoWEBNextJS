@@ -29,8 +29,8 @@ window.utStartStageDance=function(kind){
    <textarea id="scene-goal" name="goal" rows="3" required maxlength="260"></textarea>
    <label for="scene-worry">¿Cuál sentís que es el principal tema que querés resolver?</label>
    <textarea id="scene-worry" name="worry" rows="3" required maxlength="260"></textarea>
-   <p>Haciendo clic a continuación vamos a iniciar un programa de 7 días de breves prácticas y conocimientos para que la disciplina sea tu amiga y la ansiedad un combustible para que produzcas eso que —vos sabés— merece salir al aire o ante el público.</p>
-   <button type="submit">Empezar mi programa de 7 días</button>`;
+   <p>Haciendo clic a continuación vamos a iniciar un programa de 7 días de breves prácticas y conocimientos para que la disciplina sea tu amiga y la ansiedad un combustible para que produzcas eso que —vos sabés— merece salir al aire y ante el público.</p>
+   <button type="submit">Empezar mi programa de 7 días</button><p style="text-align:center;color:#b2cec5;font-size:15px;margin:-8px 0 20px">Este programa es gratuito</p>`;
   by("privacy").textContent="Tus respuestas quedan en esta pestaña hasta que confirmes la solicitud de acompañamiento.";
   form.onsubmit=e=>{
    e.preventDefault();

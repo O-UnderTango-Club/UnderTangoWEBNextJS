@@ -180,6 +180,37 @@ window.utStageEnroll=(box,goal,back)=>{
  list().then(()=>{if(form.isConnected&&remembered(k)?.requested){confirmed()}}).catch(()=>{if(form.isConnected)el(form,"[role=status]").textContent="No pudimos consultar tu avance. Al confirmar volveremos a intentar."});
  focus(box);
 };
+window.utWritingEnroll=(box,draft={})=>{
+ const k="escribir";
+ box.classList.add("ut-aula");
+ const confirmed=()=>{
+  box.innerHTML='<div class="ut-block"><h2>¡Felicitaciones por dar este paso!</h2><p>Recibimos tu solicitud. Una vez que la revisemos, te enviaremos por correo el comienzo de tu programa de 7 días de escritura creativa.</p><p>¡Gracias por confiar en nosotros!</p></div>';
+  focus(box);
+ };
+ box.innerHTML=`<div class="ut-block"><h2>Este es solo el comienzo.</h2>
+ <p>Queremos acompañarte durante 7 días con prácticas breves de escritura creativa, a tu ritmo y según lo que quieras lograr. Este programa es gratuito.</p>
+ <form><label>Nombre<input name="name" required maxlength="90" autocomplete="given-name"></label>
+ <label>Correo electrónico<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+ <label>¿Qué te mueve a escribir?<textarea name="why" rows="3" required maxlength="260"></textarea></label>
+ <label>¿Qué te gustaría lograr con la escritura durante estos 7 días?<textarea name="goal" rows="3" required maxlength="260"></textarea></label>
+ <label class="ut-check"><input type="checkbox" name="permission" required> Acepto que UnderTango me contacte por correo para este seguimiento.</label>
+ <button type="submit">Quiero comenzar mi programa gratuito</button>${info}</form>
+ <p class="ut-muted">Tus respuestas y datos de contacto se guardan al confirmar. Tu escena queda en esta pestaña.</p></div>`;
+ const form=el(box,"form"),button=el(form,"button");
+ for(const field of form.elements){if(!field.name)continue;if(field.type==="checkbox")field.checked=draft[field.name]===true;else if(typeof draft[field.name]==="string")field.value=draft[field.name]}
+ form.oninput=e=>{const field=e.target;if(field.name)draft[field.name]=field.type==="checkbox"?field.checked:field.value};
+ form.onsubmit=e=>{e.preventDefault();act(button,async()=>{
+  const data=Object.fromEntries(new FormData(form));
+  const why=data.why.trim(),goal=data.goal.trim();if(!why||!goal)throw Error("Contanos un poquito sobre tu objetivo.");
+  await list();
+  if(!remembered(k)?.requested){
+   const d=await api({op:"enroll",key:k,name:data.name,email:data.email,goal:"Motivación: "+why+" | Objetivo: "+goal,consent:data.permission==="on"});
+   update(d);
+  }
+  confirmed();
+ })};
+ list().then(()=>{if(form.isConnected&&remembered(k)?.requested)confirmed()}).catch(()=>{if(form.isConnected)el(form,"[role=status]").textContent="No pudimos consultar tu avance. Al confirmar volveremos a intentar."});
+};
 window.utDanceFeedback=box=>window.utQuickFeedback(box,"danza");
 window.utReview=(box,k,goal)=>{if(typeof goal==='string'&&goal.trim())practiceGoals.set(k,goal.trim().slice(0,600));review(box,k)};
 document.querySelectorAll('[data-ut-review]').forEach(b=>review(b,b.dataset.utReview));

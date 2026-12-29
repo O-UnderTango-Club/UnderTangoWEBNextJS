@@ -152,6 +152,30 @@ window.utQuickFeedback=(box,k)=>{
  });
  list().then(()=>{if(value.isConnected&&remembered(k)&&!value.value)done()}).catch(()=>{if(value.isConnected)el(box,"[role=status]").textContent="No pudimos consultar tu avance. Al enviar volveremos a intentar."});
 };
+window.utStageEnroll=(box,goal,back)=>{
+ const k="escena";
+ box.classList.add("ut-aula");
+ box.innerHTML=`<div class="ut-block"><h2>Vamos juntos.</h2>
+ <p>Dejanos tu nombre y tu correo para que podamos acompañarte de forma personalizada. El programa es gratuito durante el lanzamiento.</p>
+ <form><label>Nombre<input name="name" required maxlength="90" autocomplete="given-name"></label>
+ <label>Correo electrónico<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+ <label class="ut-check"><input type="checkbox" name="permission" required> Acepto que UnderTango me contacte por correo para este seguimiento.</label>
+ <button type="submit">Confirmar e iniciar mi programa</button>${info}</form>
+ <button type="button" class="ut-minor">Volver a mis respuestas</button></div>`;
+ const form=el(box,"form"),button=el(form,"button");
+ el(box,".ut-minor").onclick=back;
+ form.onsubmit=e=>{e.preventDefault();act(button,async()=>{
+  const data=Object.fromEntries(new FormData(form));
+  await list();
+  if(!remembered(k)?.requested){
+   const d=await api({op:"enroll",key:k,name:data.name,email:data.email,goal,consent:data.permission==="on"});
+   update(d);
+  }
+  week(box,k);focus(box);
+ })};
+ list().then(()=>{if(form.isConnected&&remembered(k)?.requested){week(box,k);focus(box)}}).catch(()=>{if(form.isConnected)el(form,"[role=status]").textContent="No pudimos consultar tu avance. Al confirmar volveremos a intentar."});
+ focus(box);
+};
 window.utDanceFeedback=box=>window.utQuickFeedback(box,"danza");
 window.utReview=(box,k,goal)=>{if(typeof goal==='string'&&goal.trim())practiceGoals.set(k,goal.trim().slice(0,600));review(box,k)};
 document.querySelectorAll('[data-ut-review]').forEach(b=>review(b,b.dataset.utReview));

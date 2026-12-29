@@ -118,7 +118,7 @@ export async function POST(req:NextRequest){
    const result=await db({on_conflict:"titular,modulo",select:"modulo"},"POST",{titular:who,modulo:m,devolucion:review,origen_hash:origin},true);
    if(!result.ok)throw Error();
   }else if(b.op==="enroll"){
-   if(m!=="piano-sin-piano")return fail("Este acceso no está disponible para ese módulo.");
+   if(m!=="piano-sin-piano"&&m!=="escena")return fail("Este acceso no está disponible para ese módulo.");
    const nombre=str(b.name),correo=str(b.email),objetivo=str(b.goal);
    if(!nombre||nombre.length>90||!objetivo||objetivo.length>600||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(correo)||correo.length>254||b.consent!==true)return fail("Revisá tus datos y el permiso para contactarte.");
    if(!user&&sid!==secret)return fail("Activá las cookies de este sitio y actualizá antes de continuar.",409);

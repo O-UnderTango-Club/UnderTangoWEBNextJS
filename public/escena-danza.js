@@ -15,6 +15,35 @@ window.utStartStageDance=function(kind){
  art.innerHTML=scene
   ?'<path d="M35 104V60Q300 -42 565 60V104" fill="none" stroke="'+colors[1]+'" stroke-width="1.3"/><path d="M115 104L257 8H343L485 104" fill="'+colors[0]+'" opacity=".12"/><ellipse cx="300" cy="96" rx="125" ry="7" fill="'+colors[0]+'" opacity=".22"/><circle cx="300" cy="51" r="8" fill="'+colors[0]+'"/><path d="M300 62V85M284 72L300 65L316 72M291 96L300 85L309 96" stroke="'+colors[0]+'" stroke-width="3" fill="none" stroke-linecap="round"/>'
   :'<path d="M28 73Q126 10 224 73T420 73T572 45" stroke="'+colors[1]+'" stroke-width="2" fill="none"/><path d="M28 91Q126 28 224 91T420 91T572 63" stroke="'+colors[0]+'" stroke-width="1" opacity=".5" fill="none"/><g fill="'+colors[0]+'"><ellipse cx="183" cy="48" rx="9" ry="17" transform="rotate(-23 183 48)"/><ellipse cx="228" cy="29" rx="9" ry="17" transform="rotate(25 228 29)"/><ellipse cx="363" cy="54" rx="9" ry="17" transform="rotate(-20 363 54)"/><ellipse cx="408" cy="34" rx="9" ry="17" transform="rotate(25 408 34)"/></g>';
+ if(scene){
+  by("tag").textContent="ACOMPAÑAMIENTO PERSONALIZADO · 7 DÍAS";
+  intro.textContent="";
+  lesson.innerHTML=`<div class="stage-reveal">
+   <p>¿Querés hablar ante una cámara y el miedo te lo impide? ¿Tenés que exponerte ante un público y la ansiedad te paraliza? ¿Querés sentirte libre al expresarte, bailar, cantar o actuar sobre un escenario?</p>
+   <p class="stage-move">Este espacio es para vos.</p>
+   <p>Puede que al principio no resulte tan evidente, pero la disciplina y la valentía están profundamente relacionadas. Cuanto más valientes somos, más dispuestos estamos a intentarlo día a día. Y cada vez que lo intentamos, fortalecemos nuestra valentía.</p>
+   <p>La seguridad también se ejercita. Estamos acá para acompañarte en ese proceso.</p>
+   <p>Queremos ofrecerte un plan de 7 días para avanzar a tu lado en tus objetivos. Si estás dispuesto a sumar combustible a tus sueños, entonces vamos.</p>
+   <h2>Ayudanos a ayudarte.</h2></div>`;
+  form.innerHTML=`<label for="scene-goal">¿Cuál es tu objetivo en el escenario o ante las cámaras?</label>
+   <textarea id="scene-goal" name="goal" rows="3" required maxlength="260"></textarea>
+   <label for="scene-worry">¿Cuál sentís que es el principal tema que querés resolver?</label>
+   <textarea id="scene-worry" name="worry" rows="3" required maxlength="260"></textarea>
+   <p>Haciendo clic a continuación vamos a iniciar un programa de 7 días de breves prácticas y conocimientos para que la disciplina sea tu amiga y la ansiedad un combustible para que produzcas eso que —vos sabés— merece salir al aire o ante el público.</p>
+   <button type="submit">Empezar mi programa de 7 días</button>`;
+  by("privacy").textContent="Tus respuestas quedan en esta pestaña hasta que confirmes la solicitud de acompañamiento.";
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const goal=by("scene-goal").value.trim(),worry=by("scene-worry").value.trim();
+   if(!goal||!worry){(!goal?by("scene-goal"):by("scene-worry")).focus();return}
+   form.hidden=true;lesson.hidden=true;
+   window.utStageEnroll(result,"Objetivo: "+goal+" | Principal tema a resolver: "+worry,()=>{
+    result.replaceChildren();form.hidden=false;lesson.hidden=false;by("scene-goal").focus();
+   });
+   result.scrollIntoView({block:"start"});
+  };
+  return;
+ }
  function render(n,heading,copy,body,fields,button,next){
   lesson.querySelector("audio")?.pause();
   by("tag").textContent="PRÁCTICA ABIERTA · "+n+" / "+stepCount;

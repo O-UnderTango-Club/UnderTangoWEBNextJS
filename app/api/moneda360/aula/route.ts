@@ -49,7 +49,7 @@ export async function POST(req:NextRequest){
   if(b.op==="inbox"){
    if(!deviceActor(req))return fail("Acceso privado.",403);
    const offset=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;
-   return json({items:await rows({select:"id,modulo,devolucion,nombre,correo,objetivo,solicitud,dias,creado,actualizado",order:"actualizado.desc,id.desc",limit:"25",offset:String(offset)})});
+   return json({items:await rows({select:"id,modulo,devolucion,nombre,correo,objetivo,solicitud,dias,creado,actualizado,piano_dia1",order:"solicitud.desc.nullslast,actualizado.desc,id.desc",limit:"25",offset:String(offset)})});
   }
   const sid=req.cookies.get(guest)?.value;
   const secret=sid&&/^[a-f0-9-]{36}$/.test(sid)?sid:randomUUID();
@@ -66,6 +66,33 @@ export async function POST(req:NextRequest){
   }
   if(b.op==="forget"){
    const r=json({ok:true});r.cookies.set(guest,"",{...cookie,maxAge:0});return r;
+  }
+
+  if(b.op==="piano-day1"){
+   if(b.key!=="piano-sin-piano"||!b.answers||typeof b.answers!=="object")return fail("Revisá tus respuestas.");
+   const a=b.answers, instrument=str(a.instrument),learning=str(a.learning),feeling=str(a.feeling),dream=str(a.dream),comment=str(a.comment);
+   if(!["Piano o teclado","Computadora","Celular o tablet"].includes(instrument)||
+      !["Escuchar","Ver las teclas","Mover los dedos","Todavía no lo sé"].includes(learning)||
+      !["A gusto","Me costó un poco","Me cansé","Quiero practicar más"].includes(feeling)||
+      dream.length>500||comment.length>800||!Number.isInteger(a.exercises)||a.exercises<0||a.exercises>3||typeof a.listened!=="boolean")return fail("Revisá tus respuestas.");
+   const token=str(b.token);
+   if(token&&!/^[a-f0-9]{64}$/.test(token))return fail("Usá el enlace personal que te enviamos.",403);
+   if(!token&&!user&&sid!==secret)return fail("Abrí el enlace personal de acompañamiento para enviarnos tus respuestas.",403);
+   const filter:Record<string,string>={modulo:"eq.piano-sin-piano",solicitud:"not.is.null",select:"id,dias,revision,piano_dia1"};
+   if(token)filter.piano_dia1_token_hash="eq."+createHash("sha256").update(token).digest("hex");
+   else filter.titular="eq."+who;
+   const response=await db(filter);
+   if(!response.ok)throw Error();
+   const [entry]=await response.json();
+   if(!entry)return fail("Abrí el enlace personal de acompañamiento para enviarnos tus respuestas.",403);
+   if(entry.piano_dia1)return json({ok:true,alreadyReceived:true});
+   const submitted=new Date().toISOString();
+   const saved=await db({id:"eq."+entry.id,revision:"eq."+entry.revision,piano_dia1:"is.null",select:"id"},"PATCH",{
+    piano_dia1:{instrument,learning,feeling,dream,comment,exercises:a.exercises,listened:a.listened,submitted},
+    dias:Array.from(new Set<number>([...entry.dias,1])).sort((x,y)=>x-y),revision:entry.revision+1,actualizado:submitted
+   });
+   if(!saved.ok||!(await saved.json()).length)return fail("El avance cambió. Volvé a intentar para confirmarlo.",409);
+   return json({ok:true});
   }
   const m=str(b.key) as Key;
   if(!Object.prototype.hasOwnProperty.call(plan,m))return fail("Módulo desconocido.");

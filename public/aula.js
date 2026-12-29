@@ -94,7 +94,9 @@ function week(box,k,thanks=false){
   row.open=i===first;
   row.innerHTML=`<summary>${done?'✓ ':''}Día ${day} ${done?'· Completado':''}</summary><p></p>`;
   el(row,'p').textContent=instruction;
-  if(!done){
+  if(k==='piano-sin-piano'&&day===1&&entry.requested){
+   const a=document.createElement('a');a.href='/piano-dia-1.html';a.className='ut-text';a.textContent='Abrir la práctica del Día 1 →';row.append(a);
+  }else if(!done){
    const btn=document.createElement('button');btn.type='button';btn.textContent='Marcar día '+day+' como hecho';
    btn.onclick=()=>act(btn,async()=>{
     const d=await api({op:'progress',key:k,day,version:entry.version});update(d);entry.version=d.entry.version;entry.done=d.entry.done;

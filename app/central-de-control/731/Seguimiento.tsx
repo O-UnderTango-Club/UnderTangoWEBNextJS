@@ -20,7 +20,7 @@ const when=(x:Contacto,now:number)=>{
 };
 export default function Seguimiento(){
   const [events,setEvents]=useState<Evento[]|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
-  const [at,setAt]=useState(0),[now,setNow]=useState(0),[date,setDate]=useState(""),[days,setDays]=useState(7);
+  const [at,setAt]=useState(0),[now,setNow]=useState(0),[date,setDate]=useState(""),[range,setRange]=useState("month");
   const [search,setSearch]=useState(""),[tab,setTab]=useState("dia"),[detail,setDetail]=useState(""),[action,setAction]=useState("control"),[notice,setNotice]=useState("");
   const [formErr,setFormErr]=useState("");
   const dialog=useRef<HTMLDialogElement>(null),offset=useRef(0),reading=useRef(false);
@@ -49,14 +49,22 @@ export default function Seguimiento(){
   },[load]);
   const all=useMemo(()=>group(events||[]),[events]);
   const today=day(now),selected=date||today;
+  const firstRecorded=all.reduce((d,x)=>x.date<d?x.date:d,base);
   const cohort=all.filter(x=>x.date===selected),daily=stats(cohort);
-  const windowStart=shift(selected,1-days);
-  const period=all.filter(x=>x.date>=base&&x.date>=windowStart&&x.date<=selected);
+  const monthStart=(d:string)=>d.slice(0,7)+"-01";
+  const nextMonth=(d:string)=>new Date(Date.UTC(Number(d.slice(0,4)),Number(d.slice(5,7)),1)).toISOString().slice(0,10);
+  const monthLabel=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("es-AR",{month:"short",year:"2-digit",timeZone:"UTC"});
+  const monthly=range!=="month"&&range!=="7";
+  const bounds:Record<string,[string,string]>={"2027-1":["2027-01-01","2027-04-30"],"2027-2":["2027-05-01","2027-08-31"],"2027-3":["2027-09-01","2027-12-31"],"2027":["2027-01-01","2027-12-31"]};
+  const [windowStart,windowEnd]=bounds[range]??(range==="all"?[monthStart(firstRecorded),shift(nextMonth(today),-1)]:range==="7"?[shift(selected,-6),selected]:[monthStart(selected),shift(nextMonth(selected),-1)]);
+  const period=all.filter(x=>x.date>=windowStart&&x.date<=windowEnd&&x.date<=today);
   const mean=stats(period);
-  const chart=Array.from({length:days},(_,i)=>{
-    const d=shift(windowStart,i);
-    return {d,...stats(period.filter(x=>x.date===d))};
-  });
+  const chart:{d:string;end:string;label:string;total:number;answers:number;paid:number;rate:string;conversion:string}[]=[];
+  for(let d=windowStart;d<=windowEnd;d=monthly?nextMonth(d):shift(d,1)){
+    const end=monthly?shift(nextMonth(d),-1):d;
+    chart.push({d,end,label:monthly?monthLabel(d):dateLabel(d),...stats(period.filter(x=>x.date>=d&&x.date<=end))});
+  }
+  const periodLabel=range==="month"?monthLabel(selected):range==="7"?"7 días":range==="all"?"Histórico total":range==="2027"?"2027":range==="2027-1"?"Ene–abr 2027":range==="2027-2"?"May–ago 2027":"Sep–dic 2027";
   const max=Math.max(1,...chart.map(d=>d.total));
   const due=all.filter(x=>x.due<=now);
   const byTopic=Array.from(new Set(cohort.map(x=>x.first.topic))).map(name=>({name,...stats(cohort.filter(x=>x.first.topic===name))})).sort((a,b)=>b.total-a.total);
@@ -99,22 +107,28 @@ export default function Seguimiento(){
       {events&&<>
         <Devoluciones/>
         <div className={s.filters}><div className={s.buttons}>
-          <button aria-label="Día anterior" onClick={()=>{setDate(shift(selected,-1));setTab("dia")}} disabled={selected<=base}>‹</button>
-          <input type="date" aria-label="Día de primer contacto" value={selected} min={base} max={today} onChange={e=>{if(e.target.value>=base&&e.target.value<=today){setDate(e.target.value);setTab("dia")}}}/>
+          <button aria-label="Día anterior" onClick={()=>{setDate(shift(selected,-1));setTab("dia")}} disabled={selected<=firstRecorded}>‹</button>
+          <input type="date" aria-label="Día de primer contacto" value={selected} min={firstRecorded} max={today} onChange={e=>{if(e.target.value>=firstRecorded&&e.target.value<=today){setDate(e.target.value);setTab("dia")}}}/>
           <button aria-label="Día siguiente" onClick={()=>{setDate(shift(selected,1));setTab("dia")}} disabled={selected>=today}>›</button>
           <button onClick={()=>{setDate("");setTab("dia")}}>Hoy</button></div>
           <small>Hora argentina · Datos de Supabase a las {clock(at)}</small></div>
         {notice&&<p role="status">{notice}</p>}
         <div className={s.cards}>
-          {[["Contactos nuevos",daily.total,"Personas únicas"],["Respondieron",daily.answers,"Respuestas escritas"],["Tasa de respuesta",daily.rate,"Referencia · 10 %"],["Media · "+days+" días",mean.rate,mean.answers+" de "+mean.total+" contactos"],["Conversión a pago",daily.conversion,daily.paid+" con cobro confirmado"]].map(([name,n,desc])=><div key={name}><span>{name}</span><strong>{n}</strong><small>{desc}</small></div>)}
+          {[["Contactos nuevos",daily.total,"Personas únicas"],["Respondieron",daily.answers,"Respuestas escritas"],["Tasa de respuesta",daily.rate,"Referencia · 10 %"],["Tasa · "+periodLabel,mean.rate,mean.answers+" de "+mean.total+" contactos"],["Conversión a pago",daily.conversion,daily.paid+" con cobro confirmado"]].map(([name,n,desc])=><div key={name}><span>{name}</span><strong>{n}</strong><small>{desc}</small></div>)}
         </div>
         <div className={s.analytics}>
-          <div className={s.box}><div className={s.row}><h2>Contactos y respuestas</h2><select aria-label="Período de la media" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={7}>7 días</option><option value={30}>30 días</option></select></div>
-            <div className={s.legend}><span>Contactados</span><span>Respondieron</span></div>
-            <div className={s.plot}>{chart.map(({d,total,answers,rate},i)=><button key={d} disabled={d<base} aria-pressed={d===selected} aria-label={dateLabel(d)+" · "+(d<base?"Sin registro":total+" contactos, "+answers+" respuestas, "+rate)} title={dateLabel(d)+" · "+(d<base?"Sin registro":total+" contactos, "+answers+" respuestas, "+rate)} onClick={()=>{setDate(d);setTab("dia")}}>
-              <div className={s.bars}><i style={{height:100*total/max+"%"}}>{days===7&&total>0&&<b>{total}</b>}</i><i style={{height:100*answers/max+"%"}}>{days===7&&answers>0&&<b>{answers}</b>}</i></div>
-              <small>{days===7||i%7===0?dateLabel(d):" "}</small></button>)}</div>
-            <small>Desde el 18/12/2026. La media divide las personas que respondieron por las contactadas en el período.</small>
+          <div className={s.box}><div className={s.row}><h2>Contactos y respuestas</h2><select aria-label="Período del gráfico" value={range} onChange={e=>setRange(e.target.value)}><option value="month">Mes calendario</option><option value="7">7 días</option><option value="2027-1">2027 · Ene–abr</option><option value="2027-2">2027 · May–ago</option><option value="2027-3">2027 · Sep–dic</option><option value="2027">Año 2027</option><option value="all">Histórico total</option></select></div>
+            {range==="month"&&<div className={s.monthNav}><button aria-label="Mes anterior" disabled={monthStart(selected)<=monthStart(firstRecorded)} onClick={()=>{const d=shift(monthStart(selected),-1);setDate(d<firstRecorded?firstRecorded:d);setTab("dia")}}>‹</button><strong>{new Date(selected+"T12:00:00Z").toLocaleDateString("es-AR",{month:"long",year:"numeric",timeZone:"UTC"})}</strong><button aria-label="Mes siguiente" disabled={monthStart(selected)>=monthStart(today)} onClick={()=>{setDate(nextMonth(selected));setTab("dia")}}>›</button></div>}
+            <div className={s.legend}><span>Contactados: {mean.total}</span><span>Respondieron: {mean.answers}</span></div>
+            <small>{periodLabel} · {mean.rate} de respuesta · {mean.paid} con pago confirmado</small>
+            <div className={s.plotScroll}><div className={s.plot} style={{minWidth:monthly?Math.max(0,chart.length*54):undefined}}>{chart.map(({d,end,label,total,answers,rate},i)=>{
+              const unavailable=end<firstRecorded||d>today;
+              const description=label+" · "+(d>today?"Período futuro":end<firstRecorded?"Anterior al registro":total+" contactos, "+answers+" respuestas, "+rate);
+              return <button key={d} disabled={unavailable} aria-pressed={selected>=d&&selected<=end} aria-label={description} title={description} onClick={()=>{setDate(d<firstRecorded?firstRecorded:d);setTab("dia");if(monthly)setRange("month")}}>
+                <div className={s.bars}><i style={{height:100*total/max+"%"}}>{(monthly||range==="7")&&total>0&&<b>{total}</b>}</i><i style={{height:100*answers/max+"%"}}>{(monthly||range==="7")&&answers>0&&<b>{answers}</b>}</i></div>
+                <small>{monthly||range==="7"||i%7===0||i===chart.length-1?label:" "}</small></button>;
+              })}</div></div>
+            <small>Registro desde {dateLabel(firstRecorded)}/{firstRecorded.slice(0,4)}. Los períodos futuros y anteriores al registro no representan actividad. {monthly?"Cada barra agrupa un mes; tocala para ver sus días.":"Cada barra representa un día."} La tasa usa la fecha del primer contacto.</small>
           </div>
           <div className={s.box}><h2>Respuesta por tema</h2><small>Respondieron / contactados el {dateLabel(selected)}</small>
             <div className={s.topics}>{byTopic.map(r=><div key={r.name}><div className={s.row}><span>{r.name}</span><small>{r.answers}/{r.total}　{r.rate}</small></div><div className={s.track}><div style={{width:100*r.answers/r.total+"%"}}/></div></div>)}

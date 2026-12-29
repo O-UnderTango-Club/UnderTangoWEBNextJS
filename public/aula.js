@@ -154,13 +154,17 @@ window.utQuickFeedback=(box,k)=>{
 };
 window.utStageEnroll=(box,goal,back)=>{
  const k="escena";
+ const confirmed=()=>{
+  box.innerHTML=`<div class="ut-block"><h2>¡Felicitaciones por dar este paso!</h2><p>Recibimos tu solicitud. Una vez que la revisemos, te enviaremos por correo el comienzo de tu programa de 7 días.</p><p>¡Gracias por confiar en nosotros!</p></div>`;
+  focus(box);
+ };
  box.classList.add("ut-aula");
  box.innerHTML=`<div class="ut-block"><h2>Vamos juntos.</h2>
  <p>Dejanos tu nombre y tu correo para que podamos acompañarte de forma personalizada. El programa es gratuito durante el lanzamiento.</p>
  <form><label>Nombre<input name="name" required maxlength="90" autocomplete="given-name"></label>
  <label>Correo electrónico<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
  <label class="ut-check"><input type="checkbox" name="permission" required> Acepto que UnderTango me contacte por correo para este seguimiento.</label>
- <button type="submit">Confirmar e iniciar mi programa</button>${info}</form>
+ <button type="submit">Enviar mi solicitud</button>${info}</form>
  <button type="button" class="ut-minor">Volver a mis respuestas</button></div>`;
  const form=el(box,"form"),button=el(form,"button");
  el(box,".ut-minor").onclick=back;
@@ -171,9 +175,9 @@ window.utStageEnroll=(box,goal,back)=>{
    const d=await api({op:"enroll",key:k,name:data.name,email:data.email,goal,consent:data.permission==="on"});
    update(d);
   }
-  week(box,k);focus(box);
+  confirmed();
  })};
- list().then(()=>{if(form.isConnected&&remembered(k)?.requested){week(box,k);focus(box)}}).catch(()=>{if(form.isConnected)el(form,"[role=status]").textContent="No pudimos consultar tu avance. Al confirmar volveremos a intentar."});
+ list().then(()=>{if(form.isConnected&&remembered(k)?.requested){confirmed()}}).catch(()=>{if(form.isConnected)el(form,"[role=status]").textContent="No pudimos consultar tu avance. Al confirmar volveremos a intentar."});
  focus(box);
 };
 window.utDanceFeedback=box=>window.utQuickFeedback(box,"danza");

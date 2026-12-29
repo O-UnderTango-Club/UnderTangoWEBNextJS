@@ -76,9 +76,9 @@ export async function POST(req:NextRequest){
 
   if(b.op==="piano-day1"){
    if(b.key!=="piano-sin-piano"||!b.answers||typeof b.answers!=="object")return fail("Revisá tus respuestas.");
-   const a=b.answers, instrument=str(a.instrument),learning=str(a.learning),feeling=str(a.feeling),dream=str(a.dream),comment=str(a.comment);
+   const a=b.answers, instrument=str(a.instrument),availability=str(a.availability),learning=str(a.learning),feeling=str(a.feeling),dream=str(a.dream),comment=str(a.comment);
    if(!["Piano o teclado","Computadora","Celular o tablet"].includes(instrument)||
-      !["Escuchar","Ver las teclas","Mover los dedos","Todavía no lo sé"].includes(learning)||
+      (a.availability!==undefined?!["Sí","Algunos días","Todavía no"].includes(availability):!["Escuchar","Ver las teclas","Mover los dedos","Todavía no lo sé"].includes(learning))||
       !["A gusto","Me costó un poco","Me cansé","Quiero practicar más"].includes(feeling)||
       dream.length>500||comment.length>800||!Number.isInteger(a.exercises)||a.exercises<0||a.exercises>3||typeof a.listened!=="boolean")return fail("Revisá tus respuestas.");
    const token=str(b.token);
@@ -94,7 +94,7 @@ export async function POST(req:NextRequest){
    if(entry.piano_dia1)return json({ok:true,alreadyReceived:true});
    const submitted=new Date().toISOString();
    const saved=await db({id:"eq."+entry.id,revision:"eq."+entry.revision,piano_dia1:"is.null",select:"id"},"PATCH",{
-    piano_dia1:{instrument,learning,feeling,dream,comment,exercises:a.exercises,listened:a.listened,submitted},
+    piano_dia1:{instrument,...(availability?{availability}:{learning}),feeling,dream,comment,exercises:a.exercises,listened:a.listened,submitted},
     dias:Array.from(new Set<number>([...entry.dias,1])).sort((x,y)=>x-y),revision:entry.revision+1,actualizado:submitted
    });
    if(!saved.ok||!(await saved.json()).length)return fail("El avance cambió. Volvé a intentar para confirmarlo.",409);

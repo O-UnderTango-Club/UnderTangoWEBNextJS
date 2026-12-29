@@ -5,6 +5,7 @@ import { FINANCE_FIELDS as F, financeText, financeLinks, decimalCents, centsDeci
 import { buildFinanceSubmission, financeWarnings, formatFinanceAmount, newFinanceDraft, parsePendingFinance, retainFinanceAttempt, verifyFinanceReadback,
   type FinanceDraft, type FinanceSubmission } from "../../../src/lib/finance-workflow";
 import css from "./finance.module.css";
+import ReserveCard from "../ReserveCard";
 
 type Data = FinanceSnapshot & { actor:string; readOnly:boolean };
 type ArchiveIntent = { action:"archiveMovement";requestId:string;revision:string;id:string;archive:boolean;reason:string };
@@ -247,6 +248,7 @@ export default function Finance() {
       {data.readOnly ? <p className={css.warning}>Vista de solo lectura.</p> : null}
       {pending ? <section className={css.pending}><h2>Envío pendiente de confirmación</h2><p>Reintentá el mismo envío para evitar duplicados.</p><Review submission={pending} data={data}/><button type="button" className={css.primary} disabled={busy || data.readOnly} onClick={() => void send(pending).catch(() => {})}>Reintentar el mismo envío</button></section> : null}
       {archivePending ? <section className={css.pending}><h2>Eliminación o restauración sin confirmación</h2><p>Reintentá el mismo envío para confirmar su resultado sin duplicar acciones.</p><button type="button" className={css.primary} disabled={busy} onClick={() => void changeArchive(archivePending).catch(()=>{})}>Reintentar el mismo envío</button></section> : null}
+      {!data.readOnly ? <ReserveCard refreshKey={data.updatedAt}/> : null}
       <div className={css.yearBar}><label>Año <select value={year} onChange={e => {setYear(Number(e.target.value));setShown(8);}}>{[...new Set([year,...years])].sort((a,b)=>b-a).map(y => <option key={y} value={y}>{y}</option>)}</select></label><p className={css.small}>Solo los movimientos confirmados, con fecha e importe, entran en el resultado. Cada moneda se calcula por separado.</p></div>
       <section className={css.result} aria-label="Resultado anual"><h2>Resultado {year}</h2>{totals.size ? <div className={css.resultGrid}>{[...totals.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,t]) => <div className={css.resultCard} key={currency}><h3>{currency}</h3><dl><div><dt>Ingresos</dt><dd>{display(t.income,currency)}</dd></div><div><dt>Egresos</dt><dd>{display(t.expense,currency)}</dd></div><div className={css.net}><dt>Resultado</dt><dd>{display(t.income-t.expense,currency)}</dd></div></dl></div>)}</div> : <p>No hay movimientos confirmados con importe para {year}.</p>}<p className={css.small}>Resultado = ingresos menos egresos registrados. No representa el efectivo disponible ni incluye un saldo inicial. El histórico contiene conversiones de moneda y un posible egreso duplicado de vestuario por ARS 100.000; revisalo antes de usar este resultado como balance.</p></section>
             <section className={css.monthly} aria-labelledby="monthly-title">

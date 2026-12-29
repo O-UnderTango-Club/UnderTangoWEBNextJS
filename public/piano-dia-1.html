@@ -9,7 +9,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .card{border:1px solid var(--line);background:var(--panel);border-radius:22px;padding:clamp(15px,4vw,30px);box-shadow:0 24px 60px #0003;animation:arrive .4s both}.card[hidden],[hidden]{display:none!important}@keyframes arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 button{font:inherit;cursor:pointer;border:0;padding:12px 18px;border-radius:11px;font-weight:750;background:var(--lime);color:#14251b;touch-action:manipulation}button:disabled{opacity:.6;cursor:default}button.secondary{color:var(--lime);background:transparent;border:1px solid var(--line)}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fce9a8;outline-offset:3px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.actions button{flex:1 1 170px}#keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px;background:#071513;border-radius:12px}#keys button{height:clamp(105px,27vw,175px);min-width:0;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;padding:8px 0 10px;gap:3px;background:#faf7e8;color:#243a2e;border-radius:4px 4px 8px 8px;box-shadow:inset 0 -6px #d3d2c3;font-size:clamp(17px,5vw,27px)}#keys button small{font-size:13px;font-weight:500}#keys button.target{background:var(--lime);box-shadow:inset 0 -6px #92b646,0 0 16px #dbfc9030}#keys button.hit{transform:translateY(2px);background:#a7d972}
-#sequence{display:flex;flex-wrap:wrap;gap:5px;margin:16px 0;justify-content:center}#sequence span{display:grid;place-items:center;min-width:31px;height:33px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-weight:700}#sequence .current{background:var(--lime);color:#10261b}#sequence .done{background:#2d493c;color:#dcead8}
+
 #cue{min-height:28px;color:var(--paper)}#exercise-no{font-size:13px;color:var(--lime);font-weight:700}
 
 fieldset{padding:0;border:0;margin:20px 0}legend,label.question{display:block;font-weight:700;color:var(--paper);margin-bottom:8px}.choices{display:flex;flex-wrap:wrap;gap:8px}.choice{position:relative;display:inline-flex}.choice input{position:absolute;opacity:0;width:1px;height:1px}.choice span{border:1px solid var(--line);border-radius:25px;padding:9px 14px;cursor:pointer;color:var(--muted)}.choice input:checked+span{color:#14251b;background:var(--lime);border-color:var(--lime)}.choice input:focus-visible+span{outline:3px solid #fce9a8;outline-offset:2px}
@@ -17,16 +17,16 @@ textarea{width:100%;border:1px solid var(--line);background:#10211d;color:var(--
 h1+p{font-size:clamp(18px,2.4vw,21px);line-height:1.55}
 #keys button{touch-action:none;user-select:none}#keys button[hidden]{display:none}
 #keys.duo{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
-#sequence span{min-width:0;flex:0 1 44px;white-space:pre-line;line-height:1.1;height:auto;padding:6px 0}
-#sequence{flex-wrap:nowrap;gap:3px}
-@media(max-width:570px){#keys.duo{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:10px}#keys.duo button{height:78px}#sequence span{font-size:14px}}
-</style></head><body><main>
+
+
+@media(max-width:570px){#keys.duo{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:10px}#keys.duo button{height:78px}}
+#exercise-no{margin-bottom:14px}</style></head><body><main>
 <header><a href="/carrera.html?m=piano-sin-piano">Academia de Música APRENDE</a><span>Día 1 de 7</span></header>
 <h1>Tu sueño <em>empieza hoy.</em></h1>
 <p>¡Felicitaciones por ser parte de este camino! Vamos a acompañarte durante siete días. Hoy vamos a tocar un poquito, escuchar música y conocerte mejor. No importa cuán rápido avances: disfrutá del proceso.</p>
 <div class="progress" aria-label="Tres momentos de la práctica"><span class="on"></span><span></span><span></span></div>
 <section class="card" id="step1"><span class="eyebrow">Tocá · 5 minutos</span><h2>Sin apuro pero sin pausas</h2><p><strong>Dale play y mientras escuchás podés ir practicando.</strong> · 1 min 24 s</p><audio id="vozPiano" controls preload="metadata" aria-label="Guía de Pablo para practicar · Día 1" style="width:100%;display:block;margin:10px 0 16px" src="/audio/piano-dia1-guia.mp3"></audio><p>Apoyá la mano con suavidad. Tocá las teclas que se iluminan. Si sentís cansancio, soltá la mano y descansá. Podés hacer una pausa cuando quieras.</p>
-<div id="exercise-no">Ejercicio 1 de 3</div><div id="sequence" aria-label="Secuencia de notas"></div><div id="keys" aria-label="Teclado virtual"></div><p id="cue" role="status">Tocá la primera nota.</p><div class="actions"><button class="secondary" type="button" id="repeat">Volver a intentar</button><button type="button" data-next="2">Ahora, escuchemos música</button></div></section>
+<div id="exercise-no">Ejercicio 1 de 3</div><div id="keys" aria-label="Teclado virtual"></div><p id="cue" role="status">Tocá la primera nota.</p><div class="actions"><button class="secondary" type="button" id="repeat">Volver a intentar</button><button type="button" data-next="2">Ahora, escuchemos música</button></div></section>
 <section class="card" id="step2" hidden><span class="eyebrow">Escuchá · 1 min 29 s</span><h2>Escuchá una pequeña pieza.</h2><p>Dejá que suene. ¿Qué parte te dan ganas de volver a escuchar?</p>
 <div style="aspect-ratio:16/9;margin:16px 0"><video id="pieza" controls playsinline preload="none" style="width:100%;height:100%;border-radius:14px;background:#000" aria-label="Pequeño Universo · Pablo Cieslik (2012)" src="/video/pequeno-universo-2012.mp4"></video></div><a style="color:inherit" href="https://youtu.be/9287c13UQXU" target="_blank" rel="noopener">Ver en YouTube ↗</a>
 <p>En 2012 grabamos <em>Pequeño Universo</em>. Fue la primera vez que me filmé tocando el piano. Ese día las notas simplemente fluyeron. Ojalá escucharla te dé ganas de probar qué sale de tus manos. Con cariño y constancia, podés empezar a hacer música con lo que tengas a mano, aunque todavía no tengas un piano.</p><small>— Pablo</small>
@@ -45,15 +45,15 @@ h1+p{font-size:clamp(18px,2.4vw,21px);line-height:1.55}
 <footer>Un camino gratuito de aprendizaje y acompañamiento · Pablo Cieslik / Ø UnderTango Club</footer>
 </main><script>
 (()=>{"use strict";
-const $=id=>document.getElementById(id),keys="asdfghjklñ",names=["Do","Re","Mi","Fa","Sol","Do","Re","Mi","Fa","Sol"],midi=[48,50,52,53,55,60,62,64,65,67],patterns=["a","asa","asdsa","asdfdsa","asdfgfdsa"],seq=$("sequence"),cue=$("cue"),buttons=[];let ctx,exercise=0,index=0,finished=false,current=1,played=false;
-function tone(m,t,d=.45,volume=.14){if(!ctx)return;const f=440*2**((m-69)/12),env=ctx.createGain();env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.012);env.gain.exponentialRampToValueAtTime(volume*.18,t+Math.max(.05,d*.6));env.gain.exponentialRampToValueAtTime(.0001,t+d+.22);env.connect(ctx.destination);[["triangle",1,.75],["sine",2,.18],["sine",3,.06]].forEach(([type,h,v])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f*h;g.gain.value=v;o.connect(g);g.connect(env);o.start(t);o.stop(t+d+.24);o.onended=()=>{o.disconnect();g.disconnect()};});setTimeout(()=>env.disconnect(),Math.max(0,(t-ctx.currentTime+d+.3)*1000))}
+const $=id=>document.getElementById(id),keys="asdfghjklñ",names=["Do","Re","Mi","Fa","Sol","Do","Re","Mi","Fa","Sol"],midi=[48,50,52,53,55,60,62,64,65,67],patterns=["a","asa","asdsa","asdfdsa","asdfgfdsa"],cue=$("cue"),buttons=[];let ctx,exercise=0,index=0,finished=false,current=1,played=false;
+function tone(m,t,d=.45,volume=.22){if(!ctx)return;const f=440*2**((m-69)/12),env=ctx.createGain();env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.012);env.gain.exponentialRampToValueAtTime(volume*.18,t+Math.max(.05,d*.6));env.gain.exponentialRampToValueAtTime(.0001,t+d+.22);env.connect(ctx.destination);[["triangle",1,.75],["sine",2,.18],["sine",3,.06]].forEach(([type,h,v])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f*h;g.gain.value=v;o.connect(g);g.connect(env);o.start(t);o.stop(t+d+.24);o.onended=()=>{o.disconnect();g.disconnect()};});setTimeout(()=>env.disconnect(),Math.max(0,(t-ctx.currentTime+d+.3)*1000))}
 async function audio(){if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)throw Error("Sin audio");ctx=new A()}if(ctx.state==="suspended")await ctx.resume();return ctx}
 let round=0;
 const held=new Map(), pointers=new Map();
 function group(k){const other=keys[keys.indexOf(k)+5];return exercise===0?k:exercise===1?other:k+other}
 function render(){
  const p=patterns[round],target=finished?"":group(p[index]);
- seq.replaceChildren(...[...p].map((k,i)=>{let s=document.createElement("span");s.textContent=[...group(k)].join("\n").toUpperCase();s.className=finished||i<index?"done":i===index?"current":"";return s}));
+
  $("keys").classList.toggle("duo",exercise===2);
  buttons.forEach((b,i)=>{b.hidden=exercise===0?i>=5:exercise===1?i<5:false;b.classList.toggle("target",target.includes(keys[i]))});
  $("exercise-no").textContent=finished?"¡Completaste las tres rondas!":["Mano izquierda","Mano derecha","Las dos manos juntas"][exercise]+" · "+(round+1)+" de 5";
@@ -62,7 +62,7 @@ function down(k){
  if(current!==1||held.has(k))return;
  const i=keys.indexOf(k);if(i<0||buttons[i].hidden)return;
  const now=performance.now();held.set(k,now);buttons[i].classList.add("hit");
- audio().then(c=>tone(midi[i],c.currentTime,.45,$("vozPiano").paused ? .14 : .052)).catch(()=>{});
+ audio().then(c=>tone(midi[i],c.currentTime,.45,$("vozPiano").paused ? .22 : .15)).catch(()=>{});
  if(finished)return;
  const target=group(patterns[round][index]);
  if(!target.includes(k)){cue.textContent="Probá con la tecla iluminada.";return}

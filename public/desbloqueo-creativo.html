@@ -12,86 +12,141 @@
 <script src="/aula.js?v=20261229-escritura-libro" defer></script>
 <style>
 :root{color-scheme:dark;--bg:#101719;--panel:#182726;--line:#425b54;--ink:#f8f4e8;--muted:#b2cec5;--lime:#d7ff85}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:26px 24px 70px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:24px;border-bottom:1px solid var(--line);color:var(--lime);letter-spacing:.09em;font-size:12px;font-weight:700}a{color:var(--lime)}header a{text-decoration:none}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.1}h1{font-size:clamp(42px,8vw,72px);letter-spacing:-.045em;margin:24px 0 18px}h2{font-size:clamp(28px,5vw,38px);margin:0 0 16px}.lead{font-size:clamp(19px,3vw,23px);max-width:640px;color:var(--muted);margin:0}.hero{padding:20px 0 30px}.hero em{color:var(--lime);font-weight:400}.progress{display:flex;gap:6px;margin:10px 0 26px}.progress span{height:3px;flex:1;background:var(--line);border-radius:6px}.progress span.active{background:var(--lime)}.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--lime);font-weight:700;text-transform:uppercase;margin:0 0 14px}.block{border:1px solid var(--line);padding:24px;border-radius:16px;background:var(--panel);margin:14px 0}.block h2{font-size:27px;margin:0 0 8px}.hint{color:var(--muted);font-size:14px;margin:0 0 18px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.noun{display:flex;align-items:stretch;gap:8px}.field{min-width:0}.field label,.field .label{display:block;font-size:14px;color:var(--muted);margin-bottom:7px}.noun select{width:77px;flex:none}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;min-width:0;color:var(--ink);border:1px solid #59736a;background:#0f1d1e;border-radius:9px;padding:12px;outline:none}input::placeholder,textarea::placeholder{color:#839c93}input:focus,select:focus,textarea:focus{outline:2px solid var(--lime);outline-offset:2px}textarea{resize:vertical}button,.button{display:block;border:1px solid var(--lime);border-radius:10px;background:var(--lime);color:#142427;font:700 17px/1.4 system-ui;cursor:pointer;padding:14px 18px;text-align:center;text-decoration:none;width:100%;min-height:52px}button:hover,.button:hover{filter:brightness(1.1)}button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:4px}.minor{background:transparent;border-color:var(--line);color:var(--lime)}.actions{display:flex;gap:12px;margin:18px 0}.wordbank{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:18px 0}.wordbank span{border:1px solid var(--line);border-radius:999px;padding:6px 17px;color:var(--lime);font:italic 22px Georgia}.outcome{display:flex;gap:10px;align-items:center}.outcome span{font:24px Georgia;color:var(--lime)}.count{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin-top:8px}.error{color:#ffc7a7;margin:10px 0}.books{display:grid;gap:20px;margin:20px 0}.book{color:#242c27;background:#f5eddb;border-radius:3px 12px 12px 3px;padding:clamp(20px,5vw,40px);box-shadow:inset 7px 0 13px #b4aa9845,0 12px 24px #0003;overflow-wrap:anywhere}.book h3{font:italic 18px Georgia;color:#54655b;margin:0 0 24px}.book p{font:clamp(22px,4vw,28px)/1.5 Georgia;margin:0 0 20px}.book .moral{font:italic clamp(18px,3vw,21px)/1.5 Georgia;border-top:1px solid #b9b6a5;padding-top:16px;margin-bottom:0}.enroll{border-top:1px solid var(--line);margin-top:36px;padding-top:26px}.enroll .ut-block{margin-top:0}.enroll label{display:block;margin-top:14px}.enroll input:not([type=checkbox]),.enroll textarea{margin-top:7px}.enroll button{margin-top:16px}.enroll .ut-check input{width:auto}.foot{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}[hidden]{display:none!important}@media(max-width:570px){main{padding:18px 16px 52px}.block{padding:18px}.pair{grid-template-columns:1fr}.actions{flex-direction:column}.hero{padding-top:14px}.book p{font-size:23px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:26px 24px 70px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:24px;border-bottom:1px solid var(--line);color:var(--lime);letter-spacing:.09em;font-size:12px;font-weight:700}a{color:var(--lime)}header a{text-decoration:none}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.1}h1{font-size:clamp(34px,6vw,56px);letter-spacing:-.045em;margin:24px 0 18px}h2{font-size:clamp(28px,5vw,38px);margin:0 0 16px}.lead{font-size:clamp(19px,3vw,23px);max-width:640px;color:var(--muted);margin:0}.hero{padding:6px 0 16px}.hero em{color:var(--lime);font-weight:400}.block{border:1px solid var(--line);padding:24px;border-radius:16px;background:var(--panel);margin:14px 0}.block h2{font-size:27px;margin:0 0 8px}.hint{color:var(--muted);font-size:14px;margin:0 0 18px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.noun{display:flex;align-items:stretch;gap:8px}.field{min-width:0}.field label,.field .label{display:block;font-size:14px;color:var(--muted);margin-bottom:7px}.noun select{width:85px;flex:none}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;min-width:0;color:var(--ink);border:1px solid #59736a;background:#0f1d1e;border-radius:9px;padding:12px;outline:none}input::placeholder,textarea::placeholder{color:#839c93}input:focus,select:focus,textarea:focus{outline:2px solid var(--lime);outline-offset:2px}textarea{resize:vertical}button,.button{display:block;border:1px solid var(--lime);border-radius:10px;background:var(--lime);color:#142427;font:700 17px/1.4 system-ui;cursor:pointer;padding:14px 18px;text-align:center;text-decoration:none;width:100%;min-height:52px}button:hover,.button:hover{filter:brightness(1.1)}button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:4px}.minor{background:transparent;border-color:var(--line);color:var(--lime)}.actions{display:flex;gap:12px;margin:18px 0}.choice{min-width:0;padding-top:10px}.choice legend{font:27px Georgia;padding:0 8px}.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.choices label{position:relative;cursor:pointer}.choices input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.choices span{display:flex;justify-content:center;align-items:center;min-height:48px;border:1px solid #789086;border-radius:10px;color:var(--lime);font:22px Georgia}.choices input:checked+span{background:var(--lime);color:var(--bg)}.choices input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}#custom-wrap{margin-top:16px}#custom{margin-top:6px}#result-title{scroll-margin-top:22px}#result-title:focus{outline:none}.outcome{display:flex;gap:10px;align-items:center}.outcome span{font:24px Georgia;color:var(--lime)}.count{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin-top:8px}.error{color:#ffc7a7;margin:10px 0}.books{display:grid;gap:20px;margin:20px 0}.book{color:#242c27;background:#f5eddb;border-radius:3px 12px 12px 3px;padding:clamp(20px,5vw,40px);box-shadow:inset 7px 0 13px #b4aa9845,0 12px 24px #0003;overflow-wrap:anywhere}.book h3{font:italic 18px Georgia;color:#54655b;margin:0 0 24px}.book p{font:clamp(22px,4vw,28px)/1.5 Georgia;margin:0 0 20px}.book .moral{font:italic clamp(18px,3vw,21px)/1.5 Georgia;border-top:1px solid #b9b6a5;padding-top:16px;margin-bottom:0}.enroll{border-top:1px solid var(--line);margin-top:36px;padding-top:26px}.enroll .ut-block{margin-top:0}.enroll label{display:block;margin-top:14px}.enroll input:not([type=checkbox]),.enroll textarea{margin-top:7px}.enroll button{margin-top:16px}.enroll .ut-check input{width:auto}.foot{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}[hidden]{display:none!important}@media(max-width:570px){.choices{grid-template-columns:1fr 1fr}main{padding:18px 16px 52px}.block{padding:18px}.pair{grid-template-columns:1fr}.actions{flex-direction:column}.hero{padding-top:14px}.book p{font-size:23px}}
 </style>
 </head><body><main>
 <header><a href="/taller360.html?t=aprende">Ø &nbsp; MÉTODO APRENDE</a><span>LITERATURA · EJERCICIO GRATUITO</span></header>
-<div class="hero"><h1>Herramienta de <em>desbloqueo creativo.</em></h1><p class="lead">No hace falta tener una historia en mente. Escribí lo primero que se te ocurra. Nosotros mezclamos tus palabras; vos descubrís lo que pueden contar.</p></div>
-<div class="progress" aria-hidden="true"><span class="active"></span><span id="progress2"></span></div>
-<section id="exercise" aria-label="Escribe tus palabras">
-<p class="eyebrow">Tus palabras</p>
-<form id="words">
-<div class="block"><h2>Dos primeras palabras</h2><p class="hint">Pueden ser personas, animales, lugares, objetos o ideas. Elegí el artículo que corresponda.</p><div class="pair" id="first"></div></div>
-<div class="wordbank" aria-label="Acciones que vamos a mezclar"><span>fue</span><span>saltó</span><span>corrió</span></div>
-<div class="block"><h2>Otras dos palabras</h2><p class="hint">No intentes relacionarlas con las anteriores.</p><div class="pair" id="second"></div></div>
+<div class="hero"><h1>Herramienta de <em>desbloqueo creativo</em></h1>
+<p class="lead" id="intro">Completá los espacios con lo primero que se te ocurra. Con un clic vas a leer tres historias distintas.</p></div>
+<section id="exercise" aria-label="Escribí tus palabras">
+<form id="words" autocomplete="off">
+<div class="block"><h2>Dos primeras palabras</h2><p class="hint">Escribí dos nombres de cosas, personajes o lugares. Podés cambiar «La» y «El» por «Las» y «Los».</p>
+<div class="pair"><div class="field"><label for="noun0">Palabra 1</label>
+<div class="noun"><select id="article0" aria-label="Artículo de la palabra 1"><option selected>La</option><option>El</option><option>Las</option><option>Los</option></select>
+<input id="noun0" required maxlength="80" autocomplete="off" placeholder="Ej. luna"></div></div><div class="field"><label for="noun1">Palabra 2</label>
+<div class="noun"><select id="article1" aria-label="Artículo de la palabra 2"><option>La</option><option selected>El</option><option>Las</option><option>Los</option></select>
+<input id="noun1" required maxlength="80" autocomplete="off" placeholder="Ej. reloj"></div></div></div></div>
+<fieldset class="block choice"><legend>Elegí el verbo</legend>
+<div class="choices"><label><input type="radio" name="movement" required value="fue"><span>fue</span></label><label><input type="radio" name="movement" required value="saltó"><span>saltó</span></label><label><input type="radio" name="movement" required value="corrió"><span>corrió</span></label><label><input type="radio" name="movement" required value="otro"><span>Otro</span></label></div>
+<div id="custom-wrap" hidden><label for="custom">Escribí tu verbo en pasado y en singular</label><input id="custom" maxlength="60" placeholder="Ej. voló" disabled></div>
+</fieldset>
+<div class="block"><h2>Otras dos palabras</h2><p class="hint">Pueden ser tan disparatadas como quieras.</p>
+<div class="pair"><div class="field"><label for="noun2">Palabra 3</label>
+<div class="noun"><select id="article2" aria-label="Artículo de la palabra 3"><option selected>La</option><option>El</option><option>Las</option><option>Los</option></select>
+<input id="noun2" required maxlength="80" autocomplete="off" placeholder="Ej. ventana"></div></div><div class="field"><label for="noun3">Palabra 4</label>
+<div class="noun"><select id="article3" aria-label="Artículo de la palabra 4"><option>La</option><option selected>El</option><option>Las</option><option>Los</option></select>
+<input id="noun3" required maxlength="80" autocomplete="off" placeholder="Ej. gato"></div></div></div></div>
 <div class="block"><h2>Y entonces se…</h2><p class="hint">Completá dos acciones en pasado y en singular, sin repetir la palabra «se».</p><div class="pair">
-<div class="field"><label for="ending1">Primera acción</label><div class="outcome"><span aria-hidden="true">se</span><input id="ending1" required maxlength="100" placeholder="enamoró" aria-label="Se, primera acción" autocomplete="off"></div></div>
-<div class="field"><label for="ending2">Segunda acción</label><div class="outcome"><span aria-hidden="true">se</span><input id="ending2" required maxlength="100" placeholder="durmió" aria-label="Se, segunda acción" autocomplete="off"></div></div></div></div>
-<div class="block"><h2>La moraleja de la historia es que…</h2><p class="hint">Inventá una moraleja de entre 2 y 10 palabras, incluso si no parece tener sentido.</p><label for="moral" class="field"><textarea id="moral" rows="2" required maxlength="160" placeholder="ningún sueño llega demasiado tarde" aria-label="Moraleja de la historia"></textarea></label><div class="count"><span>2 a 10 palabras</span><span id="count" aria-live="polite">0 palabras</span></div></div>
-<p id="error" class="error" role="alert" hidden></p><button type="submit">Crear mis tres historias</button>
+<div class="field"><label for="ending1">Primera acción</label><div class="outcome"><span aria-hidden="true">se</span><input id="ending1" required maxlength="100" placeholder="Ej. enamoró" aria-label="Se, primera acción" autocomplete="off"></div></div>
+<div class="field"><label for="ending2">Segunda acción</label><div class="outcome"><span aria-hidden="true">se</span><input id="ending2" required maxlength="100" placeholder="Ej. durmió" aria-label="Se, segunda acción" autocomplete="off"></div></div></div></div>
+<div class="block"><h2>La moraleja de la historia es que…</h2><p class="hint">Inventá una moraleja de entre 2 y 10 palabras, incluso si no parece tener sentido.</p><label for="moral" class="field"><textarea id="moral" rows="2" required maxlength="160" placeholder="Ej. ningún sueño llega demasiado tarde" aria-label="Moraleja de la historia"></textarea></label><div class="count"><span>2 a 10 palabras</span><span id="count" aria-live="polite">0 palabras</span></div></div>
+<p id="error" class="error" role="alert" hidden></p><button type="submit">Crear mis 3 historias</button>
+<noscript>Activá JavaScript para generar las historias.</noscript>
 </form></section>
-<section id="results" hidden aria-labelledby="result-title"><p class="eyebrow">Tus historias</p><h2 id="result-title" tabindex="-1">Una misma colección de palabras. Tres historias.</h2><p class="hint">Leelas como si fueran páginas de un libro. ¿Qué historia te gustaría continuar?</p><div class="books" id="books"></div><div class="actions"><button type="button" id="edit" class="minor">← Volver y editar mis palabras</button><button type="button" id="shuffle" class="minor">Mezclar otra vez</button></div><div class="enroll" id="writing-enrollment"></div></section>
+<section id="results" hidden aria-labelledby="result-title"><h2 id="result-title" tabindex="-1">Tus tres historias</h2><p class="hint">Leelas como si fueran páginas de un libro. ¿Qué historia te gustaría continuar?</p><div class="books" id="books"></div><div class="actions"><button type="button" id="edit" class="minor">← Volver y editar mis palabras</button><button type="button" id="shuffle" class="minor">Mezclar otra vez</button></div><div class="enroll" id="writing-enrollment"></div></section>
 <footer class="foot"><span>Ø UnderTango Club · Método Aprende</span><a href="/taller360.html?t=escribir">Otro ejercicio de escritura creativa →</a></footer>
 </main>
 <script>
+(() => {
 "use strict";
 const $=id=>document.getElementById(id);
+const form=$("words");
 const clean=s=>s.trim().replace(/\s+/g," ").replace(/[.!?;:,]+$/,"").trim();
 const cap=s=>s.charAt(0).toLocaleUpperCase("es")+s.slice(1);
-const articles=["La","El","Las","Los"];
-const examples=["luna","reloj","ventana","gato"];
-for(let i=0;i<4;i++){
- const field=document.createElement("div");field.className="field";
- const label=document.createElement("label");label.htmlFor="noun"+i;label.textContent="Palabra "+(i+1);
- const row=document.createElement("div");row.className="noun";
- const select=document.createElement("select");select.id="article"+i;select.setAttribute("aria-label","Artículo de la palabra "+(i+1));
- articles.forEach(a=>select.add(new Option(a,a)));select.value=i%2?"El":"La";
- const input=document.createElement("input");input.id="noun"+i;input.required=true;input.maxLength=80;input.placeholder=examples[i];input.autocomplete="off";
- row.append(select,input);field.append(label,row);$(i<2?"first":"second").append(field);
+const count=s=>clean(s).split(/\s+/).filter(w=>/[a-záéíóúüñ0-9]/i.test(w)).length;
+const getMoral=()=>clean($("moral").value).replace(/^la moraleja de la historia es que\s+/i,"");
+function updateVerb(){
+ const custom=form.elements.namedItem("movement").value==="otro";
+ $("custom-wrap").hidden=!custom;
+ $("custom").disabled=!custom;
+ $("custom").required=custom;
 }
-const wordCount=s=>s.trim()?s.trim().split(/\s+/).length:0;
-$("moral").addEventListener("input",()=>{$("count").textContent=wordCount($("moral").value)+" palabras";$("error").hidden=true});
-const verbs=[["fue","fueron"],["saltó","saltaron"],["corrió","corrieron"]];
-const plural=n=>n.article==="Los"||n.article==="Las";
-const phrase=n=>n.article.toLowerCase()+" "+n.word;
-const one=n=>plural(n)?(n.article==="Las"?"una de ":"uno de ")+phrase(n):phrase(n);
-const verb=(n,i)=>verbs[i][plural(n)?1:0];
+function updateCount(){
+ const n=count(getMoral());
+ $("count").textContent=n+(n===1?" palabra":" palabras");
+}
+form.addEventListener("change",updateVerb);
+form.addEventListener("input",()=>{$("error").hidden=true;updateCount()});
+window.addEventListener("pageshow",()=>{updateVerb();updateCount()});
+const plural=n=>n.article==="los"||n.article==="las";
+const phrase=n=>n.article+" "+n.word;
+const one=n=>plural(n)?(n.article==="las"?"una de ":"uno de ")+phrase(n):phrase(n);
+const de=n=>n.article==="el"?"del "+n.word:"de "+phrase(n);
+const forms=new Map([["fue","fueron"],["saltó","saltaron"],["corrió","corrieron"]]);
+function act(n,v){
+ if(!plural(n))return phrase(n)+" "+v;
+ if(forms.has(v))return phrase(n)+" "+forms.get(v);
+ return one(n)+" "+v;
+}
 const shuffled=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function generate(words,endings,moral){
+function generate({words,verb,endings,moral}){
  const [a,b,c,d]=shuffled(words),[e,f]=shuffled(endings);
- const pairings=[[a,b,c,d],[c,a,d,b],[d,c,b,a]];
- const starts=shuffled([0,1,2]);
- return pairings.map(([x,y,z,w],i)=>{
-  const v=starts[i],u=(v+1)%3;
-  const p=[cap(phrase(x))+" "+verb(x,v)+" hacia "+phrase(y)+". "+cap(phrase(z))+" "+verb(z,u)+" cerca de "+phrase(w)+".",
-  "Todo empezó cuando "+phrase(x)+" "+verb(x,v)+" hacia "+phrase(y)+". En ese momento, "+phrase(z)+" "+verb(z,u)+" junto a "+phrase(w)+".",
-  cap(phrase(x))+" "+verb(x,v)+" cerca de "+phrase(y)+". Mientras tanto, "+phrase(z)+" "+verb(z,u)+" hacia "+phrase(w)+"."][i];
-  return {body:p.replace(/\bde el /g,"del ").replace(/\ba el /g,"al ")+" Y entonces "+one(x)+" se "+(i===1?f:e)+", y "+one(z)+" se "+(i===1?e:f)+".",moral:"La moraleja de la historia es que "+moral+"."};
- });
+ const bodies=[
+  "A medianoche, "+act(a,verb)+" hacia "+phrase(b)+". Del otro lado esperaba una carta con la firma "+de(c)+". Al leerla, "+one(a)+" se "+e+". Y entonces "+one(d)+" se "+f+".",
+  "Nadie supo explicar por qué "+act(c,verb)+" justo cuando "+one(d)+" se "+e+". Solo había una pista. En la sombra "+de(a)+" se leía el nombre "+de(b)+". Alguien lo pronunció y "+one(c)+" se "+f+".",
+  "En el sueño "+de(b)+", "+one(a)+" se "+f+" y "+act(d,verb)+" hacia "+phrase(c)+". Al despertar, "+one(b)+" se "+e+". Esa noche, el sueño volvió a empezar."
+ ];
+ return bodies.map(body=>({body,moral:"La moraleja de la historia es que "+moral+"."}));
 }
-let draft=null,contact={},last="";
+let draft, last="";
 function read(){
- const words=Array.from({length:4},(_,i)=>({article:$("article"+i).value,word:clean($("noun"+i).value).replace(/^(el|la|los|las)\s+/i,"")}));
+ const words=Array.from({length:4},(_,i)=>{
+  const raw=clean($("noun"+i).value);
+  const match=raw.match(/^(el|la|los|las)\s+(.+)$/i);
+  if(match)$("article"+i).value=cap(match[1].toLowerCase());
+  const word=match?match[2]:raw;
+  if(match)$("noun"+i).value=word;
+  return {article:$("article"+i).value.toLowerCase(),word};
+ });
  const endings=[$("ending1"),$("ending2")].map(x=>clean(x.value).replace(/^se\s+/i,"").toLocaleLowerCase("es"));
- const moral=clean($("moral").value).replace(/^la moraleja de la historia es que\s+/i,"");
- if(words.some(n=>!n.word)||endings.some(e=>!e))throw Error("Completá todas las palabras y las dos acciones.");
- if(wordCount(moral)<2||wordCount(moral)>10)throw Error("La moraleja necesita entre 2 y 10 palabras.");
- return {words,endings,moral};
+ const selected=form.elements.namedItem("movement").value;
+ const verb=selected==="otro"?clean($("custom").value).toLocaleLowerCase("es"):selected;
+ const moral=getMoral();
+ if(words.some(n=>!n.word)||endings.some(e=>!e))throw Error("Completá las cuatro palabras y las dos acciones.");
+ if(!verb)throw Error("Elegí un verbo o escribí el tuyo.");
+ if(count(moral)<2||count(moral)>10)throw Error("La moraleja necesita entre 2 y 10 palabras.");
+ return {words,verb,endings,moral};
 }
 function showStories(){
- let stories=generate(draft.words,draft.endings,draft.moral),signature=JSON.stringify(stories);
- for(let tries=0;signature===last&&tries<12;tries++){stories=generate(draft.words,draft.endings,draft.moral);signature=JSON.stringify(stories)}
- last=signature;$("books").replaceChildren();
- stories.forEach((s,i)=>{const card=document.createElement("article");card.className="book";const title=document.createElement("h3");title.textContent="Versión "+(i+1);const body=document.createElement("p");body.textContent=s.body;const moral=document.createElement("p");moral.className="moral";moral.textContent=s.moral;card.append(title,body,moral);$("books").append(card)});
+ let stories=generate(draft);
+ for(let i=0;i<12&&JSON.stringify(stories)===last;i++)stories=generate(draft);
+ last=JSON.stringify(stories);
+ const pages=document.createDocumentFragment();
+ stories.forEach((s,i)=>{
+  const card=document.createElement("article");card.className="book";
+  const title=document.createElement("h3");title.textContent="Versión "+(i+1);
+  const body=document.createElement("p");body.textContent=s.body;
+  const moral=document.createElement("p");moral.className="moral";moral.textContent=s.moral;
+  card.append(title,body,moral);pages.append(card);
+ });
+ $("books").replaceChildren(pages);
+ $("exercise").hidden=true;$("intro").hidden=true;$("results").hidden=false;
+ $("result-title").focus({preventScroll:true});
+ $("result-title").scrollIntoView({block:"start"});
 }
-function top(id){$(id).focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"})}
-$("words").addEventListener("submit",e=>{e.preventDefault();try{draft=read()}catch(err){$("error").textContent=err.message;$("error").hidden=false;return}
- $("error").hidden=true;showStories();$("exercise").hidden=true;$("results").hidden=false;$("progress2").classList.add("active");
- if(!$("writing-enrollment").children.length){
-  if(typeof window.utWritingEnroll==="function"){window.utWritingEnroll($("writing-enrollment"),contact);const note=$("writing-enrollment").querySelector(".ut-muted");if(note)note.textContent="Tus respuestas de inscripción y datos de contacto se guardan al confirmar. Las palabras y las historias de este ejercicio quedan en esta pestaña."}
-  else{const a=document.createElement("a");a.className="button";a.href="/taller360.html?t=escribir";a.textContent="Continuar al programa gratuito de 7 días";$("writing-enrollment").append(a)}
- }top("result-title");
+function invite(){
+ const box=$("writing-enrollment");
+ if(box.children.length)return;
+ if(typeof window.utWritingEnroll==="function"){
+  window.utWritingEnroll(box,{});
+  const note=box.querySelector(".ut-muted");
+  if(note)note.textContent="Tus respuestas de inscripción y datos de contacto se guardan al confirmar. Las palabras y las historias de este ejercicio quedan en esta pestaña.";
+ }else{
+  const a=document.createElement("a");a.className="button";a.href="/taller360.html?t=escribir";
+  a.textContent="Continuar al taller de escritura creativa y su programa gratuito de 7 días";box.append(a);
+ }
+}
+form.addEventListener("submit",event=>{
+ event.preventDefault();
+ try{draft=read()}catch(err){$("error").textContent=err.message;$("error").hidden=false;return}
+ $("error").hidden=true;
+ showStories();
+ invite();
 });
-$("edit").onclick=()=>{$("results").hidden=true;$("exercise").hidden=false;$("progress2").classList.remove("active");$("noun0").focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"})};
-$("shuffle").onclick=()=>{showStories();$("result-title").focus({preventScroll:true});$("result-title").scrollIntoView({block:"start",behavior:"auto"})};
+$("edit").onclick=()=>{
+ $("results").hidden=true;$("exercise").hidden=false;$("intro").hidden=false;
+ $("noun0").focus({preventScroll:true});window.scrollTo(0,0);
+};
+$("shuffle").onclick=showStories;
+})();
 </script></body></html>

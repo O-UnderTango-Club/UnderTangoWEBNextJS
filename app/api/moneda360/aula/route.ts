@@ -3,6 +3,7 @@ import { randomUUID, createHmac, createHash } from "node:crypto";
 import { operationsConfig } from "../../../../src/lib/panel-operations";
 import { deviceActor } from "../../../../src/lib/panel-access";
 import plan from "./plan.json";
+import {scheduleAulaMail,checkAulaMail} from "../../../../src/lib/aula-mail";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
@@ -13,9 +14,9 @@ const json=(data:object,status=200)=>NextResponse.json(data,{status,headers});
 const fail=(error:string,status=400)=>json({error},status);
 const str=(v:unknown)=>typeof v==="string"?v.trim():"";
 type Key=keyof typeof plan;
-type Row={modulo:Key;dias:number[];revision:number;solicitud:string|null};
+type Row={id:string;modulo:Key;dias:number[];revision:number;solicitud:string|null};
 const visible=(r:Row)=>({key:r.modulo,done:r.dias,version:r.revision,requested:!!r.solicitud,days:plan[r.modulo]});
-const fields="modulo,dias,revision,solicitud";
+const fields="id,modulo,dias,revision,solicitud";
 async function db(query:Record<string,string>,method="GET",body?:object,ignore=false) {
  const {url,key}=operationsConfig();
  return fetch(url+"/rest/v1/ut_aula_modulos?"+new URLSearchParams(query),{
@@ -46,10 +47,15 @@ export async function POST(req:NextRequest){
   if(raw.length>5000)return fail("Texto demasiado largo.",413);
   const b=JSON.parse(raw);
   if(!b||b.website)return fail("Revisá los datos.");
+  if(b.op==="mail-check"){
+   if(!deviceActor(req))return fail("Acceso privado.",403);
+   return json({ok:await checkAulaMail()});
+  }
   if(b.op==="inbox"){
    if(!deviceActor(req))return fail("Acceso privado.",403);
    const offset=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;
-   return json({items:await rows({select:"id,modulo,devolucion,nombre,correo,objetivo,solicitud,dias,creado,actualizado,piano_dia1",order:"solicitud.desc.nullslast,actualizado.desc,id.desc",limit:"25",offset:String(offset)})});
+   scheduleAulaMail();
+   return json({items:await rows({select:"id,modulo,devolucion,nombre,correo,objetivo,solicitud,dias,creado,actualizado,piano_dia1,acomp_mail_state,acomp_mail_sent_at",order:"solicitud.desc.nullslast,actualizado.desc,id.desc",limit:"25",offset:String(offset)})});
   }
   const sid=req.cookies.get(guest)?.value;
   const secret=sid&&/^[a-f0-9-]{36}$/.test(sid)?sid:randomUUID();
@@ -144,6 +150,7 @@ export async function POST(req:NextRequest){
   }else return fail("Acción inválida.");
   const [row]=await rows(query);
   if(!row||(b.op==="enroll"&&!row.solicitud))return fail("No se pudo confirmar el acceso. Actualizá para comprobarlo.",409);
+  if(row.solicitud&&(b.op==="enroll"||b.op==="request"))scheduleAulaMail(row.id);
   return json({entry:visible(row),logged:!!user,...(b.op==="enroll"?{enrolled}:{})});
  }catch{return fail("No pudimos confirmar el cambio. Revisá tu conexión e intentá de nuevo.",503)}
 }

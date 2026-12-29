@@ -21,7 +21,7 @@ const when=(x:Contacto,now:number)=>{
 export default function Seguimiento(){
   const [events,setEvents]=useState<Evento[]|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [at,setAt]=useState(0),[now,setNow]=useState(0),[date,setDate]=useState(""),[range,setRange]=useState("month");
-  const [search,setSearch]=useState(""),[tab,setTab]=useState("dia"),[detail,setDetail]=useState(""),[action,setAction]=useState("control"),[notice,setNotice]=useState("");
+  const [search,setSearch]=useState(""),[tab,setTab]=useState("yes"),[detail,setDetail]=useState(""),[action,setAction]=useState("control"),[notice,setNotice]=useState("");
   const [formErr,setFormErr]=useState("");
   const dialog=useRef<HTMLDialogElement>(null),offset=useRef(0),reading=useRef(false);
   const load=useCallback(async()=>{
@@ -50,7 +50,7 @@ export default function Seguimiento(){
   const all=useMemo(()=>group(events||[]),[events]);
   const today=day(now),selected=date||today;
   const firstRecorded=all.reduce((d,x)=>x.date<d?x.date:d,base);
-  const cohort=all.filter(x=>x.date===selected),daily=stats(cohort);
+  const cohort=all.filter(x=>x.date===selected);
   const monthStart=(d:string)=>d.slice(0,7)+"-01";
   const nextMonth=(d:string)=>new Date(Date.UTC(Number(d.slice(0,4)),Number(d.slice(5,7)),1)).toISOString().slice(0,10);
   const monthLabel=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("es-AR",{month:"short",year:"2-digit",timeZone:"UTC"});
@@ -67,9 +67,11 @@ export default function Seguimiento(){
   const periodLabel=range==="month"?monthLabel(selected):range==="7"?"7 días":range==="all"?"Histórico total":range==="2027"?"2027":range==="2027-1"?"Ene–abr 2027":range==="2027-2"?"May–ago 2027":"Sep–dic 2027";
   const max=Math.max(1,...chart.map(d=>d.total));
   const due=all.filter(x=>x.due<=now);
-  const byTopic=Array.from(new Set(cohort.map(x=>x.first.topic))).map(name=>({name,...stats(cohort.filter(x=>x.first.topic===name))})).sort((a,b)=>b.total-a.total);
-  const tabs=[["dia","Del día",cohort.length],["due","Para revisar",due.length],["yes","Respondieron",daily.answers],["all","Todos",all.length]];
-  const shown=(tab==="dia"?cohort:tab==="yes"?cohort.filter(x=>x.answered):tab==="due"?due:all).filter(x=>
+  const received=all.map(x=>({x,replies:x.history.filter(e=>{const d=day(Date.parse(e.at));return e.kind==="respuesta"&&d>=windowStart&&d<=windowEnd&&d<=today})})).filter(r=>r.replies.length).sort((a,b)=>Date.parse(b.replies[b.replies.length-1].at)-Date.parse(a.replies[a.replies.length-1].at));
+  const written=received.reduce((n,r)=>n+r.replies.length,0);
+  const byTopic=Array.from(new Set(period.map(x=>x.first.topic))).map(name=>({name,...stats(period.filter(x=>x.first.topic===name))})).sort((a,b)=>b.total-a.total);
+  const tabs=[["dia","Del día",cohort.length],["due","Para revisar",due.length],["yes","Respondieron en "+periodLabel,received.length],["converted","De los contactados en "+periodLabel+" que respondieron",mean.answers],["all","Todos",all.length]];
+  const shown=(tab==="dia"?cohort:tab==="yes"?received.map(r=>r.x):tab==="converted"?period.filter(x=>x.answered):tab==="due"?due:all).filter(x=>
     [x.user,x.first.topic,x.first.note,x.status].join(" ").toLowerCase().includes(search.trim().replace(/^@/,"").toLowerCase()));
   const focus=all.find(x=>x.user===detail);
   const open=(x?:Contacto)=>{
@@ -105,7 +107,7 @@ export default function Seguimiento(){
       {error&&<div role="alert" className={s.alert}>{error} {events?"Se muestran los últimos datos disponibles.":""}</div>}
       {!events&&!error&&<p role="status">Leyendo el registro privado…</p>}
       {events&&<>
-        <Devoluciones/>
+        <div><Devoluciones/></div>
         <div className={s.filters}><div className={s.buttons}>
           <button aria-label="Día anterior" onClick={()=>{setDate(shift(selected,-1));setTab("dia")}} disabled={selected<=firstRecorded}>‹</button>
           <input type="date" aria-label="Día de primer contacto" value={selected} min={firstRecorded} max={today} onChange={e=>{if(e.target.value>=firstRecorded&&e.target.value<=today){setDate(e.target.value);setTab("dia")}}}/>
@@ -114,25 +116,33 @@ export default function Seguimiento(){
           <small>Hora argentina · Datos de Supabase a las {clock(at)}</small></div>
         {notice&&<p role="status">{notice}</p>}
         <div className={s.cards}>
-          {[["Contactos nuevos",daily.total,"Personas únicas"],["Respondieron",daily.answers,"Respuestas escritas"],["Tasa de respuesta",daily.rate,"Referencia · 10 %"],["Tasa · "+periodLabel,mean.rate,mean.answers+" de "+mean.total+" contactos"],["Conversión a pago",daily.conversion,daily.paid+" con cobro confirmado"]].map(([name,n,desc])=><div key={name}><span>{name}</span><strong>{n}</strong><small>{desc}</small></div>)}
+          {[["Contactados · "+periodLabel,mean.total,"Personas únicas"],["Respondieron en el período",received.length,written+" respuestas escritas"],["Tasa de respuesta",mean.rate,mean.answers+" de "+mean.total+" contactos del período"],["Primer contacto · "+dateLabel(selected),cohort.length,"Día seleccionado"],["Conversión a pago",mean.conversion,mean.paid+" con cobro confirmado"]].map(([name,n,desc])=><div key={name}><span>{name}</span><strong>{n}</strong><small>{desc}</small></div>)}
+        </div>
+        <div className={s.box} style={{marginBottom:12}}>
+          <div className={s.row}><h2>Quiénes respondieron · {periodLabel}</h2><small>{received.length} personas · {written} respuestas</small></div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+            {received.map(({x,replies})=><button type="button" key={x.user} onClick={()=>open(x)} style={{overflowWrap:"anywhere",whiteSpace:"normal"}}>@{x.user} · {dateLabel(day(Date.parse(replies[replies.length-1].at)))}{replies.length>1?" × "+replies.length:""}</button>)}
+            {!received.length&&<small>{windowStart>today?"Este período todavía no empezó.":"Sin respuestas registradas en el período."}</small>}
+          </div>
+          <small>Por fecha de respuesta en Argentina. Tocá un nombre para ver la conversación. La tasa y el gráfico agrupan por fecha del primer contacto.</small>
         </div>
         <div className={s.analytics}>
-          <div className={s.box}><div className={s.row}><h2>Contactos y respuestas</h2><select aria-label="Período del gráfico" value={range} onChange={e=>setRange(e.target.value)}><option value="month">Mes calendario</option><option value="7">7 días</option><option value="2027-1">2027 · Ene–abr</option><option value="2027-2">2027 · May–ago</option><option value="2027-3">2027 · Sep–dic</option><option value="2027">Año 2027</option><option value="all">Histórico total</option></select></div>
-            {range==="month"&&<div className={s.monthNav}><button aria-label="Mes anterior" disabled={monthStart(selected)<=monthStart(firstRecorded)} onClick={()=>{const d=shift(monthStart(selected),-1);setDate(d<firstRecorded?firstRecorded:d);setTab("dia")}}>‹</button><strong>{new Date(selected+"T12:00:00Z").toLocaleDateString("es-AR",{month:"long",year:"numeric",timeZone:"UTC"})}</strong><button aria-label="Mes siguiente" disabled={monthStart(selected)>=monthStart(today)} onClick={()=>{setDate(nextMonth(selected));setTab("dia")}}>›</button></div>}
+          <div className={s.box}><div className={s.row}><h2>Contactos y respuestas</h2><select aria-label="Período del gráfico" value={range} onChange={e=>{setRange(e.target.value);setTab("yes");setSearch("")}}><option value="month">Mes calendario</option><option value="7">7 días</option><option value="2027-1">2027 · Ene–abr</option><option value="2027-2">2027 · May–ago</option><option value="2027-3">2027 · Sep–dic</option><option value="2027">Año 2027</option><option value="all">Histórico total</option></select></div>
+            {range==="month"&&<div className={s.monthNav}><button aria-label="Mes anterior" disabled={monthStart(selected)<=monthStart(firstRecorded)} onClick={()=>{const d=shift(monthStart(selected),-1);setDate(d<firstRecorded?firstRecorded:d);setTab("yes");setSearch("")}}>‹</button><strong>{new Date(selected+"T12:00:00Z").toLocaleDateString("es-AR",{month:"long",year:"numeric",timeZone:"UTC"})}</strong><button aria-label="Mes siguiente" disabled={monthStart(selected)>=monthStart(today)} onClick={()=>{setDate(nextMonth(selected));setTab("yes");setSearch("")}}>›</button></div>}
             <div className={s.legend}><span>Contactados: {mean.total}</span><span>Respondieron: {mean.answers}</span></div>
             <small>{periodLabel} · {mean.rate} de respuesta · {mean.paid} con pago confirmado</small>
             <div className={s.plotScroll}><div className={s.plot} style={{minWidth:monthly?Math.max(0,chart.length*54):undefined}}>{chart.map(({d,end,label,total,answers,rate},i)=>{
               const unavailable=end<firstRecorded||d>today;
               const description=label+" · "+(d>today?"Período futuro":end<firstRecorded?"Anterior al registro":total+" contactos, "+answers+" respuestas, "+rate);
-              return <button key={d} disabled={unavailable} aria-pressed={selected>=d&&selected<=end} aria-label={description} title={description} onClick={()=>{setDate(d<firstRecorded?firstRecorded:d);setTab("dia");if(monthly)setRange("month")}}>
+              return <button key={d} disabled={unavailable} aria-pressed={selected>=d&&selected<=end} aria-label={description} title={description} onClick={()=>{setDate(d<firstRecorded?firstRecorded:d);setTab(monthly?"yes":"dia");setSearch("");if(monthly)setRange("month")}}>
                 <div className={s.bars}><i style={{height:100*total/max+"%"}}>{(monthly||range==="7")&&total>0&&<b>{total}</b>}</i><i style={{height:100*answers/max+"%"}}>{(monthly||range==="7")&&answers>0&&<b>{answers}</b>}</i></div>
                 <small>{monthly||range==="7"||i%7===0||i===chart.length-1?label:" "}</small></button>;
               })}</div></div>
             <small>Registro desde {dateLabel(firstRecorded)}/{firstRecorded.slice(0,4)}. Los períodos futuros y anteriores al registro no representan actividad. {monthly?"Cada barra agrupa un mes; tocala para ver sus días.":"Cada barra representa un día."} La tasa usa la fecha del primer contacto.</small>
           </div>
-          <div className={s.box}><h2>Respuesta por tema</h2><small>Respondieron / contactados el {dateLabel(selected)}</small>
+          <div className={s.box}><h2>Respuesta por tema</h2><small>Respondieron / contactados · {periodLabel}</small>
             <div className={s.topics}>{byTopic.map(r=><div key={r.name}><div className={s.row}><span>{r.name}</span><small>{r.answers}/{r.total}　{r.rate}</small></div><div className={s.track}><div style={{width:100*r.answers/r.total+"%"}}/></div></div>)}
-            {!byTopic.length&&<small>Sin contactos este día.</small>}</div></div>
+            {!byTopic.length&&<small>Sin contactos en el período.</small>}</div></div>
         </div>
         <p className={s.caption}>Cada persona cuenta una vez, el día del primer contacto, aunque responda más tarde. Una reacción sola no suma respuesta. Los pagos se vinculan con ingresos confirmados.</p>
         <div className={s.queue}><div><h2>{due.length?due.length+" para revisar":"Controles al día"}</h2>

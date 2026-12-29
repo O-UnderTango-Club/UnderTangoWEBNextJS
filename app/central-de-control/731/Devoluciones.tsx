@@ -17,7 +17,7 @@ export default function Devoluciones(){
   finally{setBusy(false)}
  }
  useEffect(()=>{void load(0)},[]);
- return <section id="acompanamiento" style={{padding:"20px",margin:"16px 0",border:"1px solid #658679",borderRadius:"16px",background:"#192e28",overflowWrap:"anywhere"}}>
+ return <div id="acompanamiento" style={{padding:"20px",margin:"16px 0",border:"1px solid #658679",borderRadius:"16px",background:"#192e28",overflowWrap:"anywhere"}}>
   <h2 style={{margin:"0 0 10px",fontSize:"1.35rem",color:"#dbfc90"}}>Solicitudes de acompañamiento · Ø 360</h2>
   {items&&<p><strong>{items.filter(x=>x.solicitud).length} solicitudes en esta página</strong> · {items.filter(x=>x.devolucion).length} devoluciones</p>}
   <p>Uso privado. Solo las personas que solicitaron seguimiento autorizaron el contacto por correo. Estas devoluciones no se suman a los contactos de Threads.</p>
@@ -32,5 +32,5 @@ export default function Devoluciones(){
   </article>)}
   {offset>0&&<button disabled={busy} onClick={()=>void load(offset-25)}>Anterior</button>}
   {items?.length===25&&<button disabled={busy} onClick={()=>void load(offset+25)}>Siguiente</button>}
- </section>
+ </div>
 }

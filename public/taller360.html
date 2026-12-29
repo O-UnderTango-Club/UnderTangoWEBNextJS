@@ -65,6 +65,7 @@
 .writing-footer .writing-links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin:12px 0 22px}
 .writing-footer .writing-next{background:transparent;color:#d7ff85;border-color:#58716c}
 .writing-footer .writing-next:hover{background:#203433}
+button.writing-back{background:transparent;color:#d7ff85;border-color:#58716c}button.writing-back:hover{background:#203433}
 .writing-intro h2{font-size:clamp(26px,5vw,34px);margin:24px 0 12px}
 .writing-intro p{line-height:1.6;margin:0 0 14px}
 @media(prefers-reduced-motion:no-preference){.writing-intro{animation:stage-in .65s ease both}}
@@ -97,7 +98,7 @@ if(k==='escribir'){
  <a class="writing-next" href="/taller360.html?t=aprende">Conocé también el Método Aprende →</a>
  </section>`);
 }
-function ask(list,btn,fn){form.replaceChildren();list.forEach(s=>{let [a,b]=s.split('|'),l=document.createElement('label'),x=document.createElement(b.includes(',')?'select':b==='…'?'textarea':'input');l.textContent=a;if(x.tagName==='SELECT')b.split(',').forEach(z=>x.add(new Option(z,z)));else x.placeholder=b;x.required=true;x.maxLength=900;l.append(x);form.append(l)});let button=document.createElement('button');button.textContent=btn;form.append(button);form.onsubmit=e=>{e.preventDefault();let data=Array.from(form.querySelectorAll('input,textarea,select'),x=>x.value.trim());if(data.every(Boolean)){fn(...data);if(document.body.classList.contains('speech'))return;(k==='aprende'&&!day?el('lesson'):el('intro')).scrollIntoView({block:'start'})}}}
+function ask(list,btn,fn){form.replaceChildren();list.forEach(s=>{let [a,b]=s.split('|'),l=document.createElement('label'),x=document.createElement(b.includes(',')?'select':b==='…'?'textarea':'input');l.textContent=a;if(x.tagName==='SELECT')b.split(',').forEach(z=>x.add(new Option(z,z)));else x.placeholder=b;x.required=true;x.maxLength=900;l.append(x);form.append(l)});let button=document.createElement('button');button.textContent=btn;form.append(button);form.onsubmit=e=>{e.preventDefault();let data=Array.from(form.querySelectorAll('input,textarea,select'),x=>x.value.trim());if(data.every(Boolean)){fn(...data);if(document.body.classList.contains('speech')||(k==='escribir'&&!day))return;(k==='aprende'&&!day?el('lesson'):el('intro')).scrollIntoView({block:'start'})}}}
 
 function setupSceneChoice(){
  const choice=form.querySelector('select'),field=form.querySelector('input');
@@ -215,15 +216,50 @@ function aprendeFeedback(count){
  </section>`;
  window.utReview(el('feedback'),'aprende');
 }
+// El taller de escritura conserva el borrador entre sus tres pasos.
+const writingDraft={answers:[],scene:""};
+function writingTop(){
+ const heading=el('lesson').querySelector('h2')||el('title');
+ heading.tabIndex=-1;heading.focus({preventScroll:true});
+ window.scrollTo({top:0,behavior:"instant"});
+}
+function writingRestore(values){
+ [...form.querySelectorAll('input,textarea,select')].forEach((x,i)=>{if(values[i]!==undefined)x.value=values[i]});
+}
+function writingBack(label,action,host=form,before=null){
+ const button=document.createElement('button');button.type='button';button.className='writing-back';button.textContent=label;
+ button.onclick=action;host.insertBefore(button,before);
+}
+function writingStart(initial=false){
+ r.replaceChildren();put('intro',info);
+ el('lesson').innerHTML=`<div class="writing-intro"><p>La disciplina sola no alcanza: el bloqueo creativo es parte del proceso. Y la creatividad sola tampoco, porque escribir requiere insistencia. Juntas, nos ayudan a escribir mejor, disfrutar de la escritura y, si es tu sueño, hacer realidad ese libro que siempre quisiste escribir. Nosotros estamos acá para acompañarte.</p><h2>Tu primera escena</h2><p>Empezá por lo que alguien hace cuando está a punto de perder algo.</p></div>`;
+ ask(fields,'Continuar',(...answers)=>{writingDraft.answers=answers;writingCompose()});
+ writingRestore(writingDraft.answers);
+ if(!initial)writingTop();
+}
+function writingCompose(){
+ r.replaceChildren();let [a,b,c,d]=writingDraft.answers;
+ put('intro',a+' quiere '+b+'. '+c+'. '+d+'.');
+ el('lesson').innerHTML='<div class="writing-intro"><h2>Escribí tu escena</h2></div>';
+ ask(['Escribí tres frases. Empezá por el sonido y terminá con una acción del personaje.|…'],'Leer mi escena',x=>{writingDraft.scene=x;writingFinish()});
+ writingRestore([writingDraft.scene]);
+ writingBack('Volver a mis respuestas',()=>{writingDraft.scene=form.querySelector('textarea').value;writingStart()});
+ writingTop();
+}
+function writingFinish(){
+ const b=writingDraft.answers[1];
+ el('lesson').innerHTML='<h2>Tu escena</h2>';
+ finish(writingDraft.scene+'\n\nPara revisar mañana: ¿se entiende que quiere '+b+' sin explicarlo?');
+ const reset=r.querySelector('a[href=""]');if(reset)reset.remove();
+ writingBack('Editar mi texto',writingCompose,r,el('feedback'));
+ writingTop();
+}
 let tasks={crear:['Escribí tres ideas para la misma audiencia y elegí una que puedas grabar hoy.','Grabá dos comienzos de tres segundos, uno con sonido y otro con movimiento. Elegí uno.','Montá la escena en tres planos y sacá el que menos aporte.','Mostrá el corte a alguien y preguntale qué recuerda.','Grabá una segunda pieza a partir de ese recuerdo.','Compará las dos piezas y anotá qué repetirías según comentarios, vistas o devoluciones.'],escena:['Repetí diez segundos a solas.','Sumá una entrada y un cierre.','Probá otra velocidad.','Ensayá en otro rincón.','Si querés, mostrá el fragmento a alguien de confianza.','Repetí la versión más cómoda y elegí tu próximo escenario.'],escribir:['Contá la escena desde otro personaje.','Sacá las explicaciones y sumá un gesto.','Escribí cuatro líneas de diálogo.','Cambiá la última acción.','Leé en voz alta y recortá una frase.','Reuní tu mejor versión y poné un título.'],aprende:['Elegí cinco conceptos de un texto.','Asociá una imagen a cada concepto.','Recuperalos sin mirar y compará.','Ubicalos en cinco lugares de tu casa.','Explicalos de memoria con un ejemplo propio.','Repetí sin pistas y revisá lo que faltó.']};
 if(Number.isInteger(day)&&day>=1&&day<=7){put('tag','DÍA '+day+' / 7');put('intro',day===1?'Definí un objetivo chiquito que puedas comprobar en una semana.':tasks[k][day-2]);ask((day===1?['¿Qué querés lograr y para quién?','¿Qué probaste y qué te frena?','¿Cuánto tiempo tenés por día?','¿Qué vas a hacer hoy y cómo vas a medir el cambio?']:['¿Qué hiciste hoy?','¿Qué cambió respecto de ayer?','¿Qué te gustaría ajustar?']).map(x=>x+'|…'),'Guardar balance',(...a)=>finish('Día '+day+' · '+(tasks[k][day-2]||'Mi objetivo')+'\n'+a.join('\n')))}
 else{day=0;put('tag',k==='aprende'?'MÉTODO APRENDE · PRÁCTICA GRATUITA':'PRÁCTICA GRATUITA');if(k==='aprende'){aprendeFirst()}else {
- if(k==='escribir'){
-  el('lesson').innerHTML=`<div class="writing-intro"><p>La disciplina sola no alcanza: el bloqueo creativo es parte del proceso. Y la creatividad sola tampoco, porque escribir requiere insistencia. Juntas, nos ayudan a escribir mejor, disfrutar de la escritura y, si es tu sueño, hacer realidad ese libro que siempre quisiste escribir. Nosotros estamos acá para acompañarte.</p><h2>Tu primera escena</h2><p>Empezá por lo que alguien hace cuando está a punto de perder algo.</p></div>`;
- }
+ if(k==='escribir'){writingStart(true);return;}
  ask(fields,'Continuar',(a,b,c,d)=>{
 if(k==='crear'){let script='Para '+d+'\n0–3 s · Pantalla oscura. Abrí con este sonido: '+c+'.\n3–9 s · Primerísimo plano: '+b+'.\n9–15 s · Abrí el cuadro y revelá la escena: '+a+'. Volvé al sonido inicial para cerrar el bucle.';put('intro',script);el('intro').style.whiteSpace='pre-line';ask(['Dale un título sin nombrar lo que se revela|Lo escuché antes de verlo'],'Terminar mi guion',t=>finish(t+'\n'+script+'\nOtra versión para comparar: empezá por el plano abierto y terminá en el detalle.'))}
-if(k==='escribir'){el('lesson').replaceChildren();let line=a+' quiere '+b+'. '+c+'. '+d+'.';put('intro',line);ask(['Escribí tres frases. Empezá por el sonido y terminá con una acción del personaje.|…'],'Leer mi escena',x=>finish(x+'\n\nPara revisar mañana: ¿se entiende que quiere '+b+' sin explicarlo?'))}
 if(k==='escena'){if(a==='Hablar en público')return speechOpening(b);let m={'Bailar':'Marcá el pulso y hacé un solo paso.','Cantar':'Tarareá una frase y después sumá una palabra.','Actuar':'Entrá, hacé un gesto y decí una línea.'}[a];put('intro',b+' · '+m+' Probalo diez segundos. Si estás a gusto, repetilo una vez.');ask(['¿Qué te resultó cómodo, aunque haya sido poquito?|…'],'Armar mi próximo ensayo',x=>finish(a+' · '+b+'\n'+m+'\nMe sirvió: '+x+'\nPróximo ensayo: repetí esa parte a solas y, si querés, sumá cinco segundos.'))}
 
 });if(k==='escena'){setupSceneChoice();const selector=form.querySelector('select');selector.parentElement.hidden=true;selector.setAttribute('aria-hidden','true');selector.tabIndex=-1;}}}})();</script></html>

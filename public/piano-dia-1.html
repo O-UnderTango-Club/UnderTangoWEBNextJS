@@ -20,13 +20,19 @@ h1+p{font-size:clamp(18px,2.4vw,21px);line-height:1.55}
 
 
 @media(max-width:570px){#keys.duo{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:10px}#keys.duo button{height:78px}}
-#exercise-no{margin-bottom:14px}</style></head><body><main>
+#exercise-no{margin-bottom:14px}#teclas[hidden],#premio[hidden]{display:none}
+#premio{position:relative;overflow:hidden;border-radius:18px;margin:18px 0;text-align:center;background:#061623;isolation:isolate}
+#premio img{width:100%;display:block}
+#premio figcaption{padding:12px 12px 22px;background:linear-gradient(transparent,#061623 28%);margin-top:-24px;position:relative;color:#fff8df}
+#premio strong{display:block;font:normal clamp(32px,6vw,52px)/1.2 Georgia,serif;color:#ffe2a0;margin-bottom:6px}
+@media(prefers-reduced-motion:no-preference){#premio:not([hidden]){animation:celebra .6s ease-out}@keyframes celebra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style></head><body><main>
 <header><a href="/carrera.html?m=piano-sin-piano">Academia de Música APRENDE</a><span>Día 1 de 7</span></header>
 <h1>Tu sueño <em>empieza hoy.</em></h1>
 <p>¡Felicitaciones por ser parte de este camino! Vamos a acompañarte durante siete días. Hoy vamos a tocar un poquito, escuchar música y conocerte mejor. No importa cuán rápido avances: disfrutá del proceso.</p>
 <div class="progress" aria-label="Tres momentos de la práctica"><span class="on"></span><span></span><span></span></div>
 <section class="card" id="step1"><span class="eyebrow">Tocá · 5 minutos</span><h2>Sin apuro pero sin pausas</h2><p><strong>Dale play y mientras escuchás podés ir practicando.</strong> · 1 min 24 s</p><audio id="vozPiano" controls preload="metadata" aria-label="Guía de Pablo para practicar · Día 1" style="width:100%;display:block;margin:10px 0 16px" src="/audio/piano-dia1-guia.mp3"></audio><p>Apoyá la mano con suavidad. Tocá las teclas que se iluminan. Si sentís cansancio, soltá la mano y descansá. Podés hacer una pausa cuando quieras.</p>
-<div id="exercise-no">Ejercicio 1 de 3</div><div id="keys" aria-label="Teclado virtual"></div><p id="cue" role="status">Tocá la primera nota.</p><div class="actions"><button class="secondary" type="button" id="repeat">Volver a intentar</button><button type="button" data-next="2">Ahora, escuchemos música</button></div></section>
+<div id="teclas"><div id="exercise-no">Ejercicio 1 de 3</div><div id="keys" aria-label="Teclado virtual"></div><p id="cue" role="status">Tocá la primera nota.</p></div><figure id="premio" hidden><img src="/piano-tres-rondas.webp" alt="Un piano bajo un cielo de estrellas"><figcaption tabindex="-1" id="logro"><strong>¡Felicitaciones!</strong>Completaste las tres rondas y ya tocaste con las dos manos.</figcaption></figure><div class="actions"><button class="secondary" type="button" id="repeat">Volver a intentar</button><button type="button" data-next="2">Ahora, escuchemos música</button></div></section>
 <section class="card" id="step2" hidden><span class="eyebrow">Escuchá · 1 min 29 s</span><h2>Escuchá una pequeña pieza.</h2><p>Dejá que suene. ¿Qué parte te dan ganas de volver a escuchar?</p>
 <div style="aspect-ratio:16/9;margin:16px 0"><video id="pieza" controls playsinline preload="none" style="width:100%;height:100%;border-radius:14px;background:#000" aria-label="Pequeño Universo · Pablo Cieslik (2012)" src="/video/pequeno-universo-2012.mp4"></video></div><a style="color:inherit" href="https://youtu.be/9287c13UQXU" target="_blank" rel="noopener">Ver en YouTube ↗</a>
 <p>En 2012 grabamos <em>Pequeño Universo</em>. Fue la primera vez que me filmé tocando el piano. Ese día las notas simplemente fluyeron. Ojalá escucharla te dé ganas de probar qué sale de tus manos. Con cariño y constancia, podés empezar a hacer música con lo que tengas a mano, aunque todavía no tengas un piano.</p><small>— Pablo</small>
@@ -52,6 +58,9 @@ let round=0;
 const held=new Map(), pointers=new Map();
 function group(k){const other=keys[keys.indexOf(k)+5];return exercise===0?k:exercise===1?other:k+other}
 function render(){
+ $("teclas").hidden=finished;
+ $("premio").hidden=!finished;
+ if(finished){clearHands();$("logro").focus({preventScroll:true});$("premio").scrollIntoView({block:"nearest"})}
  const p=patterns[round],target=finished?"":group(p[index]);
 
  $("keys").classList.toggle("duo",exercise===2);
@@ -59,7 +68,7 @@ function render(){
  $("exercise-no").textContent=finished?"¡Completaste las tres rondas!":["Mano izquierda","Mano derecha","Las dos manos juntas"][exercise]+" · "+(round+1)+" de 5";
 }
 function down(k){
- if(current!==1||held.has(k))return;
+ if(finished||current!==1||held.has(k))return;
  const i=keys.indexOf(k);if(i<0||buttons[i].hidden)return;
  const now=performance.now();held.set(k,now);buttons[i].classList.add("hit");
  audio().then(c=>tone(midi[i],c.currentTime,.45,$("vozPiano").paused ? .22 : .15)).catch(()=>{});

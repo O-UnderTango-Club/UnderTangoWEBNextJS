@@ -89,6 +89,7 @@ for(let i=0;i<keys.length;i++){
  keyboard.append(b);buttons.push(b);
 }
 document.addEventListener("keydown",e=>{
+ if(document.body.classList.contains("apr-welcome-open"))return;
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.closest?.("input,textarea,select,[contenteditable=true]"))return;
  const k=e.key.toLowerCase();if(k.length===1&&keys.includes(k)){e.preventDefault();press(k)}
 });

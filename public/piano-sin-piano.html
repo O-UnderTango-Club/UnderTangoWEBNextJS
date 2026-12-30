@@ -4,8 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aprendé a tocar el piano sin piano ya, ahora mismo · Ø 360</title>
-<meta name="description" content="Nueve teclas, cinco ejercicios de agilidad y un piano que suena desde tu teclado.">
+<meta name="description" content="Tu primera práctica de piano, desde tu computadora o tu celular. Empezá gratis, sin tener un instrumento.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Método Aprende · Ø 360">
+<meta property="og:title" content="Aprendé a tocar el piano sin piano ya, ahora mismo">
+<meta property="og:description" content="Tu primera práctica de piano, desde tu computadora o tu celular. Empezá gratis, sin tener un instrumento.">
+<meta property="og:url" content="https://www.undertangoclub.com/piano-sin-piano.html">
+<meta property="og:image" content="https://www.undertangoclub.com/piano-social.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un piano junto a una ventana iluminada, listo para empezar a tocar">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aprendé a tocar el piano sin piano ya, ahora mismo">
+<meta name="twitter:description" content="Tu primera práctica de piano, desde tu computadora o tu celular. Empezá gratis, sin tener un instrumento.">
+<meta name="twitter:image" content="https://www.undertangoclub.com/piano-social.jpg">
+<meta name="twitter:image:alt" content="Un piano junto a una ventana iluminada, listo para empezar a tocar">
+<link rel="canonical" href="https://www.undertangoclub.com/piano-sin-piano.html">
 <link rel="stylesheet" href="/aula.css">
+<link rel="stylesheet" href="/aprende-welcome.css">
 <style>
 :root{color-scheme:dark;--lime:#dbfc90;--paper:#fff9e9}
 *{box-sizing:border-box}
@@ -54,7 +72,30 @@ button:focus-visible,a:focus-visible{outline:3px solid #fbe7aa;outline-offset:3p
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body>
+<body class="apr-welcome-open">
+<div class="piano-welcome" id="aprende-welcome" role="main" aria-labelledby="apr-welcome-heading">
+<img class="apr-welcome-image" src="/piano-antesala.webp" alt="" decoding="async" fetchpriority="high"><div class="apr-welcome-shade" aria-hidden="true"></div>
+<div class="apr-welcome-nav"><div class="apr-welcome-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="0.45" stop-color="#F0BE43"/>
+      <stop offset="1" stop-color="#B97A16"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="13" fill="#06172B"/>
+  <path fill="url(#gold)" fill-rule="evenodd" d="M8 51 29.2 9.5c1.2-2.3 4.4-2.3 5.6 0L56 51h-9.2l-5.4-11H22.6l-5.4 11H8Zm18.5-19h11L32 20.8 26.5 32Z"/>
+  <path d="M19 49.2c4.8-2.8 8.7-3.1 13-.5v6.1c-4.2-2.7-8.2-2.4-13 .4v-6Zm26 0c-4.8-2.8-8.7-3.1-13-.5v6.1c4.2-2.7 8.2-2.4 13 .4v-6Z" fill="none" stroke="#F0BE43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 46.8v8" stroke="#F0BE43" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
+<div><strong>MÉTODO APRENDE</strong><small>Academia de Música</small></div></div><span class="apr-welcome-org">Ø UnderTango Club</span></div>
+<div class="apr-welcome-content"><div class="apr-welcome-copy">
+<p class="apr-welcome-kicker">Tu primera práctica de piano</p>
+<h1 id="apr-welcome-heading">Aprendé a tocar el piano sin piano <span>ya, ahora mismo.</span></h1>
+<p class="apr-welcome-lead">No necesitás tener un piano para empezar. Con el teclado de tu computadora o tocando la pantalla, vas a descubrir lo lindo que es hacer sonar tus primeras notas.</p>
+<div class="apr-welcome-signature"><p>El piano forma parte de mi vida desde los 16 años. Me encantaría que descubras ese mundo, a tu ritmo y disfrutando cada pequeño paso.</p><strong>— Pablo Cieslik</strong></div>
+<div class="apr-welcome-action"><button id="aprende-enter" type="button">Quiero tocar mis primeras notas <span aria-hidden="true">→</span></button><small class="apr-welcome-note">Cinco ejercicios breves. Gratis y sin registro para empezar.</small></div>
+</div></div><div class="apr-welcome-foot">Academia de Música · Método Aprende · Ø 360</div></div>
 <main>
 <header><a href="/carrera.html">Ø 360 / Carrera</a></header>
 <h1>Aprendé a tocar el piano sin piano <em>ya, ahora mismo</em></h1>
@@ -95,7 +136,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #fbe7aa;outline-offset:3p
 </section>
 <p class="privacy">Medimos de manera anónima el uso y el tiempo visible de esta práctica para mejorarla. Tus datos de contacto se guardan solo si solicitás acompañamiento.</p>
 </main>
+<script>
+document.getElementById("aprende-enter").addEventListener("click",()=>{
+ document.getElementById("aprende-welcome").hidden=true;
+ document.body.classList.remove("apr-welcome-open");
+ window.scrollTo({top:0,behavior:"instant"});
+ const title=document.getElementById("exercise-title");title.tabIndex=-1;title.focus({preventScroll:true});
+});
+</script>
 <script src="/piano-activity.js?v=1" defer></script>
-<script src="/piano-sin-piano.js?v=2" defer></script>
+<script src="/piano-sin-piano.js?v=3" defer></script>
 </body>
 </html>

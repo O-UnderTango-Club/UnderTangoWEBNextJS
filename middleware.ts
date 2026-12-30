@@ -71,6 +71,14 @@ export function middleware(request: NextRequest) {
   }
 
   if (!hostname.startsWith("aprende.")) {
+    // La vista compartida del Método Aprende lleva metadatos en el HTML inicial,
+    // también para los lectores sociales que no ejecutan JavaScript.
+    if (pathname === "/taller360.html" && request.nextUrl.searchParams.get("t") === "aprende" && !request.nextUrl.searchParams.has("dia")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/aprende/practica";
+      return NextResponse.rewrite(url);
+    }
+
     // The generated cards are served behind /360. A direct visit still needs
     // the public query string to point the camera at the event wall.
     if (pathname.startsWith("/360/vista/")) {

@@ -76,43 +76,7 @@ button.writing-back{background:transparent;color:#d7ff85;border-color:#58716c}bu
 .writing-folio{position:absolute;bottom:24px;left:0;right:0;text-align:center;font:16px Georgia,serif;color:#72614a}
 @media(max-width:430px){.writing-book{min-height:310px}}
 
-/* Antesala propia de Método Aprende. Los otros talleres y días no cambian. */
-.apr-welcome-open{background:#071319}
-.apr-welcome-open>main{display:none}
-#aprende-welcome[hidden]{display:none!important}
-#aprende-welcome{position:relative;isolation:isolate;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow:hidden;color:#f8f3e4;background:#101e25}
-.apr-welcome-image,.apr-welcome-shade{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.apr-welcome-image{object-fit:cover;object-position:65% 50%;animation:apr-landscape 2.8s cubic-bezier(.2,.65,.25,1) both}
-.apr-welcome-shade{background:linear-gradient(90deg,rgba(5,15,22,.96) 0%,rgba(5,15,22,.86) 32%,rgba(5,15,22,.45) 61%,rgba(5,15,22,.12) 100%),linear-gradient(0deg,rgba(5,15,22,.65),transparent 60%)}
-.apr-welcome-nav,.apr-welcome-content,.apr-welcome-foot{width:min(1240px,100% - 2 * clamp(22px,6vw,88px));margin-inline:auto}
-.apr-welcome-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(24px,5vh,50px) 0;color:#f8f3e4}
-.apr-welcome-brand{display:flex;align-items:center;gap:12px}
-.apr-welcome-brand svg{width:46px;height:46px;flex:none;margin:0;box-shadow:0 0 20px #e7c66a12;border-radius:10px}
-.apr-welcome-brand strong{display:block;letter-spacing:.20em;font-size:14px;font-weight:700}
-.apr-welcome-brand small{display:block;font-size:11px;color:#d5cbae;letter-spacing:.08em}
-.apr-welcome-org{font-size:12px;color:#d5d8d2;letter-spacing:.09em;white-space:nowrap}
-.apr-welcome-content{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(28px,5vh,64px) 0 clamp(32px,7vh,80px)}
-.apr-welcome-copy{max-width:610px}
-.apr-welcome-kicker{margin:0 0 16px;color:#f0cf77;font-size:13px;letter-spacing:.15em;font-weight:650;text-transform:uppercase}
-.apr-welcome-copy h1{font:400 clamp(43px,7vw,82px)/1.01 Georgia,serif;letter-spacing:-.045em;margin:0 0 24px;text-wrap:balance;color:#fff9ec}
-.apr-welcome-copy h1 span{display:block;color:#f1cf7b}
-.apr-welcome-lead{font-size:clamp(17px,2.1vw,21px);line-height:1.58;color:#f1eee6;margin:0 0 27px;max-width:520px;text-wrap:pretty}
-.apr-welcome-signature{border-left:1px solid #c4a76c99;padding-left:19px;max-width:510px;margin:0 0 30px}
-.apr-welcome-signature p{font-size:16px;line-height:1.58;margin:0 0 9px;color:#dedfd8}
-.apr-welcome-signature strong{font-size:14px;color:#efcc77;font-weight:550}
-#aprende-enter{display:inline-flex;align-items:center;justify-content:space-between;gap:28px;width:auto;max-width:100%;border-radius:8px;padding:15px 23px;margin:0 0 9px;background:#edca75;border:1px solid #edca75;color:#19231f;font-weight:750;font-size:17px;box-shadow:0 6px 28px #0002;transition:background .2s ease,transform .2s ease}
-#aprende-enter:hover{background:#fce3a2;transform:translateY(-2px)}
-#aprende-enter:focus-visible{outline:3px solid #fff;outline-offset:4px}
-#aprende-enter span{font-size:24px;font-weight:400;line-height:1}
-.apr-welcome-note{display:block;font-size:13px;color:#d4d3cb;line-height:1.5;margin:0}
-.apr-welcome-foot{font-size:12px;color:#d4d3cb;padding-bottom:22px;letter-spacing:.025em}
-.apr-welcome-nav,.apr-welcome-kicker,.apr-welcome-copy h1,.apr-welcome-lead,.apr-welcome-signature,.apr-welcome-action,.apr-welcome-foot{animation:apr-arrive .75s cubic-bezier(.2,.65,.25,1) both}
-.apr-welcome-kicker{animation-delay:.1s}.apr-welcome-copy h1{animation-delay:.22s}.apr-welcome-lead{animation-delay:.40s}.apr-welcome-signature{animation-delay:.57s}.apr-welcome-action{animation-delay:.75s}.apr-welcome-foot{animation-delay:.5s}
-@keyframes apr-arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-@keyframes apr-landscape{from{opacity:.35;transform:scale(1.045)}to{opacity:1;transform:scale(1)}}
-@media(max-width:650px){.apr-welcome-image{object-position:71% 50%}.apr-welcome-shade{background:linear-gradient(0deg,rgba(5,15,22,.96) 0%,rgba(5,15,22,.88) 48%,rgba(5,15,22,.45) 100%)}.apr-welcome-nav{padding-top:24px}.apr-welcome-content{justify-content:center;padding-top:36px;padding-bottom:36px}.apr-welcome-copy h1{margin-bottom:18px}.apr-welcome-lead{margin-bottom:20px}.apr-welcome-signature{margin-bottom:24px}.apr-welcome-signature p{font-size:15px}.apr-welcome-org{font-size:11px}.apr-welcome-brand svg{width:40px;height:40px}#aprende-enter{width:100%}}
-@media(prefers-reduced-motion:reduce){#aprende-welcome *{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="/aula.css"><script src="/aula.js?v=20261229-escritura-libro"></script><script src="/escena-danza.js?v=20261229-escena-2"></script>
+</style><link rel="stylesheet" href="/aprende-welcome.css"><link rel="stylesheet" href="/aula.css"><script src="/aula.js?v=20261229-escritura-libro"></script><script src="/escena-danza.js?v=20261229-escena-2"></script>
 <main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><a id="creative-link" href="/habito-creativo.html" style="margin-top:28px;background:transparent;color:#d7ff85;border:1px solid #58716c">Cultivá tu hábito creativo · 7 días</a><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
 (function(){
 const init=new URLSearchParams(location.search),mode=init.get('t'),practice=init.get('practica');

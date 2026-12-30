@@ -9,7 +9,7 @@ const copy={
  en:{all:"All",authority:"Institutional records",recognition:"Awards and selections",press:"Media and programmes",catalogue:"Publishing catalogues",search:"Search institution, work, outlet or year",records:"records",links:"external sources",none:"No matches. Try another search.",open:"Open original source",visual:"Reference image of the work",document:"Source reference"},
  pt:{all:"Tudo",authority:"Registros institucionais",recognition:"Reconhecimentos e seleções",press:"Mídia e programação",catalogue:"Catálogos editoriais",search:"Buscar instituição, obra, veículo ou ano",records:"registros",links:"fontes externas",none:"Nenhum resultado. Tente outra busca.",open:"Abrir fonte original",visual:"Imagem de referência da obra",document:"Referência da fonte"}
 } as const;
-const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const words=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ø/g," ").split(/[^a-z0-9]+/).filter(Boolean);
 function Card({entry,lang}:{entry:Entry;lang:Language}){
  const t=copy[lang]; const first=entry.links[0];const [imageFailed,setImageFailed]=useState(false);
  return <article className={styles.entry} id={entry.id}>
@@ -22,8 +22,8 @@ function Card({entry,lang}:{entry:Entry;lang:Language}){
  </article>;
 }
 export default function Archive({lang}:{lang:Language}){
- const [category,setCategory]=useState<Category|"all">("all");const [query,setQuery]=useState("");const t=copy[lang];const q=norm(query.trim());
- const filtered=entries.filter(e=>(category==="all"||e.category===category)&&(!q||norm([e.title[lang],e.source,e.year,e.description[lang],e.mark,...e.links.map(l=>l.label)].join(" ")).includes(q)));
+ const [category,setCategory]=useState<Category|"all">("all");const [query,setQuery]=useState("");const t=copy[lang];const q=words(query);
+ const filtered=entries.filter(e=>(category==="all"||e.category===category)&&q.every(term=>words([e.title[lang],e.source,e.year,e.description[lang],e.mark,...e.links.map(l=>l.label)].join(" ")).some(word=>word.startsWith(term))));
  return <div id="archivo" className={styles.archive}>
    <div className={styles.controls}><label className={styles.search}><span className={styles.srOnly}>{t.search}</span><input type="search" value={query} placeholder={t.search} onChange={e=>setQuery(e.target.value)}/></label>
     <div className={styles.filters}>{(["all",...categories] as const).map(cat=><button key={cat} type="button" aria-pressed={category===cat} onClick={()=>setCategory(cat)}>{t[cat]} <span>{cat==="all"?entries.length:entries.filter(e=>e.category===cat).length}</span></button>)}</div>

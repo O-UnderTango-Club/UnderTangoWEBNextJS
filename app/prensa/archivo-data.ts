@@ -87,6 +87,29 @@ export const entries:Entry[] = [
     ]
   },
   {
+    "id": "boletin",
+    "category": "authority",
+    "year": "2013",
+    "source": "Boletín Oficial de la República Argentina",
+    "mark": "BORA",
+    "title": {
+      "es": "Volviendo a casa · registro de obra publicada",
+      "en": "Volviendo a casa · published work record",
+      "pt": "Volviendo a casa · registro de obra publicada"
+    },
+    "description": {
+      "es": "Registro oficial de la novela como obra publicada, 22/07/2013, p. 13 (edición de 2012).",
+      "en": "Official published-work record, 22 July 2013, p. 13 (2012 edition).",
+      "pt": "Registro oficial do romance como obra publicada, 22/07/2013, p. 13 (edição de 2012)."
+    },
+    "links": [
+      {
+        "label": "Boletín Oficial · p. 13 (copia)",
+        "url": "https://www.eldial.com/nuevo/boletin/2013/BO130722.pdf#page=13"
+      }
+    ]
+  },
+  {
     "id": "unila",
     "category": "authority",
     "year": "2022",

@@ -14,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    { url: `${baseUrl}/pablo-cieslik/recorrido`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${baseUrl}/pablo-cieslik/en/journey`, changeFrequency: "monthly", priority: 0.75 },
     {
       url: baseUrl,
       changeFrequency: "weekly",

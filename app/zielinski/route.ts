@@ -268,8 +268,16 @@ article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#
 #doorlinks #estellabtn{background:#184540;color:#ffe0a5}
 @media(max-width:590px){#doorlinks{max-width:99%;gap:3px}#doorlinks button{font-size:clamp(11px,3.27vw,14px);padding:9px 1.4vw}.objects{gap:7px}.objects .artifact{padding:5px}.fork>*{font-size:16px}}
 @media(max-width:400px){#doorlinks{width:100%;justify-content:center;flex-wrap:wrap}#doorlinks button{padding:8px 4px}}
+#wingBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:4;white-space:nowrap}
+#wingBar button{font:17px Georgia;background:#10282bfa;color:#f8deaa;border:1px solid #b4915d;padding:8px 13px;border-radius:18px;min-height:38px}
+#wingBar button:hover,#wingBar button:focus-visible{background:#69412a;color:#fff}
+#wingBar[hidden],#wingBar button[hidden],.inWing #doorlinks,.readingWall #sign{display:none}
+#wingText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:510px),(max-height:520px){#wingBar{gap:3px;top:4px}#wingBar button{font-size:14px;min-height:33px;padding:6px 8px}}
+@media(max-height:520px){.readingWall #controls,.readingWall #guideCat,.readingWall #recall{visibility:hidden}}
+
 </style></head><body><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl','pt'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option><option value="3">PT</option></select></header>
-<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="estellabtn" onclick="estella()">Estella</button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
+<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="estellabtn" onclick="aimBay(4)">Żary</button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="wingBar" hidden><button id="wingBack" onclick="go(1)"></button><button id="wingPrev" onclick="aimBay(bay-1)">←</button><button id="wingCount" onclick="aimBay(bay)"></button><button id="wingNext" onclick="aimBay(bay+1)">→</button><button id="wingLens" onclick="aimBay(bay,!detail)"></button><button id="wingPage" onclick="secondPage=!secondPage;aimBay(8,true)"></button><button id="wingRead" onclick="bay===7?estella():sourceView(11)"></button></div><div id="wingText" aria-live="polite"></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
 <svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs><linearGradient id="marmalade" x1=".1" x2=".7" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".55" stop-color="#ed9a46"/><stop offset="1" stop-color="#bf5926"/></linearGradient></defs>
 <ellipse cx="57" cy="103" rx="46" ry="6" fill="#030d0c" opacity=".46"/>
@@ -337,7 +345,7 @@ article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#
 <audio id="audio" preload="none"></audio>
 <script>
 let languageIndex=0,page=0,current=2
-const $=s=>document.querySelector(s),pop=$('#pop'),aud=$('#audio'),t=s=>s.split('|')[languageIndex]||s.split('|')[0],photos=['','/zielinski-media/1.jpg','/zielinski-media/2.jpg','/zielinski-media/3.jpg','/zielinski-media/4.jpg','/zielinski-media/5.jpg','/zielinski-media/helena-wladek-janina.webp','/zielinski-media/7.jpg','/zielinski-media/8.jpg','/zielinski-media/antoni-dlugoborski.webp','/zielinski-media/10.jpg','/zielinski-media/baku-jan-mania.jpg','/zielinski-media/estella-wilno-1930.jpg']
+const $=s=>document.querySelector(s),pop=$('#pop'),aud=$('#audio'),t=s=>s.split('|')[languageIndex]||s.split('|')[0],photos=['','/zielinski-media/1.jpg','/zielinski-media/2.jpg','/zielinski-media/3.jpg','/zielinski-media/4.jpg','/zielinski-media/5.jpg','/zielinski-media/helena-wladek-janina.webp','/zielinski-media/7.jpg','/zielinski-media/8.jpg','/zielinski-media/antoni-dlugoborski.webp','/zielinski-media/10.jpg','/zielinski-media/baku-jan-mania.jpg','/zielinski-media/estella-wilno-1930.jpg','/zielinski-media/zakopane.webp','/zielinski-media/piotropol.webp','/zielinski-media/brodno.webp','/zielinski-media/album-zary.jpg','/zielinski-media/wywod.jpg','/zielinski-media/transkrypcja.jpg']
 function show(s){hideCat();pop.scrollTop=0;stopTrip();keys.clear();$('article').innerHTML=s;addPencil();if(!pop.open)pop.showModal()}
 function addPencil(){
  const card=$('article'),heading=card.querySelector('h2'),map=card.querySelector('#atlas')
@@ -629,27 +637,215 @@ kids.forEach(([n,ch],k)=>{let p=m+(k-(kids.length-1)/2)*40;line(g,[[m,490],[p,49
 hit(0,0,w,h,()=>kin(j))},0,1.4)
 }}
 const esTitle='Estella Śmigielska', baku='Bakú|Baku|Baku|Baku', vilna='Vilna · Wilno|Vilnius · Wilno|Wilno|Vilnius · Wilno'
-const esLink=()=>'<button class="gold" onclick="estella()">'+esTitle+' · '+t(baku)+' / Wilno →</button>'
+const esLink=()=>'<button class="gold" onclick="aimBay(0)">'+t(wingTitle)+' →</button><button class="gold" onclick="aimBay(7)">'+esTitle+' · '+t(baku)+' / Wilno →</button>'
 const inHall='Ver en la sala|View in the gallery|Zobacz w sali|Ver na sala'
-function wallVisit(){moveTo(-Math.min(690,Math.max(150,1790*focal/cam.clientWidth-896)),-1800,pi/2,.09)}
-function sistersGallery(g,hit){
- const ochre='#ffda98'
- for(const [cx,id,W,H] of [[460,11,574,317],[1340,12,421,318]]){
-  let X=cx-W/2,Y=292-H/2
-  rect(g,X-16,Y-16,W+32,H+32,'#180f09')
-  frameBox(g,X-14,Y-14,W+28,H+28,ochre)
-  if(imgs[id])g.drawImage(imgs[id],X,Y,W,H)
-  word(g,id===11?t(baku)+'  ·  '+t('antes de 1917|before 1917|przed 1917 r.|antes de 1917'):'Wilno  ·  1930  /  23',cx,492,29,510)
-  hit(X-20,Y-20,W+40,H+80,()=>sourceView(id))
- }
- line(g,[[900,143],[900,226]],ochre);ring(g,900,232,5,ochre,1,ochre)
- word(g,'Estella',900,278,46,240);word(g,'Śmigielska',900,326,35,248,ochre)
- word(g,'↓',900,371,34,100,ochre);word(g,'Maria «Mania»',900,414,29,246)
- hit(772,160,256,340,estella)
- line(g,[[130,520],[1670,520]],gold,1)
- word(g,t('El regreso a Europa|Back to Europe|Powrót do Europy|A volta à Europa')+'    ·    Harbin   —   Bydgoszcz   —   Gdańsk   —   Gdynia   ↗',900,554,24,1490,ochre)
- hit(80,520,1640,66,()=>atlas(1))
+function wallVisit(){aimBay(7)}
+// East wing. Clockwise from the north-west corner, then both sides of the return.
+const wingTitle='La casa de Żary|The house at Żary|Dom w Żarach|A casa de Żary'
+const letters='Cartas de Krzysztof Trzeciak|Letters from Krzysztof Trzeciak|Listy Krzysztofa Trzeciaka|Cartas de Krzysztof Trzeciak'
+const exhibits=[
+ ['michal','Michał Śmigielski','ŻARY   ·   XIX',null,
+ 'Władysław Kalinowski cuenta que Michał arrendó nueve fincas y tres lagos. Cabalgaba de noche para llegar a tiempo. Un día pudo comprar Żary.|Władysław Kalinowski recalls that Michał leased nine estates and three lakes. He rode through the night to reach them. In time he bought Żary.|Według Władysława Kalinowskiego Michał dzierżawił dziewięć majątków i trzy jeziora. By zdążyć, jeździł konno nocą. W końcu kupił Żary.|Władysław Kalinowski conta que Michał arrendou nove propriedades e três lagos. Cavalgava à noite para chegar a tempo. Um dia comprou Żary.',
+ 'Memorias de W. Kalinowski · ca. 1990–2000|W. Kalinowski’s memoirs · c. 1990–2000|Wspomnienia W. Kalinowskiego · ok. 1990–2000|Memórias de W. Kalinowski · c. 1990–2000'],
+ ['piotr','Piotr y Amelia|Piotr and Amelia|Piotr i Amelia|Piotr e Amelia','WISZNIEW   →   PIOTROPOL',14,
+ 'Estos retratos colgaban en la casa de Teresa. Eran sus abuelos, Piotr Gumowski y Amelia Filipowicz. Al dejar Wiszniew, Piotr dio su nombre a una nueva finca.|These portraits hung in Teresa’s home. They show her grandparents, Piotr Gumowski and Amelia Filipowicz. After leaving Wiszniew, Piotr named a new farm after himself.|Te portrety wisiały u Teresy. To jej dziadkowie, Piotr Gumowski i Amelia z Filipowiczów. Po wyjeździe z Wiszniewa Piotr nazwał nowy folwark swoim imieniem.|Estes retratos ficavam na casa de Teresa. São seus avós, Piotr Gumowski e Amelia Filipowicz. Ao sair de Wiszniew, Piotr deu seu nome a uma nova propriedade.',letters],
+ ['ignacy','Ignacy y Malwina|Ignacy and Malwina|Ignacy i Malwina|Ignacy e Malwina','IGNACISZKI   ·   1884',13,
+ 'Wanda nació en 1884. Cuando tenía tres años, su padre, Ignacy, pidió a su hermano Zygmunt que cuidara de ella y de Malwina. En la foto, Malwina con su otra hija, Bronisława.|Wanda was born in 1884. When she was three, her father Ignacy asked his brother Zygmunt to care for her and Malwina. Here Malwina sits with her other daughter, Bronisława.|Wanda urodziła się w 1884 r. Kiedy miała trzy lata, jej ojciec Ignacy poprosił brata Zygmunta o opiekę nad nią i Malwiną. Na zdjęciu Malwina z drugą córką, Bronisławą.|Wanda nasceu em 1884. Quando ela tinha três anos, seu pai Ignacy pediu ao irmão Zygmunt que cuidasse dela e de Malwina. Na foto, Malwina com a outra filha, Bronisława.','Zakopane · 1902  /  K. Trzeciak'],
+ ['bronia','Bronisława','WILNO   ·   1904',[16,101,101,302,463],
+ 'En casa la llamaban Bronia. Nació en 1889, hija de Malwina y Zygmunt. En este retrato tiene quince años. En la foto del jardín vuelve a aparecer, de pie detrás de su madre.|At home she was Bronia. Born in 1889 to Malwina and Zygmunt, she is fifteen here. In the garden photograph she appears again, standing behind her mother.|W domu mówiono na nią Bronia. Córka Malwiny i Zygmunta urodziła się w 1889 roku. Tu ma piętnaście lat. Na zdjęciu w sadzie stoi za matką.|Em casa era Bronia. Filha de Malwina e Zygmunt, nasceu em 1889. Aqui tem quinze anos. Na foto do pomar, aparece de pé atrás da mãe.','Wilno · Żary  /  K. Trzeciak'],
+ ['zygmunt','Zygmunt y Malwina|Zygmunt and Malwina|Zygmunt i Malwina|Zygmunt e Malwina','ŻARY   ·   1917',[16,295,570,454,304],
+ 'En el jardín, Tadeusz está entre Zygmunt y Malwina. Detrás están Wanda y Bronisława. Según su nieto Władysław, Zygmunt murió en 1923 o 1924. Falta el acta.|In the orchard Tadeusz stands between Zygmunt and Malwina. Wanda and Bronisława stand behind them. Zygmunt’s grandson Władysław dated his death to 1923 or 1924. The record is still missing.|W sadzie między Zygmuntem a Malwiną stoi Tadeusz. Za nimi Wanda i Bronisława. Wnuk Zygmunta, Władysław, podał rok 1923 lub 1924 jako datę jego śmierci. Brakuje aktu.|No pomar, Tadeusz está entre Zygmunt e Malwina. Atrás estão Wanda e Bronisława. Władysław, neto de Zygmunt, situou sua morte em 1923 ou 1924. Falta a certidão.','Żary · Sad  /  K. Trzeciak'],
+ ['siostry','Wanda y Bronisława|Wanda and Bronisława|Wanda i Bronisława|Wanda e Bronisława','WARSZAWA   ·   BRÓDNO',15,
+ 'Dos apellidos en la misma piedra. Wanda Orłowska era hija de Ignacy. Bronisława Kalinowska, de Zygmunt. Las hermanas compartían madre, Malwina, y hoy comparten sepultura.|Two surnames on one stone. Wanda Orłowska was Ignacy’s daughter. Bronisława Kalinowska was Zygmunt’s. The sisters shared a mother, Malwina, and now share a grave.|Dwa nazwiska na jednej płycie. Wanda Orłowska była córką Ignacego, Bronisława Kalinowska córką Zygmunta. Siostry miały wspólną matkę, Malwinę. Dziś spoczywają razem.|Dois sobrenomes na mesma pedra. Wanda Orłowska era filha de Ignacy e Bronisława Kalinowska, de Zygmunt. As irmãs tinham a mesma mãe, Malwina, e hoje dividem a sepultura.','Bródno · 44C–4–7  /  K. Trzeciak'],
+ ['jan','Jan Śmigielski','WILNO   ·   1885   →   BAKU',11,
+ 'Jan y Antonina Toczyłowska tuvieron tres hijas. Jan viajó con Halina y Eugenia a Bakú, donde vivía su sobrina Mania. El Jan junto a la sombrilla es otro, Jan Trzeciak, esposo de Mania.|Jan and Antonina Toczyłowska had three daughters. Jan took Halina and Eugenia to Baku, where his niece Mania lived. The Jan by the parasol is another man, Jan Trzeciak, Mania’s husband.|Jan i Antonina Toczyłowska mieli trzy córki. Jan wyjechał z Haliną i Eugenią do Baku, gdzie mieszkała jego siostrzenica Mania. Przy parasolce siedzi inny Jan, mąż Mani, Jan Trzeciak.|Jan e Antonina Toczyłowska tiveram três filhas. Jan viajou com Halina e Eugenia a Baku, onde vivia sua sobrinha Mania. O Jan junto à sombrinha é outro, Jan Trzeciak, marido de Mania.',letters],
+ ['estella','Estella Śmigielska','WILNO   ·   1930   /   23',12,
+ 'Estella, hermana de Alina y madre de Mania, aparece al pie de la primera columna. El 23 remite al asiento de defunción. Para precisar el día y la parroquia hace falta el acta completa.|Estella, Alina’s sister and Mania’s mother, appears near the foot of the first column. The 23 points to the death entry. The full record would establish the day and parish.|Estella, siostra Aliny i matka Mani, widnieje u dołu pierwszej kolumny. Liczba 23 odsyła do aktu zgonu. Ustalenie dnia i parafii wymaga pełnego aktu.|Estella, irmã de Alina e mãe de Mania, aparece no fim da primeira coluna. O número 23 remete ao registro de óbito. Para precisar o dia e a paróquia é preciso ler a certidão completa.','Skorowidz · 1930  /  K. Trzeciak'],
+ ['wywod','Wywód Śmigielskich','WARSZAWA   ·   29 X 2026',17,
+ 'La biblioteca del Castillo Real encontró una copia de 29 hojas. Junto a ella había una transcripción con huecos y notas a mano. El envío de Anna permite comparar las dos escrituras.|The Royal Castle Library found a copy of 29 leaves. Beside it lay a typescript with gaps and handwritten notes. Anna’s mailing lets us compare the two hands.|Biblioteka Zamku Królewskiego odnalazła kopię liczącą 29 kart. Obok był maszynopis z lukami i odręcznymi dopiskami. Dzięki Annie możemy porównać oba zapisy.|A biblioteca do Castelo Real encontrou uma cópia de 29 folhas. Ao lado, uma transcrição com lacunas e notas à mão. O envio de Anna permite comparar as duas escritas.','Biblioteka Zamku Królewskiego · Warszawa'],
+ ['samson','Toczyłowscy','SAMSON   ·   WILNO',null,
+ 'Ewa recuerda a dos hermanos. Piotr Aleksander (1741–1808) fue obispo. Su hermano Józef fue abuelo de Agaton, nacido en Vilna en 1811. El parentesco exacto con Michał sigue en estudio.|Ewa writes of two brothers. Piotr Aleksander (1741–1808) was a bishop. His brother Józef was the grandfather of Agaton, born in Vilnius in 1811. The precise link to Michał remains open.|Ewa pisze o dwóch braciach. Piotr Aleksander (1741–1808) był biskupem. Jego brat Józef był dziadkiem Agatona, urodzonego w Wilnie w 1811 r. Dokładne pokrewieństwo z Michałem wymaga wyjaśnienia.|Ewa conta a história de dois irmãos. Piotr Aleksander (1741–1808) foi bispo. Seu irmão Józef foi avô de Agaton, nascido em Vilnius em 1811. O parentesco exato com Michał segue em estudo.','Ewa Toczyłowska · Anna Zysnarska'],
+ ['irena','Irena Lewulis','FRANCE   ·   1944',null,
+ 'Irena, nieta de Piotr y Amelia, usó el nombre «Krystyna» en la resistencia polaca en Francia. Krzysztof recuerda dos condecoraciones, la Virtuti Militari y la Croix de Guerre.|Irena, Piotr and Amelia’s granddaughter, used the name “Krystyna” in the Polish resistance in France. Krzysztof recalls two decorations, the Virtuti Militari and the Croix de Guerre.|Irena, wnuczka Piotra i Amelii, działała we Francji w polskim ruchu oporu pod pseudonimem „Krystyna”. Krzysztof wymienia dwa odznaczenia, Virtuti Militari i Croix de Guerre.|Irena, neta de Piotr e Amelia, usou o nome “Krystyna” na resistência polonesa na França. Krzysztof recorda duas condecorações, a Virtuti Militari e a Croix de Guerre.',letters]
+]
+const bays=[[1200,-2700,0],[1800,-2700,0],[2400,-2700,0],[2700,-2400,1],[2700,-1800,1],[2700,-1200,1],[2400,-900,2],[1800,-900,2],[1200,-900,2],[900,-1225,3],[900,-2375,3]]
+let enlargement=null,secondPage=false
+let bay=0,detail=false,pendingBay=null,wingHere=false,focused=false
+const insideWing=(X,Z)=>X>900&&Z>-2700&&Z<-900
+const wingEye=()=>120*clamp((x-900)/235,0,1)*(z>-2700&&z<-900?1:0)
+function wingUI(){
+ const d=exhibits[bay],canRead=[6,7].includes(bay)
+ $('#wingCount').textContent=(bay+1)+' / '+exhibits.length
+ $('#wingText').textContent=t(d[1])+' · '+d[2]+'. '+t(d[4])+' '+t(d[5])
+ $('#wingCount').setAttribute('aria-label',t(d[1]))
+ $('#wingBack').textContent='↩ Harbin'
+ $('#wingPrev').setAttribute('aria-label',t('Anterior|Previous|Wstecz|Anterior'))
+ $('#wingNext').setAttribute('aria-label',t('Siguiente|Next|Dalej|Próxima'))
+ $('#wingLens').textContent=detail?'−':'+'
+ $('#wingLens').hidden=!d[3]
+ $('#wingLens').setAttribute('aria-label',t(detail?'Alejar|Zoom out|Oddal|Afastar':'Acercar|Zoom in|Przybliż|Aproximar'))
+ $('#wingPage').hidden=!(detail&&bay===8)
+ $('#wingPage').textContent=secondPage?'I →':'II →'
+ $('#wingRead').hidden=!canRead
+ $('#wingRead').textContent=bay===7?'Estella ↗':t(baku)+' ↗'
+ $('#estellabtn').title=t(wingTitle)
 }
+function aimBay(i,zoom=false){
+ if(i!==8||bay!==8||!zoom)secondPage=false
+ bay=(i+exhibits.length)%exhibits.length
+ if(!ready){pendingBay=bay;return}
+ hideCat()
+ const [X,Z,k]=bays[bay],a=k*pi/2
+ detail=zoom&&!!exhibits[bay][3]
+ const scale=Math.min(cam.clientWidth/(detail?543:572),Math.max(140,cam.clientHeight-(detail?90:115))/(detail?533:515))
+ const dist=clamp(focal/scale,detail?323:350,1030)
+ wingUI()
+ moveTo(X-Math.sin(a)*dist,Z+Math.cos(a)*dist,a,0,()=>{focused=true;if(detail)projectPrint();paint()})
+ if(bay===7)tally('estella')
+}
+// A second texture hangs on the selected bay. Its edges stay parallel to the wall.
+function unhang(){
+ if(!enlargement)return
+ const p=enlargement
+ if(gl){gl.deleteBuffer(p.buf);gl.deleteTexture(p.tex)}else p.c.remove()
+ const j=planes.indexOf(p);if(j>=0)planes.splice(j,1)
+ enlargement=null
+}
+function projectPrint(){
+ unhang()
+ const [X,Z,k]=bays[bay],a=k*pi/2
+ plane([X-2*Math.sin(a),120,Z+2*Math.cos(a)],530,520,a,(g,w,h,hit)=>{
+  rect(g,0,0,w,h,'#102326');frameBox(g,4,4,w-8,h-8)
+  g.translate(w/2,h/2)
+  const id=bay===8&&secondPage?18:exhibits[bay][3]
+  hang(g,id,0,-5,449,414,id===17)
+  word(g,bay===8?(secondPage?'II  ·  Transkrypcja':'I  ·  Wywód'):t(exhibits[bay][1]),0,230,19,480,gold)
+  hit(0,0,w,h,()=>aimBay(bay))
+ },0,2)
+ enlargement=planes[planes.length-1]
+}
+function relief(g,i){
+ const c='#e9c17f',ink='#183435'
+ if(i===0){
+  for(let j=-4;j<=4;j++){
+   const x=300+j*42,y=233+Math.abs(j)*6
+   line(g,[[x-16,y+21],[x-16,y],[x,y-16],[x+16,y],[x+16,y+21],[x-16,y+21]],c,2)
+   rect(g,x-4,y+9,8,12,c)
+  }
+  for(let j=-1;j<=1;j++){
+   g.beginPath();g.ellipse(300+j*113,301,47,12,0,0,2*pi);g.strokeStyle=jade;g.lineWidth=2;g.stroke()
+   line(g,[[278+j*113,301],[322+j*113,301]],jade)
+  }
+ }else{
+  const names=i===9?['Piotr Aleksander','Józef','Agaton · 1811']:['Piotr × Amelia','Stanisława','Irena  ·  «Krystyna»']
+  for(let [j,y] of [208,264,320].entries()){
+   if(j&&!(i===9&&j===1))line(g,[[300,y-37],[300,y-20]],c,2)
+   if(i===9&&j===0){word(g,names[0],179,218,24,186);word(g,names[1],352,218,24,166);line(g,[[179,197],[179,186],[352,186],[352,197]],c);line(g,[[352,237],[352,248],[300,248]],c);continue}
+   if(i===9&&j===1){word(g,'Ignacy',300,y+4,23,211);continue}
+   rect(g,155,y-19,290,38,ink);frameBox(g,155,y-21,290,42,c);word(g,names[j],300,y,22,253)
+  }
+ }
+}
+function hang(g,id,cx,cy,mw,mh,turn=false){
+ const [n,...part]=Array.isArray(id)?id:[id],im=imgs[n]
+ if(!im){word(g,'◇',cx,cy,38,90,gold);return}
+ const [sx,sy,sw,sh]=part.length?part:[0,0,im.width,im.height]
+ const sc=Math.min((turn?mh:mw)/sw,(turn?mw:mh)/sh),W=sw*sc,H=sh*sc
+ g.save();g.translate(cx,cy);if(turn)g.rotate(-pi/2)
+ g.shadowColor='#050b0c';g.shadowBlur=15;g.shadowOffsetY=6
+ rect(g,-W/2-10,-H/2-10,W+20,H+20,'#39261a')
+ g.shadowColor='transparent';frameBox(g,-W/2-9,-H/2-9,W+18,H+18,'#caa66e')
+ g.drawImage(im,sx,sy,sw,sh,-W/2,-H/2,W,H);g.restore()
+}
+function inscription(g,copy){
+ let lines,size=24
+ do{
+  lines=[''];g.font=size+'px Georgia'
+  for(const w of copy.split(' ')){
+   let j=lines.length-1,s=(lines[j]+' '+w).trim()
+   if(g.measureText(s).width>488)lines.push(w);else lines[j]=s
+  }
+  if(lines.length*size*1.15<=149)break
+  size--
+ }while(size>=18)
+ lines.forEach((s,j)=>word(g,s,300,463+(j-(lines.length-1)/2)*size*1.15,size,492))
+}
+function wingWall(g,w,h,hit,i){
+ const [,title,date,im,copy,src]=exhibits[i]
+ const colors=['#224c4c','#643834','#243950','#304536'],shade=colors[bays[i][2]]
+ rect(g,0,0,w,h,fade(g,0,0,0,h,'#0e181c',shade,'#101c20'))
+ g.translate((w-600)/2,0)
+ glow(g,300,114,344,'#ffde992e')
+ for(let y of [0,605]){rect(g,-26,y,652,75,fade(g,0,y,0,y+75,'#160f0b','#5b3b25','#160f0b'));for(let j=0;j<6;j++)frameBox(g,100*j+3,y+7,94,61,'#896740')}
+ for(let X of [14,586]){rect(g,X-13,0,26,h,fade(g,X-13,0,X+13,0,'#151312','#966643','#2a1912'));rect(g,X-1,0,2,h,'#d9b573')}
+ for(let y of [77,602])line(g,[[0,y],[600,y]],gold,3)
+ word(g,String(i+1).padStart(2,'0')+'     /     '+date,300,110,18,474,gold)
+ word(g,t(title),300,150,34,500,paper)
+ if(!im)relief(g,i)
+ else if(i===8){hang(g,17,225,266,135,164,true);hang(g,18,375,266,135,164)}
+ else hang(g,im,300,266,402,167)
+ line(g,[[85,376],[283,376]],gold);line(g,[[317,376],[515,376]],gold);word(g,'✧',300,376,22,29,gold)
+ inscription(g,t(copy));word(g,t(src),300,568,17,492,jade)
+ hit(0,0,w,h,()=>aimBay(i,i===bay&&!detail&&Math.hypot(x-bays[i][0],z-bays[i][1])<1080))
+}
+function buildWing(){
+ bays.forEach(([X,Z,k],i)=>plane([X,130,Z],i>8?650.3:600.3,680,k*pi/2,(...args)=>wingWall(...args,i),0,1.65))
+ for(let k of [-1,1]){
+  const a=k*pi/2
+  plane([900,354,-1800],500,232,a,(g,w,h,hit)=>{
+   rect(g,0,0,w,h,'#392717');frameBox(g,6,6,w-12,h-12)
+   rect(g,19,20,w-38,h-40,'#133337')
+   word(g,k>0?'ŚMIGIELSCY':'ZIELIŃSCY',250,65,24,420,gold)
+   word(g,k>0?t(wingTitle):'Harbin',250,119,40,418)
+   word(g,k>0?'Anna Zysnarska  ·  2026':'XX',250,173,22,370,jade)
+   hit(0,0,w,h,k>0?()=>aimBay(4):()=>go(1))
+  })
+ }
+ for(const side of [-1,1]){
+  plane([900,130,-1800+side*575],650,680,pi/2,(g,w,h,hit)=>{
+   wallBase(g,w,h,1)
+   const left=side<0
+   word(g,left?'Jan & Mania':'Estella Śmigielska',325,154,34,512)
+   hang(g,left?11:12,325,324,430,255)
+   word(g,left?t(baku)+' · < 1917':'Wilno · 1930 / 23',325,495,27,490,gold)
+   word(g,left?'Żary   →':'←   Żary',325,547,25,400,jade)
+   hit(0,0,w,h,()=>aimBay(left?6:7))
+  },0,1.25)
+ }
+ plane([1800,-210,-1800],1800,1800,0,(g,w,h,hit)=>{
+  rect(g,0,0,w,h,'#221916')
+  for(let i=0;i<30;i++)for(let j=-1;j<6;j++){let x=i*60,y=j*360+i%3*120;rect(g,x+1,y+1,58,358,fade(g,x,y,x+60,y+8,'#38251a','#63442c','#422d20'))}
+  g.translate(900,900)
+  ring(g,0,0,665,gold,6,'#123438')
+  for(let r of [651,630,504,491,270,256])ring(g,0,0,r,'#bca06b',3)
+  for(let [i,[X,Z]] of bays.entries()){
+   g.save();g.rotate(Math.atan2(X-1800,-1800-Z));line(g,[[0,-271],[0,-487]],'#b89960',3)
+   word(g,String(i+1).padStart(2,'0'),0,-565,46,98,gold);g.restore()
+  }
+  g.rotate(pi/2)
+  for(let j=0;j<16;j++){g.rotate(pi/8);line(g,[[0,-215],[18,-146],[0,-124],[-18,-146],[0,-215]],gold,2)}
+  word(g,'Żary',0,0,83,209,paper)
+ },1,.75)
+ plane([1800,470,-1800],1800,1800,0,(g,w,h,hit)=>roof(g,w,0,h,hit),-1,.62)
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function sourceView(id){
  const photo=id===11
  tally(photo?'baku':'wilno')
@@ -763,7 +959,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const rooms=['Presente|Present|Teraźniejszość|Presente','Pasado|Past|Przeszłość|Passado','Linaje|Lineage|Ród|Linhagem']
 function node(i,c=''){return '<button class="'+c+'" onclick="story('+i+')">'+data[i][0]+'</button>'}
 let travel=0
-function stopTrip(){walkPath=null;travel++;document.querySelectorAll('#shortcuts button').forEach(b=>b.classList.remove('active'))}
+function stopTrip(){focused=false;walkPath=null;travel++;document.querySelectorAll('#shortcuts button').forEach(b=>b.classList.remove('active'))}
 function story(i){current=(i+8)%8;let [,img,title,desc,song]=data[current];show('<div class="story"><img onclick="enlarge()" alt="'+t('Ampliar|Enlarge|Powiększ|Ampliar')+'" src="'+photos[img]+'"><div><small>♫ '+t(song)+'</small><h2>'+title+'</h2><p>'+t(desc)+'</p><div class="tools"><button onclick="story(current-1)">←</button><span>0'+(current+1)+' / 08</span><button onclick="story(current+1)">→</button></div><button class="gold" onclick="catalog(1)">'+t('Ver árbol|View tree|Zobacz drzewo|Ver árvore')+'</button></div></div>');$('article').insertAdjacentHTML('beforeend','<button class="gold" onclick="station='+(current===0?7:8)+';go(2)">'+t(rooms[2])+' →</button>')}
 
 let animating=false
@@ -928,7 +1124,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#catNote,#guid
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#catNote').hidden){e.stopImmediatePropagation();hideCat();$('#guideCat').focus()}},true)
 
 function localUI(){
-catUI()
+catUI();wingUI()
 $('#boardbtn').textContent='✎ '+t(chalk)
 $('#treebtn').textContent='✦ '+t(treeTitle)
 $('#families').textContent='✧ '+t(btitle);$('.close').setAttribute('aria-label',t('Cerrar|Close|Zamknij|Fechar'))
@@ -972,7 +1168,7 @@ world.append(c);p.c=c
 }}
 function basis(){
 let s=Math.sin(yaw),c=Math.cos(yaw),b=Math.cos(pitch),d=Math.sin(pitch)
-return [[c,0,s],[-s*d,b,c*d],[s*b,d,-c*b],[x,walk,z]]
+return [[c,0,s],[-s*d,b,c*d],[s*b,d,-c*b],[x,walk+wingEye(),z]]
 }
 function paint(){
 if(!ready)return
@@ -986,16 +1182,23 @@ if(dot(p.n,plus(o,p.pos,-1))<=0)continue
 gl.bindBuffer(gl.ARRAY_BUFFER,p.buf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 }
 }else{
-world.style.transform='translateZ('+focal+'px) rotateX('+pitch+'rad) rotateY('+yaw+'rad) translate3d('+(-x)+'px,'+walk+'px,'+(-z)+'px)'
+world.style.transform='translateZ('+focal+'px) rotateX('+pitch+'rad) rotateY('+yaw+'rad) translate3d('+(-x)+'px,'+(walk+wingEye())+'px,'+(-z)+'px)'
 }
 let q=z<-2700?2:z<-900?1:0
+const wing=insideWing(x,z)
+if(wingHere!==wing){
+ wingHere=wing;$('#view').classList.toggle('inWing',wing);$('#wingBar').hidden=!wing
+ if(!wing&&enlargement)unhang();if(wing&&!walkPath){bay=4;detail=false;wingUI()}
+ updateHeader()
+}
+$('#view').classList.toggle('readingWall',wing&&focused)
 if(q!==page){page=q;updateHeader()}
-let info=page===2&&pitch>1&&!walkPath?t('Tocá el vitral para ver las membresías|Tap the skylight for membership options|Dotknij witrażu, aby poznać opcje członkostwa|Toque no vitral para ver as opções de assinatura'):walkPath?t('Caminando · tocá para parar|Walking · tap to stop|Spacer · dotknij, aby zatrzymać|Caminhando · toque para parar'):Math.abs(z+900)<260||Math.abs(z+2700)<260?(Math.cos(yaw)>0?t('Hacia las raíces|Towards the roots|Ku korzeniom|Rumo às raízes'):t('Hacia el presente|Towards today|Ku teraźniejszości|Rumo ao presente')):page===2?t('Tocá un arco para leer|Tap an arch to read|Dotknij arkady, aby czytać|Toque em um arco para ler'):t('Mantené ↑ para caminar · Arrastrá para mirar|Hold ↑ to walk · Drag to look|Przytrzymaj ↑, by iść · Przeciągnij, by patrzeć|Segure ↑ para caminhar · Arraste para olhar')
+let info=wing&&!walkPath?t(wingTitle)+'   ·   Anna Zysnarska':page===2&&pitch>1&&!walkPath?t('Tocá el vitral para ver las membresías|Tap the skylight for membership options|Dotknij witrażu, aby poznać opcje członkostwa|Toque no vitral para ver as opções de assinatura'):walkPath?t('Caminando · tocá para parar|Walking · tap to stop|Spacer · dotknij, aby zatrzymać|Caminhando · toque para parar'):Math.abs(z+900)<260||Math.abs(z+2700)<260?(Math.cos(yaw)>0?t('Hacia las raíces|Towards the roots|Ku korzeniom|Rumo às raízes'):t('Hacia el presente|Towards today|Ku teraźniejszości|Rumo ao presente')):page===2?t('Tocá un arco para leer|Tap an arch to read|Dotknij arkady, aby czytać|Toque em um arco para ler'):t('Mantené ↑ para caminar · Arrastrá para mirar|Hold ↑ to walk · Drag to look|Przytrzymaj ↑, by iść · Przeciągnij, by patrzeć|Segure ↑ para caminhar · Arraste para olhar')
 if($('#sign').textContent!==info)$('#sign').textContent=info;drawPet(pet.wasMoving)
 }
 function resize(){
 let w=cam.clientWidth,h=cam.clientHeight,d=Math.min(1.75,devicePixelRatio)
-focal=Math.min(w*(w<650?.78:.68),h*(w/h>1.55?1:1.08));cam.style.perspective=focal+'px';screen3.width=w*d;screen3.height=h*d;paint()
+focal=Math.min(w*(w<650?.78:.68),h*(w/h>1.55?1:1.08));cam.style.perspective=focal+'px';screen3.width=w*d;screen3.height=h*d;if(wingHere&&(focused||enlargement))aimBay(bay,detail);else paint()
 }
 function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function line(g,pts,c=gold,size=2){g.beginPath();for(let [x,y] of pts)g.lineTo(x,y);g.strokeStyle=c;g.lineWidth=size;g.stroke()}
@@ -1064,7 +1267,10 @@ let width=sideEnd-begin
 plane([pos[0],130,(begin+sideEnd)/2],width+.5,680,a,(g,w,h,hit)=>{
 wallBase(g,w,h,k);word(g,title,w/2,144,44,w-200)
 ids.forEach((id,j)=>{let X=w/2+(j-1)*(right?492:600)
-glow(g,X,233,270,'#ffe9ae38');pic(g,data[id][1],X-166,202,332,283);word(g,t(captions[id]),X,539,32,455);hit(X-209,180,418,401,()=>story(id))
+glow(g,X,233,270,'#ffe9ae38');pic(g,data[id][1],X-166,202,332,283);word(g,t(captions[id])+' ↗',X,539,31,440)
+ const Z=pos[2]+(X-w/2)*Math.sin(a)
+ hit(X-209,180,418,323,()=>moveTo(pos[0]-Math.sin(a)*clamp(focal*480/cam.clientWidth,415,760),Z,a,.19))
+ hit(X-209,506,418,76,()=>story(id))
 if(j&&k){let d=X-262,m=X<900?1:-1;line(g,[[d-78,345],[d+78,345]],gold,3);ring(g,d,345,8,gold,2,gold)}
 })
 })
@@ -1186,13 +1392,14 @@ function radioCorner(){
 }
 function buildHome(){
 divide(-900,275,false,0);divide(-900,275,true,1);divide(-2700,235,false,1);doorway(-2700,2*R*Math.tan(pi/14),true,2);for(let side of [-1,1])plane([side*245.5,10,-2700],21,440,pi,(g,w,h)=>rect(g,0,0,w,h,fade(g,0,0,w,0,'#27170f','#a5834d','#301908')))
-treeCorner();siblingsWall();radioCorner()
+buildWing();treeCorner();siblingsWall();radioCorner()
 for(let i=0;i<2;i++){
 let a=i?pi/2:-pi/2,X=i?900:-900
 photosWall([X,130,0],a,0,i?[7,5,3]:[6,4,2],t(i?'Cartas y recuerdos|Letters and memories|Listy i wspomnienia|Cartas e lembranças':'De mano en mano|From hand to hand|Z rąk do rąk|De mão em mão'))
+if(i)continue
 plane([X,130,-1800],1800,680,a,(g,w,h,hit)=>{
 wallBase(g,w,h,1)
-if(i){sistersGallery(g,hit);return}
+
 word(g,t(i?'El regreso a Europa|Back to Europe|Powrót do Europy|A volta à Europa':'La travesía|The crossing|Podróż|A travessia'),900,153,42,1500)
 let stops=i?['Harbin','Bydgoszcz','Gdańsk','Gdynia']:['Bnin','Opoczno',t('Lituania|Lithuania|Litwa|Lituânia'),'Harbin',t('Argentina|Argentina|Argentyna|Argentina')]
 let dates=i?['XX','Władysław','Edward · Jarosław','Maria Alina']:['1241','1598','1598','XX','Helena']
@@ -1217,7 +1424,7 @@ let d=vault[l],cx=w/2
 if(i===10||i===7)pic(g,i===7?9:1,cx-68,170,136,136,true)
 else word(g,i===-1?'11':d[0],cx,239,25,132,'#151c1e')
 word(g,i===-1?'11':idx(i)+'   ·   '+d[3],cx,443,21,w-105,colors[l]);word(g,i===-1?t('Heráldica|Heraldry|Heraldyka|Heráldica'):d[1]+([9,8,6].includes(i)?' · ':' × ')+d[2],cx,495,35,w-108);word(g,i===-1?t('Once casas|Eleven houses|Jedenaście rodów|Onze casas'):t(d[4]),cx,545,23,w-121,gold)
-if(i===7||i===0){word(g,'Estella  →',cx,597,25,226,jade);hit(0,565,w,70,estella)}else word(g,'◇',cx,597,27,100,gold)
+if(i===7||i===0){word(g,'Estella  →',cx,597,25,226,jade);hit(0,565,w,70,()=>aimBay(7))}else word(g,'◇',cx,597,27,100,gold)
 hit(0,0,w,h,i===-1?houses:()=>readArch(i))
 },0,1.3)
 })
@@ -1296,7 +1503,7 @@ if(k){line(g,[[0,-675],[0,-900]],paper,7);rect(g,-249,-731,498,91,ground);frameB
 const captions=['','','Helena','Infancia en Harbin|Childhood in Harbin|Dzieciństwo w Harbinie|Infância em Harbin','Jorge','La ciudad|The city|Miasto|A cidade','El recetario · 1899|The cookbook · 1899|Zbiór przepisów · 1899|O caderno de receitas · 1899','Nochebuena|Christmas Eve|Wigilia|Noite de Natal']
 function lineParents(){leaf('<h2>Jan Władysław Zieliński</h2><p>'+t('Hijo de Ludwik y Marianna. Jan y Kazimiera Garłowska fueron padres de los cinco hermanos de Harbin.|Son of Ludwik and Marianna. Jan and Kazimiera Garłowska were the parents of the five siblings in Harbin.|Syn Ludwika i Marianny. Jan i Kazimiera Garłowska byli rodzicami pięciorga rodzeństwa z Harbinu.|Filho de Ludwik e Marianna. Jan e Kazimiera Garłowska foram os pais dos cinco irmãos de Harbin.')+'</p>'+chooser())}
 function updateHeader(){rooms[1]='Harbin|Harbin|Harbin|Harbin';
-$('nav').innerHTML=rooms.map((s,i)=>'<span class="'+(i===page?'here':'')+'">'+t(s)+'</span>').join('<i></i>')
+$('nav').innerHTML=wingHere?'<span>Harbin</span><i></i><span class="here">'+t(wingTitle)+'</span>':rooms.map((s,i)=>'<span class="'+(i===page?'here':'')+'">'+t(s)+'</span>').join('<i></i>')
 }
 function render(){
 document.documentElement.lang=['es','en','pl','pt-BR'][languageIndex];localUI()
@@ -1307,10 +1514,12 @@ document.querySelectorAll('#controls button').forEach((b,i)=>{if(!labels[i])retu
 updatePad()
 updateHeader()
 if(!ready)return
-if(gl)for(let p of planes){gl.deleteBuffer(p.buf);gl.deleteTexture(p.tex)}
+if(enlargement)focused=true;unhang();if(gl)for(let p of planes){gl.deleteBuffer(p.buf);gl.deleteTexture(p.tex)}
 planes=[];world.replaceChildren();buildHome();resize()
 }
 function allowed(X,Z){
+if(insideWing(X,Z))return X<=2600&&Z>=-2600&&Z<=-1000&&(X>=988||Math.abs(Z+1800)<163)
+if(X>792&&X<=900&&Math.abs(Z+1800)<163)return true
 if(Math.abs(X)>793&&Z>=-2700)return false
 if(X<-597&&Math.abs(Z-radioSpot.z)<218)return false
 if(Z>arcOrigin&&Math.hypot(X,Z-arcOrigin)>arcRadius-98)return false
@@ -1334,14 +1543,16 @@ walk=f&&!matchMedia('(prefers-reduced-motion:reduce)').matches?Math.sin(now*.011
 if(keys.size||walk)requestAnimationFrame(tick);else animating=false
 }
 function moveTo(X,Z,A,P=.06,done=null){
-pop.close();keys.clear();stopTrip();walk=0
+pop.close();keys.clear();unhang();stopTrip();walk=0
 let points=[[x,z]]
+const exiting=insideWing(x,z)&&!insideWing(X,Z),entering=!insideWing(x,z)&&insideWing(X,Z)
+if(exiting)points.push([1150,-1800],[900,-1800],[650,-1800])
 for(let d of (Z<z?[-900,-2700]:[-2700,-900])){
 if((z-d)*(Z-d)<=0){
 let dir=Math.sign(Z-z);if(Math.abs(z-d)>270)points.push([0,d-dir*270])
 points.push([0,d]);if(Math.abs(Z-d)>270)points.push([0,d+dir*270])
 }}
-points.push([X,Z]);let token=++travel,from=yaw,up=pitch,dist=0,segments=[]
+if(entering)points.push([650,-1800],[900,-1800],[1150,-1800]);points.push([X,Z]);let token=++travel,from=yaw,up=pitch,dist=0,segments=[]
 for(let i=1;i<points.length;i++){let [a,b]=points[i-1],[c,d]=points[i],len=Math.hypot(c-a,d-b);if(len>.1){segments.push({a,b,c,d,len,start:dist});dist+=len}}
 let start=performance.now(),duration=matchMedia('(prefers-reduced-motion:reduce)').matches?0:Math.min(6500,650+dist*1.26)
 walkPath=points
@@ -1350,7 +1561,7 @@ if(token!==travel)return
 let u=duration?Math.min(1,(now-start)/duration):1,s=u*u*(3-2*u),step=s*dist,seg=segments.find(l=>step<l.len+l.start)
 if(seg){let k=(step-seg.start)/seg.len;x=seg.a+(seg.c-seg.a)*k;z=seg.b+(seg.d-seg.b)*k}else{x=X;z=Z}
 let turn=A
-if(points.length>2){let route=Z<points[0][1]?0:pi;turn=route+Math.atan2(Math.sin(A-route),Math.cos(A-route))*clamp((u-.70)/.30,0,1)}
+if(points.length>2){let route=entering&&x>210?pi/2:exiting&&x>480?-pi/2:Z<points[0][1]?0:pi;turn=route+Math.atan2(Math.sin(A-route),Math.cos(A-route))*clamp((u-.70)/.30,0,1)}
 yaw=from+Math.atan2(Math.sin(turn-from),Math.cos(turn-from))*Math.min(1,points.length>2?u*4:s);pitch=up+(P-up)*s
 if(u>=1){walkPath=null;yaw=A;paint();if(done)done()}else{paint();requestAnimationFrame(glide)}
 }
@@ -1373,10 +1584,14 @@ if(a<0||a>p.w||b<0||b>p.h)continue
 if(p.alpha&&p.alpha[4*(Math.floor(b*p.ph/p.h)*p.pw+Math.floor(a*p.pw/p.w))+3]<118)continue
 nearest=d;hit=p.hits.find(h=>a>=h.x&&a<=h.x+h.W&&b>=h.y&&b<=h.y+h.H&&(!h.r||Math.hypot(a-h.x-h.r,b-h.y-h.r)<=h.r))
 }
-if(Math.abs(ray[1])<.4&&ray[2]<-.5&&page<2&&nearest>(-900-page*1800-z)/ray[2]+1&&Math.abs(x+ray[0]*((-900-page*1800-z)/ray[2]))<220){through(1);return}
-if(ray[2]>.5&&page>0){let d=(-900-(page-1)*1800-z)/ray[2];if(nearest>d+1&&Math.abs(x+ray[0]*d)<220){through(-1);return}}
+if(z<-900&&z>-2700&&Math.abs(ray[0])>.45){
+ const d=(900-x)/ray[0]
+ if(d>0&&d<nearest&&Math.abs(z+d*ray[2]+1800)<247&&o[1]+d*ray[1]<238&&o[1]+d*ray[1]>-210){if(x>900)go(1);else aimBay(4);return}
+}
+if(!wingHere&&Math.abs(ray[1])<.4&&ray[2]<-.5&&page<2&&nearest>(-900-page*1800-z)/ray[2]+1&&Math.abs(x+ray[0]*((-900-page*1800-z)/ray[2]))<220){through(1);return}
+if(!wingHere&&ray[2]>.5&&page>0){let d=(-900-(page-1)*1800-z)/ray[2];if(nearest>d+1&&Math.abs(x+ray[0]*d)<220){through(-1);return}}
 if(hit){hit.f();return}
-if(ray[1]<-.01&&nearest<1e7){let at=plus(o,ray,(-210-walk)/ray[1]);if((-210-walk)/ray[1]<nearest+1&&allowed(at[0],at[2]))moveTo(at[0],at[2],yaw,pitch)}
+if(ray[1]<-.01&&nearest<1e7){let at=plus(o,ray,(-210-o[1])/ray[1]);if((-210-o[1])/ray[1]<nearest+1&&allowed(at[0],at[2]))moveTo(at[0],at[2],yaw,pitch)}
 }
 cam.addEventListener('click',e=>{if(!moved&&!cancelTap)pick(e);moved=false;cancelTap=false})
 function guide(){
@@ -1393,7 +1608,7 @@ return \`<svg class="routeMap" viewBox="0 0 480 541" xmlns="http://www.w3.org/20
 \${facets.map((i,j)=>i===null?'':\`<text x="\${240+77*Math.sin(j*pi/7)}" y="\${123-77*Math.cos(j*pi/7)}" font-size="13">\${i<0?'◇':idx(i)}</text>\`).join('')}
 <text x="240" y="108">1241</text><text x="240" y="131">\${t(rooms[2])}</text>
 <text x="240" y="232">Kazimiera × Jan</text><text x="240" y="306">Harbin</text><text x="240" y="327">XX</text>
-<path d="M316 275h17" stroke="#94e0cc" stroke-width="2"/><text x="339" text-anchor="start" y="280" fill="#94e0cc">Estella · \${t(baku)}</text>
+<path d="M316 262V209H467V360H316V300" fill="#1c4546" stroke="#e9c585" stroke-width="2"/><text x="392" y="263" fill="#ffe0a5">Żary</text><text x="392" y="290" font-size="14">Śmigielscy</text><text x="392" y="319" font-size="14">Estella · \${t(baku)}</text>
 <text x="240" y="399">XXI</text><text x="240" y="498">Zieliński</text>
 <g transform="translate(\${px} \${py}) rotate(\${yaw*180/pi})"><circle r="10" fill="#e0ad6b" stroke="#fff"/><path d="M0 -21L-7 -9H7Z" fill="#fff"/></g>
 </svg>\`
@@ -1402,7 +1617,7 @@ function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|
 let cancelTap=false
 function loadArt(s){return new Promise((ok,fail)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=s})}
 pitch=.085
-Promise.all([Promise.all(photos.map(s=>s?loadArt(s):null)),Promise.all(vault.map((_,i)=>loadArt('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(forest(i).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="888" '))))) ]).then(([a,b])=>{imgs=a;woods=b;ready=true;render()})
+Promise.all([Promise.all(photos.map(s=>s?loadArt(s):null)),Promise.all(vault.map((_,i)=>loadArt('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(forest(i).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="888" '))))) ]).then(([a,b])=>{imgs=a;woods=b;ready=true;render();if(pendingBay!==null){aimBay(pendingBay);pendingBay=null}})
 
 
 
@@ -1430,6 +1645,7 @@ function inView(p,margin=0){
  return true
 }
 function clearSight(){
+ if((x-900)*(pet.x-900)<0&&(insideWing(x,z)||insideWing(pet.x,pet.z))&&Math.abs(z+(pet.z-z)*(900-x)/(pet.x-x)+1800)>230)return false
  for(let [door,half] of [[-900,275],[-2700,235]]){
   if((z-door)*(pet.z-door)>=0)continue
   let k=(door-z)/(pet.z-z)
@@ -1438,7 +1654,7 @@ function clearSight(){
  return true
 }
 function siting(X,Z,room){
- if(petZone(Z)!==room||!allowed(X,Z)||Math.abs(X)>734&&room!==2)return false
+ if(petZone(Z)!==room||!allowed(X,Z)||insideWing(X,Z)!==wingHere||Math.abs(X)>734&&room!==2&&!wingHere)return false
  if(Math.min(Math.abs(Z+900),Math.abs(Z+2700))<150)return false
  return room!==2||Math.hypot(X,Z-C)<940
 }
@@ -1463,12 +1679,13 @@ function petRoute(dest){
  pet.steps=[]
  if(!dest)return
  const [X,Z]=dest,dir=Math.sign(Z-pet.z)
+ if(insideWing(pet.x,pet.z)&&!insideWing(X,Z))pet.steps.push([1150,-1800],[650,-1800])
  for(let D of (dir<0?[-900,-2700]:[-2700,-900])){
   if((pet.z-D)*(Z-D)>=0)continue
   if(Math.abs(pet.z-D)>185)pet.steps.push([0,D-dir*180])
   pet.steps.push([0,D],[0,D+dir*180])
  }
- pet.steps.push([X,Z]);pet.room=page
+ if(!insideWing(pet.x,pet.z)&&insideWing(X,Z))pet.steps.push([650,-1800],[1150,-1800]);pet.steps.push([X,Z]);pet.room=page
 }
 function pawGait(t){
  let gait=Math.sin(t),lift=Math.abs(gait)
@@ -1521,9 +1738,9 @@ function drawPet(moving=false){
 }
 function recallCat(){
  stopTrip();keys.clear();hideCat()
- const center=[360,-1800,C][page],near=Math.hypot(x,z-center)<320
- const az=near?(page===0?0:pi):Math.atan2(-x,z-center)
- const dist=near?615:Math.min(740,Math.hypot(x,z-center))
+ const center=[360,-1800,C][page],cx=wingHere?1800:0,near=Math.hypot(x-cx,z-center)<320
+ const az=near?(page===0?0:pi):Math.atan2(cx-x,z-center)
+ const dist=near?615:Math.min(740,Math.hypot(x-cx,z-center))
  const X=x+Math.sin(az)*dist,Z=z-Math.cos(az)*dist
  pet.called=true;pet.rest=0;petRoute([X,Z])
  moveTo(x,z,az,-.165,()=>{if(calm.matches){pet.x=X;pet.z=Z;pet.steps=[];pet.called=false;drawPet()}})
@@ -1584,7 +1801,7 @@ $('select').value=languageIndex
 render()
 }
 langInit()
-function museumAnchor(){if(location.hash==='#estella')estella();else if(location.hash==='#pizarra')board();else if(location.hash==='#baku')sourceView(11);else if(location.hash==='#wilno')sourceView(12)}
+function museumAnchor(){const id=location.hash.slice(1),i=exhibits.findIndex(e=>e[0]===id);if(id==='zary')aimBay(4);else if(i>=0)aimBay(i);else if(location.hash==='#pizarra')board();else if(location.hash==='#baku')sourceView(11);else if(location.hash==='#wilno')sourceView(12)}
 museumAnchor();window.addEventListener('hashchange',museumAnchor);tally('visit')
 </script></body></html>`;
 

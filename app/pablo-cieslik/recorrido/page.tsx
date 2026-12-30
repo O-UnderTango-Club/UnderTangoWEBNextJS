@@ -1,3 +1,2 @@
-import { Journey, journeyMetadata } from "../recorrido";
-export const metadata = journeyMetadata("es");
-export default function JourneyPage(){return <Journey language="es"/>;}
+import { permanentRedirect } from "next/navigation";
+export default function JourneyPage(){permanentRedirect("/prensa?lang=es");}

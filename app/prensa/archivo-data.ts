@@ -110,6 +110,33 @@ export const entries:Entry[] = [
     ]
   },
   {
+    "id": "unioeste",
+    "category": "authority",
+    "year": "2018",
+    "source": "Universidade Estadual do Oeste do Paraná",
+    "mark": "UNIOESTE",
+    "title": {
+      "es": "El tango espectáculo en la frontera binacional",
+      "en": "Tango shows in the binational border region",
+      "pt": "O tango espetáculo na região binacional"
+    },
+    "description": {
+      "es": "Tesis de Daiane Glaucia de Oliveira documenta a Pablo como director artístico de Resto Muá e incluye su entrevista de 2017.",
+      "en": "Daiane Glaucia de Oliveira’s thesis documents Pablo as Resto Muá’s artistic director and includes his 2017 interview.",
+      "pt": "Dissertação de Daiane Glaucia de Oliveira documenta Pablo como diretor artístico do Resto Muá e inclui sua entrevista de 2017."
+    },
+    "links": [
+      {
+        "label": "Repositorio UNIOESTE",
+        "url": "https://tede.unioeste.br/handle/tede/4523"
+      },
+      {
+        "label": "Tesis · pp. 41, 53–54, 75",
+        "url": "https://tede.unioeste.br/bitstream/tede/4523/5/Daiane_Glaucia_de_Oliveira_2018.pdf#page=41"
+      }
+    ]
+  },
+  {
     "id": "unila",
     "category": "authority",
     "year": "2022",

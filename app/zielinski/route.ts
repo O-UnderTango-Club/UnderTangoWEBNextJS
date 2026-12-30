@@ -232,8 +232,41 @@ footer{min-height:36px}footer #info{display:block}
 article .pencil{display:flex;width:fit-content;max-width:100%;margin:18px auto 8px;align-items:center;gap:10px;padding:10px 15px;color:#b8e2d3;background:#153636;border:1px solid #8ebfb166;border-radius:13px;font:16px/1.3 Georgia;text-decoration:none;text-align:left}
 article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#ffedc2}
 .pencil svg{flex:none}.pencil span span{display:block;margin-top:4px;font:14px/1.35 Georgia}
+
+#pop:has(.exhibit){width:min(890px,96vw);padding:36px clamp(15px,4vw,42px) 24px}
+#pop:has(.exhibit) .close{background:#102a31;border-radius:50%;z-index:3}
+.exhibit{color:#f7ead3;text-align:center}
+.exhibit h2{font-size:clamp(28px,4.5vw,44px);margin:9px auto 15px}
+.exhibit h3{font:normal 24px Georgia;color:#f5cc88;margin:27px 0 8px;text-align:left}
+.exhibit small{color:#9ed8c7;font:14px Georgia;letter-spacing:.05em}
+.exhibit p,.privateNote p{max-width:66ch;margin:15px auto;line-height:1.55;white-space:normal}
+.exhibit button,.exhibit summary,.privateNote summary{min-height:42px}
+.exhibit a,.exhibit button{color:#ffdb9a}
+.objects,.fork{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.objects .artifact{display:flex;flex-direction:column;align-items:center;gap:5px;background:#0b2024;border-radius:3px;border:1px solid #93754d;padding:9px;white-space:normal}
+.objects .artifact:hover, .objects .artifact:focus-visible{border-color:#ffdc99}
+.objects .artifact img{width:100%;height:clamp(94px,23vw,214px);object-fit:contain;max-height:none}
+.artifact strong{font:normal clamp(17px,2.6vw,24px) Georgia}
+.artifact span{font:15px/1.4 Georgia;color:#ebe0ce}
+.fork{max-width:520px;margin:12px auto 28px;gap:0;align-items:stretch;border-top:1px solid #ad885a}
+.fork>*{font:18px/1.45 Georgia;white-space:normal;padding:14px 2px 5px;background:#ffffff06}
+.fork>div{background:#79dbc917;color:#a8e5d5}
+.exhibit details,.privateNote{border-top:1px solid #f2d29c44;text-align:left}
+.exhibit summary,.privateNote summary{cursor:pointer;line-height:1.45;font-size:17px;color:#c1e9df;padding:12px 4px}
+.exhibit details p{margin:0 8px 16px}
+.loupe{overflow:auto;margin:15px auto 5px;max-height:52dvh;background:#07191b;touch-action:pan-x pan-y pinch-zoom}
+.loupe img{display:block;margin:auto;max-width:100%;max-height:51dvh;cursor:zoom-in}
+.loupe.zoom img{max-height:none;max-width:none;width:max(300%,1250px);cursor:zoom-out}
+.privateNote{margin:15px auto 0;max-width:620px}
+.privateNote form{font:16px/1.45 Georgia}
+.privateNote input,.privateNote textarea{font:16px Georgia;display:block;background:#081e22;color:#fff6df;border:1px solid #8cae9e;padding:10px;width:100%;margin:5px 0 14px;user-select:text}
+.privateNote button{background:#efcf97;color:#13262a;padding:10px 16px}
+.privateNote output{display:block;margin:8px 0}
+#doorlinks #estellabtn{background:#184540;color:#ffe0a5}
+@media(max-width:590px){#doorlinks{max-width:99%;gap:3px}#doorlinks button{font-size:clamp(11px,3.27vw,14px);padding:9px 1.4vw}.objects{gap:7px}.objects .artifact{padding:5px}.fork>*{font-size:16px}}
+@media(max-width:400px){#doorlinks{width:100%;justify-content:center;flex-wrap:wrap}#doorlinks button{padding:8px 4px}}
 </style></head><body><header><button class="brand" onclick="home()">Zieliński · Raíces</button><nav aria-live="polite"></nav><select aria-label="Idioma / Language / Język" onchange="languageIndex=+this.value;try{localStorage.setItem('zielinski-lang',['es','en','pl','pt'][languageIndex])}catch{}render()"><option value="0">ES</option><option value="1">EN</option><option value="2">PL</option><option value="3">PT</option></select></header>
-<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
+<div id="view"><div id="camera"><canvas id="hall"></canvas><div id="world"></div></div><div id="shortcuts"></div><div id="doorlinks"><button id="families" onclick="catalog()"></button><button id="estellabtn" onclick="estella()">Estella</button><button id="treebtn" onclick="christmas()"></button><button id="boardbtn" onclick="board()"></button></div><div id="sign"></div><div id="controls"><div class="pad"><button data-key="w">↑</button><button data-key="left">↶</button><button data-key="s">↓</button><button data-key="right">↷</button></div><div class="hint"></div><div><button class="mini" id="home" onclick="home()">⌂</button><button class="mini" id="list" onclick="guide()">☷</button><button class="mini" onclick="help()">?</button></div></div><button id="guideCat" aria-controls="catNote" aria-expanded="false" onclick="tell()">
 <svg viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs><linearGradient id="marmalade" x1=".1" x2=".7" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".55" stop-color="#ed9a46"/><stop offset="1" stop-color="#bf5926"/></linearGradient></defs>
 <ellipse cx="57" cy="103" rx="46" ry="6" fill="#030d0c" opacity=".46"/>
@@ -301,7 +334,7 @@ article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#
 <audio id="audio" preload="none"></audio>
 <script>
 let languageIndex=0,page=0,current=2
-const $=s=>document.querySelector(s),pop=$('#pop'),aud=$('#audio'),t=s=>s.split('|')[languageIndex]||s.split('|')[0],photos=['','/zielinski-media/1.jpg','/zielinski-media/2.jpg','/zielinski-media/3.jpg','/zielinski-media/4.jpg','/zielinski-media/5.jpg','/zielinski-media/helena-wladek-janina.webp','/zielinski-media/7.jpg','/zielinski-media/8.jpg','/zielinski-media/antoni-dlugoborski.webp','/zielinski-media/10.jpg']
+const $=s=>document.querySelector(s),pop=$('#pop'),aud=$('#audio'),t=s=>s.split('|')[languageIndex]||s.split('|')[0],photos=['','/zielinski-media/1.jpg','/zielinski-media/2.jpg','/zielinski-media/3.jpg','/zielinski-media/4.jpg','/zielinski-media/5.jpg','/zielinski-media/helena-wladek-janina.webp','/zielinski-media/7.jpg','/zielinski-media/8.jpg','/zielinski-media/antoni-dlugoborski.webp','/zielinski-media/10.jpg','/zielinski-media/baku-jan-mania.jpg','/zielinski-media/estella-wilno-1930.jpg']
 function show(s){hideCat();pop.scrollTop=0;stopTrip();keys.clear();$('article').innerHTML=s;addPencil();if(!pop.open)pop.showModal()}
 function addPencil(){
  const card=$('article'),heading=card.querySelector('h2'),map=card.querySelector('#atlas')
@@ -321,6 +354,7 @@ function addPencil(){
  link.append(label);link.title='WhatsApp'
  if(map)map.before(link)
  else (card.querySelector('.story > div,.leaf')||card).append(link)
+ privateNote(link,title)
 }
 pop.onclick=e=>{if(e.target===pop)pop.close()}
 pop.onclose=()=>{if(!pop.open)$('article').innerHTML=''}
@@ -423,7 +457,7 @@ const btitle='Las cinco ramas|Five branches|Pięć gałęzi|Os cinco ramos',gree
 function chooser(){return names.map((n,i)=>'<button class="pathlink" style="border-color:'+paths[i]+'" onclick="kin('+i+')">'+n+'　›</button>').join('')}
 function kin(i){let [couple,kids,storyText]=family[i]
 leaf('<button onclick="catalog()">← '+t(btitle)+'</button><h2>'+couple+'</h2><p>'+t(storyText)+'</p><div class="kin" style="--twig:'+paths[i]+'"><small>'+t('Hijos y sus familias|Children and their families|Dzieci i ich rodziny|Filhos e suas famílias')+'</small>'+kids.map(([n,ch])=>'<section><strong>'+n+'</strong>'+ch.map(z=>'<div>'+z+'</div>').join('')+'</section>').join('')+'</div><button class="gold" onclick="whereKin('+i+')">'+t('Ver en la casa|Find in the house|Zobacz w domu|Ver na casa')+'</button>')}
-function catalog(){leaf('<small>Zieliński · Cieslik</small><h2>'+t(btitle)+'</h2><p>'+t(greeting)+'</p><i>Jan Władysław Zieliński × Kazimiera Garłowska</i>'+chooser()+'<button class="gold" onclick="moveTo(0,cam.clientWidth<650?-135:350,pi,.085)">'+t('Ver las cinco paredes|See all five walls|Zobacz pięć ścian|Ver as cinco paredes')+'</button><p class="note">'+t('Las estrellas del techo son para los más chicos y para quienes aún faltan en el registro. Selección familiar basada en Geni y el archivo de Anna Zysnarska.|The stars overhead are for the children and those still missing from the records. A selection from Geni and Anna Zysnarska’s archive.|Gwiazdy nad nami są dla najmłodszych i tych, których jeszcze brakuje w zapiskach. Wybór z Geni i archiwum Anny Zysnarskiej.|As estrelas no teto são para as crianças e para quem ainda não aparece nos registros. Seleção feita com base no Geni e no acervo de Anna Zysnarska.')+'</p><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button>')}
+function catalog(){leaf('<small>Zieliński · Cieslik</small><h2>'+t(btitle)+'</h2><p>'+t(greeting)+'</p><i>Jan Władysław Zieliński × Kazimiera Garłowska</i>'+chooser()+esLink()+'<button class="gold" onclick="moveTo(0,cam.clientWidth<650?-135:350,pi,.085)">'+t('Ver las cinco paredes|See all five walls|Zobacz pięć ścian|Ver as cinco paredes')+'</button><p class="note">'+t('Las estrellas del techo son para los más chicos y para quienes aún faltan en el registro. Selección familiar basada en Geni y el archivo de Anna Zysnarska.|The stars overhead are for the children and those still missing from the records. A selection from Geni and Anna Zysnarska’s archive.|Gwiazdy nad nami są dla najmłodszych i tych, których jeszcze brakuje w zapiskach. Wybór z Geni i archiwum Anny Zysnarskiej.|As estrelas no teto são para as crianças e para quem ainda não aparece nos registros. Seleção feita com base no Geni e no acervo de Anna Zysnarska.')+'</p><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button>')}
 // A continuous five-sided apse, tangent to both galleries.
 const arcStep=.36,arcOrigin=805,arcRadius=900*Math.cos(arcStep/2)/Math.sin(arcStep*2.5)
 const sideEnd=arcOrigin+900/Math.tan(arcStep*2.5)
@@ -488,6 +522,7 @@ function boardKey(){
  return boardToken
 }
 function board(){
+ tally('board')
  show('<div class="chalk"><small>ZIELIŃSKI · CIESLIK</small><h2>'+t('La pizarra de la familia|The family message board|Rodzinna tablica|Mural da família')+'</h2><form id="chalkForm"><input type="text" maxlength="40" required autocomplete="off" id="sig"><textarea rows="3" maxlength="360" required id="msg"></textarea><small>'+t('El nombre y el saludo son públicos. Usá tu nombre de pila o apodo. Evitá datos personales y enlaces.|Your name and greeting will be public. Use a first name or nickname. Leave out personal details and links.|Imię i wpis będą publiczne. Użyj imienia lub pseudonimu. Pomiń dane osobowe i linki.|Seu nome e sua mensagem ficarão públicos. Use o primeiro nome ou um apelido. Evite dados pessoais e links.')+'</small><button type="submit">'+t('Publicar saludo|Post greeting|Opublikuj wpis|Publicar mensagem')+'</button></form><div id="notice" role="status"></div><button id="fresh">↻ '+t('Actualizar|Refresh|Odśwież|Atualizar')+'</button><div id="entries"></div><button id="more" hidden>'+t('Leer anteriores|Read older notes|Wcześniejsze wpisy|Ler mensagens anteriores')+'</button></div>')
  const pane=$('.chalk'),form=$('#chalkForm'),sig=$('#sig'),msg=$('#msg'),notice=$('#notice'),list=$('#entries'),more=$('#more')
  sig.placeholder=t('Tu nombre o apodo|First name or nickname|Imię lub pseudonim|Seu nome ou apelido')
@@ -590,10 +625,104 @@ let kids=family[j][1];line(g,[[m,455],[m,490]],c,3)
 kids.forEach(([n,ch],k)=>{let p=m+(k-(kids.length-1)/2)*40;line(g,[[m,490],[p,490],[p,517]],c,2);ring(g,p,517,7,c,2,c);ch.forEach((_,l)=>ring(g,p+10*(l-(ch.length-1)/2),542,3,c,1,c))})
 hit(0,0,w,h,()=>kin(j))},0,1.4)
 }}
+const esTitle='Estella Śmigielska', baku='Bakú|Baku|Baku|Baku', vilna='Vilna · Wilno|Vilnius · Wilno|Wilno|Vilnius · Wilno'
+const esLink=()=>'<button class="gold" onclick="estella()">'+esTitle+' · '+t(baku)+' / Wilno →</button>'
+const inHall='Ver en la sala|View in the gallery|Zobacz w sali|Ver na sala'
+function wallVisit(){moveTo(-Math.min(690,Math.max(150,1790*focal/cam.clientWidth-896)),-1800,pi/2,.09)}
+function sistersGallery(g,hit){
+ const ochre='#ffda98'
+ for(const [cx,id,W,H] of [[460,11,574,317],[1340,12,421,318]]){
+  let X=cx-W/2,Y=292-H/2
+  rect(g,X-16,Y-16,W+32,H+32,'#180f09')
+  frameBox(g,X-14,Y-14,W+28,H+28,ochre)
+  if(imgs[id])g.drawImage(imgs[id],X,Y,W,H)
+  word(g,id===11?t(baku)+'  ·  '+t('antes de 1917|before 1917|przed 1917 r.|antes de 1917'):'Wilno  ·  1930  /  23',cx,492,29,510)
+  hit(X-20,Y-20,W+40,H+80,()=>sourceView(id))
+ }
+ line(g,[[900,143],[900,226]],ochre);ring(g,900,232,5,ochre,1,ochre)
+ word(g,'Estella',900,278,46,240);word(g,'Śmigielska',900,326,35,248,ochre)
+ word(g,'↓',900,371,34,100,ochre);word(g,'Maria «Mania»',900,414,29,246)
+ hit(772,160,256,340,estella)
+ line(g,[[130,520],[1670,520]],gold,1)
+ word(g,t('El regreso a Europa|Back to Europe|Powrót do Europy|A volta à Europa')+'    ·    Harbin   —   Bydgoszcz   —   Gdańsk   —   Gdynia   ↗',900,554,24,1490,ochre)
+ hit(80,520,1640,66,()=>atlas(1))
+}
+function sourceView(id){
+ const photo=id===11
+ tally(photo?'baku':'wilno')
+ const alt=t(photo?'Grupo sentado en el campo delante de las torres petroleras|A group sitting in a field in front of oil derricks|Grupa na łące na tle wież wiertniczych|Grupo sentado no campo diante das torres de petróleo':'Índice manuscrito con la entrada de Estella abajo a la izquierda|Handwritten index with Estella’s entry at lower left|Rękopiśmienny skorowidz z wpisem Estelli na dole po lewej|Índice manuscrito com o registro de Estella embaixo à esquerda')
+ const text=photo?t('Buscá la sombrilla clara. Krzysztof identifica a Jan Trzeciak sentado delante y a Maria, «Mania», a su derecha en la foto. Sugiere que el chico sentado podría ser Sergiusz y la niña de la derecha, Wiera. No identifica a Estella en la foto.|Look for the pale parasol. Krzysztof identifies Jan Trzeciak in front of it and Maria, “Mania”, to the right of Jan in the picture. He suggests the seated boy may be Sergiusz and the girl on the right may be Wiera. He does not identify Estella in the picture.|Odszukaj jasną parasolkę. Krzysztof rozpoznaje przed nią Jana Trzeciaka, a po prawej stronie zdjęcia obok Jana jego żonę Marię, zwaną Manią. Przypuszcza, że siedzący chłopiec to Sergiusz, a dziewczynka po prawej to Wiera. Nie wskazuje na zdjęciu Estelli.|Procure a sombrinha clara. Krzysztof identifica Jan Trzeciak sentado à frente dela e Maria, “Mania”, à direita de Jan na imagem. O menino sentado talvez seja Sergiusz e a menina à direita, Wiera. Ele não identifica Estella na foto.'):
+ t('En la primera columna, casi al pie, se lee «Śmigielska Estella» junto al 23. El encabezado dice 1930. La carta sitúa la defunción en Vilna. Esta página es un índice. Para precisar el día y la parroquia falta consultar el asiento completo.|Near the foot of the first column, “Śmigielska Estella” appears next to 23 under 1930. The letter places her death in Vilnius. This page is an index. The full record is needed to establish the day and parish.|Na dole pierwszej kolumny pod rokiem 1930 widnieje „Śmigielska Estella” i liczba 23. Według listu Estella zmarła w Wilnie. To strona skorowidza. Aby ustalić dzień i parafię, trzeba sprawdzić pełny akt.|No fim da primeira coluna, sob 1930, lê-se “Śmigielska Estella” ao lado de 23. A carta situa a morte em Vilnius. Esta página é um índice. Falta consultar o registro completo para precisar o dia e a paróquia.')
+ const label=t(photo?'Antes de 1917 · Posiblemente 1914–1915 · Coloreada por Krzysztof Trzeciak|Before 1917 · Possibly 1914–1915 · Colourised by Krzysztof Trzeciak|Przed 1917 r. · Być może 1914–1915 · Koloryzacja Krzysztofa Trzeciaka|Antes de 1917 · Talvez 1914–1915 · Colorida por Krzysztof Trzeciak':'Índice de defunciones · 1930|Death index · 1930|Skorowidz zgonów · 1930|Índice de óbitos · 1930')
+ leaf('<div class="exhibit"><button onclick="estella()">← '+esTitle+'</button><h2>'+(photo?t(baku)+' · Jan & Mania':t(vilna)+' · Estella')+'</h2><i>'+label+'</i><div class="loupe" tabindex="0"><img src="'+photos[id]+'" alt="'+alt+'"></div><button id="detail" aria-pressed="false">'+t(photo?'Ampliar la sombrilla|Zoom to the parasol|Powiększ parasolkę|Ampliar a sombrinha':'Ampliar la referencia 23|Zoom to entry 23|Powiększ wpis nr 23|Ampliar o registro 23')+'</button> · <a href="'+photos[id]+'" target="_blank" rel="noopener">'+t('Original|Full size|Pełny rozmiar|Tamanho original')+' ↗</a><p>'+text+'</p><button onclick="sourceView('+(photo?12:11)+')">'+(photo?t(vilna):t(baku))+' →</button></div>')
+ const box=$('.loupe'),im=box.firstElementChild,button=$('#detail'),original=button.textContent
+ function magnify(){
+  const on=box.classList.toggle('zoom')
+  button.setAttribute('aria-pressed',String(on))
+  button.textContent=on?t('Ver todo|Show all|Pokaż całość|Ver tudo'):original
+  const position=()=>{box.scrollLeft=on?im.width*(photo?.41:.217)-box.clientWidth/2:0;box.scrollTop=on?im.height*(photo?.6:.86)-box.clientHeight/2:0}
+  if(im.complete)position();else im.onload=position
+ }
+ im.onclick=button.onclick=magnify
+}
+function estella(){
+ tally('estella')
+ const tile=(id,title,caption)=>'<button class="artifact" onclick="sourceView('+id+')"><img src="'+photos[id]+'" alt=""><strong>'+title+' ↗</strong><span>'+t(caption)+'</span></button>'
+ const person=(name,line)=>'<details><summary>'+name+'</summary><p>'+t(line)+'</p></details>'
+ leaf('<div class="exhibit"><small>ŚMIGIELSCY　 /　 '+t('Dos hermanas|Two sisters|Dwie siostry|Duas irmãs')+'</small><h2>'+esTitle+'</h2><p>'+t('Krzysztof no tenía una foto de Estella. Para contar la historia de la hermana de Alina, le mandó a Anna una foto de su hija Maria, a quien en casa llamaban Mania. De la propia Estella nos queda un renglón en un libro.|Krzysztof had no photograph of Estella. To tell Anna about Alina’s sister, he sent a picture of her daughter Maria, known at home as Mania. For Estella herself we have a line in a book.|Krzysztof nie miał zdjęcia Estelli. Opowiadając Annie o siostrze Aliny, przesłał fotografię jej córki Marii, którą w domu nazywano Manią. Po samej Estelli pozostał wpis w księdze.|Krzysztof não tinha uma foto de Estella. Ao contar a Anna a história da irmã de Alina, enviou uma foto da filha dela, Maria, chamada de Mania em casa. Da própria Estella temos uma linha num livro.')+'</p><div class="objects">'+
+ tile(11,t(baku),'Jan y Mania · antes de 1917|Jan and Mania · before 1917|Jan i Mania · przed 1917 r.|Jan e Mania · antes de 1917')+tile(12,t(vilna),'Índice · 1930 · n.º 23|Index · 1930 · no. 23|Skorowidz · 1930 · nr 23|Índice · 1930 · nº 23')+'</div>'+
+ '<button class="gold" onclick="wallVisit()">'+t(inHall)+' →</button><hr><button onclick="readArch(0)">Michał Śmigielski × Apolonia Czechowicz-Lachowicka ↗</button><div class="fork"><button onclick="readArch(7)">Alina ↗<br>↓<br>Helena Długoborska</button><div>Estella<br>↓<br>Maria «Mania»</div></div>'+
+ '<p>'+t('Según la familia, Estella nunca se casó. Mania visitaba a su padre, un general de apellido du Bois, cerca de San Petersburgo. Allí también se encontraba con su medio hermano.|According to family accounts, Estella never married. Mania visited her father, a general named du Bois, near St Petersburg. She also met her half-brother there.|Według wspomnień rodzinnych Estella nie wyszła za mąż. Mania odwiedzała ojca, generała du Bois, pod Petersburgiem. Spotykała tam również przyrodniego brata.|Segundo a família, Estella nunca se casou. Mania visitava o pai, um general de sobrenome du Bois, perto de São Petersburgo. Lá também encontrava seu meio-irmão.')+'</p>'+
+ '<h3>Maria × Potiechin <small> / Pociechin</small></h3><p>'+t('A los 18 años Mania se casó con un oficial del ejército zarista. Tuvieron cuatro hijos.|At 18 Mania married an officer in the tsarist army. They had four children.|W wieku 18 lat Mania poślubiła oficera armii carskiej. Mieli czworo dzieci.|Aos 18 anos, Mania se casou com um oficial do exército czarista. Tiveram quatro filhos.')+'</p>'+
+ person('Tatiana · Tacjana','En 1921 enseñaba en una escuela primaria del distrito de Oszmiana. La carta cita su credencial docente n.º 375 del 26 de septiembre, a nombre de Tacjana. Fue sepultada en el cementerio Bernardyński de Vilna.|In 1921 she taught primary school in the Oszmiana district. The letter cites teaching ID no. 375 dated 26 September, issued to Tacjana. She was buried in the Bernardine Cemetery in Vilnius.|W 1921 r. uczyła w szkole podstawowej w powiecie oszmiańskim. List przywołuje legitymację nr 375 z 26 września na imię Tacjana. Spoczęła na cmentarzu Bernardyńskim w Wilnie.|Em 1921 lecionava numa escola primária no distrito de Oszmiana. A carta cita a credencial nº 375, de 26 de setembro, em nome de Tacjana. Foi sepultada no cemitério Bernardyński de Vilnius.')+
+ person('Zinajda · Zina','Vivió en Vilna con su madre y su abuela. Se casó con Zdanowicz y tuvo dos hijos. Uno de ellos, Sławek, después llamado Jan, fue oficial y estudió Derecho en Varsovia.|She lived in Vilnius with her mother and grandmother. She married Zdanowicz and had two sons. One, Sławek, later known as Jan, was an officer and studied law in Warsaw.|Mieszkała w Wilnie z matką i babką. Wyszła za Zdanowicza i miała dwóch synów. Jeden z nich, Sławek, później Jan, był oficerem i studiował prawo w Warszawie.|Viveu em Vilnius com a mãe e a avó. Casou-se com Zdanowicz e teve dois filhos. Um deles, Sławek, depois chamado Jan, foi oficial e estudou Direito em Varsóvia.')+
+ person('Sergiusz · Jan','Nació hacia 1900 y cambió su nombre a Jan. Es uno de los posibles protagonistas de la foto de Bakú.|Born around 1900, he changed his name to Jan. He may be in the Baku photograph.|Urodził się około 1900 r. i zmienił imię na Jan. Być może jest na zdjęciu z Baku.|Nasceu por volta de 1900 e mudou o nome para Jan. Talvez apareça na foto de Baku.')+
+ person('Wiera · Wanda · Wiochna','Nació el 6 de enero de 1902. Con Kazimierz Wójcicki tuvo a Danusia, quien compartió la casa de la calle Jasińskiego en Vilna con su abuela Mania y su bisabuela Estella.|Born on 6 January 1902. She and Kazimierz Wójcicki had a daughter, Danusia, who shared the home on Jasińskiego Street in Vilnius with her grandmother Mania and great-grandmother Estella.|Urodziła się 6 stycznia 1902 r. Z Kazimierzem Wójcickim miała córkę Danusię, która mieszkała przy ul. Jasińskiego w Wilnie z babką Manią i prababką Estellą.|Nasceu em 6 de janeiro de 1902. Com Kazimierz Wójcicki teve Danusia, que viveu na rua Jasińskiego, em Vilnius, com a avó Mania e a bisavó Estella.')+
+ '<h3>Maria × Jan Trzeciak</h3><p>'+t('Al enviudar, Mania se casó con su primo Jan, probablemente hacia 1904. En Bakú, Jan trabajó en la industria petrolera. Tras la revolución se fueron de la ciudad con los cuatro hijos del primer matrimonio.|After being widowed, Mania married her cousin Jan, probably around 1904. Jan worked in the Baku oil industry. After the revolution they left the city with the four children from her first marriage.|Po śmierci pierwszego męża Mania poślubiła swojego kuzyna Jana, prawdopodobnie około 1904 r. Jan pracował w przemyśle naftowym w Baku. Po wybuchu rewolucji opuścili miasto z czworgiem dzieci z pierwszego małżeństwa.|Depois de ficar viúva, Mania se casou com o primo Jan, provavelmente por volta de 1904. Jan trabalhou na indústria petrolífera de Baku. Após a revolução, deixaram a cidade com os quatro filhos do primeiro casamento.')+'</p>'+
+ person('Janulik · 1905','El primer hijo de Mania y Jan murió a los dos años.|Mania and Jan’s first son died at the age of two.|Pierwszy syn Manii i Jana zmarł w wieku dwóch lat.|O primeiro filho de Mania e Jan morreu aos dois anos.')+
+ person('Janusz Trzeciak · 1921–1976','Krzysztof cita la partida n.º 181 del 22 de septiembre de 1921, de la iglesia de los Santos Felipe y Santiago en Vilna. Allí la madre figura como «Trzeciakowa ze Śmigielskich».|Krzysztof cites birth record no. 181, dated 22 September 1921, from the Church of Saints Philip and James in Vilnius. It names the mother as “Trzeciakowa ze Śmigielskich”.|Krzysztof przywołuje akt urodzenia nr 181 z 22 września 1921 r. z kościoła św. Filipa i Jakuba w Wilnie. Matkę zapisano jako „Trzeciakowa ze Śmigielskich”.|Krzysztof cita o registro de nascimento nº 181 de 22 de setembro de 1921 da igreja dos Santos Filipe e Tiago em Vilnius. A mãe consta como “Trzeciakowa ze Śmigielskich”.')+
+ '<h3>'+t('Varsovia|Warsaw|Warszawa|Varsóvia')+' · Żoliborz</h3><p>'+t('De chico, Krzysztof visitaba a Mania y a Janusz en Żoliborz. Mania murió en 1962, a los 92 años. Madre e hijo descansan en el cementerio Bródnowski. El 1 de noviembre, dos días antes de escribirle a Anna, Krzysztof pasó por su tumba.|As a child, Krzysztof visited Mania and Janusz in Żoliborz. Mania died in 1962 at 92. Mother and son are buried in Bródno Cemetery. On 1 November, two days before writing to Anna, Krzysztof visited their grave.|Jako dziecko Krzysztof odwiedzał Manię i Janusza na Żoliborzu. Mania zmarła w 1962 r. w wieku 92 lat. Oboje spoczywają na cmentarzu Bródnowskim. 1 listopada, dwa dni przed napisaniem listu do Anny, Krzysztof odwiedził ich grób.|Quando criança, Krzysztof visitava Mania e Janusz em Żoliborz. Mania morreu em 1962 aos 92 anos. Mãe e filho estão sepultados no cemitério Bródnowski. Em 1º de novembro, dois dias antes de escrever a Anna, Krzysztof visitou o túmulo dos dois.')+'</p><hr><p class="note">'+t('Fuente familiar · Carta de Krzysztof Trzeciak a Anna Zysnarska, 3 de noviembre de 2026. La credencial y la partida de Janusz se citan en la carta.|Family source · Letter from Krzysztof Trzeciak to Anna Zysnarska, 3 November 2026. The teaching ID and Janusz’s record are cited in the letter.|Źródło rodzinne · List Krzysztofa Trzeciaka do Anny Zysnarskiej z 3 listopada 2026 r. Legitymację i akt Janusza znamy z listu.|Fonte familiar · Carta de Krzysztof Trzeciak a Anna Zysnarska, 3 de novembro de 2026. A credencial e o registro de Janusz são citados na carta.')+'</p><button onclick="atlas(1,6)">'+t(mapNames[1])+' →</button> <button onclick="plan()">'+t(ancestry)+'</button></div>')
+}
+
+let visitKey
+function tally(event){
+ if(!visitKey){
+  try{visitKey=sessionStorage.getItem('zielinski-visit')}catch{}
+  if(!visitKey){
+   visitKey=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('')
+   try{sessionStorage.setItem('zielinski-visit',visitKey)}catch{}
+  }
+ }
+ fetch('/api/zielinski',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'count',event,token:visitKey}),keepalive:true}).catch(()=>{})
+}
+function privateNote(link,title){
+ link.addEventListener('click',()=>tally('whatsapp'))
+ const wrap=document.createElement('details')
+ wrap.className='privateNote'
+ wrap.innerHTML='<summary>'+t('Enviar un aporte privado a Pablo|Send Pablo a private contribution|Wyślij prywatną wiadomość do Pabla|Enviar uma contribuição privada a Pablo')+'</summary><form><p>'+t('Se guarda para revisión y le llega por correo a Pablo. No se publica en la pizarra.|Saved for review and emailed to Pablo. It stays off the public board.|Wiadomość zostanie zapisana do weryfikacji i wysłana do Pabla e-mailem. Nie trafi na tablicę.|Sua contribuição fica salva para revisão e segue por e-mail para Pablo. Não aparece no mural.')+'</p><label>'+t('Recuerdo, fuente o corrección|Memory, source or correction|Wspomnienie, źródło lub poprawka|Lembrança, fonte ou correção')+'<textarea maxlength="1000" rows="4" required></textarea></label><label>'+t('Contacto opcional · mail, IG o WhatsApp|Optional contact · email, IG or WhatsApp|Kontakt opcjonalny · e-mail, IG lub WhatsApp|Contato opcional · e-mail, IG ou WhatsApp')+'<input maxlength="120"></label><button type="submit">'+t('Enviar a Pablo|Send to Pablo|Wyślij do Pabla|Enviar a Pablo')+'</button><output aria-live="polite"></output></form>'
+ link.after(wrap)
+ const form=wrap.querySelector('form'),button=form.querySelector('button'),notice=form.querySelector('output')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(button.disabled)return
+  const body=form.querySelector('textarea').value.trim(),contact=form.querySelector('input').value.trim()
+  if(!body){form.querySelector('textarea').focus();return}
+  button.disabled=true
+  notice.textContent=t('Enviando…|Sending…|Wysyłanie…|Enviando…')
+  try{
+   const r=await fetch('/api/zielinski',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'note',topic:title.slice(0,150),token:boardKey(),body,contact}),signal:AbortSignal.timeout(13000)})
+   if(!r.ok||!(await r.json()).ok)throw Error()
+   form.reset()
+   notice.textContent=t('Gracias. Tu aporte quedó guardado para revisión.|Thank you. Your contribution is saved for review.|Dziękujemy. Wiadomość zapisano do weryfikacji.|Obrigado. Sua contribuição foi salva para revisão.')
+  }catch{notice.textContent=t('No pudimos confirmar la recepción. Probá más tarde o usá WhatsApp.|We couldn’t confirm receipt. Try later or use WhatsApp.|Nie udało się potwierdzić odbioru. Spróbuj później lub użyj WhatsAppa.|Não foi possível confirmar o recebimento. Tente mais tarde ou use o WhatsApp.')}
+  finally{button.disabled=false}
+ }
+}
+
 const mapNames=['Mapa del presente|Present map|Mapa współczesna|Mapa do presente','Mapa del pasado|Historical map|Mapa przeszłości|Mapa do passado']
 const geo=[
 [[-62,-29,'Argentina|Argentina|Argentyna|Argentina',-2,23],[-47,-15,'Brasil|Brazil|Brazylia|Brasil',38,-12],[-4,40,'España|Spain|Hiszpania|Espanha',-26,30],[0,52,'Reino Unido|United Kingdom|Wielka Brytania|Reino Unido',-47,-26],[19,52,'Polonia|Poland|Polska|Polônia',54,0]],
-[[16,52,'Bnin',-44,-28],[25,55,'Lituania|Lithuania|Litwa|Lituânia',28,-39],[25,58,'Livonia|Livonia|Inflanty|Livônia',95,-16],[126,46,'Harbin',-25,38],[19,54,'Gdańsk',46,20],[-58,-35,'Argentina|Argentina|Argentyna|Argentina',53,0]]]
+[[16,52,'Bnin',-44,-28],[25,55,'Lituania|Lithuania|Litwa|Lituânia',28,-39],[25,58,'Livonia|Livonia|Inflanty|Livônia',95,-16],[126,46,'Harbin',-25,38],[19,54,'Gdańsk',46,20],[-58,-35,'Argentina|Argentina|Argentyna|Argentina',53,0],[50,40,baku,52,46],[25,55,vilna,74,10],[21,52,'Varsovia|Warsaw|Warszawa|Varsóvia',-10,74]]]
 function mapDraw(g,w,h,q){
 g.save();g.scale(w/600,h/420);rect(g,0,0,600,420,'#0a292f');frameBox(g,1,1,598,418)
 let xy=(a,b)=>[202+a*2.39,225-b*2.36]
@@ -601,7 +730,7 @@ for(let i=-75;i<160;i+=15)line(g,[xy(i,-65),xy(i,83)],'#8fb3aa33',1)
 for(let i=-60;i<91;i+=15)line(g,[xy(-80,i),xy(158,i)],'#8fb3aa33',1)
 for(let pts of [[[-80,9],[-72,12],[-56,6],[-48,0],[-35,-6],[-40,-19],[-48,-27],[-56,-36],[-65,-42],[-67,-55],[-74,-51],[-71,-18],[-81,-6]],[[-17,15],[-10,35],[11,37],[32,31],[43,12],[51,11],[40,-8],[35,-25],[20,-35],[12,-20],[9,4],[-9,5]],[[-10,36],[-9,44],[-2,44],[-5,49],[7,54],[10,58],[15,55],[21,56],[26,61],[19,66],[12,56],[5,58],[17,70],[33,70],[37,65],[58,68],[93,76],[142,71],[156,59],[139,51],[132,42],[121,30],[109,20],[103,5],[94,18],[80,8],[68,22],[58,26],[49,16],[35,34],[29,42],[19,40],[13,45],[6,43],[1,40]],[[-6,50],[-7,58],[0,57],[2,52]]]){
 let path=new Path2D();for(let p of pts)path.lineTo(...xy(...p));path.closePath();g.fillStyle='#305750';g.fill(path);g.strokeStyle='#a79063';g.stroke(path)}
-if(q){for(let [a,b] of [[0,1],[3,4],[3,5]]){let [A,B]=xy(...geo[q][a]),[X,Y]=xy(...geo[q][b]);g.beginPath();g.moveTo(A,B);g.quadraticCurveTo((A+X)/2,B+(b===5?150:-46),X,Y);g.setLineDash([5,6]);g.strokeStyle=gold;g.lineWidth=2;g.stroke();g.setLineDash([])}}
+if(q){for(let [a,b] of [[0,1],[3,4],[3,5],[6,7],[7,8]]){let [A,B]=xy(...geo[q][a]),[X,Y]=xy(...geo[q][b]);g.beginPath();g.moveTo(A,B);g.quadraticCurveTo((A+X)/2,B+(b===5?150:-46),X,Y);g.setLineDash([5,6]);g.strokeStyle=gold;g.lineWidth=2;g.stroke();g.setLineDash([])}}
 geo[q].forEach(([a,b,label,dx,dy],j)=>{let [X,Y]=xy(a,b),L=t(label),x=X+dx,y=Y+dy
 line(g,[[X,Y],[x,y]],gold,1);ring(g,X,Y,4,gold,1,paper);word(g,String(j+1),x,y,19,28,gold);ring(g,x,y,13,gold,1,'#0d2528');word(g,String(j+1),x,y,17,20,paper)})
 word(g,q?'1241 — XX':'XXI',310,376,23,135,gold)
@@ -611,8 +740,8 @@ word(g,t(mapNames[q]),w/2,142,37,w-126);g.save();g.translate(53,190);mapDraw(g,w
 word(g,t(q?'Orígenes y viajes|Origins and journeys|Początki i podróże|Origens e viagens':'Lazos de hoy|Connections today|Dzisiejsze więzi|Laços de hoje'),w/2,551,25,w-119,gold)
 geo[q].forEach(([a,b,n,dx,dy],j)=>{let x=53+(202+a*2.39+dx)*(w-106)/600,y=190+(225-b*2.36+dy)*324/420;hit(x-17,y-17,34,34,()=>atlas(q,j),17)})
 hit(0,80,w,507,()=>atlas(q))}
-function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · Jarosław','Helena × Franciszek']:['Helena · Claudia · Carlos · Pablo · Pipu','Luis · Stanislao · Ale','Tito','Anna','Zieliński · Tarankiewicz · Zysnarska']
-leaf('<h2>'+t(mapNames[q])+'</h2>'+(spot>=0?'<p style="color:#ffda86">'+(spot+1)+' · '+t(geo[q][spot][2])+'　'+notes[spot]+'</p>':'')+'<canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.|Os arcos ligam lugares da história da família. Os trajetos são aproximados.':'Países vinculados a la familia y a la investigación. Los puntos no representan domicilios.|Countries connected to the family and its research. Points do not indicate home addresses.|Kraje związane z rodziną i badaniami. Punkty nie oznaczają adresów.|Países ligados à família e à pesquisa. Os pontos não indicam endereços.')+'</p>'+geo[q].map((p,i)=>'<div class="mapline"><b>'+(i+1)+' · '+t(p[2])+'</b>　'+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
+function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · Jarosław','Helena × Franciszek','Jan × Maria · '+t('antes de 1917|before 1917|przed 1917 r.|antes de 1917')+'','Estella · 1930','Mania · Janusz · Żoliborz']:['Helena · Claudia · Carlos · Pablo · Pipu','Luis · Stanislao · Ale','Tito','Anna','Zieliński · Tarankiewicz · Zysnarska']
+leaf('<h2>'+t(mapNames[q])+'</h2>'+(spot>=0?'<p style="color:#ffda86">'+(spot+1)+' · '+t(geo[q][spot][2])+'　'+notes[spot]+'</p>':'')+'<canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.|Os arcos ligam lugares da história da família. Os trajetos são aproximados.':'Países vinculados a la familia y a la investigación. Los puntos no representan domicilios.|Countries connected to the family and its research. Points do not indicate home addresses.|Kraje związane z rodziną i badaniami. Punkty nie oznaczają adresów.|Países ligados à família e à pesquisa. Os pontos não indicam endereços.')+'</p>'+(q?esLink():'')+geo[q].map((p,i)=>'<div class="mapline"><b>'+(i+1)+' · '+t(p[2])+'</b>　'+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
 mapDraw($('#atlas').getContext('2d'),1200,840,q)}
 
 const data=[
@@ -709,6 +838,7 @@ function portrait(i){leaf('<img style="max-width:100%;max-height:63vh" src="'+ph
 function readArch(i){
 station=i;let [d,a,b,h,s,n,refs,links]=vault[i];
 leaf(\`<small>\${idx(i)} / 12　·　\${d}　·　\${h}</small><h2>\${titleOf(i)}</h2><i>\${t(s)}</i><p>\${t(n)}</p>\${i===7?'<button class="gold" onclick="portrait(9)">Antoni Julian Długoborski ↗</button>':i===10?'<button class="gold" onclick="portrait(1)">Białynia ↗</button>':''}
+\${[0,7,9].includes(i)?esLink():''}
 <div class="links">\${i===8?'<button class="pathlink" onclick="go(1)">↩ '+t('Volver a Harbin|Back to Harbin|Wróć do Harbinu|Voltar a Harbin')+'</button>':''}\${links.map(jump).join('')}</div>
 <button class="gold" onclick="stepArch(1)">\${t(i===9?'Volver a 1241|Return to 1241|Wróć do 1241|Voltar a 1241':'Siguiente arco|Next arch|Następna arkada|Próximo arco')} →</button><button onclick="plan()">\${t('Plano|Plan|Plan|Planta')}</button><hr><small>\${t('Archivo familiar · láminas|Family archive · slides|Archiwum rodzinne · slajdy|Acervo da família · lâminas')}</small> \${refs.map(j=>'<button onclick="folio('+j+')">〔'+j+'〕</button>').join('')}\`)
 }
@@ -716,6 +846,7 @@ leaf(\`<small>\${idx(i)} / 12　·　\${d}　·　\${h}</small><h2>\${titleOf(i)
 function plan(){
 leaf(\`<small>\${roots()}　·　1241 — XXI</small><h2>\${t('La casa de los nombres|The house of names|Dom imion|A casa dos nomes')}</h2>
 <button class="gold" onclick="visit(6)">1241　→</button> <button onclick="houses()">\${t('11 casas|11 houses|11 rodów|11 casas')}</button> <button onclick="folio(1)">\${t('Archivo de Anna|Anna’s archive|Archiwum Anny|Acervo de Anna')}</button>
+\${esLink()}
 <p>\${t('Los números marcan el orden de visita. En el suelo, la curva violeta une dos ramas Ostoja. Los puntos indican una referencia de archivo. Las fechas y los parentescos provienen del archivo familiar, sin verificación independiente.|Numbers give the visiting order. A violet curve joins the two Ostoja branches. Dashes mark the archival reference. Dates and kinship come from the family account and have not been independently verified.|Numery wyznaczają kolejność zwiedzania. Fioletowy łuk łączy dwie gałęzie herbu Ostoja. Przerywana linia prowadzi do dokumentów. Daty i pokrewieństwa pochodzą z rodzinnej relacji bez niezależnej weryfikacji.|Os números indicam a ordem da visita. No chão, a curva violeta une dois ramos Ostoja. A linha pontilhada indica uma referência do acervo. As datas e os parentescos vêm dos registros da família e não passaram por verificação independente.')}</p>
 \${compass()}<div class="lineage"><div>\${order.slice(0,6).map(jump).join('')}</div><div>\${order.slice(6,8).map(jump).join('')}</div></div>╲　　　╱\${jump(0)}⋮\${[7,8,9].map(jump).join('')}<button onclick="go(1)">Harbin →</button><button onclick="go(0)">Zieliński →</button>\${ceilingLink()}\`)
 }
@@ -1059,6 +1190,7 @@ let a=i?pi/2:-pi/2,X=i?900:-900
 photosWall([X,130,0],a,0,i?[7,5,3]:[6,4,2],t(i?'Cartas y recuerdos|Letters and memories|Listy i wspomnienia|Cartas e lembranças':'De mano en mano|From hand to hand|Z rąk do rąk|De mão em mão'))
 plane([X,130,-1800],1800,680,a,(g,w,h,hit)=>{
 wallBase(g,w,h,1)
+if(i){sistersGallery(g,hit);return}
 word(g,t(i?'El regreso a Europa|Back to Europe|Powrót do Europy|A volta à Europa':'La travesía|The crossing|Podróż|A travessia'),900,153,42,1500)
 let stops=i?['Harbin','Bydgoszcz','Gdańsk','Gdynia']:['Bnin','Opoczno',t('Lituania|Lithuania|Litwa|Lituânia'),'Harbin',t('Argentina|Argentina|Argentyna|Argentina')]
 let dates=i?['XX','Władysław','Edward · Jarosław','Maria Alina']:['1241','1598','1598','XX','Helena']
@@ -1083,7 +1215,7 @@ let d=vault[l],cx=w/2
 if(i===10||i===7)pic(g,i===7?9:1,cx-68,170,136,136,true)
 else word(g,i===-1?'11':d[0],cx,239,25,132,'#151c1e')
 word(g,i===-1?'11':idx(i)+'   ·   '+d[3],cx,443,21,w-105,colors[l]);word(g,i===-1?t('Heráldica|Heraldry|Heraldyka|Heráldica'):d[1]+([9,8,6].includes(i)?' · ':' × ')+d[2],cx,495,35,w-108);word(g,i===-1?t('Once casas|Eleven houses|Jedenaście rodów|Onze casas'):t(d[4]),cx,545,23,w-121,gold)
-word(g,'◇',cx,597,27,100,gold)
+if(i===7||i===0){word(g,'Estella  →',cx,597,25,226,jade);hit(0,565,w,70,estella)}else word(g,'◇',cx,597,27,100,gold)
 hit(0,0,w,h,i===-1?houses:()=>readArch(i))
 },0,1.3)
 })
@@ -1246,7 +1378,7 @@ if(ray[1]<-.01&&nearest<1e7){let at=plus(o,ray,(-210-walk)/ray[1]);if((-210-walk
 }
 cam.addEventListener('click',e=>{if(!moved&&!cancelTap)pick(e);moved=false;cancelTap=false})
 function guide(){
-leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu|Planta da casa')+'</h2>'+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.|Cada fio corresponde a um dos cinco irmãos. Siga o fio até os pais deles em Harbin. A curva violeta une os dois ramos de Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+'<button class="gold" onclick="visitRadio()">♫ '+t('Ir a la radio · Presente|Walk to the radio · Present|Podejdź do radia · Dziś|Ir até o rádio · Presente')+'</button>'+ceilingLink())}
+leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu|Planta da casa')+'</h2>'+esLink()+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.|Cada fio corresponde a um dos cinco irmãos. Siga o fio até os pais deles em Harbin. A curva violeta une os dois ramos de Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+'<button class="gold" onclick="visitRadio()">♫ '+t('Ir a la radio · Presente|Walk to the radio · Present|Podejdź do radia · Dziś|Ir até o rádio · Presente')+'</button>'+ceilingLink())}
 
 function compass(){
 let px=240+x*.084,py=360+(z+900)*.084
@@ -1259,6 +1391,7 @@ return \`<svg class="routeMap" viewBox="0 0 480 541" xmlns="http://www.w3.org/20
 \${facets.map((i,j)=>i===null?'':\`<text x="\${240+77*Math.sin(j*pi/7)}" y="\${123-77*Math.cos(j*pi/7)}" font-size="13">\${i<0?'◇':idx(i)}</text>\`).join('')}
 <text x="240" y="108">1241</text><text x="240" y="131">\${t(rooms[2])}</text>
 <text x="240" y="232">Kazimiera × Jan</text><text x="240" y="306">Harbin</text><text x="240" y="327">XX</text>
+<path d="M316 275h17" stroke="#94e0cc" stroke-width="2"/><text x="339" text-anchor="start" y="280" fill="#94e0cc">Estella · \${t(baku)}</text>
 <text x="240" y="399">XXI</text><text x="240" y="498">Zieliński</text>
 <g transform="translate(\${px} \${py}) rotate(\${yaw*180/pi})"><circle r="10" fill="#e0ad6b" stroke="#fff"/><path d="M0 -21L-7 -9H7Z" fill="#fff"/></g>
 </svg>\`
@@ -1449,6 +1582,8 @@ $('select').value=languageIndex
 render()
 }
 langInit()
+function museumAnchor(){if(location.hash==='#estella')estella();else if(location.hash==='#pizarra')board();else if(location.hash==='#baku')sourceView(11);else if(location.hash==='#wilno')sourceView(12)}
+museumAnchor();window.addEventListener('hashchange',museumAnchor);tally('visit')
 </script></body></html>`;
 
 export function GET() {

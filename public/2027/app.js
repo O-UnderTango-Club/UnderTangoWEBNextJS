@@ -1,3 +1,4 @@
+import { setupAccount } from "./account.js";
 import {setupPlan} from "./plan.js";
 import { makePoster } from "./poster.js";
 import { draw, emojis } from "./emojis.js";
@@ -838,7 +839,30 @@ for (const [kind, selector, field, thanks] of [
     }
   };
 }
-setupPlan(() => prediction, celebrate, animate, reduced);
+const account = setupAccount(async ({symbols,alias,meaning}) => {
+  prediction = {symbols,alias,meaning};
+  result = symbols;
+  busy = true;
+  currentPost = undefined;
+  $("#alias").value = alias;
+  $("#meaning").value = meaning;
+  $("#count").textContent = meaning.length + "/160";
+  reels.forEach((el,i)=>el.replaceChildren(emojiNode(symbols[i])));
+  const blob = await makePoster($("#poster"),prediction);
+  if(downloadURL) URL.revokeObjectURL(downloadURL);
+  downloadURL = URL.createObjectURL(blob);
+  $("#save").href = downloadURL;
+  main.dataset.view = "result";
+  $("#game").hidden = true;
+  $("#result").hidden = false;
+  $(".choices").hidden = false;
+  $("#nextPlan").hidden = true;
+  $("#returnPlan").textContent = "← Volver a mi predicción";
+  $("#planDone").textContent = "Seguir con mi predicción →";
+  $("#message").value = "";
+  choice("ask",false);
+});
+setupPlan(() => prediction, celebrate, animate, reduced, account);
 
 const memberForm = $("#memberForm");
 const memberStatus = $("#memberStatus");

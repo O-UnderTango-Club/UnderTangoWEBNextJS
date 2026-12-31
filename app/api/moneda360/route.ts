@@ -39,8 +39,9 @@ async function auth(endpoint:string,options:RequestInit) {
 // account id, amount or account identity from the discovery UI.
 export async function GET(req:NextRequest) {
   const home = (result:string) => {
-    const aula=req.cookies.get(aulaReturn)?.value==="1";
-    const r=NextResponse.redirect(site+(aula?"/carrera.html?sesion=":"/360?premio=")+result,{status:303,headers});
+    const destination=req.cookies.get(aulaReturn)?.value;
+    const aula=destination==="1";
+    const r=NextResponse.redirect(site+(destination==="2027"?"/2027?sesion=":aula?"/carrera.html?sesion=":"/360?premio=")+result,{status:303,headers});
     r.cookies.set(aulaReturn,"",{...cookie,maxAge:0});
     r.cookies.set(verifier,"",{...cookie,maxAge:0});
     return r;
@@ -81,7 +82,8 @@ export async function POST(req:NextRequest) {
       url.search=new URLSearchParams({provider:"google",redirect_to:site+path,prompt:"select_account",
         code_challenge_method:"s256",code_challenge:createHash("sha256").update(secret).digest("base64url")}).toString();
       const response=json({url:url.href});
-      response.cookies.set(aulaReturn,body.aula===true?"1":"",{...cookie,maxAge:body.aula===true?600:0});
+      const destination=body.aula===true?"1":body.game2027===true?"2027":"";
+      response.cookies.set(aulaReturn,destination,{...cookie,maxAge:destination?600:0});
       response.cookies.set(verifier,secret,{...cookie,maxAge:600});
       return response;
     }

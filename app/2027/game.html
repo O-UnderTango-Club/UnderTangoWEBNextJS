@@ -210,6 +210,7 @@
             <svg class="icon"><use href="#turn" /></svg
             ><span>¡Probar mi suerte!</span>
           </button>
+          <button class="link" id="recoverPlan">Recuperar mi 2027</button>
           <button class="link" id="resume" hidden>Seguir con mis emojis →</button>
           <p class="note">
             <svg class="icon" viewBox="0 0 24 24">
@@ -309,6 +310,8 @@
       <button class="outline" id="addGoal">+ Sumar otro propósito</button>
       <button class="outline" id="shuffleGoals">🎲 Sortear emojis para todos</button>
       <div class="planEnd">
+        <button class="big" id="savePlan">Guardar en mi cuenta</button>
+        <p>Con Google podés recuperar tus propósitos en otro dispositivo y volver a generar el GIF. Usá la misma cuenta de Mundo 360.</p>
         <button class="big" id="planPNG">Descargar imagen</button>
         <button class="big" id="planGIF">Descargar GIF animado</button>
         <div role="status" id="planStatus"></div>
@@ -465,6 +468,20 @@
       </div>
     </footer>
 
+    <dialog id="account27" aria-labelledby="accountTitle">
+      <button class="close" aria-label="Cerrar">×</button>
+      <h2 id="accountTitle">Mi 2027</h2>
+      <p>Tu cuenta de Under Tango Club también sirve para Mundo 360. Guardamos tu predicción, alias y propósitos en privado solo cuando lo elegís.</p>
+      <p id="accountInfo" role="status"></p>
+      <button id="google27" class="big" hidden>Continuar con Google</button>
+      <button id="confirm27" class="big" hidden>Guardar versión privada</button>
+      <button id="refresh27" class="link">Actualizar mi cuenta</button>
+      <div id="versions27"></div>
+      <button id="logout27" class="link" hidden>Cerrar sesión del club</button>
+      <label id="import27">Abrir un GIF con respaldo de 2027
+        <input type="file" accept=".gif,image/gif" id="local27"/>
+      </label>
+    </dialog>
     <dialog id="editPost" aria-labelledby="editTitle">
       <button class="close" aria-label="Cerrar">×</button>
       <h2 id="editTitle">Editar mi publicación</h2>

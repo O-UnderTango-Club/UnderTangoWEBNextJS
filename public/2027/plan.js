@@ -1,3 +1,4 @@
+import { withPlan } from "./backup.js";
 import { draw } from "./emojis.js";
 import { wrap } from "./poster.js";
 
@@ -182,10 +183,10 @@ async function artwork(p, goals, animated) {
   if (!animated) return new Promise((resolve) => canvas.toBlob(resolve));
   await frame(3500);
   gif.finish();
-  return new Blob([gif.bytes()], { type: "image/gif" });
+  return withPlan(gif.bytes(), {alias:p.alias,meaning:p.meaning,symbols:p.symbols,goals:goals.map(({icon,text})=>({icon,text}))});
 }
 
-export function setupPlan(prediction, celebrate, animate, reduced) {
+export function setupPlan(prediction, celebrate, animate, reduced, account) {
   const list = $("goals"),
     rows = () => Array.from(list.children);
   function swap(source, target) {
@@ -272,7 +273,7 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
         400,
       );
   }
-  function add() {
+  function add(goal) {
     const el = document.createElement("div");
     el.innerHTML =
       '<div class="goalTitle"><button aria-label="Sortear emoji">🎲</button><select></select><button class="removeGoal" aria-label="Quitar propósito">×</button></div><div class="grip" aria-hidden="true">⠿ Arrastrar</div><textarea maxlength="64" placeholder="Por ejemplo, animarme a mi primera milonga"></textarea>';
@@ -287,6 +288,11 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
     const before = positions();
     list.append(el);
     update(before);
+    if (goal && typeof goal.text === "string") {
+      el.lastElementChild.value = goal.text;
+      dice.textContent = goal.icon || "🎲";
+      return;
+    }
     el.lastElementChild.focus({preventScroll:true});
     if (before.size) el.scrollIntoView({block:"nearest",behavior:reduced.matches?"instant":"smooth"});
   }
@@ -320,6 +326,25 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
     $("newsAddress").focus();
     $("newsForm").scrollIntoView({ block: "center" });
   };
+  $("savePlan").onclick = () => openAccount(true);
+  $("recoverPlan").onclick = () => openAccount(false);
+  function snapshot() {
+    const {symbols,meaning,alias} = prediction();
+    return {symbols,meaning,alias,goals:rows().map(el => ({
+      text: el.lastElementChild.value,
+      icon: el.querySelector("button").textContent.replace("🎲",""),
+    }))};
+  }
+  function restoreGoals(goals) {
+    list.replaceChildren();
+    goals.forEach(add);
+    updateInvite();
+    $("planOpen").click();
+  }
+  function openAccount(saving) {
+    account({saving,snapshot,restoreGoals});
+  }
+  account({start:true,saving:false,snapshot,restoreGoals});
   for (const ext of ["png", "gif", "ics"]) {
     const btn = $("plan" + ext.toUpperCase());
     btn.onclick = async () => {

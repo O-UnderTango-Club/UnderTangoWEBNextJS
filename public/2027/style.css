@@ -2187,3 +2187,12 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
 #editPostForm [role=alert] {font-size:16px}
 #editNotice:not(:empty) {margin:15px auto;font-weight:800;color:var(--blue)}
 .editMine {margin:18px auto 0;background:var(--cream);font-size:15px;padding:6px 12px}
+
+#recoverPlan {margin:12px auto 0}
+#account27 {width:min(94%,530px);padding:60px 22px 28px}
+#account27 p {margin:14px auto}
+#account27 .big,#versions27 .outline {margin:15px auto;width:100%;height:auto;padding:14px;white-space:normal;overflow-wrap:anywhere;font-size:17px}
+#account27 .link:hover {color:var(--blue)}
+#import27 {display:block;font-size:16px;margin:25px auto 0;border-top:2px dashed;padding:18px 0 0}
+#local27 {display:block;width:100%;font-size:15px;padding:8px;height:auto;margin:8px auto}
+#accountInfo {font-weight:800;color:var(--blue)}

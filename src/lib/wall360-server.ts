@@ -20,7 +20,7 @@ export function configuration(req: Request) {
 }
 
 // Enforce the limit even on chunked requests without Content-Length.
-export async function readBody(req: Request) {
+export async function readBody(req: Request, limit = 2048) {
   const reader = req.body?.getReader();
   if (!reader) return null;
   let bytes = 0;
@@ -30,7 +30,7 @@ export async function readBody(req: Request) {
     const {done,value} = await reader.read();
     if (done) break;
     bytes += value.byteLength;
-    if (bytes > 2048) { await reader.cancel(); throw new RangeError(); }
+    if (bytes > limit) { await reader.cancel(); throw new RangeError(); }
     raw += decoder.decode(value,{stream:true});
   }
   return JSON.parse(raw + decoder.decode());

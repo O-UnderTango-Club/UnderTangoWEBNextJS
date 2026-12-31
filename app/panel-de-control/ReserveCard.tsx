@@ -3,14 +3,16 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {amountInput,decimalCents,isObject} from "../../src/lib/finance-model";
 import {formatFinanceAmount} from "../../src/lib/finance-workflow";
 import css from "./reserve.module.css";
+import {currencies,currencyNames,parseBreakdown,totalReserve,type Breakdown,type Currency} from "../../src/lib/reserve-currencies";
 
 type Gate={projectId:string;name:string;projectState:string;threshold:string;state:"sin_registro"|"reconfirmar"|"bloqueado"|"desbloqueado";remaining:string|null};
-type ReserveData={contract:1;currency:"ARS";watermark:string;snapshot:{id:string;amount:string;recordedAt:string;current:boolean}|null;gates:Gate[];eligibleProjects:{id:string;name:string}[]};
-type Intent={action:"record";id:string;amount:string;watermark:string;previous:string|null;confirmed:true}|{action:"gate";projectId:string;threshold:string;previous:string|null;confirmed:true};
+type ReserveData={contract:1;currency:"ARS";watermark:string;snapshot:{id:string;amount:string;recordedAt:string;current:boolean;breakdown:Breakdown|null}|null;gates:Gate[];eligibleProjects:{id:string;name:string}[]};
+type Intent={action:"record";id:string;amount:string;breakdown:Breakdown;watermark:string;previous:string|null;confirmed:true}|{action:"gate";projectId:string;threshold:string;previous:string|null;confirmed:true};
 const validAmount=(v:unknown)=>typeof v==="string"&&/^\d+(\.\d{1,2})?$/.test(v);
 function parse(v:unknown):ReserveData{
   if(!isObject(v)||v.contract!==1||v.currency!=="ARS"||typeof v.watermark!=="string"||!/^\d+$/.test(v.watermark)||!Array.isArray(v.gates)||!Array.isArray(v.eligibleProjects))throw new Error("Lectura incompleta.");
   if(v.snapshot!==null&&(!isObject(v.snapshot)||typeof v.snapshot.id!=="string"||!validAmount(v.snapshot.amount)||typeof v.snapshot.recordedAt!=="string"||!Number.isFinite(Date.parse(v.snapshot.recordedAt))||typeof v.snapshot.current!=="boolean"))throw new Error("Registro de remanente inválido.");
+  if(isObject(v.snapshot)&&v.snapshot.breakdown!=null){const b=parseBreakdown(v.snapshot.breakdown);if(totalReserve(b)!==v.snapshot.amount)throw new Error("Total de remanente inconsistente.");}
   if(v.gates.some(g=>!isObject(g)||typeof g.projectId!=="string"||typeof g.name!=="string"||typeof g.projectState!=="string"||!validAmount(g.threshold)||decimalCents(String(g.threshold))<=BigInt(0)||!["sin_registro","reconfirmar","bloqueado","desbloqueado"].includes(String(g.state))||(g.remaining!==null&&!validAmount(g.remaining))))throw new Error("Umbrales incompletos.");
   if(v.eligibleProjects.some(p=>!isObject(p)||typeof p.id!=="string"||typeof p.name!=="string"))throw new Error("Proyectos incompletos.");
   return v as unknown as ReserveData;
@@ -21,21 +23,22 @@ async function api(intent?:Intent){
   if(!r.ok)throw new Error(isObject(value)&&typeof value.error==="string"?value.error:"No se pudo confirmar la operación.");
   return value;
 }
-const money=(amount:string)=>formatFinanceAmount(amount,"ARS");
+const money=(amount:string,currency:Currency="ARS")=>formatFinanceAmount(amount,currency);
+const emptyBreakdown=():Breakdown=>({ARS:{amount:"0",rate:"1"},BRL:{amount:"0",rate:null},USD:{amount:"0",rate:null},PYG:{amount:"0",rate:null}});
 const labels:Record<Gate["state"],string>={sin_registro:"Bloqueado: falta confirmar remanente",reconfirmar:"Bloqueado: actualizar remanente",bloqueado:"Bloqueado",desbloqueado:"Desbloqueado para decidir"};
 function readableDate(v:string){return new Date(v).toLocaleString("es-AR",{timeZone:"America/Argentina/Cordoba",dateStyle:"short",timeStyle:"short"});}
 function percent(amount:string,threshold:string){const n=decimalCents(amount),d=decimalCents(threshold);return Number(n>=d?BigInt(1000):n*BigInt(1000)/d)/10;}
 export default function ReserveCard({compact=false,refreshKey}:{compact?:boolean;refreshKey?:string}){
   const [data,setData]=useState<ReserveData>();const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
-  const [amount,setAmount]=useState(""),[projectId,setProjectId]=useState(""),[threshold,setThreshold]=useState(""),[intent,setIntent]=useState<Intent>();
+  const [balances,setBalances]=useState<Breakdown>(emptyBreakdown),[projectId,setProjectId]=useState(""),[threshold,setThreshold]=useState(""),[intent,setIntent]=useState<Intent>();
   const readLock=useRef(false),writeLock=useRef(false);
   const refresh=useCallback(async()=>{if(readLock.current)return;readLock.current=true;setLoading(true);
-    try{const value=parse(await api());setData(value);setError("");return value;}catch(e){setData(undefined);setError(e instanceof Error?e.message:"No se pudo leer el remanente.");}
+    try{const value=parse(await api());setData(value);setBalances(value.snapshot?.breakdown??{...emptyBreakdown(),ARS:{amount:value.snapshot?.amount??"0",rate:"1"}});setError("");return value;}catch(e){setData(undefined);setError(e instanceof Error?e.message:"No se pudo leer el remanente.");}
     finally{readLock.current=false;setLoading(false);}
   },[]);
   useEffect(()=>{void refresh();},[refresh,refreshKey]);
   function prepareRecord(e:FormEvent){e.preventDefault();if(!data||loading||busy)return;
-    try{const value=amountInput(amount);if(value===null)throw new Error("Ingresá un importe confirmado.");setIntent({action:"record",id:crypto.randomUUID(),amount:value,watermark:data.watermark,previous:data.snapshot?.id||null,confirmed:true});setNotice("");setError("");}
+    try{const breakdown=parseBreakdown(balances);const value=totalReserve(breakdown);setIntent({action:"record",id:crypto.randomUUID(),amount:value,breakdown,watermark:data.watermark,previous:data.snapshot?.id||null,confirmed:true});setNotice("");setError("");}
     catch(e){setError(e instanceof Error?e.message:"Importe inválido.");}
   }
   function prepareGate(e:FormEvent){e.preventDefault();if(!data||loading||busy)return;
@@ -47,28 +50,30 @@ export default function ReserveCard({compact=false,refreshKey}:{compact?:boolean
     try{
       const receipt=await api(intent);
       if(!isObject(receipt)||receipt.ok!==true||(intent.action==="record"?receipt.id!==intent.id:receipt.projectId!==intent.projectId))throw new Error("No se pudo verificar el comprobante.");
-      setIntent(undefined);setAmount("");setThreshold("");setProjectId("");setNotice("Guardado confirmado. Actualizando el termómetro.");const value=await refresh();if(value)setNotice("Guardado y leído en Supabase.");
+      setIntent(undefined);setThreshold("");setProjectId("");setNotice("Guardado confirmado. Actualizando el termómetro.");const value=await refresh();if(value)setNotice("Guardado y leído en Supabase.");
     }catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar. Actualizá antes de reintentar; conservamos este intento.");}
     finally{writeLock.current=false;setBusy(false);}
   }
   const snapshot=data?.snapshot, current=!!snapshot?.current;
+  let liveTotal:string|null=null;try{liveTotal=totalReserve(parseBreakdown(balances));}catch{}
+  function editBalance(c:Currency,key:"amount"|"rate",value:string){setBalances(b=>({...b,[c]:{...b[c],[key]:value}}));}
   const visibleGates=data?.gates.filter(g=>!["Completado","Descartado"].includes(g.projectState))||[];
   const projectName=(id:string)=>data?.eligibleProjects.find(p=>p.id===id)?.name||"Proyecto";
   return <section id={compact?undefined:"remanente"} className={css.card} aria-labelledby={compact?"reserve-summary-title":"reserve-detail-title"}>
     <header className={css.head}><div><p className={css.eyebrow}>Ø · Caja y planificación</p><h2 id={compact?"reserve-summary-title":"reserve-detail-title"}>Termómetro de remanente</h2></div>{compact?<a className={css.link} href="/panel-de-control/finanzas#remanente">Registrar / configurar</a>:<button type="button" onClick={()=>{setIntent(undefined);void refresh();}} disabled={busy||loading}>Actualizar</button>}</header>
     {loading?<p role="status">Consultando remanente confirmado…</p>:null}
-    {snapshot?<><p className={css.amount}>{money(snapshot.amount)}</p><p className={css.dim}>Última confirmación: {readableDate(snapshot.recordedAt)}{current?"":" · hubo cambios en Finanzas; volver a confirmar"}</p></>:data?<p className={css.amount}>Sin registro confirmado</p>:null}
-    {data?<p className={css.dim}>Es dinero libre en pesos argentinos, después de reservas y compromisos; no es la diferencia entre ingresos y egresos ni un saldo bancario en tiempo real.</p>:null}
+    {snapshot?<><p className={css.amount}>{money(snapshot.amount)} <small>ARS equivalente</small></p>{snapshot.breakdown?<div className={css.form}>{currencies.map(c=><p key={c}>{currencyNames[c]}: <b>{money(snapshot.breakdown![c].amount,c)}</b>{c!=="ARS"&&snapshot.breakdown![c].rate?` · 1 ${c} = ${snapshot.breakdown![c].rate} ARS`:""}</p>)}</div>:<p className={css.dim}>Registro anterior, expresado sólo en ARS.</p>}<p className={css.dim}>Última confirmación: {readableDate(snapshot.recordedAt)}{current?"":" · hubo cambios en Finanzas; volver a confirmar"}</p></>:data?<p className={css.amount}>Sin registro confirmado</p>:null}
+    {data?<p className={css.dim}>Es dinero libre en las cuatro monedas, después de reservas y compromisos. El total equivalente en ARS usa los cambios confirmados; no es un saldo bancario en tiempo real.</p>:null}
     {visibleGates.map(g=><article className={css.gate} key={g.projectId}><div className={css.gateTop}><strong>{g.name}</strong><b className={g.state==="desbloqueado"?css.unlocked:css.locked}>{labels[g.state]}</b></div>
       <p>Umbral: {money(g.threshold)}{current&&g.remaining!==null?` · Falta ${money(g.remaining)}`:""}</p>
       {snapshot&&current?<><progress className={css.progress} value={percent(snapshot.amount,g.threshold)} max={100} aria-label={`Avance del umbral de ${g.name}`}/><small>{percent(snapshot.amount,g.threshold).toLocaleString("es-AR")}%</small></>:<p className={css.dim}>Sin porcentaje hasta contar con remanente actualizado.</p>}
     </article>)}
     {data&&!visibleGates.length?<p className={css.dim}>Todavía no hay proyectos condicionados a un umbral.</p>:null}
     {error?<p role="alert" className={css.error}>{error}</p>:null}
-    {!compact&&data?<><p className={css.dim}>Desbloquear habilita evaluar y decidir. No activa compras ni autoriza gastos. Si se modifica un movimiento u obligación, la confirmación se vuelve pendiente; no se usan cobros prometidos ni divisas convertidas.</p>
+    {!compact&&data?<><p className={css.dim}>Desbloquear habilita evaluar y decidir. No activa compras ni autoriza gastos. Si se modifica un movimiento u obligación, la confirmación se vuelve pendiente; no se usan cobros prometidos. La equivalencia no implica un cambio de moneda real.</p>
       {notice?<p role="status" className={css.notice}>{notice}</p>:null}
-      {intent?<div className={css.confirm}><h3>Revisá antes de confirmar</h3><p>{intent.action==="record"?`Confirmo que dispongo de ${money(intent.amount)} libres después de obligaciones y reservas.`:`Fijar el umbral de ${projectName(intent.projectId)} en ${money(intent.threshold)}.`}</p><p>El registro no mueve dinero.</p><div className={css.actions}><button type="button" disabled={busy} onClick={()=>setIntent(undefined)}>Corregir</button><button type="button" className={css.primary} disabled={busy} onClick={()=>void save()}>{busy?"Guardando…":"Confirmar y guardar"}</button></div></div>:<>
-      <form onSubmit={prepareRecord} className={css.form}><h3>Confirmar remanente actual</h3><label>Importe libre ARS<input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Ej.: 1000000,00" disabled={busy||loading}/></label><button type="submit" disabled={busy||loading}>Revisar importe</button></form>
+      {intent?<div className={css.confirm}><h3>Revisá antes de confirmar</h3><p>{intent.action==="record"?`Confirmo un remanente equivalente a ${money(intent.amount)}, libre después de obligaciones y reservas.`:`Fijar el umbral de ${projectName(intent.projectId)} en ${money(intent.threshold)}.`}</p>{intent.action==="record"?<ul>{currencies.map(c=><li key={c}>{money(intent.breakdown[c].amount,c)}{c!=="ARS"&&intent.breakdown[c].rate?` · 1 ${c} = ${intent.breakdown[c].rate} ARS`:""}</li>)}</ul>:null}<p>El registro no mueve dinero.</p><div className={css.actions}><button type="button" disabled={busy} onClick={()=>setIntent(undefined)}>Corregir</button><button type="button" className={css.primary} disabled={busy} onClick={()=>void save()}>{busy?"Guardando…":"Confirmar y guardar"}</button></div></div>:<>
+      <form onSubmit={prepareRecord} className={css.form}><h3>Confirmar remanente actual</h3>{currencies.map(c=><div className={css.form} key={c}><label>{currencyNames[c]} ({c}) — saldo libre<input required inputMode="decimal" value={balances[c].amount} onChange={e=>editBalance(c,"amount",e.target.value)} disabled={busy||loading}/></label>{c!=="ARS"?<label>ARS por 1 {c}<input inputMode="decimal" value={balances[c].rate??""} onChange={e=>editBalance(c,"rate",e.target.value)} placeholder="Tipo de cambio si hay saldo" disabled={busy||loading}/></label>:null}</div>)}<p><strong>Total equivalente: {liveTotal===null?"Completá los importes y cambios":money(liveTotal)}</strong></p><button type="submit" disabled={busy||loading||liveTotal===null}>Revisar importes</button></form>
       {data.eligibleProjects.length?<form onSubmit={prepareGate} className={css.form}><h3>Configurar otro umbral</h3><label>Proyecto en espera<select required value={projectId} onChange={e=>{setProjectId(e.target.value);setThreshold(data.gates.find(g=>g.projectId===e.target.value)?.threshold||"");}} disabled={busy||loading}><option value="">Elegí un proyecto</option>{data.eligibleProjects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Umbral ARS<input required inputMode="decimal" value={threshold} onChange={e=>setThreshold(e.target.value)} placeholder="Ej.: 500000" disabled={busy||loading}/></label><button type="submit" disabled={busy||loading}>Revisar umbral</button></form>:null}
       </>}
     </>:null}

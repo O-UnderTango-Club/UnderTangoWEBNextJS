@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export function gameResponse(path: "/2027" | "/2027/emojis" | "/2027/alegria") {
+export function gameResponse(path: "/2027" | "/2027/emojis" | "/2027/alegria" | "/2027/brindis") {
   const html = readFileSync(join(process.cwd(), "app/2027/game.html"), "utf8");
   // Give each share URL its own social preview, keeping /2027 canonical for search.
   const page = html.replace(

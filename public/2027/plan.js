@@ -188,19 +188,69 @@ async function artwork(p, goals, animated) {
 export function setupPlan(prediction, celebrate, animate, reduced) {
   const list = $("goals"),
     rows = () => Array.from(list.children);
+  function swap(source, target) {
+    if (!target || source === target || target.parentElement !== list) return;
+    const before = positions();
+    const marker = document.createComment("goal");
+    source.replaceWith(marker);
+    target.replaceWith(source);
+    marker.replaceWith(target);
+    update(before);
+    source.querySelector("select").focus({preventScroll:true});
+    source.scrollIntoView({block:"nearest", behavior:reduced.matches?"instant":"smooth"});
+    $("moveStatus").textContent = "Propósito movido a " + period(rows().indexOf(source), rows().length);
+  }
+  function enableMove(card) {
+    const picker = card.querySelector("select");
+    picker.onchange = () => swap(card, rows()[Number(picker.value)]);
+    const grip = card.querySelector(".grip");
+    grip.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      grip.setPointerCapture(event.pointerId);
+      card.classList.add("moving");
+      let x = event.clientX, y = event.clientY, target, frame;
+      function track() {
+        const speed = y < 60 ? -10 : y > innerHeight - 60 ? 10 : 0;
+        if (speed) window.scrollBy(0,speed);
+        const next = document.elementFromPoint(x,y)?.closest("#goals > div");
+        if (next !== target) {
+          target?.classList.remove("destination");
+          target = next;
+          if (target !== card) target?.classList.add("destination");
+        }
+        frame = requestAnimationFrame(track);
+      }
+      grip.onpointermove = e => { x = e.clientX; y = e.clientY; };
+      grip.onlostpointercapture = grip.onpointercancel = grip.onpointerup = e => {
+        cancelAnimationFrame(frame);
+        card.classList.remove("moving");
+        target?.classList.remove("destination");
+        grip.onpointermove = grip.onlostpointercapture = grip.onpointercancel = grip.onpointerup = null;
+        if (e.type === "pointerup") swap(card, document.elementFromPoint(e.clientX,e.clientY)?.closest("#goals > div"));
+      };
+      track();
+    };
+  }
   function positions() {
     return new Map(rows().map(el => [el, el.getBoundingClientRect()]));
   }
   function update(before) {
     const cards = rows();
     cards.forEach((el, i) => {
-      el.querySelector("span").textContent = period(i, cards.length);
+      const picker = el.querySelector("select");
+      picker.replaceChildren(...cards.map((_, j) => new Option(period(j, cards.length), String(j))));
+      picker.value = String(i);
+      picker.disabled = cards.length === 1;
+      picker.setAttribute("aria-label", "Mover propósito de " + period(i, cards.length));
+      el.querySelector(".grip").hidden = cards.length === 1;
       el.lastElementChild.setAttribute(
         "aria-label",
         "Propósito " + period(i, cards.length),
       );
       el.querySelector(".removeGoal").disabled = cards.length === 1;
     });
+    $("moveStatus").textContent = "";
+    $("moveHint").hidden = cards.length < 2;
     $("addGoal").hidden = cards.length === 12;
     updateInvite();
     cards.forEach(el => {
@@ -211,7 +261,7 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
         {translate: (old.left-now.left)+"px "+(old.top-now.top)+"px", scale: String(old.width/now.width)+" 1"},
         {translate:"0 0",scale:"1"}
       ], 400);
-      animate(el.querySelector("span"), [{opacity:0,translate:"0 -8px"},{opacity:1,translate:"0 0"}],350);
+      animate(el.querySelector("select"), [{opacity:0,translate:"0 -8px"},{opacity:1,translate:"0 0"}],350);
     });
   }
   function roll(button) {
@@ -225,7 +275,8 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
   function add() {
     const el = document.createElement("div");
     el.innerHTML =
-      '<div class="goalTitle"><button aria-label="Sortear emoji">🎲</button><span></span><button class="removeGoal" aria-label="Quitar propósito">×</button></div><textarea maxlength="64" placeholder="Por ejemplo, animarme a mi primera milonga"></textarea>';
+      '<div class="goalTitle"><button aria-label="Sortear emoji">🎲</button><select></select><button class="removeGoal" aria-label="Quitar propósito">×</button></div><div class="grip" aria-hidden="true">⠿ Arrastrar</div><textarea maxlength="64" placeholder="Por ejemplo, animarme a mi primera milonga"></textarea>';
+    enableMove(el);
     const dice = el.querySelector("button");
     dice.onclick = () => roll(dice);
     el.querySelector(".removeGoal").onclick = () => {
@@ -273,8 +324,8 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
     const btn = $("plan" + ext.toUpperCase());
     btn.onclick = async () => {
       const status = $("planStatus");
-      const goals = rows().map((el) => ({
-        period: el.querySelector("span").textContent,
+      const goals = rows().map((el, index, cards) => ({
+        period: period(index, cards.length),
         icon: el.querySelector("button").textContent.replace("🎲", ""),
         text: el.lastElementChild.value.trim(),
       }));

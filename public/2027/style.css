@@ -2160,3 +2160,21 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
   19% {transform:scale(.98)}
   26% {transform:scale(1.06)}
 }
+
+#goals > div {min-width:0}
+#goals button {flex-shrink:0}
+#goals select {
+  min-width:0; max-width:100%; height:44px; padding:0 3px;
+  font:800 15px DM,sans-serif; text-align:center;
+  border:0; border-radius:10px; background:transparent; color:var(--blue); cursor:pointer;
+}
+#goals select:disabled {opacity:1; color:var(--ink); appearance:none; cursor:default}
+#goals .grip {
+  cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;
+  display:grid; place-items:center; min-height:40px; background:#14131b0d;
+  border-radius:10px; margin-bottom:8px; font-weight:800;
+}
+#goals .moving {opacity:.7}
+#goals .moving .grip {cursor:grabbing}
+#goals .destination {outline:4px solid var(--yellow); outline-offset:3px}
+#moveStatus {color:var(--yellow);font-weight:800}

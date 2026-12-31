@@ -79,6 +79,19 @@ export function middleware(request: NextRequest) {
       return NextResponse.rewrite(url);
     }
 
+    // Cada taller conserva su HTML interactivo y su tarjeta social propia.
+    const tipoTaller = request.nextUrl.searchParams.get("t");
+    if (pathname === "/taller360.html" && (tipoTaller === "danza" || (tipoTaller === "escena" && request.nextUrl.searchParams.get("practica") === "danza"))) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/taller360/vista/danza";
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === "/carrera.html" && request.nextUrl.searchParams.get("m") === "libro") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/carrera/vista/libro";
+      return NextResponse.rewrite(url);
+    }
+
     // The generated cards are served behind /360. A direct visit still needs
     // the public query string to point the camera at the event wall.
     if (pathname.startsWith("/360/vista/")) {

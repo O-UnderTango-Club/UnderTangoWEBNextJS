@@ -3,6 +3,7 @@ import { authorize, PanelError } from "../../../../src/lib/panel-server";
 import { sameOrigin } from "../../../../src/lib/panel-access";
 import { operationsConfig } from "../../../../src/lib/panel-operations";
 import { amountInput, isObject } from "../../../../src/lib/finance-model";
+import {parseBreakdown,totalReserve} from "../../../../src/lib/reserve-currencies";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -35,7 +36,7 @@ function failure(e:unknown){return NextResponse.json({error:e instanceof PanelEr
 export async function GET(request:Request){
   try{
     await authorize(request);
-    const value=await rpc("ut_reserve_snapshot_v1",{});
+    const value=await rpc("ut_reserve_snapshot_v2",{});
     if(!isObject(value)||value.contract!==1) throw new PanelError("Lectura incompleta.",503);
     return NextResponse.json(value,{headers});
   }catch(e){return failure(e);}
@@ -50,7 +51,8 @@ export async function POST(request:Request){
     if(body.action==="record"){
       if(typeof body.id!=="string"||!uuid.test(body.id)||typeof body.watermark!=="string"||!/^\d{1,18}$/.test(body.watermark)
         ||(body.previous!==null&&(typeof body.previous!=="string"||!uuid.test(body.previous)))||body.confirmed!==true)return invalid();
-      const v=await rpc("ut_reserve_record_v1",{p_id:body.id,p_amount:amount(body.amount),p_expected_watermark:body.watermark,p_expected_snapshot:body.previous,p_actor:actor});
+      let breakdown;try {breakdown=parseBreakdown(body.breakdown);totalReserve(breakdown);}catch{return invalid();}
+      const v=await rpc("ut_reserve_record_v2",{p_id:body.id,p_breakdown:breakdown,p_expected_watermark:body.watermark,p_expected_snapshot:body.previous,p_actor:actor});
       if(!isObject(v)||v.ok!==true||v.id!==body.id)throw new PanelError("Comprobante no verificado. Actualizá antes de reintentar.",503);
       return NextResponse.json(v,{headers});
     }

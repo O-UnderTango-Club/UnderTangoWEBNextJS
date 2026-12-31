@@ -53,6 +53,61 @@ function clickSound(freq = 740, duration = 0.055, gain = 0.04) {
     tick.stop(now + duration);
   } catch {}
 }
+// Short non-musical cues share the game's mute switch and audio context.
+function effect(kind) {
+  if (muted || document.hidden) return;
+  try {
+    audio ||= new AudioContext();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    const now = audio.currentTime;
+    if (kind === "lever" || kind === "card") {
+      const duration = kind === "lever" ? 0.19 : 0.32;
+      const noise = audio.createBuffer(
+        1,
+        Math.ceil(audio.sampleRate * duration),
+        audio.sampleRate,
+      );
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++)
+        samples[i] =
+          (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / samples.length);
+      const source = audio.createBufferSource(),
+        filter = audio.createBiquadFilter(),
+        gain = audio.createGain();
+      source.buffer = noise;
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(kind === "lever" ? 1800 : 360, now);
+      filter.frequency.exponentialRampToValueAtTime(
+        kind === "lever" ? 250 : 3200,
+        now + duration,
+      );
+      gain.gain.value = 0.12;
+      source.connect(filter).connect(gain).connect(audio.destination);
+      source.start(now);
+      return;
+    }
+    const reveal = kind === "reveal";
+    const tone = audio.createOscillator(),
+      volume = audio.createGain();
+    tone.type = "sine";
+    tone.frequency.setValueAtTime(reveal ? 420 : 335, now);
+    tone.frequency.exponentialRampToValueAtTime(
+      reveal ? 1570 : 760,
+      now + (reveal ? 0.14 : 0.065),
+    );
+    volume.gain.setValueAtTime(0, now);
+    volume.gain.linearRampToValueAtTime(0.072, now + 0.012);
+    volume.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + (reveal ? 0.52 : 0.23),
+    );
+    tone.connect(volume).connect(audio.destination);
+    tone.start(now);
+    tone.stop(now + 0.54);
+  } catch {
+    /* Keep the game playable without Web Audio. */
+  }
+}
 sound.onclick = () => {
   muted = !muted;
   soundLabel();
@@ -217,6 +272,7 @@ async function play() {
   spin.disabled = lever.disabled = true;
   main.classList.add("spinning");
   $("#spin span").textContent = "Girando…";
+  effect("lever");
   clickSound(280, 0.25, 0.18);
   animate(
     $("#lever img"),
@@ -245,6 +301,7 @@ async function play() {
   clearInterval(ticking);
   $("#status").textContent = "Te salieron " + result.join(" ");
   $("#spin span").textContent = "¡Este es tu 2027!";
+  effect("reveal");
   celebrate($(".unit"));
   animate($(".unit"), [{ scale: 1 }, { scale: 1.065 }, { scale: 1 }], 640);
   await delay(reduced.matches ? 120 : 1850);
@@ -344,6 +401,7 @@ $("#story").onsubmit = async (e) => {
     choice("ask", false);
     window.scrollTo(0, 0);
     $("#save").focus({ preventScroll: true });
+    effect("card");
     celebrate($("#poster"));
   } catch {
     alert("No pudimos crear la imagen. Probá de nuevo.");
@@ -384,6 +442,7 @@ $("#publish").onsubmit = async (e) => {
       return;
     }
     if (!res.ok) throw Error();
+    effect("sent");
     finish(true);
   } catch {
     error.textContent = "No se pudo publicar. Probá de nuevo.";
@@ -494,3 +553,117 @@ $("#copy").onclick = async () => {
     $("#copy").textContent = "Copiá el texto seleccionado";
   }
 };
+
+const communityURL = "/2027/community";
+const send = (data) =>
+  fetch(communityURL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(12000),
+  });
+function showVisits({ total, countries }) {
+  const fmt = new Intl.NumberFormat("es-AR");
+  const visits = fmt.format(total) + (total === 1 ? " visita" : " visitas");
+  const list = Object.entries(countries).sort((a, b) => b[1] - a[1]);
+  const count = list.filter(([code]) => code !== "ZZ").length;
+  $("#visitTotal").textContent = visits;
+  $("#visitLink").hidden = false;
+  $("#summary").textContent =
+    visits + (count ? " · " + count + (count === 1 ? " país" : " países") : "");
+  const names =
+    typeof Intl.DisplayNames === "function" &&
+    new Intl.DisplayNames(["es-AR"], { type: "region" });
+  $("#countries").replaceChildren();
+  for (const [code, number] of list) {
+    const li = document.createElement("li");
+    const amount = document.createElement("b");
+    li.textContent =
+      code === "ZZ" ? "Sin ubicación" : names ? names.of(code) : code;
+    amount.textContent = fmt.format(number);
+    li.append(amount);
+    $("#countries").append(li);
+  }
+  $("#expandCountries").hidden = list.length <= 6;
+}
+async function loadVisits() {
+  try {
+    const res = await send({ kind: "visit" }).catch(() => null);
+    const response = res?.ok ? res : await fetch(communityURL);
+    if (!response.ok) throw Error();
+    showVisits(await response.json());
+  } catch {
+    $("#summary").textContent = "Por ahora no pudimos consultar las visitas.";
+  }
+}
+if (document.visibilityState === "visible") loadVisits();
+else document.addEventListener("visibilitychange", loadVisits, { once: true });
+$("#expandCountries").onclick = () => {
+  const expanded = $("#countries").classList.toggle("expanded");
+  $("#expandCountries").textContent = expanded
+    ? "Ver menos"
+    : "Ver todos los países";
+  $("#expandCountries").setAttribute("aria-expanded", String(expanded));
+};
+$("#visitLink").onclick = (event) => {
+  event.preventDefault();
+  $("#originsTitle").focus({ preventScroll: true });
+  $("#origins").scrollIntoView({
+    behavior: reduced.matches ? "instant" : "smooth",
+  });
+};
+for (const [kind, selector, field, thanks] of [
+  [
+    "idea",
+    "#ideaForm",
+    "#ideaText",
+    "¡Gracias! Recibimos tu sugerencia anónima.",
+  ],
+  [
+    "subscribe",
+    "#newsForm",
+    "#newsAddress",
+    "¡Listo! Te vamos a avisar cuando haya novedades.",
+  ],
+]) {
+  const form = $(selector),
+    input = $(field),
+    status = form.querySelector("[role=status]"),
+    button = form.querySelector("button");
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const value = input.value.trim();
+    if (!value) {
+      status.textContent = "Completá el campo antes de enviar.";
+      input.focus();
+      return;
+    }
+    input.readOnly = button.disabled = true;
+    status.textContent = "Enviando…";
+    try {
+      const res = await send({
+        kind,
+        value,
+        website: form.elements.namedItem("website").value,
+      });
+      if (res.status === 429) {
+        status.textContent = "Muchos envíos seguidos. Probá en diez minutos.";
+        return;
+      }
+      if (res.status === 400) {
+        status.textContent = "Revisá lo que escribiste y volvé a intentar.";
+        return;
+      }
+      if (!res.ok || !(await res.json()).ok) throw Error();
+      form.reset();
+      status.textContent = thanks;
+      effect("sent");
+      celebrate(button);
+    } catch {
+      status.textContent =
+        "No pudimos confirmar el envío. Probá de nuevo en un ratito.";
+    } finally {
+      input.readOnly = button.disabled = false;
+    }
+  };
+}

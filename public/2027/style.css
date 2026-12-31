@@ -1745,3 +1745,222 @@ footer {
     padding-inline: 18px;
   }
 }
+
+/* First stop after the game */
+#wall {
+  padding-top: 102px;
+}
+#visitLink {
+  position: absolute;
+  inset: 27px 0 auto;
+  margin: auto;
+  width: max-content;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  color: #34304e;
+  padding: 9px 15px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border-radius: 30px;
+  animation: arrive 0.5s var(--ease);
+}
+#visitLink .icon {
+  color: var(--blue);
+  width: 20px;
+  height: 20px;
+}
+#visitLink:hover {
+  transform: translateY(3px);
+  background: #ffeb80;
+}
+#future {
+  background-color: var(--cream);
+  color: var(--ink);
+  padding: clamp(60px, 7vw, 104px) 5% 75px;
+  border-top: 3px solid;
+  text-align: center;
+  line-height: 1.45;
+  background-image: radial-gradient(#241e4515 1px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+.future-heading > span {
+  display: inline-block;
+  color: var(--blue);
+  font:
+    clamp(26px, 3vw, 36px) Brush,
+    sans-serif;
+  rotate: -4deg;
+  margin-bottom: 14px;
+}
+#futureTitle {
+  font-size: clamp(38px, 6vw, 80px);
+}
+#futureTitle em {
+  font-style: normal;
+  color: var(--blue);
+}
+.future-heading p {
+  font-size: clamp(17px, 2vw, 21px);
+  margin: 16px auto 0;
+  text-wrap: balance;
+}
+.future-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  max-width: 1040px;
+  margin: 76px auto 0;
+  text-align: left;
+}
+.club-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #ffe598;
+  padding: 46px clamp(22px, 3vw, 42px) 26px;
+  border: 3px solid;
+  border-radius: 26px;
+  box-shadow: 5px 7px 0 var(--ink);
+}
+#newsForm {
+  background: #ffaace;
+}
+.doodle {
+  position: absolute;
+  width: 84px;
+  right: 20px;
+  top: -50px;
+  rotate: 12deg;
+  animation: float 5s ease-in-out infinite;
+}
+#newsForm .doodle {
+  rotate: -12deg;
+  animation-delay: -1.7s;
+}
+.club-form h3 {
+  text-wrap: balance;
+  font:
+    normal clamp(26px, 2.45vw, 31px)/1.04 Display,
+    sans-serif;
+  margin: 0 0 14px;
+  letter-spacing: -0.055em;
+}
+.club-form p {
+  font-size: 17px;
+}
+.club-form .consent {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.club-form :is(textarea, input):focus {
+  box-shadow: 0 0 0 4px var(--blue);
+  transform: none;
+}
+.club-form textarea {
+  flex: 1;
+}
+.club-form .big {
+  align-self: flex-start;
+  font-size: 18px;
+  width: auto;
+  max-width: 100%;
+  min-height: 54px;
+  padding: 12px 23px;
+  background: var(--blue);
+  color: white;
+  box-shadow: 0 5px 0 var(--ink);
+}
+.club-form .big:hover {
+  background: var(--ink);
+  box-shadow: 0 5px 0 var(--blue);
+}
+.club-form [role="status"] {
+  margin-top: 16px;
+  min-height: 24px;
+  font-weight: 700;
+}
+.club-form [role="status"]:not(:empty) {
+  animation: arrive 0.42s var(--ease);
+}
+#origins {
+  max-width: 1040px;
+  margin: 76px auto 0;
+  padding-top: 56px;
+  border-top: 2px dashed #14131b55;
+}
+#summary {
+  margin: 14px auto 0;
+  color: var(--blue);
+  font-size: 21px;
+  font-weight: 800;
+}
+#countries {
+  margin: 30px auto;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+}
+#countries li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 15px;
+  background: white;
+  border: 2px solid;
+  border-radius: 30px;
+  font-weight: 600;
+}
+#countries b {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+#countries:not(.expanded) li:nth-child(n + 7) {
+  display: none;
+}
+#origins .method {
+  max-width: 510px;
+  margin: 20px auto 0;
+  color: #504a60;
+  font-size: 15px;
+  text-wrap: balance;
+}
+#origins .link:hover {
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .future-grid {
+    grid-template-columns: 1fr;
+    gap: 70px;
+    max-width: 490px;
+  }
+  .club-form {
+    padding-top: 38px;
+  }
+  .club-form .big {
+    font-size: 17px;
+    padding-inline: 16px;
+  }
+  .doodle {
+    width: 72px;
+    top: -41px;
+  }
+  #visitLink {
+    top: 18px;
+    font-size: 14px;
+  }
+  #wall {
+    padding-top: 86px;
+  }
+  #countries {
+    gap: 7px;
+  }
+  #countries li {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+}

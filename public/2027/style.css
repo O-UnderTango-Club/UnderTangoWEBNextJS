@@ -2090,3 +2090,4 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
 @property --yellow {syntax:"<color>";inherits:true;initial-value:#ffdf35}
 :root:not(.still) {transition:--glow .6s ease,--blue .6s ease,--yellow .6s ease}
 @media(prefers-reduced-motion:reduce) { :root:not(.still) {transition:none} }
+#memberCheckout { width:100%; height:auto; padding:14px 10px; font-size:18px; white-space:normal; }

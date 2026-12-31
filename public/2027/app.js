@@ -760,7 +760,8 @@ memberForm.onsubmit = async (event) => {
     if (!response.ok || !(await response.json()).ok) throw new Error();
     memberForm.reset();
     memberForm.hidden = true;
-    memberStatus.textContent = "¡Recibimos tu solicitud! El club te va a contactar por mail para completar el alta.";
+    memberStatus.textContent = "¡Recibimos tu solicitud! Para completar el alta, revisá que figure $1.000 ARS por mes y confirmá la suscripción en Mercado Pago.";
+    $("#memberCheckout").hidden = false;
     if ($("#membership").open) memberStatus.focus();
   } catch {
     memberStatus.textContent = "No pudimos registrar tu solicitud. Volvé a intentar.";

@@ -70,7 +70,7 @@ function shouldTrack() {
   if (hostname.startsWith("aprende.")) return false;
   if (pathname.startsWith("/aprende")) return false;
   if (pathname.startsWith("/proyectos")) return false;
-  if (pathname === "/chloe" || pathname.startsWith("/panel-de-control") || pathname.startsWith("/central-de-control")) return false;
+  if (pathname === "/847" || pathname === "/chloe" || pathname.startsWith("/panel-de-control") || pathname.startsWith("/central-de-control")) return false;
   if (pathname.startsWith("/finanzas")) return false;
   return true;
 }

@@ -19,6 +19,7 @@ export default function ChatRobot() {
 
   const enabled = Boolean(hostname) && (
     pathname !== '/' &&
+    pathname !== '/847' &&
     pathname !== '/chloe' &&
     hostname !== 'rave.undertangoclub.com' &&
     pathname !== '/rave' &&
@@ -38,7 +39,7 @@ export default function ChatRobot() {
 
   // The vendor iframe survives client-side navigation after its script loads.
   // Keep it hidden on home and the private Chloe page after client-side navigation.
-  if (pathname === '/' || pathname === '/chloe' || pathname?.startsWith('/central-de-control')) return <style>{'#___cr-iframe { display: none !important; }'}</style>;
+  if (pathname === '/847' || pathname === '/' || pathname === '/chloe' || pathname?.startsWith('/central-de-control')) return <style>{'#___cr-iframe { display: none !important; }'}</style>;
 
   if (!enabled) return null;
 

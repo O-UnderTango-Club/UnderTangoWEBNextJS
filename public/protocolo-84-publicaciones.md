@@ -2,7 +2,7 @@
 
 ## Orden de trabajo para Codex y Clo
 
-Entrá en el panel `/84` desde la Central de UnderTango. Usá el enlace al panel de la versión que Pablo te indicó. Partí de un solo archivo maestro y de los destinos seleccionados. La ficha se puede copiar desde el panel y pegar en la conversación junto con el archivo o su enlace accesible.
+Entrá en el panel `/847` desde la Central de UnderTango. Usá el enlace al panel de la versión que Pablo te indicó. Partí de un solo archivo maestro y de los destinos seleccionados. La ficha se puede copiar desde el panel y pegar en la conversación junto con el archivo o su enlace accesible.
 
 - **Preparar**: revisá el archivo y armá los textos, sin enviar publicaciones.
 - **Publicar**: ejecutá cuando Pablo lo pida explícitamente para ese archivo y esos destinos. «Publicá este video en todas» significa los destinos de video marcados en la ficha, o los cinco del panel si Pablo no entregó una selección. Si falta identificar el archivo, la cuenta o el alcance, resolvé ese punto antes de confirmar la publicación.

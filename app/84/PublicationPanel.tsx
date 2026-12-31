@@ -23,10 +23,10 @@ export default function PublicationPanel() {
   const [selected, setSelected] = useState<Destination[]>(() => destinations.map(({ name }) => name));
   const [overrides, setOverrides] = useState<Partial<Record<Destination, string>>>({});
   const [status, setStatus] = useState("");
-  const [panelUrl, setPanelUrl] = useState("/84");
+  const [panelUrl, setPanelUrl] = useState("/847");
 
   useEffect(() => {
-    setPanelUrl(window.location.origin + "/84");
+    setPanelUrl(window.location.origin + "/847");
   }, []);
 
   useEffect(() => {
@@ -60,15 +60,17 @@ export default function PublicationPanel() {
   }
 
   return (
-    <main className={styles.panel}>
+    <div className={styles.panel} id="preparar">
       <div className={styles.shell}>
         <nav className={styles.navigation} aria-label="Ubicación">
           <a href="/central-de-control">← Central de control</a>
-          <a href="/847">847 · Web UnderTango →</a>
+          <a href="/84" target="_blank" rel="noopener noreferrer">84 público ↗</a>
+          <a href="/central-de-control/publicaciones">Conexiones</a>
+          <a href="#archivo">Archivo web ↓</a>
           <a href="/protocolo-84-publicaciones.md" target="_blank" rel="noopener noreferrer">Protocolo para Codex y Clo ↗</a>
         </nav>
         <header className={styles.heading}>
-          <h1>84 · Marketing, Comunicación y Audiovisuales</h1>
+          <h2>Preparar un video</h2>
           <p>Prepará un video maestro y distribuílo con la sesión activa de UnderTango en cada red.</p>
         </header>
 
@@ -166,6 +168,6 @@ export default function PublicationPanel() {
           <p role="status">{status}</p>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

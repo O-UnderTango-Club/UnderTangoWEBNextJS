@@ -38,7 +38,7 @@ export const departments: Department[] = [
   },
   {
     number: "84", keyword: "Marketing", title: "Marketing, Comunicación y Audiovisuales",
-    link: { href: "/84", label: "Abrir panel de publicaciones" },
+    link: { href: "/847", label: "847 · Publicaciones privadas" },
     emptyLabel: "Vacante al momento",
     description: "Comunicación, prensa, campañas, redes y producción audiovisual. Convierte la actividad real del sistema en presencia, relato, difusión y demanda.",
     members: [],

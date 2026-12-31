@@ -107,19 +107,23 @@
         <button
           class="outline"
           id="sound"
-          aria-label="Sonido"
-          aria-pressed="true"
-          title="Desactivar sonido"
+          aria-label="Música y efectos"
+          aria-pressed="false"
+          title="Activar sonido"
         >
           <svg class="icon" viewBox="0 0 24 24">
             <path d="M3 9H7L12 4V20L7 15H3Z" />
             <path class="on" d="M16 8Q20 12 16 16M19 4Q27 12 19 20" />
             <path class="off" d="M16 9L22 15M16 15L22 9" />
           </svg>
+          <span id="soundText">Activar</span>
+          <span class="levels" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
       <button id="motion" class="outline" title="Reducir movimiento" aria-label="Reducir movimiento" aria-pressed="false"></button>
       </nav>
     </header>
+    <audio id="gift" preload="auto" src="/2027/regalo.mp3"></audio>
+    <audio id="luna" preload="metadata" loop src="/2027/luna.mp3"></audio>
     <main data-view="game">
       <div class="decor" aria-hidden="true">
         <div class="sticker love"><img src="/2027/heart.svg" alt="" /></div>

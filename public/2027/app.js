@@ -51,11 +51,53 @@ let muted = false;
 try {
   muted = localStorage.getItem("silent2027") === "true";
 } catch {}
-function soundLabel() {
-  sound.setAttribute("aria-pressed", String(!muted));
-  sound.title = muted ? "Activar sonido" : "Desactivar sonido";
+const music = $("#luna");
+const gift = $("#gift");
+let opened = false;
+gift.addEventListener("playing", () => {
+  opened = true;
+  const title = $("h1 span");
+  if (!title.offsetWidth || document.hidden || muted) return;
+  const box = title.getBoundingClientRect();
+  animate(title, [{scale:1},{scale:1.12},{scale:1}], 680);
+  burst(box.left + box.width / 2, box.top + box.height / 2, 36, true);
+}, {once:true});
+function pauseSound() {
+  music.pause();
+  gift.pause();
 }
+function soundLabel() {
+  const on = !muted && (!music.paused || !!music.error);
+  sound.setAttribute("aria-pressed", String(on));
+  sound.title = on ? "Silenciar música y efectos" : "Activar música y efectos";
+  $("#soundText").textContent = on ? (music.error ? "Efectos" : "Viaje a la Luna") : muted ? "Activar" : "Sonido";
+  sound.classList.toggle("playing", on && !music.error);
+}
+function startMusic() {
+  if (muted || document.hidden) return;
+  if (!opened && gift.paused && !gift.error) gift.play().catch(() => {});
+  if (music.paused && !music.error) music.play().catch(soundLabel);
+}
+music.addEventListener("playing", () => {
+  soundLabel();
+  animate(sound, [{scale:1},{scale:1.08},{scale:1}], 520);
+});
+music.addEventListener("pause", soundLabel);
+music.addEventListener("error", soundLabel);
+function firstTouch(event) {
+  if (!sound.contains(event.target)) startMusic();
+}
+for (const type of ["pointerdown", "touchend", "keydown", "click"]) {
+  document.addEventListener(type, firstTouch, {capture:true, passive:true});
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseSound();
+  else startMusic();
+});
+window.addEventListener("pagehide", pauseSound);
+window.addEventListener("pageshow", startMusic);
 soundLabel();
+startMusic();
 function clickSound(freq = 740, duration = 0.055, gain = 0.04) {
   if (muted || document.hidden) return;
   try {
@@ -130,7 +172,9 @@ function effect(kind) {
   }
 }
 sound.onclick = () => {
-  muted = !muted;
+  muted = !muted && (!music.paused || !!music.error);
+  if (muted) pauseSound();
+  else startMusic();
   soundLabel();
   try {
     localStorage.setItem("silent2027", String(muted));

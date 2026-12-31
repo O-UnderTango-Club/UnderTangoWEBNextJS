@@ -2091,3 +2091,34 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
 :root:not(.still) {transition:--glow .6s ease,--blue .6s ease,--yellow .6s ease}
 @media(prefers-reduced-motion:reduce) { :root:not(.still) {transition:none} }
 #memberCheckout { width:100%; height:auto; padding:14px 10px; font-size:18px; white-space:normal; }
+
+#sound {
+  width:auto;
+  padding:0 14px;
+  gap:7px;
+  font-size:14px;
+  white-space:nowrap;
+  background:var(--yellow);
+  border-color:var(--ink);
+  color:var(--ink);
+  animation:audioEntry .8s .35s var(--pop) backwards;
+}
+@keyframes audioEntry {
+  from { opacity:0; translate:0 -12px; scale:.82 }
+  to { opacity:1; translate:0 0; scale:1 }
+}
+#sound .levels { display:none }
+#sound.playing .levels { display:flex; gap:2px; align-items:center; height:18px }
+.levels i { width:3px; height:14px; background:currentColor; border-radius:4px; animation:meter .72s ease-in-out infinite alternate }
+.levels i:nth-child(2) { height:18px; animation-delay:-.46s }
+.levels i:nth-child(3) { height:10px; animation-delay:-.25s }
+@keyframes meter { from {scale:1 .28} to {scale:1 1} }
+@media(max-width:600px) {
+  #sound {padding:0 9px;font-size:13px;gap:4px}
+  #sound.playing #soundText {display:none}
+  #sound .icon {width:17px}
+}
+@media(max-width:360px) {
+  header nav {gap:4px}
+  #sound {padding:0 6px}
+}

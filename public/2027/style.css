@@ -1545,7 +1545,7 @@ main[data-view="story"] .machine {
 }
 #wall,
 #sponsor,
-footer {
+.excluded-band {
   padding: clamp(64px, 9svh, 108px) 5%;
   text-align: center;
 }
@@ -1644,7 +1644,7 @@ footer {
   background: var(--yellow);
   transform: translateY(-4px) rotate(-2deg);
 }
-footer {
+.excluded-band {
   background: #172eca;
   border-top: 1px solid #fffae754;
   padding-block: 62px 86px;
@@ -1796,13 +1796,16 @@ footer {
   margin-bottom: 14px;
 }
 #futureTitle {
-  font-size: clamp(38px, 6vw, 80px);
+  max-width: 1000px;
+  margin: auto;
+  font-size: clamp(32px, 5vw, 68px);
 }
 #futureTitle em {
   font-style: normal;
   color: var(--blue);
 }
 .future-heading p {
+  max-width: 730px;
   font-size: clamp(17px, 2vw, 21px);
   margin: 16px auto 0;
   text-wrap: balance;
@@ -1886,10 +1889,11 @@ footer {
   animation: arrive 0.42s var(--ease);
 }
 #origins {
-  max-width: 1040px;
-  margin: 76px auto 0;
-  padding-top: 56px;
-  border-top: 2px dashed #14131b55;
+  background: #ffedab;
+  color: var(--ink);
+  text-align: center;
+  padding: clamp(46px, 6vw, 78px) 5%;
+  line-height: 1.45;
 }
 #summary {
   margin: 14px auto 0;
@@ -1898,6 +1902,7 @@ footer {
   font-weight: 800;
 }
 #countries {
+  max-width: 1040px;
   margin: 30px auto;
   display: flex;
   justify-content: center;

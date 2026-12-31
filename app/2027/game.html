@@ -293,37 +293,65 @@
         Muro <span>2027</span>
         <svg aria-hidden="true"><use href="#star"/></svg>
       </h2>
-      <p>Así se imagina su año la comunidad de UnderTango Club.</p>
+      <p>Así se imagina su año la comunidad.</p>
       <div id="decision" role="status" hidden></div>
       <div id="entries"></div>
       <button hidden class="link" id="more">Ver más</button>
     </section>
-    <section id="sponsor" aria-labelledby="sponsorTitle">
-      <img src="/2027/heart.svg" alt=""/>
-      <h2 id="sponsorTitle">¿Querés apadrinar <span>este proyecto?</span></h2>
-      <p>Aceptamos donaciones con mucho gusto. ¡Gracias por bancarnos!</p>
-            <div id="support">
-              <a
-                class="outline"
-                href="https://link.mercadopago.com.ar/tarotargentino"
-                target="_blank"
-                rel="noopener"
-                >Mercado Pago ↗</a
-              >
-              <a
-                class="outline"
-                href="https://paypal.me/pablocieslik"
-                target="_blank"
-                rel="noopener"
-                >PayPal ↗</a
-              >
-              <button class="outline" id="showPix">Pix</button>
-            </div>
-
+    <section id="origins" aria-labelledby="originsTitle">
+      <h2 id="originsTitle" tabindex="-1">¿Desde dónde nos visitan?</h2>
+      <p id="summary">Consultando las visitas…</p>
+      <ul id="countries"></ul>
+      <button id="expandCountries" class="link" aria-expanded="false" aria-controls="countries" hidden>Ver todos los países</button>
+      <p class="method">Contamos una visita por navegador cada 30 minutos. El país es aproximado. El contador guarda solo totales por país.</p>
     </section>
-    <footer>
+    <section id="future" aria-labelledby="futureTitle">
+      <div class="future-heading">
+        <span>Para la próxima vuelta</span>
+        <h2 id="futureTitle">¿Se te ocurrió alguna idea, <em>ajuste o sugerencia?</em></h2>
+        <p>¡Si se te ocurrió algo interesante que mejore este espacio, hacénoslo saber!</p>
+      </div>
+      <div class="future-grid">
+        <form id="ideaForm" class="club-form" autocomplete="off">
+          <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="#ffdf35" d="M39 73C39 59 23 58 23 38A27 27 0 0 1 77 38C77 58 61 59 61 73Z"/>
+              <path fill="none" d="M45 71L40 40L50 48L60 40L55 71M50 3V0M13 12L21 20M11 39H2M88 39H98M80 20L88 12"/>
+              <path fill="#fff9e7" d="M38 72H62V85L55 92H45L38 85ZM39 80H61"/>
+              <path stroke="white" d="M32 34Q34 24 43 22"/>
+            </g>
+          </svg>
+          <h3>Sugerencias anónimas</h3>
+          <p>Tu idea le llega al equipo por mail y queda fuera del muro. Evitá incluir datos personales.</p>
+          <label for="ideaText">¿Qué le sumarías a la ruleta?</label>
+          <textarea id="ideaText" rows="4" maxlength="500" required placeholder="Se me ocurrió que…"></textarea>
+          <input hidden tabindex="-1" name="website" aria-hidden="true" autocomplete="off"/>
+          <button class="big" type="submit">Mandar mi idea <span aria-hidden="true">↗</span></button>
+          <div role="status"></div>
+        </form>
+        <form id="newsForm" class="club-form">
+          <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+              <rect x="6" y="27" width="88" height="62" rx="8" fill="#fff9e7"/>
+              <path fill="#ffdf35" d="M8 30L50 66L92 30Q92 26 84 26H15Q9 26 8 30Z"/>
+              <path fill="none" d="M8 86L37 56M92 86L63 56"/>
+              <path fill="#ff799d" d="M50 47C38 32 18 54 50 73C82 54 62 32 50 47Z"/>
+            </g>
+          </svg>
+          <h3>Suscribite a más locuras</h3>
+          <p>Cuando salga otro juego o experimento de UnderTango Club, te avisamos por mail.</p>
+          <label for="newsAddress">Tu correo electrónico</label>
+          <input id="newsAddress" type="email" required autocomplete="email" maxlength="254" placeholder="vos@ejemplo.com"/>
+          <input hidden tabindex="-1" name="website" aria-hidden="true" autocomplete="off"/>
+          <p class="consent">Al suscribirte aceptás recibir novedades. Podés pedir la baja respondiendo al correo.</p>
+          <button class="big" type="submit">Quiero suscribirme <span aria-hidden="true">↗</span></button>
+          <div role="status"></div>
+        </form>
+      </div>
+    </section>
+    <div class="excluded-band">
       <section id="excluded" aria-labelledby="excludedTitle">
-        <h2 id="excludedTitle">Emojis que dejamos afuera</h2>
+        <h2 id="excludedTitle">Emojis que quedaron afuera</h2>
         <p>Evitamos las calaveras, las armas y otros emojis truculentos. También dejamos afuera muchos emojis neutros. Estos son todos los que no salen en la ruleta, agrupados por categoría.</p>
         <div id="groups">
           <!-- categorías -->
@@ -366,58 +394,29 @@
           <!-- fin de categorías -->
         </div>
       </section>
+    </div>
+    <footer id="sponsor" aria-labelledby="sponsorTitle">
+      <img src="/2027/heart.svg" alt=""/>
+      <h2 id="sponsorTitle">¿Querés apadrinar <span>este proyecto?</span></h2>
+      <p>Aceptamos donaciones con mucho gusto. ¡Gracias por bancarnos!</p>
+      <div id="support">
+        <a
+          class="outline"
+          href="https://link.mercadopago.com.ar/tarotargentino"
+          target="_blank"
+          rel="noopener"
+          >Mercado Pago ↗</a
+        >
+        <a
+          class="outline"
+          href="https://paypal.me/pablocieslik"
+          target="_blank"
+          rel="noopener"
+          >PayPal ↗</a
+        >
+        <button class="outline" id="showPix">Pix</button>
+      </div>
     </footer>
-    <section id="future" aria-labelledby="futureTitle">
-      <div class="future-heading">
-        <span>Para la próxima vuelta</span>
-        <h2 id="futureTitle">¿Cómo seguimos <em>jugando?</em></h2>
-        <p>Un espacio para expandir esta herramienta a futuro.</p>
-      </div>
-      <div class="future-grid">
-        <form id="ideaForm" class="club-form" autocomplete="off">
-          <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true">
-            <g stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-              <path fill="#ffdf35" d="M39 73C39 59 23 58 23 38A27 27 0 0 1 77 38C77 58 61 59 61 73Z"/>
-              <path fill="none" d="M45 71L40 40L50 48L60 40L55 71M50 3V0M13 12L21 20M11 39H2M88 39H98M80 20L88 12"/>
-              <path fill="#fff9e7" d="M38 72H62V85L55 92H45L38 85ZM39 80H61"/>
-              <path stroke="white" d="M32 34Q34 24 43 22"/>
-            </g>
-          </svg>
-          <h3>Sugerencias anónimas</h3>
-          <p>Tu idea le llega al equipo por mail y queda fuera del muro. Evitá incluir datos personales.</p>
-          <label for="ideaText">¿Qué le sumarías a la ruleta?</label>
-          <textarea id="ideaText" rows="4" maxlength="500" required placeholder="Se me ocurrió que…"></textarea>
-          <input hidden tabindex="-1" name="website" aria-hidden="true" autocomplete="off"/>
-          <button class="big" type="submit">Mandar mi idea <span aria-hidden="true">↗</span></button>
-          <div role="status"></div>
-        </form>
-        <form id="newsForm" class="club-form">
-          <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true">
-            <g stroke="currentColor" stroke-width="4" stroke-linejoin="round">
-              <rect x="6" y="27" width="88" height="62" rx="8" fill="#fff9e7"/>
-              <path fill="#ffdf35" d="M8 30L50 66L92 30Q92 26 84 26H15Q9 26 8 30Z"/>
-              <path fill="none" d="M8 86L37 56M92 86L63 56"/>
-              <path fill="#ff799d" d="M50 47C38 32 18 54 50 73C82 54 62 32 50 47Z"/>
-            </g>
-          </svg>
-          <h3>Suscribite a más locuras</h3>
-          <p>Cuando salga otro juego o experimento de UnderTango Club, te avisamos por mail.</p>
-          <label for="newsAddress">Tu correo electrónico</label>
-          <input id="newsAddress" type="email" required autocomplete="email" maxlength="254" placeholder="vos@ejemplo.com"/>
-          <input hidden tabindex="-1" name="website" aria-hidden="true" autocomplete="off"/>
-          <p class="consent">Al suscribirte aceptás recibir novedades. Podés pedir la baja respondiendo al correo.</p>
-          <button class="big" type="submit">Quiero suscribirme <span aria-hidden="true">↗</span></button>
-          <div role="status"></div>
-        </form>
-      </div>
-      <section id="origins" aria-labelledby="originsTitle">
-        <h2 id="originsTitle" tabindex="-1">¿Desde dónde nos visitan?</h2>
-        <p id="summary">Consultando las visitas…</p>
-        <ul id="countries"></ul>
-        <button id="expandCountries" class="link" aria-expanded="false" aria-controls="countries" hidden>Ver todos los países</button>
-        <p class="method">Contamos una visita por navegador cada 30 minutos. El país es aproximado. El contador guarda solo totales por país.</p>
-      </section>
-    </section>
 
     <dialog id="pix" aria-labelledby="pixTitle">
       <button class="close" aria-label="Cerrar">×</button>

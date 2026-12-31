@@ -36,9 +36,10 @@ function failure(e:unknown){return NextResponse.json({error:e instanceof PanelEr
 export async function GET(request:Request){
   try{
     await authorize(request);
-    const value=await rpc("ut_reserve_snapshot_v2",{});
+    const [value,rates]=await Promise.all([rpc("ut_reserve_snapshot_v2",{}),rpc("ut_reserve_rates_v1",{})]);
     if(!isObject(value)||value.contract!==1) throw new PanelError("Lectura incompleta.",503);
-    return NextResponse.json(value,{headers});
+    if(!isObject(rates))throw new PanelError("No se pudieron leer las cotizaciones.",503);
+    return NextResponse.json({...value,rates},{headers});
   }catch(e){return failure(e);}
 }
 export async function POST(request:Request){
@@ -48,6 +49,12 @@ export async function POST(request:Request){
     const raw=await request.text();if(raw.length>3000)invalid();
     let body:unknown;try{body=JSON.parse(raw);}catch{return invalid();}
     if(!isObject(body))return invalid();
+    if(body.action==="rate"){
+      if(typeof body.currency!=="string"||!["BRL","USD","PYG"].includes(body.currency)||typeof body.rate!=="string"||!/^(0|[1-9]\d{0,14})(\.\d{1,6})?$/.test(body.rate)||Number(body.rate)<=0)return invalid();
+      const v=await rpc("ut_reserve_rate_save_v1",{p_currency:body.currency,p_rate:body.rate,p_actor:actor});
+      if(!isObject(v)||v.ok!==true||v.currency!==body.currency||typeof v.rate!=="string")throw new PanelError("Cotización no verificada.",503);
+      return NextResponse.json(v,{headers});
+    }
     if(body.action==="record"){
       if(typeof body.id!=="string"||!uuid.test(body.id)||typeof body.watermark!=="string"||!/^\d{1,18}$/.test(body.watermark)
         ||(body.previous!==null&&(typeof body.previous!=="string"||!uuid.test(body.previous)))||body.confirmed!==true)return invalid();

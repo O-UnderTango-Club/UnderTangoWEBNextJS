@@ -2122,3 +2122,26 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
   header nav {gap:4px}
   #sound {padding:0 6px}
 }
+
+#signature {
+  display:block; position:relative; width:min(94%,320px); margin:18px auto 8px;
+  padding:0; cursor:text; color:var(--ink);
+}
+#cardAlias {
+  display:block; margin:0; padding:8px 10px; height:44px; width:100%;
+  background:white; color:var(--ink); font:800 18px DM,sans-serif;
+  border:2px solid var(--ink); border-radius:14px; text-align:center;
+  box-shadow:0 0 0 4px #ffdf35,0 5px 0 3px var(--ink);
+}
+#cardAlias:focus {outline:3px solid var(--blue);outline-offset:5px}
+#signature span {
+  position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+  font:800 18px DM,sans-serif; animation:aliasTap 1.8s ease-in-out 3;
+}
+#cardAlias:focus + span,#cardAlias:not(:placeholder-shown) + span {display:none}
+@keyframes aliasTap {
+  0%,35%,100% {transform:scale(1)}
+  10% {transform:scale(1.12)}
+  19% {transform:scale(.98)}
+  26% {transform:scale(1.06)}
+}

@@ -223,10 +223,14 @@
             >
           </p>
         </div>
-        <div id="draft" hidden aria-hidden="true">
+        <div id="draft" hidden>
           <strong>Así va a ser mi 2027</strong>
           <div id="symbols"><span></span><span></span><span></span><span></span></div>
-          <div id="quote"></div><div id="signature"></div>
+          <div id="quote"></div>
+          <label id="signature">
+            <input id="cardAlias" form="story" maxlength="28" autocomplete="off" placeholder=" " aria-label="Tu nombre o alias en la tarjeta" />
+            <span aria-hidden="true">Tu alias ✎</span>
+          </label>
         </div>
         <form id="story" hidden>
           <h2 tabindex="-1">¡Estos son tus emojis!</h2>

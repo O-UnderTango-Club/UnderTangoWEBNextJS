@@ -421,7 +421,7 @@ function fly(from) {
 }
 function draft() {
   $("#quote").textContent = $("#meaning").value.trim() || "¿Qué me espera este año?";
-  $("#signature").textContent = "— " + ($("#alias").value.trim() || "Tu alias");
+  if ($("#cardAlias").value !== $("#alias").value) $("#cardAlias").value = $("#alias").value;
 }
 function showStory() {
   const from = points();
@@ -452,6 +452,10 @@ $("#machineBack").onclick = machine;
 $("#resume").onclick = () => { busy = true; lever.disabled = true; showStory(); };
 $("#reroll").onclick = () => { machine(); play(); };
 $("#edit").onclick = showStory;
+$("#cardAlias").oninput = () => {
+  $("#alias").value = $("#cardAlias").value;
+  $("#alias").dispatchEvent(new Event("input", { bubbles: true }));
+};
 for (const el of [$("#meaning"), $("#alias")]) {
   el.oninput = () => {
     draft();

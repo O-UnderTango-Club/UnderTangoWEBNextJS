@@ -672,3 +672,57 @@ for (const [kind, selector, field, thanks] of [
   };
 }
 setupPlan(() => prediction, celebrate);
+
+const memberForm = $("#memberForm");
+const memberStatus = $("#memberStatus");
+let requestId;
+for (const invite of all(".memberInvite")) {
+  invite.onclick = () => {
+    $("#membership").showModal();
+    if (!memberForm.hidden) $("#memberEmail").focus();
+  };
+}
+memberForm.oninput = () => {
+  requestId = undefined;
+  memberStatus.textContent = "";
+};
+memberForm.onsubmit = async (event) => {
+  event.preventDefault();
+  const button = memberForm.querySelector("button");
+  if (button.disabled) return;
+  const name = $("#memberName").value.trim();
+  if (name.length < 2) {
+    memberStatus.textContent = "Escribí al menos dos caracteres para tu nombre o alias.";
+    $("#memberName").focus();
+    return;
+  }
+  button.disabled = true;
+  $("#memberEmail").readOnly = $("#memberName").readOnly = true;
+  memberStatus.textContent = "Enviando tu solicitud…";
+  try {
+    requestId ??= crypto.randomUUID();
+    const response = await fetch("/api/membership-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: requestId,
+        name,
+        contact: $("#memberEmail").value.trim(),
+        location: "",
+        discipline: "2027 · Membresía de $1.000 ARS por mes",
+        language: "es",
+        consent: true,
+        website: memberForm.elements.namedItem("website").value,
+      }),
+    });
+    if (!response.ok || !(await response.json()).ok) throw new Error();
+    memberForm.reset();
+    memberForm.hidden = true;
+    memberStatus.textContent = "¡Recibimos tu solicitud! El club te va a contactar por mail para completar el alta.";
+    if ($("#membership").open) memberStatus.focus();
+  } catch {
+    memberStatus.textContent = "No pudimos registrar tu solicitud. Volvé a intentar.";
+    button.disabled = false;
+    $("#memberEmail").readOnly = $("#memberName").readOnly = false;
+  }
+};

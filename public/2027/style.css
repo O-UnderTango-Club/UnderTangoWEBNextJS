@@ -1983,3 +1983,26 @@ main[data-view="story"] .machine {
 #goals textarea {display:block;font:600 18px/1.3 DM,sans-serif;padding:10px;height:98px;resize:vertical;background:white;color:var(--ink);border:2px solid;border-radius:12px}
 .planEnd {border-top:2px dashed #ffffff70;margin:30px auto 0;padding-top:15px;max-width:480px}
 #planStatus {color:var(--yellow)}
+
+.memberInvite {
+  display: block;
+  width: 100%;
+  margin: 18px auto;
+  padding: 16px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: 0 4px var(--ink);
+}
+.memberInvite strong { display: block; color: var(--blue); font-size: 16px; }
+.memberInvite:hover { background: var(--yellow); transform: translateY(-3px); }
+#membership { width: min(480px,94%); padding: 60px clamp(16px,4vw,36px) 28px; }
+#memberTitle { font: 32px/1.05 Display,sans-serif; color: var(--blue); }
+#memberForm { text-align: left; }
+#memberForm label { display: block; margin: 14px 0 5px; }
+#memberForm p { font-size: 15px; }
+#memberForm .big { width: 100%; padding: 12px 4px; font-size: 18px; }
+#memberStatus:empty { display: none; }

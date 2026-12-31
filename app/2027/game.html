@@ -295,6 +295,7 @@
         <p>Descargá el archivo y agregalo a tu calendario. Incluye tu predicción y tus propósitos. El aviso es a las 10 de la mañana, hora local.</p>
         <button class="outline" id="planICS">Descargar para mi calendario (.ics)</button>
         <button class="link" id="planNews">Suscribirme a Under Tango Club (de paso)</button>
+        <button type="button" class="memberInvite" aria-haspopup="dialog" aria-controls="membership">¿Querés hacerte miembro? <strong>$1.000 ARS por mes ↗</strong></button>
         <button class="big" id="planDone">Seguir con mi predicción →</button>
       </div>
     </section>
@@ -364,6 +365,7 @@
           <p class="consent">Al suscribirte aceptás recibir novedades. Podés pedir la baja respondiendo al correo.</p>
           <button class="big" type="submit">Quiero suscribirme <span aria-hidden="true">↗</span></button>
           <div role="status"></div>
+        <button type="button" class="memberInvite" aria-haspopup="dialog" aria-controls="membership">¿Querés hacerte miembro? <strong>$1.000 ARS por mes ↗</strong></button>
         </form>
       </div>
     </section>
@@ -436,6 +438,21 @@
       </div>
     </footer>
 
+    <dialog id="membership" aria-labelledby="memberTitle">
+      <button class="close" aria-label="Cerrar">×</button>
+      <h2 id="memberTitle">Hacete miembro de Under Tango Club</h2>
+      <p>Por <strong>$1.000 ARS al mes</strong>, tenés acceso exclusivo a todo lo que pasa en el universo Under Tango.</p>
+      <form id="memberForm">
+        <label for="memberEmail">Tu correo electrónico</label>
+        <input id="memberEmail" type="email" required maxlength="200" autocomplete="email" placeholder="vos@ejemplo.com"/>
+        <label for="memberName">Tu nombre o alias</label>
+        <input id="memberName" required minlength="2" maxlength="100" autocomplete="given-name"/>
+        <input hidden tabindex="-1" name="website" autocomplete="off"/>
+        <p>Al enviar tu solicitud aceptás que el club te contacte por mail para completar el alta. Este paso no genera cobros ni activa la membresía.</p>
+        <button class="big" type="submit">Solicitar membresía</button>
+      </form>
+      <p role="status" tabindex="-1" id="memberStatus"></p>
+    </dialog>
     <dialog id="pix" aria-labelledby="pixTitle">
       <button class="close" aria-label="Cerrar">×</button>
       <h2 id="pixTitle">Pix · Brasil</h2>

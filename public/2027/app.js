@@ -15,7 +15,27 @@ for (let i = 0; i < 5; i++) lamp(617, 62 + i * 41);
 for (let i = 13; i >= 0; i--) lamp(34 + i * 44, 261);
 for (let i = 4; i >= 0; i--) lamp(21, 62 + i * 41);
 
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const preference = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = { matches: preference.matches };
+const motion = $("#motion");
+function setMotion(off) {
+  reduced.matches = off;
+  document.documentElement.classList.toggle("still", off);
+  motion.setAttribute("aria-pressed", String(off));
+  motion.title = off ? "Activar movimiento" : "Reducir movimiento";
+  if (off) document.getAnimations().forEach(a => a.cancel());
+}
+function syncMotion() {
+  let off = preference.matches;
+  try { off ||= localStorage.getItem("still2027") === "true"; } catch {}
+  setMotion(off);
+}
+syncMotion();
+preference.addEventListener("change", syncMotion);
+motion.onclick = () => {
+  setMotion(!reduced.matches);
+  try { localStorage.setItem("still2027", String(reduced.matches)); } catch {}
+};
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const lever = $("#lever"),
   spin = $("#spin"),
@@ -255,7 +275,11 @@ lever.onpointercancel = () => {
   lever.classList.remove("pulling");
 };
 lever.onclick = () => play();
-spin.onclick = () => play();
+let skip;
+spin.onclick = () => {
+  if (!busy) return play();
+  if (skip) skip();
+};
 
 async function play() {
   if (busy) return;
@@ -270,9 +294,18 @@ async function play() {
     );
   drag = null;
   lever.classList.remove("pulling");
-  spin.disabled = lever.disabled = true;
+  $("#resume").hidden = true;
+  lever.disabled = true;
+  let fast = false;
+  let proceed;
+  const next = new Promise(resolve => proceed = resolve);
+  skip = () => {
+    fast = true;
+    all(".strip").forEach(el => el.getAnimations().forEach(a => a.finish()));
+    proceed();
+  };
   main.classList.add("spinning");
-  $("#spin span").textContent = "Girando…";
+  $("#spin span").textContent = "Ver resultado →";
   effect("lever");
   clickSound(280, 0.25, 0.18);
   animate(
@@ -284,7 +317,7 @@ async function play() {
     690,
   );
   result = draw();
-  if (!reduced.matches) await delay(210);
+  if (!reduced.matches) await Promise.race([delay(210), next]);
   animate(
     $(".unit"),
     [
@@ -298,80 +331,86 @@ async function play() {
   const ticking = reduced.matches
     ? null
     : setInterval(() => clickSound(870 + Math.random() * 140, 0.04, 0.042), 91);
-  await Promise.all(reels.map(roll));
+  if (fast) reels.forEach((el,i) => el.replaceChildren(emojiNode(result[i])));
+  else await Promise.all(reels.map(roll));
   clearInterval(ticking);
   $("#status").textContent = "Te salieron " + result.join(" ");
   $("#spin span").textContent = "¡Este es tu 2027!";
   effect("reveal");
   celebrate($(".unit"));
   animate($(".unit"), [{ scale: 1 }, { scale: 1.065 }, { scale: 1 }], 640);
-  await delay(reduced.matches ? 120 : 1850);
+  await Promise.race([delay(reduced.matches ? 0 : 950), next]);
+  skip = null;
   showStory();
 }
+// Track each emoji in viewport coordinates across layout and scroll changes.
+function points() {
+  if (reduced.matches) return [];
+  if (!$("#result").hidden) {
+    const r = $("#poster").getBoundingClientRect();
+    return result.map((_,i) => ({
+      x:r.left+r.width*(239+i*200)/1080, y:r.top+r.height*641/1350, size:r.width*133/1080
+    }));
+  }
+  return ($("#draft").hidden ? reels : all("#symbols span")).map(el => {
+    const r = el.getBoundingClientRect();
+    return {x:r.left+r.width/2, y:r.top+r.height/2, size:r.width*.76};
+  });
+}
+function fly(from) {
+  all(".traveller").forEach(el => el.remove());
+  if (!from.length || reduced.matches) return;
+  points().forEach((to,i) => {
+    const start = from[i], dx = start.x-to.x, dy = start.y-to.y;
+    const node = document.createElement("span");
+    node.className = "traveller";
+    node.setAttribute("aria-hidden","true");
+    node.textContent = result[i];
+    Object.assign(node.style,{left:to.x+"px",top:to.y+"px",fontSize:to.size+"px"});
+    document.body.append(node);
+    animate(node,[
+      {transform:`translate(${dx}px,${dy}px) scale(${start.size/to.size})`},
+      {transform:`translate(${dx*.46}px,${dy*.5-48}px) rotate(${i%2?14:-14}deg) scale(1.18)`,offset:.48},
+      {transform:"none"}
+    ],500+i*62,"cubic-bezier(.32,.05,.24,1)").finally(()=>node.remove());
+  });
+}
+function draft() {
+  $("#quote").textContent = $("#meaning").value.trim() || "¿Qué me espera este año?";
+  $("#signature").textContent = "— " + ($("#alias").value.trim() || "Tu alias");
+}
 function showStory() {
+  const from = points();
   $("#planner").hidden = true;
-  const before = $(".unit").getBoundingClientRect();
   main.classList.remove("spinning");
   main.dataset.view = "story";
-  $("#play").hidden = true;
-  $("#story").hidden = false;
-  $("#result").hidden = true;
-  $("#game").hidden = false;
-  window.scrollTo(0, 0);
-  const after = $(".unit").getBoundingClientRect();
-  if (before.width) {
-    const dx = before.left + before.width / 2 - after.left - after.width / 2;
-    const dy = before.top + before.height / 2 - after.top - after.height / 2;
-    animate(
-      $(".unit"),
-      [
-        {
-          transform:
-            "translate(" +
-            dx +
-            "px," +
-            dy +
-            "px) scale(" +
-            before.width / after.width +
-            ")",
-        },
-        { transform: "none" },
-      ],
-      660,
-    );
-  }
-  if (!document.querySelector("dialog[open]"))
-    $("#story h2").focus({ preventScroll: true });
+  $("#play").hidden = $("#result").hidden = true;
+  $("#story").hidden = $("#game").hidden = $("#draft").hidden = false;
+  all("#symbols span").forEach((el,i) => el.textContent = result[i]);
+  draft();
+  window.scrollTo(0,0);
+  fly(from);
+  $("#story h2").focus({preventScroll:true});
 }
-function reset() {
+function machine() {
+  const from = points();
   busy = false;
-  $("#game").hidden = false;
-  $("#result").hidden = $("#story").hidden = true;
-  $("#play").hidden = false;
-  $("#spin span").textContent = "¡Probar mi suerte!";
+  $("#draft").hidden = $("#story").hidden = true;
+  $("#play").hidden = $("#resume").hidden = false;
+  $("#spin span").textContent = "Volver a tirar";
   main.dataset.view = "game";
-  $("#planner").hidden = true;
   spin.disabled = lever.disabled = false;
-  $("#publish [role=alert]").textContent = "";
-  $("#story").reset();
-  $("#publish").reset();
-  $("#count").textContent = "0/160";
-  if (downloadURL) URL.revokeObjectURL(downloadURL);
-  reels.forEach((reel, i) => {
-    const b = document.createElement("b");
-    b.textContent = "2027"[i];
-    reel.replaceChildren(b);
-  });
-  window.scrollTo(0, 0);
+  window.scrollTo(0,0);
+  fly(from);
+  $("#resume").focus({preventScroll:true});
 }
-
-$("#reroll").onclick = () => {
-  reset();
-  play();
-};
+$("#machineBack").onclick = machine;
+$("#resume").onclick = () => { busy = true; lever.disabled = true; showStory(); };
+$("#reroll").onclick = () => { machine(); play(); };
 $("#edit").onclick = showStory;
 for (const el of [$("#meaning"), $("#alias")]) {
   el.oninput = () => {
+    draft();
     el.setCustomValidity(el.value.trim() ? "" : "Escribí algo para continuar.");
     $("#count").textContent = $("#meaning").value.length + "/160";
   };
@@ -398,12 +437,15 @@ $("#story").onsubmit = async (e) => {
     if (downloadURL) URL.revokeObjectURL(downloadURL);
     downloadURL = URL.createObjectURL(blob);
     $("#save").href = downloadURL;
+    const from = points();
+    $("#draft").hidden = true;
     main.dataset.view = "result";
     $("#game").hidden = true;
     $("#result").hidden = false;
     choice("ask", false);
     window.scrollTo(0, 0);
     $("#save").focus({ preventScroll: true });
+    fly(from);
     effect("card");
     celebrate($("#poster"));
   } catch {
@@ -671,7 +713,7 @@ for (const [kind, selector, field, thanks] of [
     }
   };
 }
-setupPlan(() => prediction, celebrate);
+setupPlan(() => prediction, celebrate, animate, reduced);
 
 const memberForm = $("#memberForm");
 const memberStatus = $("#memberStatus");
@@ -726,3 +768,31 @@ memberForm.onsubmit = async (event) => {
     $("#memberEmail").readOnly = $("#memberName").readOnly = false;
   }
 };
+
+if ("IntersectionObserver" in window) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      reveal.unobserve(entry.target);
+      animate(entry.target, [
+        { opacity: 0, translate: "0 32px" },
+        { opacity: 1, translate: "0 0" }
+      ], 520);
+    }
+  });
+  all("#wallTitle, .club-form, #excluded h2, #sponsor h2, #planner h2, .planEnd").forEach(el => reveal.observe(el));
+}
+
+const ageInput = $("#age2027");
+function palette() {
+  const age = Number(ageInput.value);
+  const root = document.documentElement;
+  if (!/^\d{1,3}$/.test(ageInput.value) || age < 1 || age > 125) {
+    delete root.dataset.palette;
+    return;
+  }
+  root.dataset.palette = age < 13 ? "sky" : age < 18 ? "violet" : age < 30 ? "indigo" : "night";
+}
+ageInput.addEventListener("input", palette);
+ageInput.addEventListener("keydown", event => { if (event.key === "Enter") ageInput.blur(); });
+palette();

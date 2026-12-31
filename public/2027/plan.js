@@ -185,10 +185,13 @@ async function artwork(p, goals, animated) {
   return new Blob([gif.bytes()], { type: "image/gif" });
 }
 
-export function setupPlan(prediction, celebrate) {
+export function setupPlan(prediction, celebrate, animate, reduced) {
   const list = $("goals"),
     rows = () => Array.from(list.children);
-  function update() {
+  function positions() {
+    return new Map(rows().map(el => [el, el.getBoundingClientRect()]));
+  }
+  function update(before) {
     const cards = rows();
     cards.forEach((el, i) => {
       el.querySelector("span").textContent = period(i, cards.length);
@@ -199,10 +202,20 @@ export function setupPlan(prediction, celebrate) {
       el.querySelector(".removeGoal").disabled = cards.length === 1;
     });
     $("addGoal").hidden = cards.length === 12;
+    cards.forEach(el => {
+      const old = before.get(el);
+      if (!old) return;
+      const now = el.getBoundingClientRect();
+      animate(el, [
+        {translate: (old.left-now.left)+"px "+(old.top-now.top)+"px", scale: String(old.width/now.width)+" 1"},
+        {translate:"0 0",scale:"1"}
+      ], 400);
+      animate(el.querySelector("span"), [{opacity:0,translate:"0 -8px"},{opacity:1,translate:"0 0"}],350);
+    });
   }
   function roll(button) {
     button.textContent = draw()[0];
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (!reduced.matches)
       button.animate(
         [{ transform: "rotate(-180deg) scale(.5)" }, { transform: "none" }],
         400,
@@ -215,24 +228,28 @@ export function setupPlan(prediction, celebrate) {
     const dice = el.querySelector("button");
     dice.onclick = () => roll(dice);
     el.querySelector(".removeGoal").onclick = () => {
+      const before = positions();
       el.remove();
-      update();
+      update(before);
     };
+    const before = positions();
     list.append(el);
-    update();
-    el.lastElementChild.focus();
+    update(before);
+    el.lastElementChild.focus({preventScroll:true});
+    if (before.size) el.scrollIntoView({block:"nearest",behavior:reduced.matches?"instant":"smooth"});
   }
   $("planOpen").onclick = () => {
     $("planner").hidden = false;
     if (!list.children.length) add();
-    $("planner").scrollIntoView();
+    $("planner").scrollIntoView({behavior:reduced.matches?"instant":"smooth"});
   };
   $("addGoal").onclick = add;
   $("shuffleGoals").onclick = () =>
     rows().forEach((el) => roll(el.querySelector("button")));
   $("returnPlan").onclick = $("planDone").onclick = () => {
     $("planner").hidden = true;
-    $("yes").focus();
+    animate($("result"), [{opacity:.3,translate:"0 -24px"},{opacity:1,translate:"0 0"}],420);
+    $("yes").focus({preventScroll:true});
     $("ask").scrollIntoView({ block: "center" });
   };
   $("planNews").onclick = () => {

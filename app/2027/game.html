@@ -116,6 +116,7 @@
             <path class="off" d="M16 9L22 15M16 15L22 9" />
           </svg>
         </button>
+      <button id="motion" class="outline" title="Reducir movimiento" aria-label="Reducir movimiento" aria-pressed="false"></button>
       </nav>
     </header>
     <main data-view="game">
@@ -133,6 +134,7 @@
       </div>
       <section id="game">
         <div class="intro">
+          <label class="agePrompt">¿Cuántos años cumplís en 2027? <input id="age2027" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="—" aria-label="Edad en 2027, opcional. Solo cambia los colores." /></label>
           <h1>
             Tu
             <span
@@ -203,6 +205,7 @@
             <svg class="icon"><use href="#turn" /></svg
             ><span>¡Probar mi suerte!</span>
           </button>
+          <button class="link" id="resume" hidden>Seguir con mis emojis →</button>
           <p class="note">
             <svg class="icon" viewBox="0 0 24 24">
               <path
@@ -214,6 +217,11 @@
               onda.</span
             >
           </p>
+        </div>
+        <div id="draft" hidden aria-hidden="true">
+          <strong>Así va a ser mi 2027</strong>
+          <div id="symbols"><span></span><span></span><span></span><span></span></div>
+          <div id="quote"></div><div id="signature"></div>
         </div>
         <form id="story" hidden>
           <h2 tabindex="-1">¡Estos son tus emojis!</h2>
@@ -239,6 +247,7 @@
           <button class="big" type="submit">
             Crear mi imagen <span>→</span>
           </button>
+          <button class="link" type="button" id="machineBack">← Volver a la ruleta</button>
           <button class="link" type="button" id="reroll">Volver a tirar</button>
         </form>
       </section>

@@ -5,7 +5,7 @@ const ink = "#14131b",
 const emojiFont =
   '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-function wrap(ctx, text, max) {
+export function wrap(ctx, text, max) {
   const segments = new Intl.Segmenter("es", { granularity: "grapheme" });
   const lines = [];
   let line = "";

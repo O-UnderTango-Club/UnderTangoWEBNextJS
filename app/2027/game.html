@@ -248,6 +248,7 @@
           <a class="big" id="save" download="mi-2027.png"
             ><svg class="icon"><use href="#download" /></svg>Descargar imagen</a
           >
+          <button class="outline" id="planOpen">✨ Quiero diseñar mi 2027</button>
         </div>
         <div class="choices">
           <div id="ask">
@@ -278,6 +279,25 @@
       </section>
       <div class="sr" id="status" role="status"></div>
     </main>
+    <section id="planner" hidden>
+      <button class="link" id="returnPlan">← Volver a mi predicción</button>
+      <p>El azar ya hizo su parte. Ahora te toca a vos.</p>
+      <h2>¿Qué querés lograr en 2027?</h2>
+      <p>Empezá con un deseo. Cada vez que sumes otro, repartimos el año entre todos. Tus propósitos quedan fuera del muro.</p>
+      <div id="goals"></div>
+      <button class="outline" id="addGoal">+ Sumar otro propósito</button>
+      <button class="outline" id="shuffleGoals">🎲 Sortear emojis para todos</button>
+      <div class="planEnd">
+        <button class="big" id="planPNG">Descargar imagen</button>
+        <button class="big" id="planGIF">Descargar GIF animado</button>
+        <div role="status" id="planStatus"></div>
+        <h3>Recordarme abrir esto el 31 de diciembre de 2027</h3>
+        <p>Descargá el archivo y agregalo a tu calendario. Incluye tu predicción y tus propósitos. El aviso es a las 10 de la mañana, hora local.</p>
+        <button class="outline" id="planICS">Descargar para mi calendario (.ics)</button>
+        <button class="link" id="planNews">Suscribirme a Under Tango Club (de paso)</button>
+        <button class="big" id="planDone">Seguir con mi predicción →</button>
+      </div>
+    </section>
     <section id="wall" aria-labelledby="wallTitle">
       <a href="#origins" id="visitLink" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12H22"/></svg>

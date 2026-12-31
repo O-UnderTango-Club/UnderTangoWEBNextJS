@@ -1,3 +1,4 @@
+import {setupPlan} from "./plan.js";
 import { makePoster } from "./poster.js";
 import { draw, emojis } from "./emojis.js";
 const $ = (selector) => document.querySelector(selector);
@@ -308,6 +309,7 @@ async function play() {
   showStory();
 }
 function showStory() {
+  $("#planner").hidden = true;
   const before = $(".unit").getBoundingClientRect();
   main.classList.remove("spinning");
   main.dataset.view = "story";
@@ -348,6 +350,7 @@ function reset() {
   $("#play").hidden = false;
   $("#spin span").textContent = "¡Probar mi suerte!";
   main.dataset.view = "game";
+  $("#planner").hidden = true;
   spin.disabled = lever.disabled = false;
   $("#publish [role=alert]").textContent = "";
   $("#story").reset();
@@ -412,6 +415,7 @@ $("#story").onsubmit = async (e) => {
 $("#yes").onclick = () => choice("publish");
 $("#back").onclick = () => choice("ask");
 function finish(published) {
+  $("#planner").hidden = true;
   $(".choices").hidden = true;
   const decision = $("#decision");
   decision.textContent = published
@@ -667,3 +671,4 @@ for (const [kind, selector, field, thanks] of [
     }
   };
 }
+setupPlan(() => prediction, celebrate);

@@ -290,6 +290,7 @@
             ></textarea>
             <p>El mensaje también va a ser público.</p>
             <p role="alert"></p>
+            <p>Podés editar tu publicación desde este navegador mientras conserves las cookies del sitio.</p>
             <button type="submit" class="big">Publicar en el muro</button>
             <button class="link" type="button" id="back">Volver</button>
           </form>
@@ -339,6 +340,7 @@
         <svg aria-hidden="true"><use href="#star"/></svg>
       </h2>
       <p>Así se imagina su año la comunidad.</p>
+      <div role="status" id="editNotice"></div>
       <div id="entries"></div>
       <button hidden class="link" id="more">Ver más</button>
     </section>
@@ -463,6 +465,20 @@
       </div>
     </footer>
 
+    <dialog id="editPost" aria-labelledby="editTitle">
+      <button class="close" aria-label="Cerrar">×</button>
+      <h2 id="editTitle">Editar mi publicación</h2>
+      <form id="editPostForm">
+        <label for="editMeaning">¿Qué significan tus emojis?</label>
+        <textarea id="editMeaning" required maxlength="160" rows="3"></textarea>
+        <label for="editAlias">Tu nombre o alias</label>
+        <input id="editAlias" required maxlength="28" />
+        <label for="editMessage">Mensaje para el muro (opcional)</label>
+        <textarea id="editMessage" maxlength="160" rows="3"></textarea>
+        <p role="alert"></p>
+        <button class="big" type="submit">Guardar cambios</button>
+      </form>
+    </dialog>
     <dialog id="membership" aria-labelledby="memberTitle">
       <button class="close" aria-label="Cerrar">×</button>
       <h2 id="memberTitle">Hacete miembro de Under Tango Club</h2>

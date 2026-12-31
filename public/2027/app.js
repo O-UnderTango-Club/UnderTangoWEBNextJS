@@ -538,6 +538,7 @@ $("#publish").onsubmit = async (e) => {
       return;
     }
     if (!res.ok) throw Error();
+    currentPost = (await res.json()).id;
     effect("sent");
     finish(true);
   } catch {
@@ -545,6 +546,86 @@ $("#publish").onsubmit = async (e) => {
   } finally {
     btn.disabled = $("#back").disabled = false;
     btn.textContent = "Publicar en el muro";
+  }
+};
+let currentPost, editingPost;
+function renderPost(article, post) {
+  article.replaceChildren();
+  for (const [tag, value] of [
+    ["b", post.symbols.join("")], ["p", post.meaning],
+    ["strong", post.alias], ["aside", post.message],
+  ]) {
+    if (!value) continue;
+    const el = document.createElement(tag);
+    el.textContent = value;
+    article.append(el);
+  }
+  if (!post.editable) return;
+  const edit = document.createElement("button");
+  edit.className = "outline editMine";
+  edit.textContent = "✎ Editar mi publicación";
+  edit.onclick = () => {
+    editingPost = {article, post};
+    $("#editAlias").value = post.alias;
+    $("#editMeaning").value = post.meaning;
+    $("#editMessage").value = post.message;
+    $("#editPostForm [role=alert]").textContent = "";
+    $("#editNotice").textContent = "";
+    $("#editPost").showModal();
+    $("#editMeaning").focus();
+  };
+  article.append(edit);
+}
+
+$("#editPostForm").onsubmit = async event => {
+  event.preventDefault();
+  const {article, post} = editingPost;
+  const changes = {
+    id: post.id, alias: $("#editAlias").value.trim(),
+    meaning: $("#editMeaning").value.trim(), message: $("#editMessage").value.trim()
+  };
+  const error = $("#editPostForm [role=alert]");
+  const button = $("#editPostForm button");
+  if (!changes.alias || !changes.meaning) {
+    error.textContent = "Completá tu alias y la interpretación.";
+    return;
+  }
+  if (button.disabled) return;
+  button.disabled = true;
+  error.textContent = "Guardando…";
+  try {
+    const res = await fetch("/2027/wall", {
+      method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(changes)
+    });
+    if (res.status === 403) {
+      error.textContent = "Este navegador ya no tiene permiso para editar la publicación.";
+      return;
+    }
+    if (!res.ok || !(await res.json()).ok) throw Error();
+    Object.assign(post, changes);
+    renderPost(article, post);
+    $("#editPost").close();
+    article.querySelector("button").focus({preventScroll:true});
+    $("#editNotice").textContent = "✓ Cambios guardados en el muro.";
+    animate(article, [{scale:.96},{scale:1}], 350);
+    if (currentPost === post.id) {
+      prediction = {symbols:post.symbols, alias:post.alias, meaning:post.meaning};
+      $("#alias").value = post.alias;
+      $("#meaning").value = post.meaning;
+      $("#message").value = post.message;
+      try {
+        const blob = await makePoster($("#poster"), prediction);
+        URL.revokeObjectURL(downloadURL);
+        downloadURL = URL.createObjectURL(blob);
+        $("#save").href = downloadURL;
+      } catch {
+        $("#editNotice").textContent = "Cambios guardados. No se pudo actualizar la imagen.";
+      }
+    }
+  } catch {
+    error.textContent = "No pudimos guardar los cambios. Volvé a intentar.";
+  } finally {
+    button.disabled = false;
   }
 };
 const entries = $("#entries"),
@@ -563,23 +644,12 @@ async function loadWall() {
     });
     if (!res.ok) throw Error();
     const data = await res.json();
-    data.posts.forEach(({ symbols, alias, meaning, message, id }, i) => {
+    data.posts.forEach((post, i) => {
       const article = document.createElement("article");
       article.style.animationDelay = i * 42 + "ms";
-      for (const [tag, value] of [
-        ["b", symbols.join("")],
-        ["p", meaning],
-        ["strong", alias],
-        ["aside", message],
-      ]) {
-        if (value) {
-          const el = document.createElement(tag);
-          el.textContent = value;
-          article.append(el);
-        }
-      }
+      renderPost(article, post);
       entries.append(article);
-      cursor = id;
+      cursor = post.id;
     });
     if (!entries.children.length) {
       entries.textContent = "Todavía no hay predicciones públicas.";

@@ -2178,3 +2178,12 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
 #goals .moving .grip {cursor:grabbing}
 #goals .destination {outline:4px solid var(--yellow); outline-offset:3px}
 #moveStatus {color:var(--yellow);font-weight:800}
+
+#editPost {width:min(94%,540px); padding:58px 24px 26px}
+#editPostForm {text-align:left}
+#editPostForm label {display:block;margin:15px 0 6px}
+#editPostForm textarea {height:100px}
+#editPostForm .big {width:100%; margin-top:16px}
+#editPostForm [role=alert] {font-size:16px}
+#editNotice:not(:empty) {margin:15px auto;font-weight:800;color:var(--blue)}
+.editMine {margin:18px auto 0;background:var(--cream);font-size:15px;padding:6px 12px}

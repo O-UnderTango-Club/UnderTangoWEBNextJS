@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+<defs>
+<linearGradient id="case" x2="0" y2="1">
+<stop stop-color="#ffe663"/><stop offset=".48" stop-color="#ffd537"/><stop offset="1" stop-color="#ffc526"/>
+</linearGradient>
+<radialGradient id="lamp" cx=".4" cy=".3" r=".68"><stop stop-color="white"/><stop offset=".7" stop-color="#fffadd"/><stop offset="1" stop-color="#ffdf82"/></radialGradient>
+<g id="bulb">
+<circle cy="1" r="9.6" fill="#ce6814"/>
+<circle r="8.5" fill="url(#lamp)" stroke="#241922" stroke-width="2.6"/>
+</g>
+<g id="row">
+<use href="#bulb" x="34"/><use href="#bulb" x="78"/><use href="#bulb" x="122"/><use href="#bulb" x="166"/><use href="#bulb" x="210"/><use href="#bulb" x="254"/><use href="#bulb" x="298"/><use href="#bulb" x="342"/><use href="#bulb" x="386"/><use href="#bulb" x="430"/><use href="#bulb" x="474"/><use href="#bulb" x="518"/><use href="#bulb" x="562"/><use href="#bulb" x="606"/>
+</g>
+<g id="side"><use href="#bulb" y="62"/><use href="#bulb" y="103"/><use href="#bulb" y="144"/><use href="#bulb" y="185"/><use href="#bulb" y="226"/></g>
+</defs>
+<g stroke="#13121b" stroke-linejoin="round">
+<rect x="8" y="12" width="629" height="285" rx="44" fill="#13121b" stroke-width="5"/>
+<rect x="4" y="5" width="630" height="288" rx="43" fill="#f39119" stroke-width="6"/>
+<rect x="4" y="4" width="630" height="275" rx="43" fill="url(#case)" stroke-width="5"/>
+<path d="M12 112V46Q12 12 46 12H592Q617 12 625 36" fill="none" stroke="#fff496" stroke-width="6" stroke-linecap="round"/>
+<path d="M13 240Q20 269 48 269H590Q619 269 625 239" stroke="#ffab16" stroke-width="7" fill="none"/>
+<rect x="37" y="36" width="564" height="212" rx="22" fill="#f89220" stroke-width="4"/>
+<rect x="42" y="43" width="554" height="201" rx="18" fill="#13121b" stroke-width="4"/>
+</g>
+<use href="#row" y="21"/><use href="#row" y="261"/><use href="#side" x="21"/><use href="#side" x="617"/>
+</svg>

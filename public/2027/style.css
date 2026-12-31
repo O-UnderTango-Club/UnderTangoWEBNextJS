@@ -1582,16 +1582,31 @@ main[data-view="story"] .machine {
   line-height: 1.45;
   margin: 16px auto 0;
 }
-#decision {
-  display: inline-block;
-  margin: 22px auto 0;
-  padding: 8px 19px;
+#nextPlan {
+  max-width: 690px;
+  margin: 0 auto clamp(38px,6vh,64px);
+  padding: clamp(20px,4vw,34px) clamp(14px,4vw,40px);
   background: var(--blue);
-  color: white;
-  font-weight: 700;
-  font-size: clamp(14px, 3.6vw, 17px);
-  border-radius: 40px;
-  animation: pop 0.55s 0.36s var(--pop) backwards;
+  color: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 7px var(--ink);
+  animation: arrive .45s var(--ease) both;
+}
+#nextPlan p { line-height: 1.4; text-wrap: balance; }
+#decision { font-weight: 800; color: var(--yellow); }
+#nextTitle {
+  font: clamp(28px,5vw,44px)/1.06 Display,sans-serif;
+  margin: 15px auto 12px;
+  text-wrap: balance;
+}
+#wallPlan {
+  margin: 22px auto 4px;
+  width: min(100%,390px);
+  height: auto;
+  padding: 15px 8px;
+  font-size: clamp(16px,3.8vw,22px);
+  animation: pop .5s var(--pop) both;
 }
 #toTop {
   width: 44px;

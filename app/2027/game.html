@@ -325,13 +325,18 @@
       <button id="toTop" aria-label="Ir al inicio" title="Ir al inicio">
         <svg class="icon" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
       </button>
+      <div id="nextPlan" hidden>
+        <p id="decision" role="status"></p>
+        <h3 id="nextTitle" tabindex="-1" aria-describedby="decision">Ahora, diseñá tu 2027</h3>
+        <p>Elegí tus propósitos y guardalos en una imagen o un GIF. Solo vos los ves.</p>
+        <button id="wallPlan" class="big" aria-controls="planner">Quiero diseñar mi 2027 →</button>
+      </div>
       <h2 id="wallTitle" tabindex="-1">
         <svg aria-hidden="true"><use href="#star"/></svg>
         Muro <span>2027</span>
         <svg aria-hidden="true"><use href="#star"/></svg>
       </h2>
       <p>Así se imagina su año la comunidad.</p>
-      <div id="decision" role="status" hidden></div>
       <div id="entries"></div>
       <button hidden class="link" id="more">Ver más</button>
     </section>

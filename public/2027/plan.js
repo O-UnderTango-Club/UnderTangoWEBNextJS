@@ -202,6 +202,7 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
       el.querySelector(".removeGoal").disabled = cards.length === 1;
     });
     $("addGoal").hidden = cards.length === 12;
+    updateInvite();
     cards.forEach(el => {
       const old = before.get(el);
       if (!old) return;
@@ -238,9 +239,16 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
     el.lastElementChild.focus({preventScroll:true});
     if (before.size) el.scrollIntoView({block:"nearest",behavior:reduced.matches?"instant":"smooth"});
   }
-  $("planOpen").onclick = () => {
+  function updateInvite() {
+    const hasGoals = rows().some(el => el.lastElementChild.value.trim());
+    $("wallPlan").textContent = hasGoals ? "Rediseñar mi 2027 →" : "Quiero diseñar mi 2027 →";
+    $("nextTitle").textContent = hasGoals ? "Tu 2027 ya tomó forma" : "Ahora, diseñá tu 2027";
+  }
+  list.addEventListener("input", updateInvite);
+  $("wallPlan").onclick = $("planOpen").onclick = () => {
     $("planner").hidden = false;
     if (!list.children.length) add();
+    else list.querySelector("textarea").focus({preventScroll:true});
     $("planner").scrollIntoView({behavior:reduced.matches?"instant":"smooth"});
   };
   $("addGoal").onclick = add;
@@ -248,6 +256,11 @@ export function setupPlan(prediction, celebrate, animate, reduced) {
     rows().forEach((el) => roll(el.querySelector("button")));
   $("returnPlan").onclick = $("planDone").onclick = () => {
     $("planner").hidden = true;
+    if (!$("nextPlan").hidden) {
+      $("wallPlan").focus({preventScroll:true});
+      $("wall").scrollIntoView({behavior:"instant"});
+      return;
+    }
     animate($("result"), [{opacity:.3,translate:"0 -24px"},{opacity:1,translate:"0 0"}],420);
     $("yes").focus({preventScroll:true});
     $("ask").scrollIntoView({ block: "center" });

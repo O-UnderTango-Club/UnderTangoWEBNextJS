@@ -511,8 +511,10 @@ function finish(published) {
   decision.textContent = published
     ? "✓ ¡Tu predicción ya está en el muro!"
     : "Tu predicción quedó en privado.";
-  decision.hidden = false;
-  openWall();
+  $("#nextPlan").hidden = false;
+  $("#returnPlan").textContent = "← Volver al muro";
+  $("#planDone").textContent = "Volver al muro →";
+  openWall(true);
 }
 $("#no").onclick = () => finish(false);
 $("#publish").onsubmit = async (e) => {
@@ -591,16 +593,21 @@ async function loadWall() {
   more.disabled = false;
 }
 more.onclick = loadWall;
-function openWall() {
+function openWall(afterDecision = false) {
   entries.replaceChildren();
   cursor = "";
   loadWall();
+  if (afterDecision === true) {
+    $("#nextTitle").focus({ preventScroll: true });
+    $("#wall").scrollIntoView({ behavior: "instant" });
+    return;
+  }
   $("#wallTitle").focus({ preventScroll: true });
   $("#wall").scrollIntoView({
     behavior: reduced.matches ? "instant" : "smooth",
   });
 }
-$("#wallOpen").onclick = openWall;
+$("#wallOpen").onclick = () => openWall();
 $("#toTop").onclick = () => {
   $("#wallOpen").focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: reduced.matches ? "instant" : "smooth" });

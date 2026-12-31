@@ -54,8 +54,9 @@ export default function ReserveCard({compact=false,refreshKey}:{compact?:boolean
     finally{inFlightRates.current[c]=false;if(pendingRates.current[c]&&pendingRates.current[c]!==rate)void send(c);}
   },[]);
   const refresh=useCallback(async()=>{if(readLock.current)return;readLock.current=true;setLoading(true);
+    const beforeRead:Rates={};if(!compact)for(const c of foreignCurrencies){const rate=pendingRates.current[c]??readPendingRate(c);if(rate)beforeRead[c]=rate;}
     try{const value=parse(await api());setData(value);const next=value.snapshot?.breakdown?{...value.snapshot.breakdown}:{...emptyBreakdown(),ARS:{amount:value.snapshot?.amount??"0",rate:"1"}};
-      for(const c of foreignCurrencies){const pending=compact?null:(pendingRates.current[c]??readPendingRate(c));const stored=value.rates?.[c];next[c]={...next[c],rate:pending??(typeof stored==="string"?stored:next[c].rate)};if(pending){pendingRates.current[c]=pending;void syncRate(c);}}
+      for(const c of foreignCurrencies){const pending=compact?null:(pendingRates.current[c]??readPendingRate(c));const stored=value.rates?.[c];next[c]={...next[c],rate:pending??beforeRead[c]??(typeof stored==="string"?stored:next[c].rate)};if(pending){pendingRates.current[c]=pending;void syncRate(c);}}
       setBalances(next);setError("");return value;}catch(e){setData(undefined);setError(e instanceof Error?e.message:"No se pudo leer el remanente.");}
     finally{readLock.current=false;setLoading(false);}
   },[compact,syncRate]);

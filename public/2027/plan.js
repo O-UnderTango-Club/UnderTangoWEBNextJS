@@ -327,6 +327,17 @@ export function setupPlan(prediction, celebrate, animate, reduced, account) {
     $("newsForm").scrollIntoView({ block: "center" });
   };
   $("savePlan").onclick = () => openAccount(true);
+  $("saveImported").onclick = () => openAccount(true);
+  $("planBackup").onclick = () => {
+    const file = new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"});
+    const link = document.createElement("a");
+    link.download = "mi-2027-respaldo.json";
+    link.href = URL.createObjectURL(file);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href),60000);
+  };
   $("recoverPlan").onclick = () => openAccount(false);
   function snapshot() {
     const {symbols,meaning,alias} = prediction();

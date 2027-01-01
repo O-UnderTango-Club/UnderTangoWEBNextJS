@@ -55,7 +55,7 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ARS" }
       }
     </script>
-    <script type="module" src="/2027/app.js"></script>
+    <script type="module" src="/2027/app.js?import=2"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -304,6 +304,10 @@
       <p>El azar ya hizo su parte. Ahora te toca a vos.</p>
       <h2>¿Qué querés lograr en 2027?</h2>
       <p>Empezá con un deseo. Cada vez que sumes otro, repartimos el año entre todos. Tus propósitos quedan fuera del muro.</p>
+      <div id="restored27" hidden>
+        <p role="status"></p>
+        <button class="big" id="saveImported">Guardar en mi cuenta</button>
+      </div>
       <p id="moveHint" hidden>Elegí otro período o arrastrá desde ⠿ para intercambiar dos propósitos.</p>
       <div id="moveStatus" role="status"></div>
       <div id="goals"></div>
@@ -314,6 +318,7 @@
         <p>Con Google podés recuperar tus propósitos en otro dispositivo y volver a generar el GIF. Usá la misma cuenta de Mundo 360.</p>
         <button class="big" id="planPNG">Descargar imagen</button>
         <button class="big" id="planGIF">Descargar GIF animado</button>
+        <button class="outline" id="planBackup">Descargar respaldo editable (.json)</button>
         <div role="status" id="planStatus"></div>
         <h3>Recordarme abrir esto el 31 de diciembre de 2027</h3>
         <p>Descargá el archivo y agregalo a tu calendario. Incluye tu predicción y tus propósitos. El aviso es a las 10 de la mañana, hora local.</p>
@@ -478,9 +483,11 @@
       <button id="refresh27" class="link">Actualizar mi cuenta</button>
       <div id="versions27"></div>
       <button id="logout27" class="link" hidden>Cerrar sesión del club</button>
-      <label id="import27">Abrir un GIF con respaldo de 2027
-        <input type="file" accept=".gif,image/gif" id="local27"/>
-      </label>
+      <div id="import27">
+        <label for="local27">Abrir respaldo de 2027 (GIF o JSON)</label>
+        <input type="file" accept=".gif,.json,image/gif,application/json" id="local27" aria-describedby="importStatus"/>
+        <div role="status" id="importStatus" tabindex="-1"></div>
+      </div>
     </dialog>
     <dialog id="editPost" aria-labelledby="editTitle">
       <button class="close" aria-label="Cerrar">×</button>

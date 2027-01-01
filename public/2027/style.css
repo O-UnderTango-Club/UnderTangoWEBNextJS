@@ -2196,3 +2196,5 @@ main,#sponsor {background-color:var(--blue);transition:background-color .65s eas
 #import27 {display:block;font-size:16px;margin:25px auto 0;border-top:2px dashed;padding:18px 0 0}
 #local27 {display:block;width:100%;font-size:15px;padding:8px;height:auto;margin:8px auto}
 #accountInfo {font-weight:800;color:var(--blue)}
+#importStatus:not(:empty) {margin:12px 0;padding:14px;background:#ffe598;border-radius:12px;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
+#restored27 {max-width:480px;margin:16px auto;padding:8px 18px;border:2px solid var(--cream);border-radius:20px}

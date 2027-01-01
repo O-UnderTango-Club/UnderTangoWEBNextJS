@@ -5,18 +5,18 @@ const museum = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta
 <meta name="description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.undertangoclub.com/zielinski">
-<meta property="og:title" content="Zieliński · Cieslik">
+<meta property="og:title" content="2027 · Museo Zieliński · Zieliński Museum · Muzeum Zielińskich">
 <meta property="og:description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
-<meta property="og:image" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
-<meta property="og:image:secure_url" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
+<meta property="og:image" content="https://www.undertangoclub.com/zielinski-media/museo-zielinski-2027.jpg">
+<meta property="og:image:secure_url" content="https://www.undertangoclub.com/zielinski-media/museo-zielinski-2027.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Bursztyn junto al álbum familiar abierto, con una casa iluminada, un árbol de Navidad y una radio.">
+<meta property="og:image:alt" content="2027 · Museo Zieliński · Zieliński Museum · Muzeum Zielińskich. Bursztyn junto al álbum familiar y la casa iluminada.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zieliński · Cieslik">
+<meta name="twitter:title" content="2027 · Museo Zieliński · Zieliński Museum · Muzeum Zielińskich">
 <meta name="twitter:description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
-<meta name="twitter:image" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
+<meta name="twitter:image" content="https://www.undertangoclub.com/zielinski-media/museo-zielinski-2027.jpg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071b21;color:#f5e6c9;font:17px Georgia,serif;--g:#dbb879;--b:#987e50;min-height:100svh;text-align:center;background-image:radial-gradient(ellipse at 50% 48%,#19454888,transparent 65%),linear-gradient(90deg,#030e15,transparent 20% 80%,#030e15)}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.08;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 175 175' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/150px}
@@ -271,7 +271,7 @@ article .pencil:hover,article .pencil:focus-visible{border-color:#ffda86;color:#
 #wingBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:4;white-space:nowrap}
 #wingBar button{font:17px Georgia;background:#10282bfa;color:#f8deaa;border:1px solid #b4915d;padding:8px 13px;border-radius:18px;min-height:38px}
 #wingBar button:hover,#wingBar button:focus-visible{background:#69412a;color:#fff}
-#wingBar[hidden],#wingBar button[hidden],.inWing #doorlinks,.readingWall #sign{display:none}
+#wingBar[hidden],#wingBar button[hidden],.inWing #doorlinks,.inResearch #doorlinks,.readingWall #sign{display:none}
 #wingText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 @media(max-width:510px),(max-height:520px){#wingBar{gap:3px;top:4px}#wingBar button{font-size:14px;min-height:33px;padding:6px 8px}}
 @media(max-height:520px){.readingWall #controls,.readingWall #guideCat,.readingWall #recall{visibility:hidden}}
@@ -672,6 +672,9 @@ const bays=[[1200,-2700,0],[1800,-2700,0],[2400,-2700,0],[2700,-2400,1],[2700,-1
 let enlargement=null,secondPage=false
 let bay=0,detail=false,pendingBay=null,wingHere=false,focused=false
 const insideWing=(X,Z)=>X>900&&Z>-2700&&Z<-900
+const insideResearch=(X,Z)=>X<-900&&Z>-2700&&Z<-900
+const wingSide=(X,Z)=>insideWing(X,Z)?1:insideResearch(X,Z)?-1:0
+let researchHere=false,pendingResearch=null
 const wingEye=()=>120*clamp((x-900)/235,0,1)*(z>-2700&&z<-900?1:0)
 function wingUI(){
  const d=exhibits[bay],canRead=[6,7].includes(bay)
@@ -846,6 +849,82 @@ function buildWing(){
 
 
 
+
+const researchTitle='Sala de investigaciones|Research room|Sala badań|Sala de pesquisa'
+const investigations=[
+ ['01','FRANCE','París y Niza|Paris and Nice|Paryż i Nicea|Paris e Nice','Światopełk-Mirski · rama histórica|Światopełk-Mirski · historical branch|Światopełk-Mirski · gałąź historyczna|Światopełk-Mirski · ramo histórico','Pistas de posibles conexiones; aguardan respuesta y verificación documental.|Possible connections; responses and documentary verification pending.|Możliwe powiązania; czekamy na odpowiedzi i weryfikację dokumentów.|Possíveis ligações; aguardam resposta e verificação documental.'],
+ ['02','POLSKA','Varsovia|Warsaw|Warszawa|Varsóvia','Czechowicz-Lachowicki','Explorar la rama de una hermana de Bernard. Falta comprobar la línea exacta.|Explore a branch of Bernard’s sister. The exact line remains unverified.|Zbadać gałąź siostry Bernarda. Dokładna linia niepotwierdzona.|Explorar o ramo de uma irmã de Bernard. Falta confirmar a linha exata.'],
+ ['03','SVERIGE','Suecia|Sweden|Szwecja|Suécia','Europa · búsqueda|Europe · search|Europa · poszukiwania|Europa · busca','Búsqueda abierta. Todavía no hay ciudad ni parentesco establecido.|Open search. No city or relationship established yet.|Otwarte poszukiwania. Miasto i pokrewieństwo nieustalone.|Pesquisa em aberto. Cidade e parentesco ainda não estabelecidos.'],
+ ['04','ARCHIWUM','Registro genealógico|Genealogical register|Rejestr genealogiczny|Registro genealógico','Dokumenty · 2026/27','Revisar la solicitud de incorporación de la rama. No consta aceptación.|Review the request to add the family branch. Acceptance is not established.|Sprawdzić wniosek o dodanie gałęzi rodu. Brak potwierdzenia przyjęcia.|Acompanhar o pedido de inclusão do ramo. Não há confirmação de aceitação.'],
+ ['05','DOKUMENTY','Długoborski','Akta · archivo familiar|Akta · family archive|Akta · archiwum rodzinne|Akta · arquivo familiar','Hay nuevos documentos por cotejar y ordenar con los ya reunidos.|New records need to be compared and organized with those already collected.|Nowe dokumenty wymagają porównania i uporządkowania z dotychczas zebranymi.|Há novos documentos a comparar e organizar com os já reunidos.'],
+ ['06','HERALDYKA','Topór · Lubomirski','Hipótesis · heráldica|Hypothesis · heraldry|Hipoteza · heraldyka|Hipótese · heráldica','Contrastar Geni con actas de Polonia en una búsqueda independiente. Un escudo común no prueba parentesco cercano.|Compare Geni with Polish records in a separate search. Shared arms do not prove close kinship.|Porównać Geni z aktami w Polsce w osobnych badaniach. Wspólny herb nie dowodzi bliskiego pokrewieństwa.|Confrontar Geni com documentos poloneses em pesquisa independente. Um brasão comum não prova parentesco próximo.']
+]
+const researchBays=[[-2700,-1200,-1],[-2700,-1800,-1],[-2700,-2400,-1],[-1200,-2700,0],[-1800,-2700,0],[-2400,-2700,0]]
+function aimResearch(i=1){
+ if(!ready){pendingResearch=i;return}
+ hideCat()
+ const [X,Z,k]=researchBays[i],a=k*pi/2
+ const size=Math.min(cam.clientWidth/575,Math.max(140,cam.clientHeight-95)/570)
+ const d=clamp(focal/size,390,990)
+ moveTo(X-Math.sin(a)*d,Z+Math.cos(a)*d,a,.04)
+}
+function researchWrap(g,s,x,y,w,size,maxLines=5){
+ let words=s.split(/ +/),lines=[''];g.font=size+'px Georgia'
+ for(let a of words){let i=lines.length-1,c=(lines[i]+' '+a).trim();if(g.measureText(c).width>w&&lines[i])lines.push(a);else lines[i]=c}
+ if(lines.length>maxLines)return researchWrap(g,s,x,y,w,size-1,maxLines)
+ lines.forEach((a,i)=>word(g,a,x,y+i*size*1.3,size,w,'#37271d'))
+}
+function researchCard(g,w,h,hit,i){
+ const d=investigations[i],p='#e8d5ab',ink='#38271e'
+ wallBase(g,w,h,2);glow(g,w/2,120,260,'#f4aa5355')
+ rect(g,48,111,w-96,456,'#231c16');frameBox(g,48,111,w-96,456,'#8a6740')
+ rect(g,74,135,w-148,404,p);frameBox(g,81,142,w-162,390,'#947143')
+ // Decorative pinboard threads are purely visual, not genealogical links.
+ for(const side of [-1,1]){let X=w/2+side*(w/2-90);line(g,[[X,144],[w/2,113],[w/2+side*136,154]],'#a54d37',2);ring(g,X,144,4,'#864232',1,'#a54d37')}
+ glow(g,w/2,99,156,'#ffca7944');rect(g,w/2-35,91,70,5,'#cca56a');rect(g,w/2-55,79,110,14,'#342a1b')
+ ring(g,w/2,143,5,'#ad5643',1,'#c2604b')
+ word(g,'D O S S I E R   '+d[0]+'   /   '+d[1],w/2,177,19,w-175,ink,'monospace')
+ line(g,[[102,204],[w-102,204]],'#8d4e3c',2)
+ word(g,t(d[2]),w/2,246,37,w-180,ink)
+ word(g,t(d[3]),w/2,290,23,w-182,'#62482f')
+ researchWrap(g,t(d[4]),w/2,342,w-190,25,5)
+ word(g,t('EN INVESTIGACIÓN|UNDER RESEARCH|W TRAKCIE BADAŃ|EM PESQUISA'),w/2,497,20,w-182,'#74382b','monospace')
+ word(g,'01 / 01 / 2027',w/2,573,22,w-110,gold)
+ hit(0,80,w,515,()=>aimResearch(i))
+}
+function buildResearch(){
+ researchBays.forEach(([X,Z,k],i)=>plane([X,130,Z],600.3,680,k*pi/2,(g,w,h,hit)=>researchCard(g,w,h,hit,i),0,1.35))
+ // The original corridor crossing is preserved as a full-sized exhibit on the south wall.
+ for(const side of [-1,1]){
+  const Z=-1800+side*575
+  plane([-900,130,Z],650.3,680,-pi/2,(g,w,h,hit)=>{
+   wallBase(g,w,h,1);glow(g,w/2,215,220,'#f8ae4944')
+   word(g,'✎',w/2,207,100,300,gold);word(g,t(researchTitle),w/2,345,34,w-104)
+   word(g,t('Archivo en curso · 2027|Working archive · 2027|Archiwum w toku · 2027|Arquivo em andamento · 2027'),w/2,417,22,w-110,jade)
+   word(g,'←  '+t('Entrar|Enter|Wejdź|Entrar'),w/2,520,28,w-120,gold);hit(0,80,w,520,()=>aimResearch(1))
+  })
+  plane([-900,130,Z],650.3,680,pi/2,(g,w,h,hit)=>{
+   wallBase(g,w,h,2);word(g,t('Fuentes y preguntas|Sources and questions|Źródła i pytania|Fontes e perguntas'),w/2,175,33,w-105,gold)
+   word(g,t('No confundir pistas con hechos.|Leads are not established facts.|Trop to nie ustalony fakt.|Pistas não são fatos estabelecidos.'),w/2,315,24,w-105)
+   word(g,t('Volver a Harbin|Return to Harbin|Wróć do Harbinu|Voltar a Harbin'),w/2,502,26,w-105,jade)
+   hit(0,90,w,490,()=>go(1))
+  })
+ }
+ for(const direction of [-1,1])plane([-900,350,-1800],500,240,direction*pi/2,(g,w,h,hit)=>{
+  rect(g,0,0,w,h,fade(g,0,0,0,h,'#1b110d','#563c27','#160f0b'));frameBox(g,8,8,w-16,h-16)
+  word(g,'✦   A R C H I W U M   ✦',w/2,56,19,w-65,gold)
+  word(g,direction<0?t(researchTitle):'Harbin',w/2,120,34,w-65,paper)
+  word(g,direction<0?'2027  /  '+t('En curso|In progress|W toku|Em andamento'):'←  '+t('Volver|Return|Wróć|Voltar'),w/2,182,22,w-70,jade)
+  hit(0,0,w,h,direction<0?()=>aimResearch(1):()=>go(1))
+ },0,1.4)
+ plane([-1800,-210,-1800],1800,1800,0,(g,w,h)=>{
+  rect(g,0,0,w,h,'#17120d')
+  for(let i=0;i<30;i++)for(let j=-1;j<6;j++){let x=i*60,y=j*360+i%3*120;rect(g,x+1,y+1,58,358,fade(g,x,y,x+60,y+8,'#30231b','#4b3323','#251a14'))}
+  rect(g,265,265,1270,1270,'#372c20');frameBox(g,276,276,1248,1248,'#816341');ring(g,900,900,132,gold,2,'#30271f');word(g,'✎',900,900,90,170,gold)
+ },1,.70)
+ plane([-1800,470,-1800],1800,1800,0,(g,w,h,hit)=>roof(g,w,0,h,hit),-1,.62)
+}
+
 function sourceView(id){
  const photo=id===11
  tally(photo?'baku':'wilno')
@@ -919,7 +998,7 @@ function privateNote(link,title){
 
 const mapNames=['Mapa del presente|Present map|Mapa współczesna|Mapa do presente','Mapa del pasado|Historical map|Mapa przeszłości|Mapa do passado']
 const geo=[
-[[-62,-29,'Argentina|Argentina|Argentyna|Argentina',-2,23],[-47,-15,'Brasil|Brazil|Brazylia|Brasil',38,-12],[-4,40,'España|Spain|Hiszpania|Espanha',-26,30],[0,52,'Reino Unido|United Kingdom|Wielka Brytania|Reino Unido',-47,-26],[19,52,'Polonia|Poland|Polska|Polônia',54,0]],
+[[-62,-29,'Argentina|Argentina|Argentyna|Argentina',-2,23],[-47,-15,'Brasil|Brazil|Brazylia|Brasil',38,-12],[-4,40,'España|Spain|Hiszpania|Espanha',-26,30],[0,52,'Reino Unido|United Kingdom|Wielka Brytania|Reino Unido',-47,-26],[19,52,'Polonia|Poland|Polska|Polônia',54,0],[2.35,48.86,'París|Paris|Paryż|Paris',24,52,true],[7.26,43.71,'Niza|Nice|Nicea|Nice',60,70,true],[21.01,52.23,'Varsovia|Warsaw|Warszawa|Varsóvia',84,29,true],[16,62,'Suecia|Sweden|Szwecja|Suécia',44,-37,true]],
 [[16,52,'Bnin',-44,-28],[25,55,'Lituania|Lithuania|Litwa|Lituânia',28,-39],[25,58,'Livonia|Livonia|Inflanty|Livônia',95,-16],[126,46,'Harbin',-25,38],[19,54,'Gdańsk',46,20],[-58,-35,'Argentina|Argentina|Argentyna|Argentina',53,0],[50,40,baku,52,46],[25,55,vilna,74,10],[21,52,'Varsovia|Warsaw|Warszawa|Varsóvia',-10,74]]]
 function mapDraw(g,w,h,q){
 g.save();g.scale(w/600,h/420);rect(g,0,0,600,420,'#0a292f');frameBox(g,1,1,598,418)
@@ -929,17 +1008,17 @@ for(let i=-60;i<91;i+=15)line(g,[xy(-80,i),xy(158,i)],'#8fb3aa33',1)
 for(let pts of [[[-80,9],[-72,12],[-56,6],[-48,0],[-35,-6],[-40,-19],[-48,-27],[-56,-36],[-65,-42],[-67,-55],[-74,-51],[-71,-18],[-81,-6]],[[-17,15],[-10,35],[11,37],[32,31],[43,12],[51,11],[40,-8],[35,-25],[20,-35],[12,-20],[9,4],[-9,5]],[[-10,36],[-9,44],[-2,44],[-5,49],[7,54],[10,58],[15,55],[21,56],[26,61],[19,66],[12,56],[5,58],[17,70],[33,70],[37,65],[58,68],[93,76],[142,71],[156,59],[139,51],[132,42],[121,30],[109,20],[103,5],[94,18],[80,8],[68,22],[58,26],[49,16],[35,34],[29,42],[19,40],[13,45],[6,43],[1,40]],[[-6,50],[-7,58],[0,57],[2,52]]]){
 let path=new Path2D();for(let p of pts)path.lineTo(...xy(...p));path.closePath();g.fillStyle='#305750';g.fill(path);g.strokeStyle='#a79063';g.stroke(path)}
 if(q){for(let [a,b] of [[0,1],[3,4],[3,5],[6,7],[7,8]]){let [A,B]=xy(...geo[q][a]),[X,Y]=xy(...geo[q][b]);g.beginPath();g.moveTo(A,B);g.quadraticCurveTo((A+X)/2,B+(b===5?150:-46),X,Y);g.setLineDash([5,6]);g.strokeStyle=gold;g.lineWidth=2;g.stroke();g.setLineDash([])}}
-geo[q].forEach(([a,b,label,dx,dy],j)=>{let [X,Y]=xy(a,b),L=t(label),x=X+dx,y=Y+dy
-line(g,[[X,Y],[x,y]],gold,1);ring(g,X,Y,4,gold,1,paper);word(g,String(j+1),x,y,19,28,gold);ring(g,x,y,13,gold,1,'#0d2528');word(g,String(j+1),x,y,17,20,paper)})
-word(g,q?'1241 — XX':'XXI',310,376,23,135,gold)
+geo[q].forEach(([a,b,label,dx,dy,research],j)=>{let [X,Y]=xy(a,b),x=X+dx,y=Y+dy,color=research?'#8ee6df':gold
+g.save();if(research)g.setLineDash([3,4]);line(g,[[X,Y],[x,y]],color,1);g.setLineDash([]);ring(g,X,Y,4,color,1,research?'#0a292f':paper);if(research)g.setLineDash([3,3]);ring(g,x,y,13,color,1.5,'#0d2528');g.setLineDash([]);word(g,String(j+1),x,y,17,20,research?color:paper);g.restore()})
+if(q)word(g,'1241 — XX',310,376,23,135,gold);else {ring(g,76,363,6,gold,1,paper);word(g,t('Registrado|Recorded|Odnotowane|Registrado'),159,363,15,150,gold);g.save();g.setLineDash([3,3]);ring(g,337,363,7,'#8ee6df',1.5,'#0d2528');g.restore();word(g,t('En investigación|Under research|W trakcie badań|Em pesquisa'),440,363,15,190,'#8ee6df')}
 g.restore()}
 function chart(g,w,h,q,hit){
 word(g,t(mapNames[q]),w/2,142,37,w-126);g.save();g.translate(53,190);mapDraw(g,w-106,324,q);g.restore()
 word(g,t(q?'Orígenes y viajes|Origins and journeys|Początki i podróże|Origens e viagens':'Lazos de hoy|Connections today|Dzisiejsze więzi|Laços de hoje'),w/2,551,25,w-119,gold)
 geo[q].forEach(([a,b,n,dx,dy],j)=>{let x=53+(202+a*2.39+dx)*(w-106)/600,y=190+(225-b*2.36+dy)*324/420;hit(x-17,y-17,34,34,()=>atlas(q,j),17)})
 hit(0,80,w,507,()=>atlas(q))}
-function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · Jarosław','Helena × Franciszek','Jan × Maria · '+t('antes de 1917|before 1917|przed 1917 r.|antes de 1917'),'Estella · 1930','Mania · Janusz · Żoliborz']:['Helena · Claudia · Carlos · Pablo · Pipu','Luis · Stanislao · Ale','Tito','Anna','Zieliński · Tarankiewicz · Zysnarska']
-leaf('<h2>'+t(mapNames[q])+'</h2>'+(spot>=0?'<p style="color:#ffda86">'+(spot+1)+' · '+t(geo[q][spot][2])+'　'+notes[spot]+'</p>':'')+'<canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.|Os arcos ligam lugares da história da família. Os trajetos são aproximados.':'Países vinculados a la familia y a la investigación. Los puntos no representan domicilios.|Countries connected to the family and its research. Points do not indicate home addresses.|Kraje związane z rodziną i badaniami. Punkty nie oznaczają adresów.|Países ligados à família e à pesquisa. Os pontos não indicam endereços.')+'</p>'+(q?esLink():'')+geo[q].map((p,i)=>'<div class="mapline"><b>'+(i+1)+' · '+t(p[2])+'</b>　'+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
+function atlas(q,spot=-1){let notes=q?['1241 · Legnica / 1493 · Śmigiel','1598 · Stanisław','1622–1648 · Andrzej','XX · Jan × Kazimiera','Edward · Jarosław','Helena × Franciszek','Jan × Maria · '+t('antes de 1917|before 1917|przed 1917 r.|antes de 1917'),'Estella · 1930','Mania · Janusz · Żoliborz']:['Helena · Claudia · Carlos · Pablo · Pipu','Luis · Stanislao · Ale','Tito','Anna','Zieliński · Tarankiewicz · Zysnarska',t('Posible conexión familiar; pendiente de confirmación.|Possible family connection; confirmation pending.|Możliwe powiązanie rodzinne; oczekuje na potwierdzenie.|Possível ligação familiar; aguardando confirmação.'),t('Posible conexión familiar; pendiente de confirmación.|Possible family connection; confirmation pending.|Możliwe powiązanie rodzinne; oczekuje na potwierdzenie.|Possível ligação familiar; aguardando confirmação.'),t('Posible conexión familiar; pendiente de confirmación.|Possible family connection; confirmation pending.|Możliwe powiązanie rodzinne; oczekuje na potwierdzenie.|Possível ligação familiar; aguardando confirmação.'),t('Línea de búsqueda abierta; sin ciudad ni parentesco comprobados.|Open research lead; city and relationship unconfirmed.|Otwarty kierunek badań; miasto i pokrewieństwo niepotwierdzone.|Linha de pesquisa em aberto; cidade e parentesco não confirmados.')]
+leaf('<h2>'+t(mapNames[q])+'</h2>'+(spot>=0?'<p style="color:#ffda86">'+(spot+1)+' · '+t(geo[q][spot][2])+'　'+notes[spot]+'</p>':'')+'<canvas id="atlas" width="1200" height="840" style="width:100%"></canvas><p class="note">'+t(q?'Los arcos unen lugares de la historia familiar. No reconstruyen el itinerario exacto.|Arcs connect places in family history. They do not reconstruct exact itineraries.|Łuki łączą miejsca z historii rodziny. Nie odtwarzają dokładnych tras.|Os arcos ligam lugares da história da família. Os trajetos são aproximados.':'Lugares ya registrados (oro) y pistas abiertas de investigación (turquesa, círculo discontinuo). Una pista no confirma parentescos; los puntos son aproximados y no representan domicilios.|Recorded places (gold) and open research leads (turquoise, dashed circle). A lead does not establish kinship; points are approximate and do not indicate home addresses.|Miejsca odnotowane (złote) i otwarte tropy badawcze (turkusowe, przerywane koło). Trop nie potwierdza pokrewieństwa; punkty są przybliżone i nie oznaczają adresów.|Locais registrados (dourado) e pistas de pesquisa em aberto (turquesa, círculo tracejado). Uma pista não confirma parentesco; os pontos são aproximados e não representam endereços.')+'</p>'+(q?esLink():'')+geo[q].map((p,i)=>'<div class="mapline"><b'+(p[5]?' style="color:#8ee6df"':'')+'>'+(i+1)+' · '+t(p[2])+'</b>　'+(p[5]?'<small style="color:#8ee6df">'+t('En investigación|Under research|W trakcie badań|Em pesquisa')+'</small> · ':'')+notes[i]+'</div>').join('')+'<button onclick="catalog()">'+t(btitle)+'</button><button class="gold" onclick="atlas('+(1-q)+')">'+t(mapNames[1-q])+' →</button>')
 mapDraw($('#atlas').getContext('2d'),1200,840,q)}
 
 const data=[
@@ -962,7 +1041,7 @@ let travel=0
 function stopTrip(){focused=false;walkPath=null;travel++;document.querySelectorAll('#shortcuts button').forEach(b=>b.classList.remove('active'))}
 function story(i){current=(i+8)%8;let [,img,title,desc,song]=data[current];show('<div class="story"><img onclick="enlarge()" alt="'+t('Ampliar|Enlarge|Powiększ|Ampliar')+'" src="'+photos[img]+'"><div><small>♫ '+t(song)+'</small><h2>'+title+'</h2><p>'+t(desc)+'</p><div class="tools"><button onclick="story(current-1)">←</button><span>0'+(current+1)+' / 08</span><button onclick="story(current+1)">→</button></div><button class="gold" onclick="catalog(1)">'+t('Ver árbol|View tree|Zobacz drzewo|Ver árvore')+'</button></div></div>');$('article').insertAdjacentHTML('beforeend','<button class="gold" onclick="station='+(current===0?7:8)+';go(2)">'+t(rooms[2])+' →</button>')}
 
-let animating=false
+let animating=false,sprint=false
 function beginMotion(){if(!animating){animating=true;last=performance.now();requestAnimationFrame(tick)}}
 const mapping={arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right',w:'w',a:'a',s:'s',d:'d'}
 // Use the existing camera-relative A/D movement on touch devices, including landscape.
@@ -979,12 +1058,13 @@ function updatePad(){
  }
 }
 touchPad.addEventListener('change',updatePad)
-window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(page===0&&radioDistance()<565&&Math.cos(yaw-radioSpot.a)>.8&&e.target===document.body&&['Enter','1','2','3'].includes(e.key)){
+window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;sprint=e.shiftKey;if(e.key==='Shift')return;if(page===0&&radioDistance()<565&&Math.cos(yaw-radioSpot.a)>.8&&e.target===document.body&&['Enter','1','2','3'].includes(e.key)){
  e.preventDefault();if(!e.repeat)touchRadio(e.key==='Enter'?undefined:+e.key-1);return
 }
 if(e.key==='Enter'&&page===2&&pitch>1.28&&Math.abs(x)<5&&Math.abs(z-C-122)<5&&e.target===document.body){window.open(membershipURL,'_blank','noopener,noreferrer');return}let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
-window.onkeyup=e=>keys.delete(mapping[e.key.toLowerCase()])
-onblur=()=>{keys.clear();drag=null}
+window.onkeyup=e=>{sprint=e.shiftKey;keys.delete(mapping[e.key.toLowerCase()])}
+onblur=()=>{sprint=false;keys.clear();drag=null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sprint=false;keys.clear();drag=null}})
 document.querySelectorAll('[data-key]').forEach(b=>{b.onclick=e=>{if(!e.detail){const key=b.dataset.key;stopTrip();keys.add(key);beginMotion();setTimeout(()=>keys.delete(key),180)}};b.onpointerdown=e=>{stopTrip();e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);beginMotion();b.classList.add('hit')};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{keys.delete(b.dataset.key);b.classList.remove('hit')}})
 cam.ondragstart=e=>e.preventDefault();cam.onpointerdown=e=>{if(e.button!==0||drag)return;cancelTap=!!walkPath;stopTrip();moved=false;drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]}
 cam.onpointermove=e=>{if(!drag||drag[4]!==e.pointerId)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;cam.setPointerCapture(e.pointerId);yaw=drag[2]-dx*1.12/focal;pitch=clamp(drag[3]+dy*1.08/focal,-1.32,1.32);paint()}
@@ -1096,7 +1176,7 @@ function nextTale(){
 }
 function catUI(){
  let cat=$('#guideCat')
- $('#recall').title=t('Llamar a Bursztyn|Call Bursztyn|Zawołaj Bursztyna|Chamar Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);const label=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
+ $('#recall').title=t('Ir hasta Bursztyn|Walk to Bursztyn|Podejdź do Bursztyna|Ir até Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);const label=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
  cat.setAttribute('aria-label',label)
 
 
@@ -1110,7 +1190,7 @@ function tell(){
  stopTrip();keys.clear()
  clearTimeout(purrTimer);kitten.classList.remove('purring')
  if(purrNext){
-  purrNext=false;hideCat();pet.rest=2;drawPet(false)
+  purrNext=false;hideCat();pet.rest=8;drawPet(false)
   kitten.classList.add('purring')
   purrTimer=setTimeout(()=>kitten.classList.remove('purring'),1650)
   return
@@ -1118,7 +1198,7 @@ function tell(){
  purrNext=true;tale=nextTale()
  $('#catNote').hidden=false;$('#guideCat').setAttribute('aria-expanded','true');catUI();drawPet(false);$('#catNote').scrollTop=0
 }
-function hideCat(){if(!$('#catNote').hidden){pet.rest=1;recall.hidden=pet.visible}$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
+function hideCat(){if(!$('#catNote').hidden){pet.rest=Math.max(pet.rest,8);recall.hidden=pet.visible}$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
 
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#catNote,#guideCat,header select'))hideCat()},true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#catNote').hidden){e.stopImmediatePropagation();hideCat();$('#guideCat').focus()}},true)
@@ -1185,7 +1265,8 @@ gl.bindBuffer(gl.ARRAY_BUFFER,p.buf);gl.enableVertexAttribArray(0);gl.vertexAttr
 world.style.transform='translateZ('+focal+'px) rotateX('+pitch+'rad) rotateY('+yaw+'rad) translate3d('+(-x)+'px,'+(walk+wingEye())+'px,'+(-z)+'px)'
 }
 let q=z<-2700?2:z<-900?1:0
-const wing=insideWing(x,z)
+const wing=insideWing(x,z),research=insideResearch(x,z)
+if(researchHere!==research){researchHere=research;$('#view').classList.toggle('inResearch',research);updateHeader()}
 if(wingHere!==wing){
  wingHere=wing;$('#view').classList.toggle('inWing',wing);$('#wingBar').hidden=!wing
  if(!wing&&enlargement)unhang();if(wing&&!walkPath){bay=4;detail=false;wingUI()}
@@ -1193,7 +1274,7 @@ if(wingHere!==wing){
 }
 $('#view').classList.toggle('readingWall',wing&&focused)
 if(q!==page){page=q;updateHeader()}
-let info=wing&&!walkPath?t(wingTitle)+'   ·   Anna Zysnarska':page===2&&pitch>1&&!walkPath?t('Tocá el vitral para ver las membresías|Tap the skylight for membership options|Dotknij witrażu, aby poznać opcje członkostwa|Toque no vitral para ver as opções de assinatura'):walkPath?t('Caminando · tocá para parar|Walking · tap to stop|Spacer · dotknij, aby zatrzymać|Caminhando · toque para parar'):Math.abs(z+900)<260||Math.abs(z+2700)<260?(Math.cos(yaw)>0?t('Hacia las raíces|Towards the roots|Ku korzeniom|Rumo às raízes'):t('Hacia el presente|Towards today|Ku teraźniejszości|Rumo ao presente')):page===2?t('Tocá un arco para leer|Tap an arch to read|Dotknij arkady, aby czytać|Toque em um arco para ler'):t('Mantené ↑ para caminar · Arrastrá para mirar|Hold ↑ to walk · Drag to look|Przytrzymaj ↑, by iść · Przeciągnij, by patrzeć|Segure ↑ para caminhar · Arraste para olhar')
+let info=research&&!walkPath?t(researchTitle)+' · '+t('Tocá un dossier para acercarte|Tap a dossier to move closer|Dotknij teczki, aby podejść|Toque num dossiê para se aproximar'):wing&&!walkPath?t(wingTitle)+'   ·   Anna Zysnarska':page===2&&pitch>1&&!walkPath?t('Tocá el vitral para ver las membresías|Tap the skylight for membership options|Dotknij witrażu, aby poznać opcje członkostwa|Toque no vitral para ver as opções de assinatura'):walkPath?t('Caminando · tocá para parar|Walking · tap to stop|Spacer · dotknij, aby zatrzymać|Caminhando · toque para parar'):Math.abs(z+900)<260||Math.abs(z+2700)<260?(Math.cos(yaw)>0?t('Hacia las raíces|Towards the roots|Ku korzeniom|Rumo às raízes'):t('Hacia el presente|Towards today|Ku teraźniejszości|Rumo ao presente')):page===2?t('Tocá un arco para leer|Tap an arch to read|Dotknij arkady, aby czytać|Toque em um arco para ler'):t('Mantené ↑ para caminar · Arrastrá para mirar|Hold ↑ to walk · Drag to look|Przytrzymaj ↑, by iść · Przeciągnij, by patrzeć|Segure ↑ para caminhar · Arraste para olhar')
 if($('#sign').textContent!==info)$('#sign').textContent=info;drawPet(pet.wasMoving)
 }
 function resize(){
@@ -1392,12 +1473,12 @@ function radioCorner(){
 }
 function buildHome(){
 divide(-900,275,false,0);divide(-900,275,true,1);divide(-2700,235,false,1);doorway(-2700,2*R*Math.tan(pi/14),true,2);for(let side of [-1,1])plane([side*245.5,10,-2700],21,440,pi,(g,w,h)=>rect(g,0,0,w,h,fade(g,0,0,w,0,'#27170f','#a5834d','#301908')))
-buildWing();treeCorner();siblingsWall();radioCorner()
+buildWing();buildResearch();treeCorner();siblingsWall();radioCorner()
 for(let i=0;i<2;i++){
 let a=i?pi/2:-pi/2,X=i?900:-900
 photosWall([X,130,0],a,0,i?[7,5,3]:[6,4,2],t(i?'Cartas y recuerdos|Letters and memories|Listy i wspomnienia|Cartas e lembranças':'De mano en mano|From hand to hand|Z rąk do rąk|De mão em mão'))
 if(i)continue
-plane([X,130,-1800],1800,680,a,(g,w,h,hit)=>{
+plane([-1800,130,-900],1800,680,pi,(g,w,h,hit)=>{
 wallBase(g,w,h,1)
 
 word(g,t(i?'El regreso a Europa|Back to Europe|Powrót do Europy|A volta à Europa':'La travesía|The crossing|Podróż|A travessia'),900,153,42,1500)
@@ -1503,7 +1584,7 @@ if(k){line(g,[[0,-675],[0,-900]],paper,7);rect(g,-249,-731,498,91,ground);frameB
 const captions=['','','Helena','Infancia en Harbin|Childhood in Harbin|Dzieciństwo w Harbinie|Infância em Harbin','Jorge','La ciudad|The city|Miasto|A cidade','El recetario · 1899|The cookbook · 1899|Zbiór przepisów · 1899|O caderno de receitas · 1899','Nochebuena|Christmas Eve|Wigilia|Noite de Natal']
 function lineParents(){leaf('<h2>Jan Władysław Zieliński</h2><p>'+t('Hijo de Ludwik y Marianna. Jan y Kazimiera Garłowska fueron padres de los cinco hermanos de Harbin.|Son of Ludwik and Marianna. Jan and Kazimiera Garłowska were the parents of the five siblings in Harbin.|Syn Ludwika i Marianny. Jan i Kazimiera Garłowska byli rodzicami pięciorga rodzeństwa z Harbinu.|Filho de Ludwik e Marianna. Jan e Kazimiera Garłowska foram os pais dos cinco irmãos de Harbin.')+'</p>'+chooser())}
 function updateHeader(){rooms[1]='Harbin|Harbin|Harbin|Harbin';
-$('nav').innerHTML=wingHere?'<span>Harbin</span><i></i><span class="here">'+t(wingTitle)+'</span>':rooms.map((s,i)=>'<span class="'+(i===page?'here':'')+'">'+t(s)+'</span>').join('<i></i>')
+$('nav').innerHTML=researchHere?'<span>Harbin</span><i></i><span class="here">'+t(researchTitle)+'</span>':wingHere?'<span>Harbin</span><i></i><span class="here">'+t(wingTitle)+'</span>':rooms.map((s,i)=>'<span class="'+(i===page?'here':'')+'">'+t(s)+'</span>').join('<i></i>')
 }
 function render(){
 document.documentElement.lang=['es','en','pl','pt-BR'][languageIndex];localUI()
@@ -1518,8 +1599,8 @@ if(enlargement)focused=true;unhang();if(gl)for(let p of planes){gl.deleteBuffer(
 planes=[];world.replaceChildren();buildHome();resize()
 }
 function allowed(X,Z){
-if(insideWing(X,Z))return X<=2600&&Z>=-2600&&Z<=-1000&&(X>=988||Math.abs(Z+1800)<163)
-if(X>792&&X<=900&&Math.abs(Z+1800)<163)return true
+if(wingSide(X,Z))return Math.abs(X)<=2600&&Z>=-2600&&Z<=-1000&&(Math.abs(X)>=988||Math.abs(Z+1800)<163)
+if(Math.abs(X)>792&&Math.abs(X)<=900&&Math.abs(Z+1800)<163)return true
 if(Math.abs(X)>793&&Z>=-2700)return false
 if(X<-597&&Math.abs(Z-radioSpot.z)<218)return false
 if(Z>arcOrigin&&Math.hypot(X,Z-arcOrigin)>arcRadius-98)return false
@@ -1534,7 +1615,7 @@ return true
 function tick(now){
 let dt=Math.min(.07,(now-last)/1000);last=now
 if(!pop.open&&(keys.size||walk)){
-let has=k=>+keys.has(k),f=has('w')-has('s'),r=has('d')-has('a'),v=dt*445/Math.max(1,Math.hypot(f,r))
+let has=k=>+keys.has(k),f=has('w')-has('s'),r=has('d')-has('a'),v=dt*445*(sprint?1.8:1)/Math.max(1,Math.hypot(f,r))
 yaw+=(has('right')-has('left'))*dt*1.65
 let X=x+v*(Math.sin(yaw)*f+Math.cos(yaw)*r),Z=z+v*(-Math.cos(yaw)*f+Math.sin(yaw)*r)
 if(allowed(X,z))x=X;if(allowed(x,Z))z=Z
@@ -1545,14 +1626,14 @@ if(keys.size||walk)requestAnimationFrame(tick);else animating=false
 function moveTo(X,Z,A,P=.06,done=null){
 pop.close();keys.clear();unhang();stopTrip();walk=0
 let points=[[x,z]]
-const exiting=insideWing(x,z)&&!insideWing(X,Z),entering=!insideWing(x,z)&&insideWing(X,Z)
-if(exiting)points.push([1150,-1800],[900,-1800],[650,-1800])
+const fromSide=wingSide(x,z),toSide=wingSide(X,Z),exiting=fromSide!==0&&fromSide!==toSide,entering=toSide!==0&&fromSide!==toSide
+if(exiting)points.push([fromSide*1150,-1800],[fromSide*900,-1800],[fromSide*650,-1800])
 for(let d of (Z<z?[-900,-2700]:[-2700,-900])){
 if((z-d)*(Z-d)<=0){
 let dir=Math.sign(Z-z);if(Math.abs(z-d)>270)points.push([0,d-dir*270])
 points.push([0,d]);if(Math.abs(Z-d)>270)points.push([0,d+dir*270])
 }}
-if(entering)points.push([650,-1800],[900,-1800],[1150,-1800]);points.push([X,Z]);let token=++travel,from=yaw,up=pitch,dist=0,segments=[]
+if(entering)points.push([toSide*650,-1800],[toSide*900,-1800],[toSide*1150,-1800]);points.push([X,Z]);let token=++travel,from=yaw,up=pitch,dist=0,segments=[]
 for(let i=1;i<points.length;i++){let [a,b]=points[i-1],[c,d]=points[i],len=Math.hypot(c-a,d-b);if(len>.1){segments.push({a,b,c,d,len,start:dist});dist+=len}}
 let start=performance.now(),duration=matchMedia('(prefers-reduced-motion:reduce)').matches?0:Math.min(6500,650+dist*1.26)
 walkPath=points
@@ -1561,7 +1642,7 @@ if(token!==travel)return
 let u=duration?Math.min(1,(now-start)/duration):1,s=u*u*(3-2*u),step=s*dist,seg=segments.find(l=>step<l.len+l.start)
 if(seg){let k=(step-seg.start)/seg.len;x=seg.a+(seg.c-seg.a)*k;z=seg.b+(seg.d-seg.b)*k}else{x=X;z=Z}
 let turn=A
-if(points.length>2){let route=entering&&x>210?pi/2:exiting&&x>480?-pi/2:Z<points[0][1]?0:pi;turn=route+Math.atan2(Math.sin(A-route),Math.cos(A-route))*clamp((u-.70)/.30,0,1)}
+if(points.length>2){let route=entering&&x*toSide>210?toSide*pi/2:exiting&&x*fromSide>480?-fromSide*pi/2:Z<points[0][1]?0:pi;turn=route+Math.atan2(Math.sin(A-route),Math.cos(A-route))*clamp((u-.70)/.30,0,1)}
 yaw=from+Math.atan2(Math.sin(turn-from),Math.cos(turn-from))*Math.min(1,points.length>2?u*4:s);pitch=up+(P-up)*s
 if(u>=1){walkPath=null;yaw=A;paint();if(done)done()}else{paint();requestAnimationFrame(glide)}
 }
@@ -1585,17 +1666,17 @@ if(p.alpha&&p.alpha[4*(Math.floor(b*p.ph/p.h)*p.pw+Math.floor(a*p.pw/p.w))+3]<11
 nearest=d;hit=p.hits.find(h=>a>=h.x&&a<=h.x+h.W&&b>=h.y&&b<=h.y+h.H&&(!h.r||Math.hypot(a-h.x-h.r,b-h.y-h.r)<=h.r))
 }
 if(z<-900&&z>-2700&&Math.abs(ray[0])>.45){
- const d=(900-x)/ray[0]
- if(d>0&&d<nearest&&Math.abs(z+d*ray[2]+1800)<247&&o[1]+d*ray[1]<238&&o[1]+d*ray[1]>-210){if(x>900)go(1);else aimBay(4);return}
+ for(const side of [-1,1]){const d=(side*900-x)/ray[0]
+ if(d>0&&d<nearest&&Math.abs(z+d*ray[2]+1800)<247&&o[1]+d*ray[1]<238&&o[1]+d*ray[1]>-210){if(x*side>900)go(1);else if(side<0)aimResearch(1);else aimBay(4);return}}
 }
-if(!wingHere&&Math.abs(ray[1])<.4&&ray[2]<-.5&&page<2&&nearest>(-900-page*1800-z)/ray[2]+1&&Math.abs(x+ray[0]*((-900-page*1800-z)/ray[2]))<220){through(1);return}
-if(!wingHere&&ray[2]>.5&&page>0){let d=(-900-(page-1)*1800-z)/ray[2];if(nearest>d+1&&Math.abs(x+ray[0]*d)<220){through(-1);return}}
+if(!wingHere&&!researchHere&&Math.abs(ray[1])<.4&&ray[2]<-.5&&page<2&&nearest>(-900-page*1800-z)/ray[2]+1&&Math.abs(x+ray[0]*((-900-page*1800-z)/ray[2]))<220){through(1);return}
+if(!wingHere&&!researchHere&&ray[2]>.5&&page>0){let d=(-900-(page-1)*1800-z)/ray[2];if(nearest>d+1&&Math.abs(x+ray[0]*d)<220){through(-1);return}}
 if(hit){hit.f();return}
 if(ray[1]<-.01&&nearest<1e7){let at=plus(o,ray,(-210-o[1])/ray[1]);if((-210-o[1])/ray[1]<nearest+1&&allowed(at[0],at[2]))moveTo(at[0],at[2],yaw,pitch)}
 }
 cam.addEventListener('click',e=>{if(!moved&&!cancelTap)pick(e);moved=false;cancelTap=false})
 function guide(){
-leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu|Planta da casa')+'</h2>'+esLink()+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.|Cada fio corresponde a um dos cinco irmãos. Siga o fio até os pais deles em Harbin. A curva violeta une os dois ramos de Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+'<button class="gold" onclick="visitRadio()">♫ '+t('Ir a la radio · Presente|Walk to the radio · Present|Podejdź do radia · Dziś|Ir até o rádio · Presente')+'</button>'+ceilingLink())}
+leaf('<small>'+roots()+'</small><h2>'+t('Plano de la casa|House plan|Plan domu|Planta da casa')+'</h2>'+esLink()+'<button class="gold" onclick="aimResearch(1)">'+t(researchTitle)+' →</button>'+compass()+'<p class="note">'+t('Cada hilo corresponde a uno de los cinco hermanos. Seguilo hasta sus padres en Harbin. La curva violeta reúne las dos ramas de Ostoja.|Each thread belongs to one of the five siblings. Follow it to their parents in Harbin. The violet curve links the two Ostoja branches.|Każda nić oznacza jedno z pięciorga rodzeństwa. Prowadzi do rodziców w Harbinie. Fioletowy łuk łączy dwie gałęzie herbu Ostoja.|Cada fio corresponde a um dos cinco irmãos. Siga o fio até os pais deles em Harbin. A curva violeta une os dois ramos de Ostoja.')+'</p><div class="pair"><button onclick="catalog()">'+t(btitle)+'</button><button onclick="atlas(0)">'+t(mapNames[0])+'</button><button onclick="atlas(1)">'+t(mapNames[1])+'</button><button onclick="plan()">'+t(rooms[2])+'</button></div>'+'<button class="gold" onclick="visitRadio()">♫ '+t('Ir a la radio · Presente|Walk to the radio · Present|Podejdź do radia · Dziś|Ir até o rádio · Presente')+'</button>'+ceilingLink())}
 
 function compass(){
 let px=240+x*.084,py=360+(z+900)*.084
@@ -1609,15 +1690,15 @@ return \`<svg class="routeMap" viewBox="0 0 480 541" xmlns="http://www.w3.org/20
 <text x="240" y="108">1241</text><text x="240" y="131">\${t(rooms[2])}</text>
 <text x="240" y="232">Kazimiera × Jan</text><text x="240" y="306">Harbin</text><text x="240" y="327">XX</text>
 <path d="M316 262V209H467V360H316V300" fill="#1c4546" stroke="#e9c585" stroke-width="2"/><text x="392" y="263" fill="#ffe0a5">Żary</text><text x="392" y="290" font-size="14">Śmigielscy</text><text x="392" y="319" font-size="14">Estella · \${t(baku)}</text>
-<text x="240" y="399">XXI</text><text x="240" y="498">Zieliński</text>
+<path d="M164 262V209H13V360H164V300" fill="#2c3029" stroke="#e9c585" stroke-width="2"/><text x="88" y="265" fill="#ffe0a5" font-size="13">ARCHIWUM</text><text x="88" y="290" font-size="12">2027 · ✎</text><text x="240" y="399">XXI</text><text x="240" y="498">Zieliński</text>
 <g transform="translate(\${px} \${py}) rotate(\${yaw*180/pi})"><circle r="10" fill="#e0ad6b" stroke="#fff"/><path d="M0 -21L-7 -9H7Z" fill="#fff"/></g>
 </svg>\`
 }
-function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t(!touchPad.matches?'Mantené ↑ o W para caminar. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.':'Arrastrá el dedo para mirar. Usá ↑ y ↓ para avanzar y retroceder. Las flechas rectas ← y → te mueven de costado sin girar. En el teclado, A y D te desplazan de costado y ← y → giran la cámara. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Drag to look around. Use ↑ and ↓ to go forward or back. The straight ← and → buttons move you sideways without turning. On a keyboard, A and D move sideways and ← and → turn the camera. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przesuń palcem po ekranie, aby się rozejrzeć. Strzałki ↑ i ↓ pozwalają iść do przodu i do tyłu. Proste strzałki ← i → przesuwają Cię w bok bez obracania widoku. Na klawiaturze A i D służą do ruchu w bok, a ← i → obracają kamerę. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Arraste o dedo para olhar ao redor. Use ↑ e ↓ para avançar e recuar. As setas retas ← e → movem você de lado sem virar a câmera. No teclado, A e D movem você de lado e ← e → giram a câmera. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
+function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t(!touchPad.matches?'Mantené ↑ o W para caminar; mantené Shift para correr. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk; hold Shift to run. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść; Shift, aby biec. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar; segure Shift para correr. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.':'Arrastrá el dedo para mirar. Usá ↑ y ↓ para avanzar y retroceder. Las flechas rectas ← y → te mueven de costado sin girar. En el teclado, A y D te desplazan de costado y ← y → giran la cámara. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Drag to look around. Use ↑ and ↓ to go forward or back. The straight ← and → buttons move you sideways without turning. On a keyboard, A and D move sideways and ← and → turn the camera. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przesuń palcem po ekranie, aby się rozejrzeć. Strzałki ↑ i ↓ pozwalają iść do przodu i do tyłu. Proste strzałki ← i → przesuwają Cię w bok bez obracania widoku. Na klawiaturze A i D służą do ruchu w bok, a ← i → obracają kamerę. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Arraste o dedo para olhar ao redor. Use ↑ e ↓ para avançar e recuar. As setas retas ← e → movem você de lado sem virar a câmera. No teclado, A e D movem você de lado e ← e → giram a câmera. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
 let cancelTap=false
 function loadArt(s){return new Promise((ok,fail)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=s})}
 pitch=.085
-Promise.all([Promise.all(photos.map(s=>s?loadArt(s):null)),Promise.all(vault.map((_,i)=>loadArt('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(forest(i).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="888" '))))) ]).then(([a,b])=>{imgs=a;woods=b;ready=true;render();if(pendingBay!==null){aimBay(pendingBay);pendingBay=null}})
+Promise.all([Promise.all(photos.map(s=>s?loadArt(s):null)),Promise.all(vault.map((_,i)=>loadArt('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(forest(i).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="888" '))))) ]).then(([a,b])=>{imgs=a;woods=b;ready=true;render();if(pendingBay!==null){aimBay(pendingBay);pendingBay=null}if(pendingResearch!==null){aimResearch(pendingResearch);pendingResearch=null}})
 
 
 
@@ -1625,7 +1706,7 @@ Promise.all([Promise.all(photos.map(s=>s?loadArt(s):null)),Promise.all(vault.map
 // Only the small illustrated figure is animated while the room is still.
 const kitten=$('#guideCat'),recall=$('#recall'),speech=$('#catNote')
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
-const pet={x:332,z:-356,side:-1,phase:0,rest:1.7,steps:[],room:0,heading:0,
+const pet={x:332,z:-356,side:-1,phase:0,rest:8,steps:[],room:0,heading:0,
   hover:false,down:false,last:0,visible:false,stamp:0,called:false,speed:0}
 function petZone(Z){return Z<-2700?2:Z<-900?1:0}
 function petPixels(X,Z){
@@ -1645,7 +1726,7 @@ function inView(p,margin=0){
  return true
 }
 function clearSight(){
- if((x-900)*(pet.x-900)<0&&(insideWing(x,z)||insideWing(pet.x,pet.z))&&Math.abs(z+(pet.z-z)*(900-x)/(pet.x-x)+1800)>230)return false
+ for(const side of [-1,1])if((x-side*900)*(pet.x-side*900)<0&&(wingSide(x,z)===side||wingSide(pet.x,pet.z)===side)&&Math.abs(z+(pet.z-z)*(side*900-x)/(pet.x-x)+1800)>230)return false
  for(let [door,half] of [[-900,275],[-2700,235]]){
   if((z-door)*(pet.z-door)>=0)continue
   let k=(door-z)/(pet.z-z)
@@ -1653,39 +1734,24 @@ function clearSight(){
  }
  return true
 }
-function siting(X,Z,room){
- if(petZone(Z)!==room||!allowed(X,Z)||insideWing(X,Z)!==wingHere||Math.abs(X)>734&&room!==2&&!wingHere)return false
- if(Math.min(Math.abs(Z+900),Math.abs(Z+2700))<150)return false
- return room!==2||Math.hypot(X,Z-C)<940
-}
 function destination(){
- // Walk a shallow arc across the visible floor. Avoid the controls and doors.
- let best=null,score=-Infinity,si=Math.sin(yaw),co=Math.cos(yaw)
- let gap=cam.clientWidth<650?.34:.51
- for(let d of [780,910,665,1090,1280,540,400,1510,1760,2040]){
-  for(let k of [1,.65,.27,-.55,-.2,0]){
-   let lateral=pet.side*k*gap*d,X=x+si*d+co*lateral,Z=z-co*d+si*lateral
-   if(!siting(X,Z,page))continue
-   let p=petPixels(X,Z)
-   if(!inView(p,9))continue
-   const dist=Math.hypot(X-pet.x,Z-pet.z)
-   let value=3*k+Math.min(2,dist/245)-Math.abs(d-866)/290-Math.abs(p.py/p.h-.81)*4+Math.random()*.5
-   if(value>score){best=[X,Z];score=value}
-  }
- }
- return best
+ // Bursztyn explores the house on his own, independent of the visitor.
+ const spots=[[300,450],[-370,260],[360,-380],[-320,-530],[0,-1580],[440,-2110],[-470,-2200],[1770,-1800],[2090,-2340],[2110,-1250],[-1740,-1800],[-2230,-2300],[-2150,-1270],[0,C],[510,C-460],[-490,C+425]]
+ const choices=spots.filter(([X,Z])=>allowed(X,Z)&&Math.hypot(X-pet.x,Z-pet.z)>380)
+ return choices.length?choices[Math.floor(Math.random()*choices.length)]:null
 }
 function petRoute(dest){
  pet.steps=[]
  if(!dest)return
  const [X,Z]=dest,dir=Math.sign(Z-pet.z)
- if(insideWing(pet.x,pet.z)&&!insideWing(X,Z))pet.steps.push([1150,-1800],[650,-1800])
+ const fromSide=wingSide(pet.x,pet.z),toSide=wingSide(X,Z)
+if(fromSide&&fromSide!==toSide)pet.steps.push([fromSide*1150,-1800],[fromSide*650,-1800])
  for(let D of (dir<0?[-900,-2700]:[-2700,-900])){
   if((pet.z-D)*(Z-D)>=0)continue
   if(Math.abs(pet.z-D)>185)pet.steps.push([0,D-dir*180])
   pet.steps.push([0,D],[0,D+dir*180])
  }
- if(!insideWing(pet.x,pet.z)&&insideWing(X,Z))pet.steps.push([650,-1800],[1150,-1800]);pet.steps.push([X,Z]);pet.room=page
+ if(toSide&&fromSide!==toSide)pet.steps.push([toSide*650,-1800],[toSide*1150,-1800]);pet.steps.push([X,Z]);pet.room=page
 }
 function pawGait(t){
  let gait=Math.sin(t),lift=Math.abs(gait)
@@ -1738,12 +1804,20 @@ function drawPet(moving=false){
 }
 function recallCat(){
  stopTrip();keys.clear();hideCat()
- const center=[360,-1800,C][page],cx=wingHere?1800:0,near=Math.hypot(x-cx,z-center)<320
- const az=near?(page===0?0:pi):Math.atan2(cx-x,z-center)
- const dist=near?615:Math.min(740,Math.hypot(x-cx,z-center))
- const X=x+Math.sin(az)*dist,Z=z-Math.cos(az)*dist
- pet.called=true;pet.rest=0;petRoute([X,Z])
- moveTo(x,z,az,-.165,()=>{if(calm.matches){pet.x=X;pet.z=Z;pet.steps=[];pet.called=false;drawPet()}})
+ // The visitor goes to the cat; never teleport or summon him.
+ const px=pet.x,pz=pet.z
+ pet.steps=[];pet.speed=0;pet.rest=16;pet.called=false
+ const choices=[]
+ for(const radius of [560,475,380])for(let i=0;i<16;i++){
+  const angle=i*pi/8,X=px+Math.sin(angle)*radius,Z=pz+Math.cos(angle)*radius
+  if(!allowed(X,Z)||wingSide(X,Z)!==wingSide(px,pz)||petZone(Z)!==petZone(pz))continue
+  choices.push({X,Z,d:Math.hypot(x-X,z-Z)})
+ }
+ choices.sort((a,b)=>a.d-b.d)
+ const dest=choices[0]
+ if(!dest){paint();return}
+ const angle=Math.atan2(px-dest.X,dest.Z-pz)
+ moveTo(dest.X,dest.Z,angle,-.165,()=>{pet.rest=Math.max(pet.rest,10);drawPet()})
 }
 function petFrame(now){
  requestAnimationFrame(petFrame)
@@ -1752,22 +1826,16 @@ function petFrame(now){
  const talking=!speech.hidden
  const pause=talking||kitten.classList.contains("purring")||pet.down||pet.hover&&now-pet.hover<3500&&pet.visible&&!walkPath&&!keys.size||kitten.matches(':focus-visible')
  if(!pause&&!calm.matches){
-  if(pet.room!==page&&!pet.called){
-   pet.rest=0
-   petRoute(destination()||[0,[320,-1800,C][page]])
-  }
   pet.rest-=dt
-  if(!pet.visible&&!walkPath&&!drag)pet.rest=Math.min(pet.rest,.85)
-  if(!pet.steps.length&&pet.rest<=0&&!drag&&!walkPath){
+  if(!pet.steps.length&&pet.rest<=0){
    let target=destination()
    if(target&&Math.hypot(target[0]-pet.x,target[1]-pet.z)>80){
     petRoute(target);pet.side=-pet.side
-   }else pet.rest=.8
+   }else pet.rest=6
   }
   if(pet.steps.length){
    const [tx,tz]=pet.steps[0],dx=tx-pet.x,dz=tz-pet.z,len=Math.hypot(dx,dz)
-   const following=petZone(pet.z)!==page||pet.called||len>1250
-   let speed=following?510:pet.visible?165:340
+   let speed=160
    if(pet.steps.length===1)speed=Math.min(speed,Math.sqrt(len*1100)+18)
    pet.speed=Math.min(speed,pet.speed+dt*680)
    let move=Math.min(len,dt*pet.speed)
@@ -1779,7 +1847,7 @@ function petFrame(now){
    }
    if(len<=move+.01){
     pet.steps.shift()
-    if(!pet.steps.length){pet.rest=pet.called?5:pet.visible?2.1+Math.random()*2.8:.12;pet.called=false;pet.speed=0}
+    if(!pet.steps.length){pet.rest=8+Math.random()*12;pet.called=false;pet.speed=0}
    }
   }
  }
@@ -1801,7 +1869,7 @@ $('select').value=languageIndex
 render()
 }
 langInit()
-function museumAnchor(){const id=location.hash.slice(1),i=exhibits.findIndex(e=>e[0]===id);if(id==='zary')aimBay(4);else if(i>=0)aimBay(i);else if(location.hash==='#pizarra')board();else if(location.hash==='#baku')sourceView(11);else if(location.hash==='#wilno')sourceView(12)}
+function museumAnchor(){const id=location.hash.slice(1),i=exhibits.findIndex(e=>e[0]===id);if(id==='investigaciones')aimResearch(1);else if(id==='zary')aimBay(4);else if(i>=0)aimBay(i);else if(location.hash==='#pizarra')board();else if(location.hash==='#baku')sourceView(11);else if(location.hash==='#wilno')sourceView(12)}
 museumAnchor();window.addEventListener('hashchange',museumAnchor);tally('visit')
 </script></body></html>`;
 

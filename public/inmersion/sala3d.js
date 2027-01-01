@@ -221,7 +221,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   pos.x+=vx*step;pos.z+=vz*step;
   pos.y=clamp(pos.y+dy,.16,H-.33);dirty=true
  }
- function walk(f,s,r,t,dt){
+ function walk(f,s,r,t,dt,speed=1){
   if(motion&&(f||s||r||t))settle();
   // Immediately reversing a click retraces its approach, including the
   // automatic tilt. A manual look or a new course cancels this shortcut.
@@ -230,7 +230,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   if(!reversing){retrace=false;reverseStart=null}
   dirty=true;
   if(!f&&!s)return;
-  const m=3.55*dt/max(1,Math.hypot(f,s)),a=pos.yaw;
+  const m=3.55*dt*speed/max(1,Math.hypot(f,s)),a=pos.yaw;
   if(reversing){
    tilt=0;
    if(reverseStart===null)reverseStart=pos.pitch;

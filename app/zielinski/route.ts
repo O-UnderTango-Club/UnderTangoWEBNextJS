@@ -889,7 +889,7 @@ function researchCard(g,w,h,hit,i){
  word(g,t(d[3]),w/2,290,23,w-182,'#62482f')
  researchWrap(g,t(d[4]),w/2,342,w-190,25,5)
  word(g,t('EN INVESTIGACIÓN|UNDER RESEARCH|W TRAKCIE BADAŃ|EM PESQUISA'),w/2,497,20,w-182,'#74382b','monospace')
- word(g,'01 / 01 / 2027',w/2,587,22,w-110,gold)
+ word(g,'01 / 01 / 2027',w/2,573,22,w-110,gold)
  hit(0,80,w,515,()=>aimResearch(i))
 }
 function buildResearch(){
@@ -1041,7 +1041,7 @@ let travel=0
 function stopTrip(){focused=false;walkPath=null;travel++;document.querySelectorAll('#shortcuts button').forEach(b=>b.classList.remove('active'))}
 function story(i){current=(i+8)%8;let [,img,title,desc,song]=data[current];show('<div class="story"><img onclick="enlarge()" alt="'+t('Ampliar|Enlarge|Powiększ|Ampliar')+'" src="'+photos[img]+'"><div><small>♫ '+t(song)+'</small><h2>'+title+'</h2><p>'+t(desc)+'</p><div class="tools"><button onclick="story(current-1)">←</button><span>0'+(current+1)+' / 08</span><button onclick="story(current+1)">→</button></div><button class="gold" onclick="catalog(1)">'+t('Ver árbol|View tree|Zobacz drzewo|Ver árvore')+'</button></div></div>');$('article').insertAdjacentHTML('beforeend','<button class="gold" onclick="station='+(current===0?7:8)+';go(2)">'+t(rooms[2])+' →</button>')}
 
-let animating=false
+let animating=false,sprint=false
 function beginMotion(){if(!animating){animating=true;last=performance.now();requestAnimationFrame(tick)}}
 const mapping={arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right',w:'w',a:'a',s:'s',d:'d'}
 // Use the existing camera-relative A/D movement on touch devices, including landscape.
@@ -1058,12 +1058,13 @@ function updatePad(){
  }
 }
 touchPad.addEventListener('change',updatePad)
-window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(page===0&&radioDistance()<565&&Math.cos(yaw-radioSpot.a)>.8&&e.target===document.body&&['Enter','1','2','3'].includes(e.key)){
+window.onkeydown=e=>{if(pop.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;sprint=e.shiftKey;if(e.key==='Shift')return;if(page===0&&radioDistance()<565&&Math.cos(yaw-radioSpot.a)>.8&&e.target===document.body&&['Enter','1','2','3'].includes(e.key)){
  e.preventDefault();if(!e.repeat)touchRadio(e.key==='Enter'?undefined:+e.key-1);return
 }
 if(e.key==='Enter'&&page===2&&pitch>1.28&&Math.abs(x)<5&&Math.abs(z-C-122)<5&&e.target===document.body){window.open(membershipURL,'_blank','noopener,noreferrer');return}let k=mapping[e.key.toLowerCase()];if(k){stopTrip();e.preventDefault();keys.add(k);beginMotion()}if(e.key==='Home')home();if(e.key==='Escape')stopTrip()}
-window.onkeyup=e=>keys.delete(mapping[e.key.toLowerCase()])
-onblur=()=>{keys.clear();drag=null}
+window.onkeyup=e=>{sprint=e.shiftKey;keys.delete(mapping[e.key.toLowerCase()])}
+onblur=()=>{sprint=false;keys.clear();drag=null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sprint=false;keys.clear();drag=null}})
 document.querySelectorAll('[data-key]').forEach(b=>{b.onclick=e=>{if(!e.detail){const key=b.dataset.key;stopTrip();keys.add(key);beginMotion();setTimeout(()=>keys.delete(key),180)}};b.onpointerdown=e=>{stopTrip();e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);beginMotion();b.classList.add('hit')};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{keys.delete(b.dataset.key);b.classList.remove('hit')}})
 cam.ondragstart=e=>e.preventDefault();cam.onpointerdown=e=>{if(e.button!==0||drag)return;cancelTap=!!walkPath;stopTrip();moved=false;drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]}
 cam.onpointermove=e=>{if(!drag||drag[4]!==e.pointerId)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;cam.setPointerCapture(e.pointerId);yaw=drag[2]-dx*1.12/focal;pitch=clamp(drag[3]+dy*1.08/focal,-1.32,1.32);paint()}
@@ -1175,7 +1176,7 @@ function nextTale(){
 }
 function catUI(){
  let cat=$('#guideCat')
- $('#recall').title=t('Llamar a Bursztyn|Call Bursztyn|Zawołaj Bursztyna|Chamar Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);const label=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
+ $('#recall').title=t('Ir hasta Bursztyn|Walk to Bursztyn|Podejdź do Bursztyna|Ir até Bursztyn');$('#recall').setAttribute('aria-label',$('#recall').title);const label=t('Bursztyn · Tocame para leer una historia familiar|Bursztyn · Tap for a family story|Bursztyn · Dotknij, by poznać historię rodziny|Bursztyn · Toque em mim para ler uma história da família')
  cat.setAttribute('aria-label',label)
 
 
@@ -1189,7 +1190,7 @@ function tell(){
  stopTrip();keys.clear()
  clearTimeout(purrTimer);kitten.classList.remove('purring')
  if(purrNext){
-  purrNext=false;hideCat();pet.rest=2;drawPet(false)
+  purrNext=false;hideCat();pet.rest=8;drawPet(false)
   kitten.classList.add('purring')
   purrTimer=setTimeout(()=>kitten.classList.remove('purring'),1650)
   return
@@ -1197,7 +1198,7 @@ function tell(){
  purrNext=true;tale=nextTale()
  $('#catNote').hidden=false;$('#guideCat').setAttribute('aria-expanded','true');catUI();drawPet(false);$('#catNote').scrollTop=0
 }
-function hideCat(){if(!$('#catNote').hidden){pet.rest=1;recall.hidden=pet.visible}$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
+function hideCat(){if(!$('#catNote').hidden){pet.rest=Math.max(pet.rest,8);recall.hidden=pet.visible}$('#catNote').hidden=true;$('#guideCat').setAttribute('aria-expanded','false')}
 
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#catNote,#guideCat,header select'))hideCat()},true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#catNote').hidden){e.stopImmediatePropagation();hideCat();$('#guideCat').focus()}},true)
@@ -1614,7 +1615,7 @@ return true
 function tick(now){
 let dt=Math.min(.07,(now-last)/1000);last=now
 if(!pop.open&&(keys.size||walk)){
-let has=k=>+keys.has(k),f=has('w')-has('s'),r=has('d')-has('a'),v=dt*445/Math.max(1,Math.hypot(f,r))
+let has=k=>+keys.has(k),f=has('w')-has('s'),r=has('d')-has('a'),v=dt*445*(sprint?1.8:1)/Math.max(1,Math.hypot(f,r))
 yaw+=(has('right')-has('left'))*dt*1.65
 let X=x+v*(Math.sin(yaw)*f+Math.cos(yaw)*r),Z=z+v*(-Math.cos(yaw)*f+Math.sin(yaw)*r)
 if(allowed(X,z))x=X;if(allowed(x,Z))z=Z
@@ -1693,7 +1694,7 @@ return \`<svg class="routeMap" viewBox="0 0 480 541" xmlns="http://www.w3.org/20
 <g transform="translate(\${px} \${py}) rotate(\${yaw*180/pi})"><circle r="10" fill="#e0ad6b" stroke="#fff"/><path d="M0 -21L-7 -9H7Z" fill="#fff"/></g>
 </svg>\`
 }
-function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t(!touchPad.matches?'Mantené ↑ o W para caminar. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.':'Arrastrá el dedo para mirar. Usá ↑ y ↓ para avanzar y retroceder. Las flechas rectas ← y → te mueven de costado sin girar. En el teclado, A y D te desplazan de costado y ← y → giran la cámara. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Drag to look around. Use ↑ and ↓ to go forward or back. The straight ← and → buttons move you sideways without turning. On a keyboard, A and D move sideways and ← and → turn the camera. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przesuń palcem po ekranie, aby się rozejrzeć. Strzałki ↑ i ↓ pozwalają iść do przodu i do tyłu. Proste strzałki ← i → przesuwają Cię w bok bez obracania widoku. Na klawiaturze A i D służą do ruchu w bok, a ← i → obracają kamerę. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Arraste o dedo para olhar ao redor. Use ↑ e ↓ para avançar e recuar. As setas retas ← e → movem você de lado sem virar a câmera. No teclado, A e D movem você de lado e ← e → giram a câmera. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
+function help(){leaf('<h2>'+t('Cómo recorrer la casa|Walking through the house|Jak zwiedzać dom|Como percorrer a casa')+'</h2><p>'+t(!touchPad.matches?'Mantené ↑ o W para caminar; mantené Shift para correr. Arrastrá para mirar, girá con ← y → o retrocedé con S. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Hold ↑ or W to walk; hold Shift to run. Drag to look, turn with ← and → or step back with S. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przytrzymaj ↑ lub W, aby iść; Shift, aby biec. Przeciągnij, aby się rozejrzeć. Skręcaj za pomocą ← i → lub cofnij się klawiszem S. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Segure ↑ ou W para caminhar; segure Shift para correr. Arraste para olhar ao redor, vire com ← e → ou recue com S. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.':'Arrastrá el dedo para mirar. Usá ↑ y ↓ para avanzar y retroceder. Las flechas rectas ← y → te mueven de costado sin girar. En el teclado, A y D te desplazan de costado y ← y → giran la cámara. También podés tocar el piso. Seguí las líneas bajo los dinteles. Tocá un nombre, una fotografía o un arco para leer su historia. ☷ muestra tu ubicación y ⌂ te lleva al comienzo.|Drag to look around. Use ↑ and ↓ to go forward or back. The straight ← and → buttons move you sideways without turning. On a keyboard, A and D move sideways and ← and → turn the camera. You can also tap the floor. Follow the lines under the lintels. Tap a name, photograph or arch to read its story. ☷ shows your position and ⌂ takes you home.|Przesuń palcem po ekranie, aby się rozejrzeć. Strzałki ↑ i ↓ pozwalają iść do przodu i do tyłu. Proste strzałki ← i → przesuwają Cię w bok bez obracania widoku. Na klawiaturze A i D służą do ruchu w bok, a ← i → obracają kamerę. Możesz też dotknąć podłogi. Idź wzdłuż linii pod nadprożami. Dotknij imienia, zdjęcia lub arkady, aby poznać historię. ☷ pokazuje Twoje położenie, a ⌂ prowadzi do wejścia.|Arraste o dedo para olhar ao redor. Use ↑ e ↓ para avançar e recuar. As setas retas ← e → movem você de lado sem virar a câmera. No teclado, A e D movem você de lado e ← e → giram a câmera. Você também pode tocar no chão. Siga as linhas sob as portas. Toque em um nome, uma fotografia ou um arco para ler a história. ☷ mostra onde você está e ⌂ leva você de volta à entrada.')+'</p><p>'+t('En el Presente, a la izquierda del mapa, tocá la radio para escuchar las tres canciones seguidas. La perilla pausa o reanuda y las tres teclas cambian de tema. De cerca también podés usar Enter y 1, 2 o 3.|In the Present, tap the radio to the left of the map to hear all three songs in sequence. Use the knob to pause or resume and the three keys to change tracks. Up close, you can also use Enter and 1, 2 or 3.|W sali współczesnej dotknij radia po lewej stronie mapy, aby posłuchać trzech utworów po kolei. Pokrętło wstrzymuje i wznawia odtwarzanie, a trzy przyciski zmieniają utwór. Z bliska możesz też użyć klawiszy Enter oraz 1, 2 lub 3.|Na sala do presente, toque no rádio à esquerda do mapa para ouvir as três músicas em sequência. Use o botão redondo para pausar ou continuar e as três teclas para mudar de faixa. De perto, também dá para usar Enter e 1, 2 ou 3.')+'</p><button class="gold" onclick="guide()">'+t('Plano|Plan|Plan|Planta')+'</button>')}
 let cancelTap=false
 function loadArt(s){return new Promise((ok,fail)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=s})}
 pitch=.085
@@ -1705,7 +1706,7 @@ Promise.all([Promise.all(photos.map(s=>s?loadArt(s):null)),Promise.all(vault.map
 // Only the small illustrated figure is animated while the room is still.
 const kitten=$('#guideCat'),recall=$('#recall'),speech=$('#catNote')
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
-const pet={x:332,z:-356,side:-1,phase:0,rest:1.7,steps:[],room:0,heading:0,
+const pet={x:332,z:-356,side:-1,phase:0,rest:8,steps:[],room:0,heading:0,
   hover:false,down:false,last:0,visible:false,stamp:0,called:false,speed:0}
 function petZone(Z){return Z<-2700?2:Z<-900?1:0}
 function petPixels(X,Z){
@@ -1733,27 +1734,11 @@ function clearSight(){
  }
  return true
 }
-function siting(X,Z,room){
- if(petZone(Z)!==room||!allowed(X,Z)||wingSide(X,Z)!==wingSide(x,z)||Math.abs(X)>734&&room!==2&&!wingHere&&!researchHere)return false
- if(Math.min(Math.abs(Z+900),Math.abs(Z+2700))<150)return false
- return room!==2||Math.hypot(X,Z-C)<940
-}
 function destination(){
- // Walk a shallow arc across the visible floor. Avoid the controls and doors.
- let best=null,score=-Infinity,si=Math.sin(yaw),co=Math.cos(yaw)
- let gap=cam.clientWidth<650?.34:.51
- for(let d of [780,910,665,1090,1280,540,400,1510,1760,2040]){
-  for(let k of [1,.65,.27,-.55,-.2,0]){
-   let lateral=pet.side*k*gap*d,X=x+si*d+co*lateral,Z=z-co*d+si*lateral
-   if(!siting(X,Z,page))continue
-   let p=petPixels(X,Z)
-   if(!inView(p,9))continue
-   const dist=Math.hypot(X-pet.x,Z-pet.z)
-   let value=3*k+Math.min(2,dist/245)-Math.abs(d-866)/290-Math.abs(p.py/p.h-.81)*4+Math.random()*.5
-   if(value>score){best=[X,Z];score=value}
-  }
- }
- return best
+ // Bursztyn explores the house on his own, independent of the visitor.
+ const spots=[[300,450],[-370,260],[360,-380],[-320,-530],[0,-1580],[440,-2110],[-470,-2200],[1770,-1800],[2090,-2340],[2110,-1250],[-1740,-1800],[-2230,-2300],[-2150,-1270],[0,C],[510,C-460],[-490,C+425]]
+ const choices=spots.filter(([X,Z])=>allowed(X,Z)&&Math.hypot(X-pet.x,Z-pet.z)>380)
+ return choices.length?choices[Math.floor(Math.random()*choices.length)]:null
 }
 function petRoute(dest){
  pet.steps=[]
@@ -1819,12 +1804,20 @@ function drawPet(moving=false){
 }
 function recallCat(){
  stopTrip();keys.clear();hideCat()
- const center=[360,-1800,C][page],cx=wingSide(x,z)*1800,near=Math.hypot(x-cx,z-center)<320
- const az=near?(page===0?0:pi):Math.atan2(cx-x,z-center)
- const dist=near?615:Math.min(740,Math.hypot(x-cx,z-center))
- const X=x+Math.sin(az)*dist,Z=z-Math.cos(az)*dist
- pet.called=true;pet.rest=0;petRoute([X,Z])
- moveTo(x,z,az,-.165,()=>{if(calm.matches){pet.x=X;pet.z=Z;pet.steps=[];pet.called=false;drawPet()}})
+ // The visitor goes to the cat; never teleport or summon him.
+ const px=pet.x,pz=pet.z
+ pet.steps=[];pet.speed=0;pet.rest=16;pet.called=false
+ const choices=[]
+ for(const radius of [560,475,380])for(let i=0;i<16;i++){
+  const angle=i*pi/8,X=px+Math.sin(angle)*radius,Z=pz+Math.cos(angle)*radius
+  if(!allowed(X,Z)||wingSide(X,Z)!==wingSide(px,pz)||petZone(Z)!==petZone(pz))continue
+  choices.push({X,Z,d:Math.hypot(x-X,z-Z)})
+ }
+ choices.sort((a,b)=>a.d-b.d)
+ const dest=choices[0]
+ if(!dest){paint();return}
+ const angle=Math.atan2(px-dest.X,dest.Z-pz)
+ moveTo(dest.X,dest.Z,angle,-.165,()=>{pet.rest=Math.max(pet.rest,10);drawPet()})
 }
 function petFrame(now){
  requestAnimationFrame(petFrame)
@@ -1833,22 +1826,16 @@ function petFrame(now){
  const talking=!speech.hidden
  const pause=talking||kitten.classList.contains("purring")||pet.down||pet.hover&&now-pet.hover<3500&&pet.visible&&!walkPath&&!keys.size||kitten.matches(':focus-visible')
  if(!pause&&!calm.matches){
-  if(pet.room!==page&&!pet.called){
-   pet.rest=0
-   petRoute(destination()||[0,[320,-1800,C][page]])
-  }
   pet.rest-=dt
-  if(!pet.visible&&!walkPath&&!drag)pet.rest=Math.min(pet.rest,.85)
-  if(!pet.steps.length&&pet.rest<=0&&!drag&&!walkPath){
+  if(!pet.steps.length&&pet.rest<=0){
    let target=destination()
    if(target&&Math.hypot(target[0]-pet.x,target[1]-pet.z)>80){
     petRoute(target);pet.side=-pet.side
-   }else pet.rest=.8
+   }else pet.rest=6
   }
   if(pet.steps.length){
    const [tx,tz]=pet.steps[0],dx=tx-pet.x,dz=tz-pet.z,len=Math.hypot(dx,dz)
-   const following=petZone(pet.z)!==page||pet.called||len>1250
-   let speed=following?510:pet.visible?165:340
+   let speed=160
    if(pet.steps.length===1)speed=Math.min(speed,Math.sqrt(len*1100)+18)
    pet.speed=Math.min(speed,pet.speed+dt*680)
    let move=Math.min(len,dt*pet.speed)
@@ -1860,7 +1847,7 @@ function petFrame(now){
    }
    if(len<=move+.01){
     pet.steps.shift()
-    if(!pet.steps.length){pet.rest=pet.called?5:pet.visible?2.1+Math.random()*2.8:.12;pet.called=false;pet.speed=0}
+    if(!pet.steps.length){pet.rest=8+Math.random()*12;pet.called=false;pet.speed=0}
    }
   }
  }

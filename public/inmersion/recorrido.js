@@ -153,14 +153,14 @@ const log=T([
  'The map opens onto other projects. We work with artists and organizations to build something together.'
 ]);
 const colors=['#ffe1a4','#83eeff','#ffa7bd','#b9f9bc'];
-let world,active=9,dir=8,hit=8,wallRoom=0,ink=0,timer,since=0,held=new Set(),drag=null,token='',seq=0;
+let world,active=9,dir=8,hit=8,wallRoom=0,ink=0,timer,since=0,held=new Set(),sprint=false,drag=null,token='',seq=0;
 try{world=createWorld(cv,describe,en)}catch(e){console.warn(e);const fresh=cv.cloneNode();cv.replaceWith(fresh);cv=fresh;world=createWorld(cv,describe,en,true)}
 function hint(s){clearTimeout(timer);$('hint').style.opacity=1;$('hint').textContent=s;timer=setTimeout(()=>$('hint').style.opacity=0,5700)}
 function add(tag,txt,box=content,cls=''){let e=document.createElement(tag);e.textContent=txt;e.className=cls;box.append(e);return e}
 function btn(txt,fn,box=content,cls=''){let e=add('button',txt,box,cls);e.type='button';e.onclick=fn;return e}
 function link(txt,url,cls=''){let a=add('a',txt+' ↗',content,cls);a.rel='noopener noreferrer';a.target='_blank';a.href=url}
 function instrument860(){link(T('Abrir la interfaz de 860','Open the 860 interface'),'/860','gold')}
-function stop(){held.clear();drag=null}
+function stop(){sprint=false;held.clear();drag=null}
 const projections=new Map();
 let wideFilm=null,loadingWorks=true,catalogReady=false,requested=null;
 const verticalFilms=new Set([films.shows,films.rave,films.stage]);
@@ -753,7 +753,7 @@ function fly(...args){
 
 function center(){
  encounter.leave();
- visit('',()=>world.glide({x:0,y:1.7,z:0,yaw:0,pitch:0,bank:0}));hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'))
+ visit('',()=>world.glide({x:0,y:1.7,z:0,yaw:0,pitch:0,bank:0}));hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder · Shift para correr','Drag to look. ↑ Fly forward · ↓ Reverse · Shift for faster movement.'))
 }
 function jump(i,via='jump'){
  if(!i)return leave(true);
@@ -956,7 +956,7 @@ function help(){
  add('span',contributeText('Contribuciones','Contributions','Contribuições'),donate);
  add('p',T('Al entrar se avisa al autor. Registramos el recorrido, las interacciones, el tiempo activo, país aproximado, idioma, dispositivo, navegador y dominio de referencia con un identificador por visita.','The artist is notified on entry. A per-visit ID records rooms, interactions, active time, approximate country, language, device, browser and referring domain.'));
  add('p',T('Arrastrá para mirar y usá ↑ para volar hacia donde mirás. Con ↓ retrocedés por el mismo arco. ← → te hacen girar. Podés subir al techo o atravesar el hueco del piso.','Drag to look and use ↑ to fly in that direction. Use ↓ to reverse through the arch and ← → to turn. Fly up to the ceiling or through the floor opening.'));
- add('p',T('Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
+ add('p',T('Mantené Shift para moverte más rápido. Mantené apretada la ruedita y mové el mouse para desplazarte sin girar. Con la ruedita apretada, ↑ y ↓ cambian la altura. Tocá una portada para leer. Usá las flechas de la pared o Re Pág y Av Pág para pasar de página. PDF ↗ abre otra pestaña.','Hold Shift to move faster. Hold the middle button and drag to pan, or hold it and press ↑ or ↓ to change height. Select a cover to read. Use the wall arrows or Page Up and Page Down to turn pages. PDF ↗ opens a new tab.'));
  add('p',T('Cruzá dos puertas para llegar a las muestras. En 8 → 81, por ejemplo, tocá 811 para ver la obra. Podés activar varios videos a la vez. Acercate a una pared para escucharla más fuerte. Si girás y la pared queda fuera de vista, el video se pausa. Para salir de 360, tocá YouTube ↗ y seguí desde ese momento en otra pestaña.','Cross two doors to reach the exhibits. In 8 → 81, select 811 to view the work. You can play several videos at once. Move closer to a wall to hear it louder. Videos pause when you turn away. Before leaving 360, use YouTube ↗ to continue from that point in a new tab.'));
  add('p',T('Tocá ↓ para ver el piso y después el 0 para volver un nivel. Ø vuelve al origen. Mapa abre el plano de la sala.','Tap ↓ to look down and then 0 to go back one level. Ø returns to the origin. Map opens the room plan.'));
  add('p',T('M abre el mapa. E activa lo que mirás. N abre las estelas de la dimensión. Q y Z suben y bajan la mirada.','M opens the map. E selects what you see. N opens traces for the dimension. Q and Z tilt up and down.'));
@@ -1205,13 +1205,14 @@ window.onkeydown=e=>{
  if(!panel.open&&!out.open&&e.key==='Escape'){if(wideFilm)enlarge(false);else stopFilm();return}
  if(wideFilm||panel.open||out.open||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
+ sprint=e.shiftKey;if(k==='shift')return;
  const book=world.where()+world.aim();
  if(books[book]&&['pageup','pagedown'].includes(k)){e.preventDefault();readBook(book,k==='pageup'?-1:1);return}
  if(['arrowup','arrowdown','arrowleft','arrowright','a','d','w','s','q','z','pageup','pagedown'].includes(k)){held.add(k);e.preventDefault();return}
  if(e.repeat)return;
  if(k==='m')map();else if(k==='n')notes(active);else if(k==='home')center();else if(k==='e')action();else if(/^[0-9]$/.test(k))jump(+k)
 };
-window.onkeyup=e=>held.delete(e.key.toLowerCase());
+window.onkeyup=e=>{sprint=e.shiftKey;held.delete(e.key.toLowerCase())};
 cv.onmousedown=cv.onauxclick=e=>{if(e.button===1)e.preventDefault()};
 // Open a flyer on the native click. Opening it on pointerup lets mobile browsers
 // deliver the same tap's click to the card, skipping its first page or taking focus.
@@ -1263,7 +1264,7 @@ function loop(ms){
   if(drag?.pan){
    const dx=key('arrowright')-key('arrowleft'),dy=key('arrowup')-key('arrowdown');
    if(dx||dy)world.pan(dx*dt*2.2,dy*dt*2.2)
-  }else if(held.size)for(let tick=0;!panel.open&&tick<Math.ceil(dt/.055);tick++)fly(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/Math.ceil(dt/.055));
+  }else if(held.size){const steps=Math.max(1,Math.ceil(dt/(sprint?.03:.055)));for(let tick=0;!panel.open&&tick<steps;tick++)fly(key('arrowup')+key('w')-key('arrowdown')-key('s'),key('d')-key('a'),key('arrowright')-key('arrowleft'),key('q')+key('pageup')-key('z')-key('pagedown'),dt/steps,sprint?1.8:1);}
   world.draw(world.moving()||held.size>0||!!drag);mota?.step(dt)
   }
  }
@@ -1338,7 +1339,7 @@ async function editVerse(){
 }
 refreshPoem();setInterval(()=>{if(!document.hidden&&!editing&&world.where()==='112')refreshPoem()},60000);
 
-world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'));
+world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder · Shift para correr','Drag to look. ↑ Fly forward · ↓ Reverse · Shift for faster movement.'));
 const rawRoom=params.get('sala'),initial=rawRoom?.replace(/[øØ](?=[1-8]$)/,'');
 if(coins.resume(params.get('premio'))){/* restored in place */}
 // Explicit room shares can open an upper gallery. Legacy links still lead to its ceiling key.

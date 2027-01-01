@@ -55,7 +55,7 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ARS" }
       }
     </script>
-    <script type="module" src="/2027/app.js?calendar=1"></script>
+    <script type="module" src="/2027/app.js?calendar=2"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -321,8 +321,9 @@
         <button class="outline" id="planBackup">Descargar respaldo editable (.json)</button>
         <div role="status" id="planStatus"></div>
         <h3>Recordarme abrir esto el 31 de diciembre de 2027</h3>
-        <p>El evento empieza a las 10 de la mañana, hora local. Al abrir Google Calendar se incluyen tu predicción, tu alias y tus propósitos. Revisá la notificación y tocá Guardar.</p>
+        <p>El evento empieza a las 10 de la mañana, hora local. El enlace abre esta versión de tus deseos y te permite descargar el GIF. Cualquiera que tenga el enlace puede verla. Elegí un calendario privado, revisá la notificación y tocá Guardar.</p>
         <a class="big" id="planGoogle" href="https://calendar.google.com/calendar/render?action=TEMPLATE" target="_blank" rel="noopener noreferrer">Agregar a Google Calendar ↗</a>
+        <button class="outline" id="copyPlanLink">Copiar enlace a mis deseos</button>
         <button class="link" id="planICS">Otros calendarios · Descargar .ics</button>
         <button class="link" id="planNews">Suscribirme a Under Tango Club (de paso)</button>
         <button type="button" class="memberInvite" aria-haspopup="dialog" aria-controls="membership">¿Querés hacerte miembro? <strong>$1.000 ARS por mes ↗</strong></button>

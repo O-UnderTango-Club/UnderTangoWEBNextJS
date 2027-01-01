@@ -1,3 +1,4 @@
+import { readLink } from "./plan-link.js";
 import {readPlan} from "./backup.js";
 import {emojis} from "./emojis.js";
 
@@ -77,6 +78,7 @@ export function setupAccount(restore) {
       current.restoreGoals(plan.goals);
       $("planStatus").textContent="Recuperaste tu 2027. Podés editarlo y volver a descargarlo.";
     } catch {
+      if(fromFile==="link") throw Error();
       if(fromFile) fileNotice("No pudimos abrir este respaldo. Verificá que sea un archivo de Tu 2027 en emojis.");
       else info.textContent="No pudimos abrir esa versión. Volvé a intentar.";
     }
@@ -134,6 +136,17 @@ export function setupAccount(restore) {
     input.value="";
     feedback.textContent="";
     if(options.start){
+      if(location.hash.startsWith("#plan=")){
+        try {
+          await recover(readLink(location.hash),true,"link");
+          $("restored27").querySelector("p").textContent="Abriste tus deseos del calendario. Si los editás, copiá el nuevo enlace para actualizar el evento.";
+        } catch {
+          dialog.showModal();
+          fileNotice("El enlace está incompleto o dañado. Copialo entero o abrí un respaldo.");
+          load();
+        }
+        return;
+      }
       const result=new URLSearchParams(location.search).get("sesion");
       if(!["retry","return"].includes(result))return;
       history.replaceState(null,"","/2027");

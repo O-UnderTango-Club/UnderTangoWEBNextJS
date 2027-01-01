@@ -1,3 +1,4 @@
+import { planLink } from "./plan-link.js";
 import { withPlan } from "./backup.js";
 import { draw } from "./emojis.js";
 import { wrap } from "./poster.js";
@@ -18,13 +19,7 @@ function period(i, n) {
 }
 
 function eventDetails(p, goals) {
-  return [
-    p.symbols.join(" "),
-    p.meaning,
-    p.alias,
-    ...goals.map((g) => g.period + ": " + g.icon + " " + g.text),
-    "https://www.undertangoclub.com/2027",
-  ].join("\n");
+  return "Abrir mi 2027 para ver mis deseos y descargar el GIF\n" + planLink({...p, goals});
 }
 
 function calendar(p, goals) {
@@ -43,6 +38,7 @@ function calendar(p, goals) {
     "DTSTART:20271231T100000",
     "DTEND:20271231T101500",
     "SUMMARY:Mi 2027 en emojis ¿qué se cumplió?",
+    "URL:" + planLink({...p, goals}),
     "DESCRIPTION:" + description,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
@@ -364,8 +360,17 @@ export function setupPlan(prediction, celebrate, animate, reduced, account) {
       ...goal, period: period(index, cards.length)
     }));
   }
+  $("copyPlanLink").onclick = async () => {
+    const url = planLink(snapshot());
+    try {
+      await navigator.clipboard.writeText(url);
+      $("planStatus").textContent = "Enlace copiado. Pegalo en la descripción de tu evento.";
+    } catch {
+      prompt("Copiá este enlace a tus deseos", url);
+    }
+  };
   $("planGoogle").onclick = event => {
-    const goals = calendarGoals().filter(goal => goal.text.trim());
+    const goals = calendarGoals();
     const query = new URLSearchParams({
       action: "TEMPLATE",
       text: "Mi 2027 en emojis · ¿Qué se cumplió?",
@@ -395,7 +400,7 @@ export function setupPlan(prediction, celebrate, animate, reduced, account) {
           ext === "ics"
             ? calendar(
                 p,
-                goals.filter((g) => g.text),
+                goals,
               )
             : await artwork(p, goals, ext === "gif");
         const link = document.createElement("a");

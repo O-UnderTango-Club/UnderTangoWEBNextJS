@@ -915,7 +915,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   const result=[],[fx,fy]=fields(innerWidth/innerHeight);
   const cp=cos(pos.pitch),sp=sin(pos.pitch),cr=cos(pos.bank),sr=sin(pos.bank);
   for(const digit of order){
-   if(!room360(path+digit))continue;
+   if(path+digit==='121'||!room360(path+digit))continue;
    const a=angle(digit),[u,v]=project(pos.x,pos.z,a),gap=max(.00001,R-v);
    // At large distances the entire view ends on the sky.
    const reach=1+H/gap;
@@ -960,7 +960,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  }
  // Eye coordinates and sky longitude in each arch's own frame.
  function gateFor(k,other,flip){
-  if(k[0]!=='a'||flip<0||!room360(viewCode(other)+k[1]))return null;
+  if(k[0]!=='a'||flip<0||viewCode(other)+k[1]==='121'||!room360(viewCode(other)+k[1]))return null;
   const a=angle(+k[1]);
   let {x,y,z}=pos;
   if(other&&other!==true)({x,y,z}=other);

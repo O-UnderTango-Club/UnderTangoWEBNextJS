@@ -1,4 +1,4 @@
-import { readLink } from "./plan-link.js";
+import { readLink, readShortLink } from "./plan-link.js?v=2";
 import {readPlan} from "./backup.js";
 import {emojis} from "./emojis.js";
 
@@ -136,13 +136,13 @@ export function setupAccount(restore) {
     input.value="";
     feedback.textContent="";
     if(options.start){
-      if(location.hash.startsWith("#plan=")){
+      if(location.hash.startsWith("#plan=")||location.hash.startsWith("#p=")){
         try {
-          await recover(readLink(location.hash),true,"link");
+          await recover(location.hash.startsWith("#p=")?await readShortLink(location.hash):readLink(location.hash),true,"link");
           $("restored27").querySelector("p").textContent="Abriste tus deseos del calendario. Si los editás, copiá el nuevo enlace para actualizar el evento.";
         } catch {
           dialog.showModal();
-          fileNotice("El enlace está incompleto o dañado. Copialo entero o abrí un respaldo.");
+          fileNotice("No pudimos recuperar el enlace. Revisá que esté completo, reintentá con conexión o abrí un respaldo.");
           load();
         }
         return;

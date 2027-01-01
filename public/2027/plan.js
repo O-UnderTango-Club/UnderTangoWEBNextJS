@@ -1,4 +1,4 @@
-import { planLink } from "./plan-link.js";
+import { planLink, shortLink } from "./plan-link.js?v=2";
 import { withPlan } from "./backup.js";
 import { draw } from "./emojis.js";
 import { wrap } from "./poster.js";
@@ -18,12 +18,12 @@ function period(i, n) {
       : months[a] + " – " + months[b];
 }
 
-function eventDetails(p, goals) {
-  return "Abrir mi 2027 para ver mis deseos y descargar el GIF\n" + planLink({...p, goals});
+function eventDetails(url) {
+  return "Abrir mi 2027 para ver mis deseos y descargar el GIF\n" + url;
 }
 
-function calendar(p, goals) {
-  const description = eventDetails(p, goals)
+function calendar(url) {
+  const description = eventDetails(url)
     .replace(/[\\,;]/g, "\\$&")
     .replace(/\r?\n/g, "\\n");
   const stamp =
@@ -38,7 +38,7 @@ function calendar(p, goals) {
     "DTSTART:20271231T100000",
     "DTEND:20271231T101500",
     "SUMMARY:Mi 2027 en emojis ¿qué se cumplió?",
-    "URL:" + planLink({...p, goals}),
+    "URL:" + url,
     "DESCRIPTION:" + description,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
@@ -360,26 +360,46 @@ export function setupPlan(prediction, celebrate, animate, reduced, account) {
       ...goal, period: period(index, cards.length)
     }));
   }
+  let lastPlan="", lastShort="";
+  async function preferredLink(plan) {
+    const fallback=planLink(plan);
+    if(lastPlan===fallback && lastShort)return lastShort;
+    try {
+      lastShort=await shortLink(plan);
+      lastPlan=fallback;
+      return lastShort;
+    } catch { return fallback; }
+  }
   $("copyPlanLink").onclick = async () => {
-    const url = planLink(snapshot());
+    const button=$("copyPlanLink");
+    button.disabled=true;
+    $("planStatus").textContent="Preparando tu enlace privado…";
+    const url=await preferredLink(snapshot());
+    button.disabled=false;
     try {
       await navigator.clipboard.writeText(url);
-      $("planStatus").textContent = "Enlace copiado. Pegalo en la descripción de tu evento.";
+      $("planStatus").textContent = url.includes("#p=") ? "Enlace corto copiado. Pegalo en la descripción de tu evento." : "Copiamos el enlace de respaldo largo porque no pudimos conectar. Podés reintentar.";
     } catch {
       prompt("Copiá este enlace a tus deseos", url);
     }
   };
-  $("planGoogle").onclick = event => {
+  $("planGoogle").onclick = async event => {
+    event.preventDefault();
+    const popup=window.open("about:blank","_blank");
+    if(popup)popup.opener=null;
     const goals = calendarGoals();
+    const url=await preferredLink({...prediction(),goals});
     const query = new URLSearchParams({
       action: "TEMPLATE",
       text: "Mi 2027 en emojis · ¿Qué se cumplió?",
       dates: "20271231T100000/20271231T101500",
-      details: eventDetails(prediction(), goals)
+      details: eventDetails(url)
     });
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zone) query.set("ctz", zone);
-    event.currentTarget.href = "https://calendar.google.com/calendar/render?" + query;
+    const destination="https://calendar.google.com/calendar/render?" + query;
+    if(popup)popup.location.replace(destination);
+    else location.assign(destination);
   };
   for (const ext of ["png", "gif", "ics"]) {
     const btn = $("plan" + ext.toUpperCase());
@@ -398,10 +418,7 @@ export function setupPlan(prediction, celebrate, animate, reduced, account) {
         const p = prediction();
         const blob =
           ext === "ics"
-            ? calendar(
-                p,
-                goals,
-              )
+            ? calendar(await preferredLink({...p,goals}))
             : await artwork(p, goals, ext === "gif");
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);

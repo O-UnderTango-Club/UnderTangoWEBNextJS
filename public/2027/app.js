@@ -1,5 +1,5 @@
 import { setupAccount } from "./account.js?import=2";
-import {setupPlan} from "./plan.js?import=2";
+import {setupPlan} from "./plan.js?calendar=1";
 import { makePoster } from "./poster.js";
 import { draw, emojis } from "./emojis.js";
 const $ = (selector) => document.querySelector(selector);

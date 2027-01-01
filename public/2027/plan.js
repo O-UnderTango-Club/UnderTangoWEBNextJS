@@ -17,15 +17,18 @@ function period(i, n) {
       : months[a] + " – " + months[b];
 }
 
-function calendar(p, goals) {
-  const description = [
+function eventDetails(p, goals) {
+  return [
     p.symbols.join(" "),
     p.meaning,
     p.alias,
     ...goals.map((g) => g.period + ": " + g.icon + " " + g.text),
     "https://www.undertangoclub.com/2027",
-  ]
-    .join("\n")
+  ].join("\n");
+}
+
+function calendar(p, goals) {
+  const description = eventDetails(p, goals)
     .replace(/[\\,;]/g, "\\$&")
     .replace(/\r?\n/g, "\\n");
   const stamp =
@@ -356,15 +359,28 @@ export function setupPlan(prediction, celebrate, animate, reduced, account) {
     account({saving,snapshot,restoreGoals});
   }
   account({start:true,saving:false,snapshot,restoreGoals});
+  function calendarGoals() {
+    return snapshot().goals.map((goal, index, cards) => ({
+      ...goal, period: period(index, cards.length)
+    }));
+  }
+  $("planGoogle").onclick = event => {
+    const goals = calendarGoals().filter(goal => goal.text.trim());
+    const query = new URLSearchParams({
+      action: "TEMPLATE",
+      text: "Mi 2027 en emojis · ¿Qué se cumplió?",
+      dates: "20271231T100000/20271231T101500",
+      details: eventDetails(prediction(), goals)
+    });
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone) query.set("ctz", zone);
+    event.currentTarget.href = "https://calendar.google.com/calendar/render?" + query;
+  };
   for (const ext of ["png", "gif", "ics"]) {
     const btn = $("plan" + ext.toUpperCase());
     btn.onclick = async () => {
       const status = $("planStatus");
-      const goals = rows().map((el, index, cards) => ({
-        period: period(index, cards.length),
-        icon: el.querySelector("button").textContent.replace("🎲", ""),
-        text: el.lastElementChild.value.trim(),
-      }));
+      const goals = calendarGoals();
       const empty = goals.findIndex((g) => !g.text);
       if (empty >= 0 && !(ext === "ics" && goals.length === 1)) {
         rows()[empty].lastElementChild.focus();

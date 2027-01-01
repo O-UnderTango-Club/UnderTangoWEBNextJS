@@ -38,6 +38,10 @@ const books={
  '1147':'Øid Mortales','1131':'Ensayo sobre las diez dimensiones de la consciencia',
  '1145':'Tanguedia Nº 2 · La película','1156':'Tanguedia Nº 1 · Me han robado el corazón','1151':'Conversación en el subsuelo'
 };
+const editions={"121":"1n1","122":"2Ø2 · Viaje a los continentes","123":"Revista sobre las escuelas de magia","124":"Destinador Destinatario","131":"La mecánica de las emociones","133":"Ensayo sobre las 10 dimensiones de la consciencia","141":"Telenovela Misionera","156":"Tanguedia n.º 1 · Comedia musical","157":"Conversación en el subsuelo","1111":"Volviendo a Casa"}, prints={"127":"El zorro y la nube","128":"La llama","162":"Póquer en el asteroide","1211":"Historieta 1","1212":"Historieta 2","1213":"Historieta 3","1214":"Historieta 4","1215":"Historieta 5","1216":"Historieta 6","1217":"Historieta 7","1218":"Historieta 8","22211":"2221ø1","22212":"2221ø2","22213":"2221ø3","22216":"2221ø6","22217":"2221ø7"};
+Object.assign(books,editions);
+delete books['1121'];
+Object.assign(places,prints,{'1121':'Ejercicios preliminares de poesía autorreferencial','121':'Historietas','222':'Imágenes','2221':'Galería 2221'});
 const exhibits=Object.create(null);
 exhibits['1481']=[{slug:'obra-6',film:'/multiversos/justicia-de-frente.mp4',orientation:'portrait',caption:'Justicia de frente',title:T('Cortometraje · Selección oficial del Festival Multiversos 2026','Short film · Official selection at Festival Multiversos 2026')}];
 exhibits['1484']=[{slug:'oid-capitulo-1',film:'c8xihWA_0L0',caption:T('Øid Mortales · Capítulo 1','Øid Mortales · Chapter 1'),title:'La gauchesca futurista'}];
@@ -51,7 +55,7 @@ const filmNames={
 };
 // Use published placements first. Curate a view of two-digit groups without
 // writing these display choices back to the project map.
-const reserved=c=>['9','92','922','927','892','779','225','231','238','2382','2388','7771','7772','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29|19|759)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
+const reserved=c=>!!(editions[c]||prints[c]||['222','2221'].includes(c))||['9','92','922','927','892','779','225','231','238','2382','2388','7771','7772','7777','7778','836','8361','8362','8363','8364','8365','8367','8368'].includes(c)||/^(40|29|19|759)[1-8]$/.test(c)||['411','1142','732','148','1481','1484','427','4271','116','117','861','866','111','112','1121','123','113','114','115','1111','1116','1117','1118','1131','1132','1141','1145','1147','1151','1156'].includes(c);
 function arrange(rows){
  // The poetry PDF now has its own wall at 1121, even with a legacy catalog.
  rows=rows.filter(x=>x.slug!=='poetry');
@@ -91,7 +95,7 @@ function arrange(rows){
  return slots
 }
 function describe(code){
- if(books[code])return books[code];
+ if(code==='121')return '1n1 · Historietas';if(books[code])return books[code];
  if(exhibits[code])return exhibits[code][0].caption;
  if(display360(code)&&!places[code])return T('Muestra ','Exhibit ')+code;
  if(!code)return T('La obra de las obras','The work of works');
@@ -530,9 +534,9 @@ const intros={
  '1156':T('Alguien roba un corazón. Morgana, Prudencia y Juan comparten la escena con la Muerte, el Tiempo y un vendedor de corazones.','A heart is stolen. Morgana, Prudencia and Juan share the stage with Death, Time and a seller of hearts.')
 };
 const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code,{
- title,book:true,intro:intros[code],open:false,
+ title,book:true,intro:intros[code],open:!!editions[code],
  notice:T('Antes de continuar, esta novela contiene lenguaje explícito y temática adulta, sea cauto.','Before continuing, this novel contains explicit language and adult themes. Please proceed with caution.'),
- url:code==='123'?'https://drive.google.com/file/d/1MUqkavdWDnlbtERNqUyTRazKvHfRwmU4/view':pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
+ url:editions[code]?'/inmersion/edicion27/'+code+'.pdf':pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
  number:1,total:0,
  async cover(delta=0){
   if(!this.open||!this.url||this.busy||(!delta&&this.page))return;
@@ -550,6 +554,8 @@ const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code
   }finally{this.busy=false}
  }
 }]));
+posters['1121']={title:places['1121'],lines:["Sé verlas al revéS","¡Oh!, tú, poeta","Eva y Adán, nada y ave.","sabiduría la de la enigmática grieta dimensional\ndimensional grieta enigmática la de la sabiduría","Eva y Adán, nada y ave.","¡Oh!, tú, poeta","Sé verlas al revéS"],index:0};
+for(const [code,title] of Object.entries(prints))posters[code]={title,plate:'/inmersion/edicion27/'+code+(code==='162'?'.png':'.jpg')};
 posters['116']={title:places['116'],intro:T('Ópera y ballet inspirados en la leyenda de las cataratas.','An opera and ballet inspired by the legend of the falls.')};
 posters['866']={title:places['866'],intro:T('Escuchá los álbumes de UnderTango Music en YouTube.','Explore the albums of UnderTango Music on YouTube.'),link:true};
 for(const code of literaryWalls)posters[code]={title:places[code],intro:T('Lecturas, interpretaciones y reseñas de libros.','Readings, interpretations and book reviews.'),link:true};
@@ -608,7 +614,7 @@ function showPlate(code,archive=false){
 function readBook(code,delta=0){
  const book=posters[code];
  if(!delta)encounter.record('Leer '+code);
- if(code==='123'){window.open(book.url,'_blank','noopener,noreferrer');return}
+ if(editions[code]&&!delta){world.focusBook(+code.at(-1));if(book.page&&book.number===1&&book.total>1)delta=1}
  if(!book.url)return hint(code==='1132'?T('Por escribir','Not written yet'):T('Guion aún no disponible','Script not yet available'));
  if(delta){if(book.open)book.cover(delta);return}
  if(!book.open){
@@ -647,6 +653,7 @@ function exhibit(code,via='click',index=0){
  if(world.where()!==parent)world.go(parent);
  if(via==='direct')world.face(+code.at(-1));
  if(via==='jump'){close();world.glide({yaw:world.angle(+code.at(-1)),pitch:0,bank:0})}
+ if(code==='1121'){if(via==='direct')world.focusBook(1);else if(via==='click')nextVerse();return}
  if(code==='7772')return showPix();
  if(code==='7777'){
   if(via!=='direct')window.open('/contribuir?desde=7777-clic&lang='+T('es','en'),'_blank','noopener,noreferrer');
@@ -740,7 +747,7 @@ function exhibit(code,via='click',index=0){
 }
 function fly(...args){
  const previous=world.where(),code=world.walk(...args);
- if(code&&!posters[code]?.plate&&!books[code]&&code!=='866'&&!literaryWalls.includes(code)&&!emptyExhibit(code))exhibit(code);
+ if(code&&code!=='1121'&&!posters[code]?.plate&&!books[code]&&code!=='866'&&!literaryWalls.includes(code)&&!emptyExhibit(code))exhibit(code);
  if(drag&&previous!==world.where())drag.m=Math.max(7,drag.m)
 }
 
@@ -1091,7 +1098,7 @@ function hud(){
  }
  active=zone();dir=world.direction();hit=world.aim();
  const key=[path,dir,hit,wallNotes.available(path+hit),wallNotes.hasMessage(path+hit)].join('/');if(key===last)return;last=key;
- $('enter').hidden=hit==='sky';
+ $('enter').hidden=hit==='sky';$('pen').textContent=T('Obras','Works');
  const playing=projections.get(path+hit);
  endFilm.hidden=!playing;
  sheet.hidden=!playing||!!playing?.wallOnly;wallSound.hidden=!playing?.wallOnly||!playing.ready;$('pen').hidden=!!playing;$('reticle').hidden=!!playing;
@@ -1121,16 +1128,19 @@ function hud(){
  }
  if(path+hit==='7772'){$('over').textContent='7772  /  Pix · Brasil';$('enter').textContent=contributeText('Ver QR y copiar Pix','View QR and copy Pix','Ver QR Code e copiar Pix');return}
  if(path+hit==='732'){$('over').textContent='732  /  '+places['732'];$('enter').textContent=T('Abrir panel','Open panel');$('pen').textContent=T('Obras','Works');return}
+ if(path+hit==='1121'){
+  $('over').textContent='112ø1  /  '+places['1121'];$('reticle').hidden=true;$('enter').hidden=true;
+  $('pen').hidden=!editAllowed;if(editAllowed)$('pen').textContent='✎ Editar';return
+ }
  if(books[path+hit]){
   const book=posters[path+hit];
-  if(path+hit==='123'){sheet.textContent='Drive ↗';sheet.href=book.url;sheet.hidden=false;sheet.title=T('Leer en otra pestaña','Read in a new tab')}
-  else if(book.open&&book.url){
+  if(book.open&&book.url){
    sheet.textContent='PDF ↗';sheet.href=book.url+'#page='+book.number;sheet.hidden=false;
    sheet.title=T('Abrir PDF en otra pestaña','Open PDF in a new tab')
   }
   $('reticle').hidden=true;
   $('over').textContent=path+hit+'  /  '+books[path+hit];
-  $('enter').textContent=posters[path+hit].url?T('Leer','Read'):T('Próximamente','Coming soon');
+  $('enter').textContent=path+hit==='121'?T('Entrar a Historietas','Enter comics'):posters[path+hit].url?T('Leer','Read'):T('Próximamente','Coming soon');
   return
  }
  if(path+hit==='861'&&!playing){
@@ -1173,7 +1183,7 @@ function action(h=world.aim()){
 }
 $('home').onclick=center;$('map').onclick=map;$('help').onclick=help;
 $('floor').onclick=()=>{closeRoomMenu();if(Object.hasOwn(baseRoom,world.where()))leave();else look(-Math.PI/2)};$('sky').onclick=sky;$('enter').onclick=()=>action();
-$('pen').onclick=()=>world.where()==='87'?branch('870'):collection();$('close').onclick=close;
+$('pen').onclick=()=>world.where()+world.aim()==='1121'&&editAllowed?editVerse():world.where()==='87'?branch('870'):collection();$('close').onclick=close;
 $('map').textContent=T('Mapa','Map');$('sky').textContent=T('✧ Cielo','✧ Sky');$('lang').textContent=T('EN','ES');
 $('lang').onclick=()=>location.assign(addressRoom(new URL(location.href),world.where(),en?'es':'en'));
 panel.onclose=()=>{if(!panel.open){panel.classList.remove('award','reading');panel.onkeydown=null;seq++;wallRoom=0;content.replaceChildren()}};
@@ -1269,8 +1279,67 @@ function loop(ms){
  if(!panel.open&&!out.open&&!wideFilm)hud()
  requestAnimationFrame(loop)
 }
+const poetry=posters['1121'];
+let editAllowed=false,editing=false,poetryRevision=0;
+function showVerse(lines,index=0){
+ poetry.lines=lines;poetry.index=index;world.repaintBook('1121');last='';
+}
+function nextVerse(){showVerse(poetry.lines,(poetry.index+1)%poetry.lines.length)}
+const poetryRoute='/api/poesia360';
+async function refreshPoem(){
+ try{
+  const data=await (await fetch(poetryRoute,{cache:'no-store'})).json();
+  if(editing||!data.pages?.length)return;
+  editAllowed=!!data.edit;
+  if(data.revision>poetryRevision){poetryRevision=data.revision;showVerse(data.pages)}
+  last='';
+  if(editAllowed&&params.get('editar')==='1121'&&!editorOpened){editorOpened=true;editVerse()}
+ }catch{}
+}
+let editorOpened=false;
+async function editVerse(){
+ if(!editAllowed||editing)return;
+ editing=true;stop();
+ try{
+ let versions=await (await fetch(poetryRoute+'?history',{cache:'no-store'})).json();
+ if(!versions.length)throw Error();
+ let draft=versions[0].pages.slice(),at=0,preview=false;
+ const box=document.createElement('div');
+ box.style.cssText='position:fixed;z-index:999;bottom:0;left:50%;transform:translateX(-50%);width:min(620px,96vw);max-height:55dvh;overflow:auto;padding:14px;background:#091729f7;color:#fff1d4;border:1px solid #bda372;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:auto;font:15px system-ui';
+ document.body.append(box);
+ box.onkeydown=box.onkeyup=e=>e.stopPropagation();
+ const draw=()=>{
+  box.replaceChildren();
+  const control=(name,fn)=>{const el=document.createElement('button');el.type='button';el.textContent=name;el.style.cssText='background:#20324a;color:#fff1d4;border:1px solid #796a50;padding:7px;cursor:pointer;font:inherit';el.onclick=fn;box.append(el)};
+  if(preview){control('Volver a editar',()=>{preview=false;draw()});return}
+  showVerse(draft,at);
+  const pick=document.createElement('select');pick.style.cssText='max-width:100%;color:#142033;background:#fff1d4;padding:5px';
+  versions.forEach((v,i)=>pick.add(new Option((v.published?'Publicada':'Borrador')+' · v'+v.revision+' · '+new Date(v.saved_at).toLocaleString('es-AR'),String(i))));
+  pick.onchange=()=>{draft=versions[+pick.value].pages.slice();at=0;draw();box.querySelector('select').value=pick.value};box.append(pick);
+  control('Cerrar',()=>{box.remove();editing=false;const v=versions.find(v=>v.published);if(v)showVerse(v.pages);else showVerse(originalPages);poetryRevision=0;refreshPoem()});
+  const area=document.createElement('textarea');area.rows=3;area.maxLength=600;area.value=draft[at];area.style.cssText='width:100%;color:#fff;background:#061125;border:1px solid #897755;font:18px Georgia;padding:8px';area.oninput=()=>{draft[at]=area.value;showVerse(draft,at)};box.append(area);
+  control('‹',()=>{at=(at+draft.length-1)%draft.length;draw()});box.append((at+1)+' / '+draft.length);control('›',()=>{at=(at+1)%draft.length;draw()});
+  for(const d of [-1,1])control(d<0?'Mover ←':'Mover →',()=>{const to=at+d;if(to<0||to>=draft.length)return;[draft[at],draft[to]]=[draft[to],draft[at]];at=to;draw()});
+  control('+',()=>{if(draft.length<60){draft.splice(++at,0,'');draw()}});
+  control('Quitar',()=>{if(draft.length>1){draft.splice(at,1);at=Math.min(at,draft.length-1);draw()}});
+  control('Vista previa',()=>{preview=true;draw()});
+  for(const mode of ['draft','publish'])control(mode==='draft'?'Guardar borrador':'Publicar',async()=>{
+   if(draft.some(t=>!t.trim()||t.split('\n').length>8)){box.append('Cada texto debe tener entre 1 y 8 líneas.');return}
+   box.inert=true;
+   try{
+    const res=await fetch(poetryRoute,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pages:draft,mode,expected:versions[0].revision})});
+    if(!res.ok){box.append(res.status===409?'Hay cambios más recientes. Copiá tu texto y volvé a abrir el editor.':'No se guardó. Revisá la sesión.');return}
+    versions=await res.json();if(mode==='publish')originalPages=draft.slice();draw();box.append(mode==='publish'?'Publicado':'Borrador guardado');
+   }catch{box.append('No se pudo confirmar el guardado.')}finally{box.inert=false}
+  });
+ };
+ let originalPages=poetry.lines.slice();draw()
+ }catch{editing=false;hint('No se pudo abrir el editor.')}
+}
+refreshPoem();setInterval(()=>{if(!document.hidden&&!editing&&world.where()==='112')refreshPoem()},60000);
+
 world.go();close();hint(T('Arrastrá para mirar. ↑ Avanzar · ↓ Retroceder','Drag to look. ↑ Fly forward · ↓ Reverse.'));
-const initial=params.get('sala');
+const rawRoom=params.get('sala'),initial=rawRoom?.replace(/[øØ](?=[1-8]$)/,'');
 if(coins.resume(params.get('premio'))){/* restored in place */}
 // Explicit room shares can open an upper gallery. Legacy links still lead to its ceiling key.
 else if(Object.hasOwn(baseRoom,initial)&&params.get('entrada')==='directa')world.go(initial);
@@ -1287,11 +1356,12 @@ else if(initial==='892'){exhibit('892','direct')}
 else if(initial==='779'){world.go('77',Math.PI/2)}
 else if(Object.hasOwn(bailongoBoardTitles,initial)){directBoard=initial;world.go('814');world.focusBook(+initial.at(-1))}
 else if(Object.hasOwn(invitationWalls,initial)&&params.get('evento')===invitationWalls[initial].event){world.go(initial.slice(0,-1));world.focusBook(+initial.at(-1))}
+else if(initial==='121'&&rawRoom!=='121'){world.go('12');world.focusBook(1)}
 else if(display360(initial))exhibit(initial,'direct');
 else if(initial&&room360(initial.replace(/[09]$/,''))){
  const path=initial.replace(/[09]$/,'');
  world.go(path,initial.endsWith('0')?-Math.PI/2:initial.endsWith('9')?Math.PI/2:0);
- if(initial==='836')world.face(1);
+ if(['836','121','2221','12','112'].includes(initial))world.face(1);
  if(initial==='870')branch('870');
  if(initial==='860')archive(6)
 }

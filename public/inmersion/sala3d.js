@@ -1,7 +1,7 @@
 "use strict";
 // An exhibit becomes a room only by explicit invitation. Its eight walls
 // remain exhibits unless individually expanded in turn.
-const expanded360=['777','814','111','112','113','114','115','148','427','836','238'];
+const expanded360=['121','222','2221','777','814','111','112','113','114','115','148','427','836','238'];
 function room360(code){
  return typeof code==='string'&&(/^[1-8]{0,2}$/.test(code)||code==='40'||code==='29'||code==='19'||code==='759'||code==='89'||code==='9'||code==='92'||expanded360.includes(code))
 }
@@ -574,7 +574,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   }
   title(g,short(address),384,126,132,685,color);
   title(g,(exhibits[address]?.invitation||exhibits[address]?.board)?exhibits[address].title:describe(address),384,207,55,724,'#fff0d4');
-  title(g,address==='1156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='1121'?(en?'POEM':'POEMA'):address==='123'?(en?'ILLUSTRATED BOOK':'LIBRO ILUSTRADO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
+  title(g,address==='121'?'1n1 · HISTORIETAS':address==='1156'||address==='156'?(en?'MUSICAL THEATRE':'TEATRO MUSICAL'):address==='116'?(en?'OPERA AND BALLET':'ÓPERA Y BALLET'):address==='866'?'YOUTUBE ↗':address==='1121'?(en?'POEM':'POEMA'):address==='123'?(en?'ILLUSTRATED BOOK':'LIBRO ILUSTRADO'):address==='1131'?(en?'ESSAY':'ENSAYO'):address==='111'||address==='17'?'':!room360(address)?(en?'EXHIBIT':'MUESTRA'):(en?'FLOOR  ':'PISO  ')+address+'0',384,268,32,650,'#b9dae2','system-ui')
  },target)}
  let exhibits={};
  const covers=new Map(), paintedInvitations=new WeakMap();
@@ -677,6 +677,17 @@ function createWorld(cv,describe,en,forceCPU=false){
   art('show'+i,768,896,(g,w,h)=>{
    g.fillStyle='#050e1d';g.fillRect(0,0,w,h);
    glow(g,384,170,470,ink+'44');
+   if(work?.lines){
+    const lines=work.lines[work.index].split('\n');
+    g.save();g.fillStyle='#fff1d4';g.textBaseline='middle';
+    g.font=(lines.length===1?64:32)+'px Georgia,serif';
+    lines.forEach((line,n)=>{
+     const pair=lines.length===2;
+     g.textAlign=pair?(n?'right':'left'):'center';
+     g.fillText(line,pair?(n?713:55):384,448+(n-(lines.length-1)/2)*96,pair?580:654);
+    });
+    g.restore();return
+   }
    if(work?.board){
     g.strokeStyle='#cfaf78';g.lineWidth=3;g.strokeRect(56,100,656,668);
     title(g,code,384,287,102,580,'#ffe8b7');
@@ -836,7 +847,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function setExhibits(items){
   exhibits=items;
   for(const target of rooms.values())if(target.code.length>=2)for(const i of order){
-   if(room360(target.code+i))continue;
+   if(room360(target.code+i)&&target.code+i!=='121')continue;
    target.jobs.set('label'+i,()=>plaque(target,i));refresh(target,i)
   }
  }
@@ -979,7 +990,7 @@ function createWorld(cv,describe,en,forceCPU=false){
   for(const offset of [4,3,5,2,6,1,7,0]){
    const i=order[(start+offset+8)%8];
    jobs.set('label'+i,()=>plaque(target,i));
-   if(!room360(code+i))refresh(target,i);
+   if(!room360(code+i)||code+i==='121')refresh(target,i);
    else jobs.set('b'+i,()=>dome(target,'b'+i,code+i))
   }
   return target
@@ -1063,7 +1074,7 @@ function createWorld(cv,describe,en,forceCPU=false){
  function viewCode(other){return other===true?parentRoom.code:other?other.code:path}
  function visible(k,other){
   if(k==='label7'&&viewCode(other)==='777')return false;
-  return !k.startsWith('show')||!room360(viewCode(other)+k.at(-1))}
+  return !k.startsWith('show')||viewCode(other)+k.at(-1)==='121'||!room360(viewCode(other)+k.at(-1))}
  function fields(ratio=cv.width/cv.height){
   const base=clamp(.96/ratio,.645,1.04);
   // Fit the whole disc on portrait screens, easing out only near the poles.

@@ -5,18 +5,18 @@ const museum = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta
 <meta name="description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.undertangoclub.com/zielinski">
-<meta property="og:title" content="Zieliński · Cieslik">
+<meta property="og:title" content="2027 · Museo Zieliński · Zieliński Museum · Muzeum Zielińskich">
 <meta property="og:description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
-<meta property="og:image" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
-<meta property="og:image:secure_url" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
+<meta property="og:image" content="https://www.undertangoclub.com/zielinski-media/museo-zielinski-2027.jpg">
+<meta property="og:image:secure_url" content="https://www.undertangoclub.com/zielinski-media/museo-zielinski-2027.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Bursztyn junto al álbum familiar abierto, con una casa iluminada, un árbol de Navidad y una radio.">
+<meta property="og:image:alt" content="2027 · Museo Zieliński · Zieliński Museum · Muzeum Zielińskich. Bursztyn junto al álbum familiar y la casa iluminada.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zieliński · Cieslik">
+<meta name="twitter:title" content="2027 · Museo Zieliński · Zieliński Museum · Muzeum Zielińskich">
 <meta name="twitter:description" content="Witajcie w domu! · Welcome home! · ¡Bienvenidos a casa!">
-<meta name="twitter:image" content="https://www.undertangoclub.com/zielinski-media/casa-navidad.jpg">
+<meta name="twitter:image" content="https://www.undertangoclub.com/zielinski-media/museo-zielinski-2027.jpg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071b21;color:#f5e6c9;font:17px Georgia,serif;--g:#dbb879;--b:#987e50;min-height:100svh;text-align:center;background-image:radial-gradient(ellipse at 50% 48%,#19454888,transparent 65%),linear-gradient(90deg,#030e15,transparent 20% 80%,#030e15)}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.08;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 175 175' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/150px}

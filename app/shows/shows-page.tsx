@@ -14,6 +14,33 @@ const brand = "Ø UnderTango Club";
 const iframePermissions = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
 const languages = Object.keys(showLanguages) as SiteLanguage[];
 
+const activationCopy = {
+  es: {
+    label: "PRIMER ENCUENTRO",
+    title: "¿Les sirve lo que hacemos?",
+    description: "Nos gustaría conocer qué están buscando. Si alguna de nuestras propuestas puede aportar a su institución o evento, hagánnoslo saber. Este primer gesto no implica ningún compromiso.",
+    button: "Activar una colaboración",
+    instruction: "Se abrirá un correo para que nos cuenten qué les interesa. La activación ocurre cuando nos envían el mensaje. Si no se abre, escríbannos a la dirección de abajo.",
+    body: "Hola, equipo de Ø UnderTango:\n\nMe interesa activar una posible colaboración.\n\nInstitución / empresa:\nQué estamos buscando (opcional):\n\nGracias.",
+  },
+  pt: {
+    label: "PRIMEIRO ENCONTRO",
+    title: "O que fazemos pode ajudar vocês?",
+    description: "Gostaríamos de conhecer o que vocês estão buscando. Se alguma das nossas propostas puder contribuir com a instituição ou o evento, contem para nós. Este primeiro contato não implica compromisso.",
+    button: "Ativar uma colaboração",
+    instruction: "Será aberto um e-mail para contar o que interessa a vocês. A ativação acontece quando a mensagem é enviada. Se não abrir, escrevam para o endereço abaixo.",
+    body: "Olá, equipe do Ø UnderTango:\n\nTenho interesse em ativar uma possível colaboração.\n\nInstituição / empresa:\nO que estamos buscando (opcional):\n\nObrigado.",
+  },
+  en: {
+    label: "FIRST CONNECTION",
+    title: "Could our work be useful to you?",
+    description: "We would love to hear what you are looking for. If any of our work could contribute to your institution or event, let us know. This first step carries no commitment.",
+    button: "Activate a collaboration",
+    instruction: "This opens an email so you can share what interests you. The activation happens when you send the message. If no draft opens, write to the address below.",
+    body: "Hello Ø UnderTango team,\n\nI am interested in activating a possible collaboration.\n\nInstitution / company:\nWhat we are looking for (optional):\n\nThank you.",
+  },
+} satisfies Record<SiteLanguage, { label: string; title: string; description: string; button: string; instruction: string; body: string }>;
+
 export function showsMetadata(language: SiteLanguage): Metadata {
   const copy = showsCopy[language];
   const current = showLanguages[language];
@@ -60,6 +87,8 @@ export default function ShowsPage({ language }: { language: SiteLanguage }) {
   const copy = showsCopy[language];
   const current = showLanguages[language];
   const whatsapp = `https://wa.me/5493757618270?text=${encodeURIComponent(copy.whatsapp)}`;
+  const activation = activationCopy[language];
+  const activationEmail = `mailto:undertangoclub@gmail.com?subject=${encodeURIComponent("ACTIVAR | Ø UnderTango Club")}&body=${encodeURIComponent(activation.body.replace(/\r?\n/g, "\r\n"))}`;
   const catalog = [
     { id: "5x1oUmMOsaY", title: "Raíces da Fronteira", description: copy.roots },
     { id: "band-spot", title: copy.band, description: copy.bandDetail },
@@ -170,6 +199,19 @@ export default function ShowsPage({ language }: { language: SiteLanguage }) {
                   )}
                 </article>
               ))}
+            </div>
+          </section>
+
+          <section id="activar" className={styles.splitDecision} aria-labelledby="activar-title">
+            <div>
+              <p className={styles.eyebrow}>{activation.label}</p>
+              <h2 id="activar-title">{activation.title}</h2>
+              <p>{activation.description}</p>
+            </div>
+            <div className={styles.splitPrimary}>
+              <a className={styles.primaryCta} href={activationEmail}>{activation.button}</a>
+              <p>{activation.instruction}</p>
+              <p><a href={activationEmail}>undertangoclub@gmail.com</a></p>
             </div>
           </section>
 

@@ -76,6 +76,25 @@ button.writing-back{background:transparent;color:#d7ff85;border-color:#58716c}bu
 .writing-folio{position:absolute;bottom:24px;left:0;right:0;text-align:center;font:16px Georgia,serif;color:#72614a}
 @media(max-width:430px){.writing-book{min-height:310px}}
 
+
+/* Antesala literaria: usa la misma transición y navegación de Método Aprende. */
+#aprende-welcome.writing-welcome{background:#251711}
+.writing-welcome .apr-welcome-image{object-position:67% 50%}
+.writing-welcome .apr-welcome-shade{background:linear-gradient(90deg,rgba(24,15,12,.97) 0%,rgba(24,15,12,.87) 34%,rgba(24,15,12,.49) 57%,rgba(24,15,12,.10) 100%),linear-gradient(0deg,rgba(24,15,12,.55),transparent 60%)}
+.writing-welcome .apr-welcome-copy{max-width:660px}
+.writing-welcome .apr-welcome-copy h1{font-size:clamp(42px,6.5vw,78px);font-weight:400;max-width:650px}
+.writing-welcome .apr-welcome-copy h1 span{color:#ffd596}
+.writing-welcome .apr-welcome-lead{max-width:490px}
+.writing-welcome .apr-welcome-signature{border-color:#e7c88788}
+.writing-welcome #aprende-enter{background:#f0cb8c;border-color:#f0cb8c;color:#2e2018}
+.writing-welcome #aprende-enter:hover{background:#ffe6b7}
+@media(max-width:650px){
+ .writing-welcome .apr-welcome-image{object-position:73% 50%}
+ .writing-welcome .apr-welcome-shade{background:linear-gradient(0deg,rgba(24,15,12,.98) 0%,rgba(24,15,12,.91) 40%,rgba(24,15,12,.59) 72%,rgba(24,15,12,.40) 100%)}
+ .writing-welcome .apr-welcome-content{padding-top:clamp(38px,17vh,140px);padding-bottom:30px}
+ .writing-welcome .apr-welcome-copy h1{font-size:clamp(38px,9vw,55px)}
+}
+
 </style><link rel="stylesheet" href="/aprende-welcome.css"><link rel="stylesheet" href="/aula.css"><script src="/aula.js?v=20261229-escritura-libro"></script><script src="/escena-danza.js?v=20261229-escena-2"></script>
 <main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><a id="creative-link" href="/habito-creativo.html" style="margin-top:28px;background:transparent;color:#d7ff85;border:1px solid #58716c">Cultivá tu hábito creativo · 7 días</a><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
 (function(){
@@ -272,6 +291,40 @@ function writingBack(label,action,host=form,before=null){
  const button=document.createElement('button');button.type='button';button.className='writing-back';button.textContent=label;
  button.onclick=action;host.insertBefore(button,before);
 }
+
+function writingWelcome(){
+ const welcome=document.createElement('div');
+ welcome.id='aprende-welcome';welcome.className='writing-welcome';welcome.setAttribute('role','main');welcome.setAttribute('aria-labelledby','writing-welcome-heading');
+ welcome.innerHTML=`<img class="apr-welcome-image" src="/libro-social.jpg" alt="" decoding="async" fetchpriority="high"><div class="apr-welcome-shade" aria-hidden="true"></div>
+ <div class="apr-welcome-nav"><div class="apr-welcome-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="0.45" stop-color="#F0BE43"/>
+      <stop offset="1" stop-color="#B97A16"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="13" fill="#06172B"/>
+  <path fill="url(#gold)" fill-rule="evenodd" d="M8 51 29.2 9.5c1.2-2.3 4.4-2.3 5.6 0L56 51h-9.2l-5.4-11H22.6l-5.4 11H8Zm18.5-19h11L32 20.8 26.5 32Z"/>
+  <path d="M19 49.2c4.8-2.8 8.7-3.1 13-.5v6.1c-4.2-2.7-8.2-2.4-13 .4v-6Zm26 0c-4.8-2.8-8.7-3.1-13-.5v6.1c4.2-2.7 8.2-2.4 13 .4v-6Z" fill="none" stroke="#F0BE43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 46.8v8" stroke="#F0BE43" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
+
+ <div><strong>MÉTODO APRENDE</strong><small>Escritura creativa</small></div></div><span class="apr-welcome-org">Ø UnderTango Club</span></div>
+ <div class="apr-welcome-content"><div class="apr-welcome-copy">
+ <p class="apr-welcome-kicker">Taller de escritura creativa</p>
+ <h1 id="writing-welcome-heading">Tus historias <span>merecen existir.</span></h1>
+ <p class="apr-welcome-lead">Dentro de vos hay un mundo que todavía nadie conoce. No necesitás tener una historia completa para empezar. Vamos a jugar con las palabras y darle vida a una primera escena.</p>
+ <div class="apr-welcome-signature"><p>Escribir es una manera de descubrirte. Lo importante es animarte a crear, disfrutar del camino y seguir escribiendo. Estamos acá para acompañarte.</p><strong>— Método Aprende · Ø 360</strong></div>
+ <div class="apr-welcome-action"><button id="aprende-enter" type="button">Empezar a escribir <span aria-hidden="true">→</span></button><small class="apr-welcome-note">Práctica gratuita, a tu ritmo y sin registro para empezar.</small></div>
+ </div></div><div class="apr-welcome-foot">Arte · Lógica · Tecnología</div>`;
+ document.body.insertBefore(welcome,document.querySelector('main'));document.body.classList.add('apr-welcome-open');
+ el('aprende-enter').addEventListener('click',()=>{
+  document.body.classList.remove('apr-welcome-open');welcome.remove();
+  writingStart();
+ },{once:true});
+}
+
 function writingStart(initial=false){
  r.replaceChildren();el('intro').classList.remove('writing-seed');put('tag','PRÁCTICA GRATUITA · 1 / 3');put('intro',info);
  el('lesson').innerHTML=`<div class="writing-intro"><p>La disciplina sola no alcanza: el bloqueo creativo es parte del proceso. Y la creatividad sola tampoco, porque escribir requiere insistencia. Juntas, nos ayudan a escribir mejor, disfrutar de la escritura y, si es tu sueño, hacer realidad ese libro que siempre quisiste escribir. Nosotros estamos acá para acompañarte.</p><h2>Tu primera escena</h2><p>Empezá por lo que alguien hace cuando está a punto de perder algo.</p></div>`;
@@ -304,7 +357,7 @@ function writingFinish(){
 let tasks={crear:['Escribí tres ideas para la misma audiencia y elegí una que puedas grabar hoy.','Grabá dos comienzos de tres segundos, uno con sonido y otro con movimiento. Elegí uno.','Montá la escena en tres planos y sacá el que menos aporte.','Mostrá el corte a alguien y preguntale qué recuerda.','Grabá una segunda pieza a partir de ese recuerdo.','Compará las dos piezas y anotá qué repetirías según comentarios, vistas o devoluciones.'],escena:['Repetí diez segundos a solas.','Sumá una entrada y un cierre.','Probá otra velocidad.','Ensayá en otro rincón.','Si querés, mostrá el fragmento a alguien de confianza.','Repetí la versión más cómoda y elegí tu próximo escenario.'],escribir:['Contá la escena desde otro personaje.','Sacá las explicaciones y sumá un gesto.','Escribí cuatro líneas de diálogo.','Cambiá la última acción.','Leé en voz alta y recortá una frase.','Reuní tu mejor versión y poné un título.'],aprende:['Elegí cinco conceptos de un texto.','Asociá una imagen a cada concepto.','Recuperalos sin mirar y compará.','Ubicalos en cinco lugares de tu casa.','Explicalos de memoria con un ejemplo propio.','Repetí sin pistas y revisá lo que faltó.']};
 if(Number.isInteger(day)&&day>=1&&day<=7){put('tag','DÍA '+day+' / 7');put('intro',day===1?'Definí un objetivo chiquito que puedas comprobar en una semana.':tasks[k][day-2]);ask((day===1?['¿Qué querés lograr y para quién?','¿Qué probaste y qué te frena?','¿Cuánto tiempo tenés por día?','¿Qué vas a hacer hoy y cómo vas a medir el cambio?']:['¿Qué hiciste hoy?','¿Qué cambió respecto de ayer?','¿Qué te gustaría ajustar?']).map(x=>x+'|…'),'Guardar balance',(...a)=>finish('Día '+day+' · '+(tasks[k][day-2]||'Mi objetivo')+'\n'+a.join('\n')))}
 else{day=0;put('tag',k==='aprende'?'MÉTODO APRENDE · PRÁCTICA GRATUITA':'PRÁCTICA GRATUITA');if(k==='aprende'){aprendeWelcome()}else {
- if(k==='escribir'){writingStart(true);return;}
+ if(k==='escribir'){writingWelcome();return;}
  ask(fields,'Continuar',(a,b,c,d)=>{
 if(k==='crear'){let script='Para '+d+'\n0–3 s · Pantalla oscura. Abrí con este sonido: '+c+'.\n3–9 s · Primerísimo plano: '+b+'.\n9–15 s · Abrí el cuadro y revelá la escena: '+a+'. Volvé al sonido inicial para cerrar el bucle.';put('intro',script);el('intro').style.whiteSpace='pre-line';ask(['Dale un título sin nombrar lo que se revela|Lo escuché antes de verlo'],'Terminar mi guion',t=>finish(t+'\n'+script+'\nOtra versión para comparar: empezá por el plano abierto y terminá en el detalle.'))}
 if(k==='escena'){if(a==='Hablar en público')return speechOpening(b);let m={'Bailar':'Marcá el pulso y hacé un solo paso.','Cantar':'Tarareá una frase y después sumá una palabra.','Actuar':'Entrá, hacé un gesto y decí una línea.'}[a];put('intro',b+' · '+m+' Probalo diez segundos. Si estás a gusto, repetilo una vez.');ask(['¿Qué te resultó cómodo, aunque haya sido poquito?|…'],'Armar mi próximo ensayo',x=>finish(a+' · '+b+'\n'+m+'\nMe sirvió: '+x+'\nPróximo ensayo: repetí esa parte a solas y, si querés, sumá cinco segundos.'))}

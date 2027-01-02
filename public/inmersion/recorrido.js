@@ -535,6 +535,7 @@ const intros={
 };
 const posters=Object.fromEntries(Object.entries(books).map(([code,title])=>[code,{
  title,book:true,intro:intros[code],open:!!editions[code],
+ ...(code==='1116'?{byline:T('Novela · Pablo Guillermo Cieslik','Novel · Pablo Guillermo Cieslik')}:{}),
  notice:T('Antes de continuar, esta novela contiene lenguaje explícito y temática adulta, sea cauto.','Before continuing, this novel contains explicit language and adult themes. Please proceed with caution.'),
  url:editions[code]?'/inmersion/edicion27/'+code+'.pdf':pendingBooks.includes(code)?null:'/inmersion/escritos/'+(files[code]||code)+'.pdf',
  number:1,total:0,
@@ -1137,10 +1138,13 @@ function hud(){
   if(book.open&&book.url){
    sheet.textContent='PDF ↗';sheet.href=book.url+'#page='+book.number;sheet.hidden=false;
    sheet.title=T('Abrir PDF en otra pestaña','Open PDF in a new tab')
+  }else if(path+hit==='1116'&&!book.warning){
+   sheet.textContent=T('Ficha ↗','Details ↗');sheet.href=publicMap+'&project=obra-3';sheet.hidden=false;
+   sheet.title=T('Ver Satúp en el mapa de obras','See Satúp in the works map')
   }
   $('reticle').hidden=true;
   $('over').textContent=path+hit+'  /  '+books[path+hit];
-  $('enter').textContent=path+hit==='121'?T('Entrar a Historietas','Enter comics'):posters[path+hit].url?T('Leer','Read'):T('Próximamente','Coming soon');
+  $('enter').textContent=path+hit==='121'?T('Entrar a Historietas','Enter comics'):path+hit==='1116'&&book.warning&&!book.open?T('Continuar','Continue'):book.url?T('Leer','Read'):T('Próximamente','Coming soon');
   return
  }
  if(path+hit==='861'&&!playing){

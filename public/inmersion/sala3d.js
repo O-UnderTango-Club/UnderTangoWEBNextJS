@@ -763,12 +763,14 @@ function createWorld(cv,describe,en,forceCPU=false){
     g.strokeStyle=tint+'66';g.strokeRect(91,131,586,623);
     title(g,warning?'!':'Ø',384,229,72,190,tint);
     title(g,work.title,384,307,44,530,'#fff2d9');
+    if(work.byline&&!warning)title(g,work.byline,384,353,23,520,'#f5d6a4','system-ui');
     const lines=[''];
     for(const word of (warning?work.notice:work.intro).split(' ')){
      if((lines.at(-1)+' '+word).length>30)lines.push('');
      lines[lines.length-1]=(lines.at(-1)+' '+word).trim()
     }
-    lines.forEach((line,n)=>title(g,line,384,485+(n-(lines.length-1)/2)*44,34,528,'#e7e3d9'));
+    const introCenter=work.byline&&!warning?503:485;
+    lines.forEach((line,n)=>title(g,line,384,introCenter+(n-(lines.length-1)/2)*44,34,528,'#e7e3d9'));
     title(g,work.link?'YOUTUBE ↗':work.url?(warning?(en?'CONTINUE':'CONTINUAR'):(en?'READ':'LEER')):(en?'IN PROGRESS':'EN CONSTRUCCIÓN'),384,703,25,490,tint,'system-ui');
     return
    }

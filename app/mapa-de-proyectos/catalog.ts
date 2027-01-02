@@ -28,7 +28,7 @@ export const titles: Record<string, string> = {
   "theatre": "Conversación en el subsuelo",
   "tanguedia": "Tanguedia Nº 1",
   "novel": "Volviendo a Casa",
-  "obra-3": "Satup",
+  "obra-3": "Satúp",
   "obra-4": "Primero, el último paso",
   "obra-6": "Justicia de frente — Festival Multiversos",
   "obra-7": "Tanguedia Nº 2 — La película",
@@ -93,6 +93,8 @@ export function resources(en: boolean): Record<string, [string, string][]> {
     "theatre": [[t("Ver la obra", "Read about the play · Spanish"), "/subundertango/pages/obradeteatro.html"]],
     "tanguedia": [[t("Ver el perfil de la compañía", "View the company profile"), "https://cancilleria.gob.ar/en/argentina-creativa-directories/performing-arts-production-companies/o-undertango-club"]],
     "novel": [[t("Ver la obra del autor", "Explore the author’s work"), "/pablocieslik?lang=" + lang + "#obra"]],
+    "obra-3": [[t("Visitar Satúp en Ø 360 · pared 1116", "Visit Satúp in Ø 360 · wall 1116"), room(1116)],
+        [t("Conocer al autor", "Meet the author"), en ? "/pablo-cieslik/en#archivo" : "/pablo-cieslik#archivo"]],
     "obra-110": [[t("Entrar a Ø 360", "Enter Ø 360"), "/360?lang=" + lang]],
   };
 }

@@ -866,6 +866,8 @@ function map(){
   const b=btn('',()=>jump(i),grid);add('b',brief(path+i),b);add('span',describe(path+i),b)
  }
  if(!expanded360.includes(path))btn(T('Obras','Works')+' · '+(path||'Ø'),collection,content,'gold');
+ if(path==='71')link(T('Panel de control · acceso privado','Control panel · private access'),'/panel-de-control','gold');
+ if(path==='77')link(T('Termómetro de remanente · Finanzas privadas','Reserve thermometer · Private finances'),'/panel-de-control/finanzas#remanente','gold');
  if(path==='83')btn('836 · Tango no Gaia Apometria',()=>visit('836'),content,'gold');
  if(path==='41'||path==='114')btn((path==='41'?'411':'1142')+' · La crítica literaria',()=>exhibit(path==='41'?'411':'1142','click'),content,'gold');
  if(path==='777')btn(places['777'],support,content,'gold');
@@ -913,6 +915,8 @@ function collection(){
  if(expanded360.includes(path))return map();
  if(path.length===2&&path[0]==='8')return archive(+path[1]);
  open('Ø / '+path+' · '+describe(path),path==='86'?'860':describe(path));
+ if(path==='71')link(T('Panel de control · acceso privado','Control panel · private access'),'/panel-de-control','gold');
+ if(path==='77')link(T('Termómetro de remanente · Finanzas privadas','Reserve thermometer · Private finances'),'/panel-de-control/finanzas#remanente','gold');
  if(path.length===1){btn(works[+path][0],()=>detail(+path))}
  if(path==='8')btn('89 · '+dept[9],()=>archive(9));
  if(path==='1')btn('10 · '+personal[0],()=>detail(0));

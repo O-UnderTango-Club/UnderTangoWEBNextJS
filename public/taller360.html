@@ -95,6 +95,53 @@ button.writing-back{background:transparent;color:#d7ff85;border-color:#58716c}bu
  .writing-welcome .apr-welcome-copy h1{font-size:clamp(38px,9vw,55px)}
 }
 
+
+/* Lección 1: un pequeño universo de relaciones, sólo en Aprende. */
+body.apr-association main{max-width:1000px;padding-top:22px}
+.apr-association #art,.apr-association #title,.apr-association #tag,.apr-association #creative-link{display:none}
+.apr-association .apr-lesson{margin-top:26px}
+.apr-game-head{max-width:700px}
+.apr-game-head p{margin-bottom:8px}
+.apr-game-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px}
+.apr-game-controls small{font-variant-numeric:tabular-nums;color:#d7ff85}
+.apr-game-controls button{width:auto;margin:0;padding:8px 12px;font-size:13px;background:transparent;color:#b2cec5;border-color:#58716c}
+.apr-game-controls button:hover{color:#fff;background:#203433}
+.apr-orbit{position:relative;isolation:isolate;height:clamp(400px,52vh,500px);overflow:hidden;border:1px solid #314c47;border-radius:26px;background:radial-gradient(ellipse at 50% 50%,#233c39 0%,#162823 32%,#101c1b 75%);box-shadow:0 18px 70px #0003;touch-action:manipulation}
+.apr-orbit:before,.apr-orbit:after{content:"";position:absolute;pointer-events:none;inset:13% 12%;border:1px solid #81bda625;border-radius:50%}
+.apr-orbit:after{inset:30% 30%;border-color:#d7ff8529}
+.apr-orbit-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;border:1px solid #d7ff8575;box-shadow:0 0 42px #d7ff8532;background:radial-gradient(circle,#d7ff8538,transparent);pointer-events:none}
+.apr-orbit-core:after{content:"";position:absolute;inset:14px;background:#d7ff85;border-radius:50%;box-shadow:0 0 16px #d7ff85}
+.apr-token{position:absolute;top:0;left:0;width:max-content;margin:0;display:grid;place-items:center;min-width:80px;min-height:48px;padding:10px 15px;border-radius:30px;background:#203b38;color:#fff8e6;border:1px solid #6a9d91;font-size:clamp(15px,2.4vw,21px);line-height:1.1;white-space:nowrap;box-shadow:0 5px 20px #0005;will-change:transform;z-index:2;user-select:none;-webkit-tap-highlight-color:transparent}
+.apr-token.emoji{min-width:56px;height:56px;padding:0;font-size:34px;background:#162e2b;border-color:#9da86b}
+.apr-token:hover{background:#30554d;color:#fff}
+.apr-token:focus-visible,.apr-token.selected{outline:2px solid #d7ff85;outline-offset:4px;background:#d7ff85;color:#17251c;z-index:5;box-shadow:0 0 26px #d7ff8566}
+.apr-token:focus-visible:not(.selected){background:#30554d;color:#fff}
+.apr-token.matched{pointer-events:none;visibility:hidden}
+.apr-orbit .apr-token.miss{animation:apr-miss .3s ease}
+@keyframes apr-miss{25%,75%{filter:brightness(1.6);border-color:#ffc4a3}50%{filter:brightness(.8)}}
+.apr-game-status{min-height:1.6em;color:#b2cec5;font-size:15px;text-align:center;margin:10px 0!important}
+.apr-pairs{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;min-height:45px;margin:14px 0 18px}
+.apr-pair{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #9ecf9a60;background:#233a30;border-radius:100px;font-size:15px;color:#f8f4e8;animation:apr-pair-in .45s cubic-bezier(.2,.8,.2,1) both}
+.apr-pair i{width:16px;height:1px;background:#d7ff85;box-shadow:0 0 6px #d7ff85}
+.apr-pair b{font-size:23px;font-weight:400;line-height:1}
+@keyframes apr-pair-in{from{opacity:0;transform:scale(.6) translateY(-10px)}to{opacity:1;transform:none}}
+.apr-relation{max-width:780px;margin:0 auto;text-align:center}
+.apr-relation h2{font-size:clamp(30px,6vw,52px);margin-top:12px}
+.apr-network{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:8px;margin:28px 0 22px;padding:12px 0 0}
+.apr-network .apr-pair{justify-content:center;flex-direction:column;gap:4px;position:relative;font-size:clamp(11px,2vw,16px);padding:12px 3px;min-height:80px;border-radius:14px;animation-delay:var(--delay)}
+.apr-network .apr-pair i{display:none}
+.apr-network .apr-pair:after{content:"";position:absolute;left:50%;top:100%;height:38px;width:1px;background:linear-gradient(#d7ff85,#d7ff8566);transform-origin:top;animation:apr-grow .48s .8s ease both}
+.apr-network:after{content:"";position:absolute;left:10%;right:10%;top:calc(12px + 80px + 38px);border-top:1px solid #c4e6aa;animation:apr-line .55s 1.2s ease both}
+.apr-meaning{grid-column:1/-1;position:relative;justify-self:center;margin-top:54px;color:#e5ffc0;background:#1d342b;border:1px solid #a8de8c;padding:16px 24px;border-radius:16px;font:clamp(23px,4vw,36px)/1.2 Georgia;box-shadow:0 0 45px #a8de8c22;animation:apr-pair-in .6s 1.6s both}
+.apr-meaning:before{content:"";position:absolute;bottom:100%;left:50%;height:23px;width:1px;background:#d7ff85;transform-origin:bottom;animation:apr-grow .4s 1.6s both}
+.apr-relation .apr-insight{max-width:590px;margin:20px auto;animation:stage-in .65s 2s both}
+.apr-relation .apr-insight p{margin:0 0 14px}
+.apr-relation #apr-next{max-width:460px;margin:25px auto;animation:stage-in .5s 2.5s both}
+@keyframes apr-grow{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+@keyframes apr-line{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+@media(max-width:600px){body.apr-association main{padding:16px 10px 40px}.apr-game-head{padding:0 8px}.apr-orbit{height:430px;border-radius:18px}.apr-token{min-width:59px;min-height:40px;padding:8px 10px;font-size:15px}.apr-token.emoji{min-width:42px;height:42px;font-size:27px}.apr-orbit-core{width:28px;height:28px}.apr-orbit-core:after{inset:10px}.apr-network{gap:4px}.apr-network .apr-pair{word-break:normal}.apr-relation{padding:0 5px}}
+@media(prefers-reduced-motion:reduce){.apr-association *, .apr-association *:before,.apr-association *:after{animation:none!important}}
+
 </style><link rel="stylesheet" href="/aprende-welcome.css"><link rel="stylesheet" href="/aula.css"><script src="/aula.js?v=20261229-escritura-libro"></script><script src="/escena-danza.js?v=20261229-escena-2"></script>
 <main><header>Ø 360 <span>TALLER ABIERTO</span></header><svg viewBox="0 0 600 105" aria-hidden=true id=art></svg><small id=tag></small><h1 id=title></h1><p id=intro></p><div id=lesson></div><form id=f></form><div id=result aria-live=polite></div><a id="creative-link" href="/habito-creativo.html" style="margin-top:28px;background:transparent;color:#d7ff85;border:1px solid #58716c">Cultivá tu hábito creativo · 7 días</a><small>UnderTango Club · Pablo Cieslik<br><span id="privacy">Tu ejercicio queda en esta pestaña. Vos elegís si nos mandás una devolución.</span></small></main><script>
 (function(){
@@ -251,12 +298,76 @@ function aprendeWelcome(){
 }
 
 function aprendeFirst(){
- showAprende('<p class="lesson-title">Lección 1</p><h2>La memoria por asociación</h2><p>Leé estas palabras sueltas. En vez de memorizarlas una por una, intentá asociarlas y reconstruir una historia que ya conocés.</p><div class="apr-words"><span>Niña</span><span>Capa roja</span><span>Bosque</span><span>Abuela</span><span>Lobo</span></div>');
- ask(['¿Qué cuento reconocés?|Escribí el título'],'Continuar',aprendeSecond);
+ document.body.classList.add('apr-association');
+ form.replaceChildren();form.onsubmit=null;
+ showAprende(`<div class="apr-game-head"><p class="lesson-title">Lección 1</p><h2>La memoria por asociación</h2><p>Uní cada palabra con su imagen. Tocá una, y después su pareja.</p></div>
+ <div class="apr-game-controls"><small id="apr-pair-count" aria-live="polite">0 de 5 pares</small><button id="apr-pause" type="button" aria-pressed="false">Pausar movimiento</button></div>
+ <div class="apr-orbit" id="apr-orbit" aria-label="Palabras e imágenes en movimiento"><div class="apr-orbit-core" aria-hidden="true"></div></div>
+ <p id="apr-game-status" class="apr-game-status" role="status">Elegí cualquier palabra o imagen.</p><div class="apr-pairs" id="apr-pairs" aria-label="Pares encontrados"></div>`);
+ const entries=[['Niña','👧','niña'],['Capa roja','🧣','prenda roja'],['Bosque','🌲','árbol'],['Abuela','👵','abuela'],['Lobo','🐺','lobo']];
+ const board=el('apr-orbit'),dock=el('apr-pairs'),status=el('apr-game-status'),count=el('apr-pair-count'),pause=el('apr-pause');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let selected=null,matched=0,stopped=reduced,last=performance.now(),start=last,angles=[-.7,1.13],raf=0,ended=false;
+ const nodes=[];
+ for(let ring=0;ring<2;ring++){
+  const order=ring===0?[0,1,2,3,4]:[3,0,4,1,2];
+  order.forEach((id,slot)=>{
+   const b=document.createElement('button');b.type='button';b.className='apr-token'+(ring?' emoji':'');b.textContent=entries[id][ring];b.setAttribute('aria-label',ring?'Imagen: '+entries[id][2]:'Palabra: '+entries[id][0]);b.setAttribute('aria-pressed','false');
+   const item={id,ring,slot,b,done:false};nodes.push(item);board.append(b);
+   b.addEventListener('click',()=>choose(item));
+  });
+ }
+ function pairElement(id){
+  const p=document.createElement('div');p.className='apr-pair';const label=document.createElement('span');label.textContent=entries[id][0];const link=document.createElement('i');link.setAttribute('aria-hidden','true');const emoji=document.createElement('b');emoji.textContent=entries[id][1];emoji.setAttribute('aria-label',entries[id][2]);p.append(label,link,emoji);return p;
+ }
+ function select(item,on){item.b.classList.toggle('selected',on);item.b.setAttribute('aria-pressed',on?'true':'false')}
+ function choose(item){
+  if(ended||item.done)return;
+  if(!selected){selected=item;select(item,true);status.textContent='Ahora buscá su pareja.';return;}
+  const first=selected;selected=null;select(first,false);
+  if(first===item){status.textContent='Elegí otra palabra o imagen.';return;}
+  if(first.ring!==item.ring&&first.id===item.id){
+   first.done=item.done=true;
+   first.b.classList.add('matched');item.b.classList.add('matched');first.b.disabled=item.b.disabled=true;
+   dock.append(pairElement(item.id));matched++;count.textContent=matched+' de 5 pares';status.textContent=matched===5?'¡Uniste todas las parejas!':'¡Así se conectan las ideas! Buscá otra pareja.';
+   if(matched===5){ended=true;cancelAnimationFrame(raf);setTimeout(()=>{if(board.isConnected)reveal();},reduced?0:550)}
+  }else{
+   first.b.classList.add('miss');item.b.classList.add('miss');setTimeout(()=>{first.b.classList.remove('miss');item.b.classList.remove('miss')},320);
+   status.textContent='Esas dos no corresponden. Probá otra combinación.';
+  }
+ }
+ function pauseState(){pause.textContent=stopped?'Reanudar movimiento':'Pausar movimiento';pause.setAttribute('aria-pressed',String(stopped))}
+ pause.addEventListener('click',()=>{stopped=!stopped;pauseState()});
+ pauseState();
+ function frame(now){
+  if(!board.isConnected||ended)return;
+  const dt=Math.min(70,Math.max(0,now-last));last=now;
+  if(!stopped){for(let i=0;i<2;i++)if(selected?.ring!==i&&!nodes.some(n=>n.ring===i&&n.b.matches(':focus-visible')))angles[i]+=dt*(i===0?.000105:-.00013)}
+  const w=board.clientWidth,h=board.clientHeight;
+  const widths=[Math.max(0,...nodes.filter(n=>n.ring===0).map(n=>n.b.offsetWidth)),Math.max(0,...nodes.filter(n=>n.ring===1).map(n=>n.b.offsetWidth))];
+  const outerX=Math.max(60,w/2-widths[0]/2-12),outerY=h/2-36;
+  const innerX=Math.max(34,Math.min(outerX*.5,outerX-widths[0]/2-widths[1]/2-7)),innerY=outerY*.51;
+  for(const n of nodes){
+   if(n.done)continue;
+   const a=angles[n.ring]+n.slot*Math.PI*2/5,rx=n.ring?innerX:outerX,ry=n.ring?innerY:outerY;
+   const x=w/2+Math.cos(a)*rx-n.b.offsetWidth/2,y=h/2+Math.sin(a)*ry-n.b.offsetHeight/2;
+   const duration=680,delay=n.slot*76+n.ring*150;
+   const t=reduced?1:Math.min(1,Math.max(0,(now-start-delay)/duration)),e=1-Math.pow(1-t,3),from=n.ring?w+8:-n.b.offsetWidth-8;
+   n.b.style.opacity=String(Math.min(1,t*3));n.b.style.transform='translate3d('+((from+(x-from)*e).toFixed(2))+'px,'+y.toFixed(2)+'px,0)';
+  }
+  raf=requestAnimationFrame(frame);
+ }
+ function reveal(){
+  board.closest('.apr-lesson').innerHTML=`<div class="apr-relation"><p class="lesson-title">Lección 1 completada</p><h2 tabindex="-1">Relacionar es dar sentido.</h2><div class="apr-network" id="apr-network" aria-label="Cinco asociaciones forman una historia"><div class="apr-meaning">Caperucita Roja</div></div><div class="apr-insight"><p>Una imagen despierta una palabra. Una palabra despierta un recuerdo. Juntas, las cinco pistas te permiten reconocer una historia que no estaba escrita.</p><p>Así, la atención reúne información y la memoria la relaciona con lo que ya conocemos. Es un ejemplo de cómo organizamos nuestra experiencia consciente y construimos significado. <strong>Cuantas más relaciones podemos reconocer, más caminos tenemos para recordar y comprender.</strong></p></div><button id="apr-next" type="button">Ir a la lección 2 →</button></div>`;
+  const network=el('apr-network');entries.forEach((_,id)=>{const p=pairElement(id);p.style.setProperty('--delay',(id*.13)+'s');network.insertBefore(p,network.lastElementChild)});
+  el('apr-next').addEventListener('click',()=>{document.body.classList.remove('apr-association');aprendeSecond('');el('lesson').scrollIntoView({block:'start'});});
+  const heading=el('lesson').querySelector('h2');heading.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
+ }
+ frame(start);
 }
 function aprendeSecond(answer){
  const correct=/caperucita/i.test(answer);
- showAprende('<p class="lesson-title">Lección 2</p><h2>Recordar nombres con imágenes</h2><p>'+(correct?'¡Exacto! Era Caperucita Roja.':'El cuento era Caperucita Roja.')+' Las pistas te ayudaron a recuperar una historia. Ahora vamos a crear nuestras propias pistas para recordar nombres.</p><p>Cuando escuches un nombre, buscá algo que suene parecido o te recuerde a él. Imaginá una escena exagerada y en movimiento. Por ejemplo:</p><div class="apr-examples"><div class="apr-example"><strong>Marina</strong><p>Imaginá a Marina surfeando sobre una ola enorme, porque su nombre suena a <b>mar</b>.</p></div><div class="apr-example"><strong>Rosa</strong><p>Imaginá a Rosa sosteniendo una rosa gigante que crece hasta el techo.</p></div></div><p>Ahora inventá una imagen propia para cada uno de estos dos nombres. Tratá de visualizarla con detalle. Recordá también los dos ejemplos: en total son cuatro nombres.</p><div class="apr-words"><span>Clara</span><span>Tomás</span></div>');
+ showAprende('<p class="lesson-title">Lección 2</p><h2>Recordar nombres con imágenes</h2><p>'+(answer?(correct?'¡Exacto! Era Caperucita Roja.':'El cuento era Caperucita Roja.'):'Ya relacionaste palabras e imágenes para reconstruir Caperucita Roja.')+' Las pistas te ayudaron a recuperar una historia. Ahora vamos a crear nuestras propias pistas para recordar nombres.</p><p>Cuando escuches un nombre, buscá algo que suene parecido o te recuerde a él. Imaginá una escena exagerada y en movimiento. Por ejemplo:</p><div class="apr-examples"><div class="apr-example"><strong>Marina</strong><p>Imaginá a Marina surfeando sobre una ola enorme, porque su nombre suena a <b>mar</b>.</p></div><div class="apr-example"><strong>Rosa</strong><p>Imaginá a Rosa sosteniendo una rosa gigante que crece hasta el techo.</p></div></div><p>Ahora inventá una imagen propia para cada uno de estos dos nombres. Tratá de visualizarla con detalle. Recordá también los dos ejemplos: en total son cuatro nombres.</p><div class="apr-words"><span>Clara</span><span>Tomás</span></div>');
  ask([],'Ya imaginé las cuatro escenas',aprendeRecall);
 }
 function aprendeRecall(){
